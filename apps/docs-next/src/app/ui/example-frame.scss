@@ -9,9 +9,10 @@
 .docs-next-example {
     margin: 0;
     overflow: hidden;
+
+    background: var(--kbq-background-bg);
     border: 1px solid var(--kbq-line-contrast-less);
     border-radius: var(--kbq-size-m);
-    background: var(--kbq-background-bg);
 }
 
 // Default placement: 32px around the example, at least 160 high (spec/examples/placement.md).
@@ -19,22 +20,26 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 160px;
+
     box-sizing: border-box;
+    min-height: 160px;
     padding: var(--kbq-size-xxl);
 }
 
 .docs-next-example__slot {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: var(--kbq-size-xxs);
+    align-items: center;
+
     width: 100%;
     max-width: 320px;
     padding: var(--kbq-size-l);
+
+    text-align: center;
+
     border: 1px dashed var(--kbq-line-contrast-fade);
     border-radius: var(--kbq-size-s);
-    text-align: center;
 }
 
 .docs-next-example__name {
@@ -51,9 +56,11 @@
 
 .docs-next-example__footer {
     display: flex;
-    align-items: center;
     gap: var(--kbq-size-l);
+    align-items: center;
+
     padding: var(--kbq-size-s) var(--kbq-size-xl);
+
     border-top: 1px solid var(--kbq-line-contrast-less);
 }
 
@@ -62,15 +69,15 @@
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
 
     padding: 0;
-    border: none;
     background: none;
+    border: none;
     cursor: pointer;
 }
 
 .docs-next-example__actions {
     display: flex;
-    align-items: center;
     gap: var(--kbq-size-3xs);
+    align-items: center;
     margin-left: auto;
 
     [kbqLink] {
@@ -87,8 +94,8 @@
 
     margin: 0;
     padding: var(--kbq-size-l);
-    border-top: 1px solid var(--kbq-line-contrast-less);
     color: var(--kbq-foreground-contrast-secondary);
+    border-top: 1px solid var(--kbq-line-contrast-less);
 }
 
 // On a phone the example keeps 16px around it (spec/examples/placement.md) and the footer holds icon buttons only.

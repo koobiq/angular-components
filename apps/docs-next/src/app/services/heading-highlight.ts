@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { filter } from 'rxjs/operators';
 
 const CLASS_NAME = 'docs-next-heading_target';
 const DURATION = 2000;
@@ -24,6 +24,7 @@ export class DocsNextHeadingHighlight {
     private pendingId: string | null = this.fragmentOf(this.window.location.hash);
     private timer?: ReturnType<typeof setTimeout>;
     private settling: { id: string; until: number } | null = null;
+
     /** Cancels the wait of the call before, and the listening for the reader's own scroll. */
     private cancelScrollWait: (() => void) | null = null;
     private releaseInput: (() => void) | null = null;

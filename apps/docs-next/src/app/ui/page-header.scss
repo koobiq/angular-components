@@ -6,15 +6,15 @@
     padding-bottom: var(--kbq-size-s);
 
     @include breakpoints.docs-next-mobile {
-        padding-bottom: 0;
         margin-bottom: var(--kbq-size-l);
+        padding-bottom: 0;
     }
 }
 
 .docs-next-page-header__title-row {
     display: flex;
-    align-items: flex-start;
     gap: var(--kbq-size-l);
+    align-items: flex-start;
 }
 
 .docs-next-page-header__titles {
@@ -32,20 +32,27 @@
 // the left, the actions on the right.
 .docs-next-page-header__bar {
     position: relative;
+
     display: flex;
+    gap: var(--kbq-size-l);
     align-items: center;
     justify-content: space-between;
-    gap: var(--kbq-size-l);
+
     height: 48px;
     margin-top: calc(6px + var(--kbq-size-m));
+    // The actions beside the tabs ask how much room the row has (page-actions.ts).
+    container: docs-next-page-bar / inline-size;
 
     // Figma: the 1px line under the row, which the tabs stand on.
     &::after {
+        content: '';
+
         position: absolute;
         inset: auto 0 0;
+
         height: 1px;
+
         background: var(--kbq-line-contrast-less);
-        content: '';
     }
 
     &:empty {

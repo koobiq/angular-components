@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { KbqThemeMode, KbqThemeService } from '@koobiq/components/core';
+import { type KbqThemeMode, KbqThemeService } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
-import { DocsNextI18nKey, DocsNextLocale } from '../data/site';
+import type { DocsNextI18nKey, DocsNextLocale } from '../data/site';
 import { DocsNextSiteState } from '../services/site-state';
 
 /** The system theme takes the icon of the device the site is laid out for: a phone here, a monitor on a wide screen. */

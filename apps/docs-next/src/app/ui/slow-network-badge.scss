@@ -7,13 +7,16 @@
     bottom: var(--kbq-size-m);
     left: var(--kbq-size-m);
     z-index: 1001;
+
     padding: var(--kbq-size-xxs) var(--kbq-size-s);
+
+    color: var(--kbq-foreground-on-contrast);
+    background: var(--kbq-background-contrast);
     border: none;
     border-radius: var(--kbq-size-xxl);
-    background: var(--kbq-background-contrast);
-    color: var(--kbq-foreground-on-contrast);
-    cursor: pointer;
     opacity: 0.85;
+
+    cursor: pointer;
 
     &:hover {
         opacity: 1;

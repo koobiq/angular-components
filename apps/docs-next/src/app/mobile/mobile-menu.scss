@@ -11,8 +11,10 @@
     display: flex;
     flex: none;
     align-items: center;
+
     height: 48px;
     padding: 0 var(--kbq-size-xxs);
+
     border-bottom: 1px solid var(--kbq-line-contrast-less);
 }
 
@@ -20,6 +22,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+
     width: 40px;
     height: 48px;
     padding: 0;
@@ -31,11 +34,14 @@
         box-shadow: none;
 
         &::after {
+            content: '';
+
             position: absolute;
             inset: var(--kbq-size-xxs) 0;
+
             border-radius: var(--kbq-size-s);
             box-shadow: inset 0 0 0 2px var(--kbq-states-line-focus-theme);
-            content: '';
+
             pointer-events: none;
         }
     }
@@ -48,10 +54,11 @@
 // Figma: List starts 8px down and ends with a 48px List End Space.
 .docs-next-menu__scroll {
     flex: 1;
+
     min-height: 0;
+    padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
 }
 
 .docs-next-menu__list {
@@ -63,8 +70,8 @@
 // The two levels of the menu are stacked, and a move between them cross-fades with a short slide (transitions.dev,
 // "Page side-by-side"): the level that leaves drifts away from the direction the other one arrives from.
 .docs-next-menu__scroll_levels {
-    overflow: hidden;
     padding: 0;
+    overflow: hidden;
 }
 
 .docs-next-menu__track {
@@ -81,9 +88,10 @@
 .docs-next-menu__pane {
     position: absolute;
     inset: 0;
+
+    padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
 
     .docs-next-menu__track_animated & {
         transition:
@@ -95,22 +103,22 @@
 // The list of sections leaves to the left while the level of the section is open.
 .docs-next-menu__track_deep .docs-next-menu__pane:not(.docs-next-menu__pane_section) {
     opacity: 0;
-    transform: translateX(calc(var(--docs-next-menu-distance) * -1));
     pointer-events: none;
+    transform: translateX(calc(var(--docs-next-menu-distance) * -1));
 }
 
 // The back row stands above the scrolling pages instead of sticking over them, so an overscroll bounce cannot move it.
 .docs-next-menu__pane_section {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
     padding: 0;
+    overflow: hidden;
 }
 
 .docs-next-menu__track:not(.docs-next-menu__track_deep) .docs-next-menu__pane_section {
     opacity: 0;
-    transform: translateX(var(--docs-next-menu-distance));
     pointer-events: none;
+    transform: translateX(var(--docs-next-menu-distance));
 }
 
 // Reduced motion: no travel, the two levels only cross-fade.
@@ -126,28 +134,35 @@
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
 
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--kbq-size-s);
-    width: 100%;
-    min-height: 48px;
-    box-sizing: border-box;
-    padding: var(--kbq-size-m) var(--kbq-size-l);
-    border: none;
-    background: none;
-    color: var(--kbq-foreground-contrast);
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-    outline: none;
     isolation: isolate;
 
+    display: flex;
+    gap: var(--kbq-size-s);
+    align-items: center;
+
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: var(--kbq-size-m) var(--kbq-size-l);
+
+    text-align: left;
+    text-decoration: none;
+
+    color: var(--kbq-foreground-contrast);
+    background: none;
+    border: none;
+    outline: none;
+
+    cursor: pointer;
+
     &::before {
+        content: '';
+
         position: absolute;
         inset: 0 var(--kbq-size-xxs);
         z-index: -1;
+
         border-radius: var(--kbq-size-s);
-        content: '';
     }
 
     &:focus-visible::before {
@@ -208,9 +223,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+
     width: 48px;
     // The title now takes the width of its text, so the arrow keeps the right edge itself.
     margin-left: auto;
+
     color: var(--kbq-foreground-contrast-secondary);
 }
 
@@ -220,17 +237,20 @@
 
     display: flex;
     flex: none;
-    align-items: center;
     gap: var(--kbq-size-s);
+    align-items: center;
+
     width: 100%;
     height: 48px;
     padding: 0 var(--kbq-size-l);
-    border: none;
-    border-bottom: 1px solid var(--kbq-line-contrast-less);
-    background: var(--kbq-background-bg);
+
     color: var(--kbq-foreground-contrast);
-    cursor: pointer;
+    background: var(--kbq-background-bg);
+    border: none;
     outline: none;
+    border-bottom: 1px solid var(--kbq-line-contrast-less);
+
+    cursor: pointer;
 
     &:focus-visible {
         box-shadow: inset 0 0 0 2px var(--kbq-states-line-focus-theme);
@@ -239,10 +259,11 @@
 
 .docs-next-menu__pane-scroll {
     flex: 1;
+
     min-height: 0;
+    padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
 }
 
 // The header of an expanded section stays on top while its pages scroll by (Figma: Nav Drawer #2 - onScroll). The
@@ -264,13 +285,16 @@
     padding-left: calc(var(--kbq-size-l) + 1px + var(--kbq-size-l));
 
     &::after {
+        content: '';
+
         position: absolute;
         top: 0;
         bottom: 0;
         left: var(--kbq-size-l);
+
         width: 1px;
+
         background: var(--kbq-line-contrast-less);
-        content: '';
     }
 
     &.docs-next-menu__item_nested {
@@ -292,8 +316,8 @@
 .docs-next-menu__divider {
     height: 1px;
     margin: var(--kbq-size-s) var(--kbq-size-l);
-    border: none;
     background: var(--kbq-line-contrast-less);
+    border: none;
 }
 
 // A service switch to compare the two layouts of the mockup; not part of the design.
@@ -302,12 +326,14 @@
 
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--kbq-size-xs);
+    align-items: center;
+
     margin: var(--kbq-size-xl) var(--kbq-size-l) 0;
     padding-top: var(--kbq-size-l);
-    border-top: 1px dashed var(--kbq-line-contrast-fade);
+
     color: var(--kbq-foreground-contrast-secondary);
+    border-top: 1px dashed var(--kbq-line-contrast-fade);
 }
 
 .docs-next-menu__variant-label {
@@ -318,16 +344,18 @@
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-compact);
 
     padding: var(--kbq-size-xxs) var(--kbq-size-s);
+
+    color: var(--kbq-foreground-contrast);
+    background: none;
     border: 1px solid var(--kbq-line-contrast-fade);
     border-radius: var(--kbq-size-xs);
-    background: none;
-    color: var(--kbq-foreground-contrast);
+
     cursor: pointer;
 
     &[aria-pressed='true'] {
-        border-color: transparent;
+        color: var(--kbq-foreground-theme);
         // theme-fade leaves the theme text short of AA, as in the version sheet.
         background: var(--kbq-background-theme-less);
-        color: var(--kbq-foreground-theme);
+        border-color: transparent;
     }
 }

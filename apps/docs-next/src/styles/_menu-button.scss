@@ -6,13 +6,16 @@
     display: flex;
     flex: none;
     align-items: center;
+
     height: 48px;
     padding: 0;
-    border: none;
-    background: none;
+
     color: var(--kbq-foreground-contrast);
-    cursor: pointer;
+    background: none;
+    border: none;
     outline: none;
+
+    cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 
@@ -20,14 +23,17 @@
         @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big-medium);
 
         display: flex;
-        align-items: center;
         gap: var(--kbq-size-3xs);
-        height: 40px;
+        align-items: center;
+
         box-sizing: border-box;
+        height: 40px;
         padding: var(--kbq-size-s) var(--kbq-size-m);
-        border-radius: var(--kbq-size-s);
-        background: var(--kbq-background-transparent);
+
         white-space: nowrap;
+
+        background: var(--kbq-background-transparent);
+        border-radius: var(--kbq-size-s);
     }
 
     // Figma: Chevron Wrapper, 2px down and 4px into the right padding.

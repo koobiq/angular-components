@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { map, startWith, switchMap } from 'rxjs/operators';
+import { map, startWith, switchMap } from 'rxjs';
 import { docsNextGetSection, docsNextGetSectionPages, docsNextIsAvailable } from '../data/sections';
 import { docsNextFrameworkTitle } from '../data/site';
 import { DocsNextContent } from '../services/content';
@@ -51,6 +51,7 @@ export class DocsNextArticlePage {
     protected readonly state = inject(DocsNextSiteState);
     private readonly content = inject(DocsNextContent);
     private readonly loading = inject(DocsNextLoading);
+
     private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
 
     protected readonly sectionId = computed(() => this.params().get('section'));

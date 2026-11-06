@@ -33,6 +33,7 @@ const FADE_DURATION = 200;
 })
 export class DocsNextRouteProgress {
     private readonly loading = inject(DocsNextLoading);
+
     private readonly navigating = signal(false);
     private idleTimer?: ReturnType<typeof setTimeout>;
 

@@ -1,4 +1,4 @@
-import { DocsNextFramework, DocsNextText } from './site';
+import type { DocsNextFramework, DocsNextText } from './site';
 
 /** A page of a section. Without `framework` it exists for both frameworks. */
 export interface DocsNextPage {

@@ -20,9 +20,10 @@ $link: '.kbq-tab-link.kbq-tab-label_underlined:not(.kbq-tab-label_vertical):not(
         height: 48px;
         margin: 0;
         padding: 0 var(--kbq-size-m);
+
+        background: none;
         border: none;
         border-radius: 0;
-        background: none;
         outline: none;
 
         &:first-child {
@@ -49,9 +50,9 @@ $link: '.kbq-tab-link.kbq-tab-label_underlined:not(.kbq-tab-label_vertical):not(
         }
 
         &.cdk-keyboard-focused {
+            border-radius: var(--kbq-size-s);
             outline: 2px solid var(--kbq-states-line-focus-theme);
             outline-offset: -2px;
-            border-radius: var(--kbq-size-s);
         }
     }
 

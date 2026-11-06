@@ -4,7 +4,7 @@ import {
     Component,
     computed,
     DestroyRef,
-    ElementRef,
+    type ElementRef,
     inject,
     signal,
     viewChild
@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import {
     DOCS_NEXT_FRAMEWORKS,
     DOCS_NEXT_VERSION_TILE,
-    DocsNextFramework,
+    type DocsNextFramework,
     docsNextVersionRows,
     docsNextVersionShortTitle
 } from '../data/site';
@@ -94,17 +94,18 @@ import { DocsNextSheet } from './sheet';
 export class DocsNextContextSheet {
     protected readonly state = inject(DocsNextSiteState);
 
-    protected readonly frameworks = DOCS_NEXT_FRAMEWORKS;
-    protected readonly shortTitle = docsNextVersionShortTitle;
-
     protected readonly sheet = viewChild.required(DocsNextSheet);
     private readonly versionTiles = viewChild.required<ElementRef<HTMLElement>>('versionTiles');
 
     /** Width of the version tiles, known once the sheet is shown. */
     private readonly tilesWidth = signal(0);
 
+    protected readonly frameworks = DOCS_NEXT_FRAMEWORKS;
+    protected readonly shortTitle = docsNextVersionShortTitle;
+
     /** The tile that is the Tab stop of the group and takes the arrow keys, as an index among all the tiles. */
     protected readonly active = signal<number | null>(null);
+
     /** Without a tile focused yet, the group is entered at the chosen version. */
     protected readonly activeIndex = computed(() => {
         const versions = this.state.versions();
@@ -112,11 +113,10 @@ export class DocsNextContextSheet {
 
         return Math.min(Math.max(index, 0), versions.length - 1);
     });
-
     protected readonly focusedFramework = signal<DocsNextFramework | null>(null);
+
     /** The framework that is the Tab stop of its row: the one last focused, else the open one. */
     protected readonly activeFramework = computed(() => this.focusedFramework() ?? this.state.framework());
-
     protected readonly versionRows = computed(() => {
         const versions = this.state.versions();
         const { minWidth, gap } = DOCS_NEXT_VERSION_TILE;
@@ -130,7 +130,9 @@ export class DocsNextContextSheet {
         const destroyRef = inject(DestroyRef);
 
         afterNextRender(() => {
-            const observer = new ResizeObserver(([entry]) => this.tilesWidth.set(entry.contentRect.width));
+            const observer = new ResizeObserver(([entry]) => {
+                if (entry) this.tilesWidth.set(entry.contentRect.width);
+            });
 
             observer.observe(this.versionTiles().nativeElement);
             destroyRef.onDestroy(() => observer.disconnect());
@@ -158,24 +160,31 @@ export class DocsNextContextSheet {
         let row = 0;
         let col = current;
 
-        while (col >= rows[row].length) col -= rows[row++].length;
+        let currentRow = rows[row];
+
+        while (currentRow && col >= currentRow.length) {
+            col -= currentRow.length;
+            currentRow = rows[++row];
+        }
+
+        if (!currentRow) return;
+
+        const lastColumn = currentRow.length - 1;
 
         const target = ((): [number, number] | null => {
             switch (event.key) {
                 case 'ArrowLeft':
                     return [row, Math.max(col - 1, 0)];
                 case 'ArrowRight':
-                    return [row, Math.min(col + 1, rows[row].length - 1)];
+                    return [row, Math.min(col + 1, lastColumn)];
                 case 'ArrowUp':
-                    return row > 0 ? [row - 1, Math.min(col, rows[row - 1].length - 1)] : [row, col];
+                    return row > 0 ? [row - 1, Math.min(col, rows[row - 1]!.length - 1)] : [row, col];
                 case 'ArrowDown':
-                    return row < rows.length - 1 ? [row + 1, Math.min(col, rows[row + 1].length - 1)] : [row, col];
+                    return row < rows.length - 1 ? [row + 1, Math.min(col, rows[row + 1]!.length - 1)] : [row, col];
                 case 'Home':
                     return event.ctrlKey ? [0, 0] : [row, 0];
                 case 'End':
-                    return event.ctrlKey
-                        ? [rows.length - 1, rows[rows.length - 1].length - 1]
-                        : [row, rows[row].length - 1];
+                    return event.ctrlKey ? [rows.length - 1, rows[rows.length - 1]!.length - 1] : [row, lastColumn];
                 default:
                     return null;
             }
@@ -205,7 +214,7 @@ export class DocsNextContextSheet {
         if (target === undefined) return;
 
         event.preventDefault();
-        links[target].focus();
+        links[target]?.focus();
     }
 
     protected onFrameworkClick(framework: DocsNextFramework): void {

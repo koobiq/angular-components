@@ -9,8 +9,8 @@ import { globSync } from 'glob';
 import { basename, join } from 'path';
 import { DOCS_NEXT_COMPONENTS } from '../../apps/docs-next/src/app/data/components';
 import { DOCS_NEXT_GUIDE_SOURCES } from '../../apps/docs-next/src/app/data/sections';
-import { EXAMPLE_COMPONENTS, LiveExample } from '../../packages/docs-examples/example-module';
-import { CompiledBlock, compilePage, renderCodeBlockElement } from '../docs-pages/compile-page';
+import { EXAMPLE_COMPONENTS, type LiveExample } from '../../packages/docs-examples/example-module';
+import { type CompiledBlock, compilePage, renderCodeBlockElement } from '../docs-pages/compile-page';
 
 const OUTPUT_DIR = join('dist', 'docs-next-content');
 const LOCALES = ['ru', 'en'];

@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { docsNextFrameworkTitle } from '../data/site';
@@ -8,10 +9,10 @@ import { DocsNextSiteState } from '../services/site-state';
  */
 @Component({
     selector: 'docs-next-logo',
-    imports: [RouterLink],
+    imports: [NgOptimizedImage, RouterLink],
     template: `
         <a class="docs-next-logo__link" [attr.aria-label]="label()" [routerLink]="state.link()">
-            <img class="docs-next-logo__mark" alt="" height="27" src="assets/images/logo-mark.svg" width="27" />
+            <img class="docs-next-logo__mark" alt="" height="27" ngSrc="assets/images/logo-mark.svg" width="27" />
             <span class="docs-next-logo__letters"></span>
         </a>
     `,

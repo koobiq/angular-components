@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { defer, finalize, Observable } from 'rxjs';
+import { defer, finalize, type Observable } from 'rxjs';
 
 /** What the site is waiting for besides a navigation, such as the content of the open page: the progress bar shows it. */
 @Injectable({ providedIn: 'root' })

@@ -1,16 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqThemeMode, KbqThemeService } from '@koobiq/components/core';
+import { type KbqThemeMode, KbqThemeService } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
-import { DOCS_NEXT_SECTIONS, DocsNextSection } from '../data/sections';
+import { DOCS_NEXT_SECTIONS, type DocsNextSection } from '../data/sections';
 import {
     DOCS_NEXT_FRAMEWORKS,
-    DocsNextFramework,
-    DocsNextI18nKey,
-    DocsNextLocale,
+    type DocsNextFramework,
+    type DocsNextI18nKey,
+    type DocsNextLocale,
     docsNextVersionShortTitle
 } from '../data/site';
 import { DocsNextSiteState } from '../services/site-state';
@@ -71,6 +71,7 @@ export class DocsNextHeader {
     private readonly theme = inject(KbqThemeService);
 
     protected readonly sections = DOCS_NEXT_SECTIONS;
+
     /** The sections the way the header hides them: the last ones are one item, so that "More" never holds just one. */
     protected readonly groups = docsNextHeaderGroups(DOCS_NEXT_SECTIONS);
     private readonly groupIds = new Map(this.groups.flatMap(({ id, sections }) => sections.map((s) => [s.id, id])));

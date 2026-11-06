@@ -3,7 +3,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
-    ElementRef,
+    type ElementRef,
     inject,
     input,
     output,
@@ -47,10 +47,10 @@ export class DocsNextSheet {
 
     private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-    protected readonly dragOffset = signal(0);
-
     private dragStart: { x: number; y: number } | null = null;
     private escapeInDropdown = false;
+
+    protected readonly dragOffset = signal(0);
 
     constructor() {
         const destroyRef = inject(DestroyRef);

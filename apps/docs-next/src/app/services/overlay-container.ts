@@ -11,7 +11,7 @@ export class DocsNextOverlayContainer extends OverlayContainer {
     override getContainerElement(): HTMLElement {
         const container = super.getContainerElement();
         const dialogs = this._document.querySelectorAll<HTMLDialogElement>('dialog[open]');
-        const host = dialogs.length ? dialogs[dialogs.length - 1] : this._document.body;
+        const host = dialogs[dialogs.length - 1] ?? this._document.body;
 
         if (container.parentElement !== host) host.appendChild(container);
 

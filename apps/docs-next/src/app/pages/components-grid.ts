@@ -95,6 +95,7 @@ import { DocsNextPageLayout } from '../ui/page-layout';
 })
 export class DocsNextComponentsGridPage {
     protected readonly state = inject(DocsNextSiteState);
+
     protected readonly components = DOCS_NEXT_COMPONENTS;
     protected readonly lead = computed(() =>
         this.state.t('componentsLead', { framework: docsNextFrameworkTitle(this.state.framework()) })

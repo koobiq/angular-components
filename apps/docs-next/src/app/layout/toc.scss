@@ -5,7 +5,9 @@
 :host {
     position: sticky;
     top: var(--docs-next-header-height);
+
     display: block;
+
     box-sizing: border-box;
     width: var(--docs-next-toc-width);
     max-height: calc(100vh - var(--docs-next-header-height));
@@ -24,9 +26,12 @@
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
 
     display: block;
+
     padding: 6px 0;
-    color: var(--kbq-foreground-contrast-secondary);
+
     text-decoration: none;
+
+    color: var(--kbq-foreground-contrast-secondary);
     outline: none;
 
     &:hover {

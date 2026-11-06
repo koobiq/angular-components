@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KbqScrollbar } from '@koobiq/components/scrollbar';
-import { DocsNextMenuGroup, docsNextMenuGroups } from '../data/menu';
+import { type DocsNextMenuGroup, docsNextMenuGroups } from '../data/menu';
 import { DocsNextContent } from '../services/content';
 import { DocsNextSiteState } from '../services/site-state';
 
@@ -20,7 +20,6 @@ export class DocsNextSideMenu {
 
     /** Address of the open page without its subsection: a component stays selected on any of its tabs. */
     protected readonly current = computed(() => this.state.rest().slice(0, 2).join('/'));
-
     protected readonly groups = computed<DocsNextMenuGroup[]>(() =>
         docsNextMenuGroups(this.state.section() ?? '', this.state.locale(), this.state.framework())
     );

@@ -23,12 +23,16 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     position: fixed;
     inset: 0;
     z-index: 20;
+
     overflow: hidden;
     overscroll-behavior: contain;
+
     background: var(--kbq-background-overlay);
     opacity: 0;
+
     pointer-events: none;
     touch-action: none;
+
     transition: opacity 200ms $fade-easing;
 
     :host(.docs-next-toc-sheet_open) & {
@@ -44,7 +48,9 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     bottom: calc(#{$open-gap} + env(safe-area-inset-bottom));
     left: $open-gap;
     z-index: 21;
+
     height: calc(#{$bar-height} + #{$island-bottom-inset});
+
     pointer-events: none;
 }
 
@@ -54,9 +60,12 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     right: $island-side-inset;
     bottom: $island-bottom-inset;
     left: $island-side-inset;
+
     height: $bar-height;
+
     border-radius: var(--kbq-size-s);
     box-shadow: var(--kbq-shadow-overlay);
+
     transition: opacity 200ms $fade-easing 100ms;
 
     :host(.docs-next-toc-sheet_open) & {
@@ -70,13 +79,17 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 .docs-next-toc-sheet__surface {
     position: absolute;
     inset: 0;
+
     overflow: hidden;
+
     background: var(--kbq-background-bg);
     clip-path: inset(
         calc(100% - #{$bar-height} - #{$island-bottom-inset}) $island-side-inset $island-bottom-inset round
             var(--kbq-size-s)
     );
+
     pointer-events: auto;
+
     transition: clip-path $close-duration $easing;
 
     :host(.docs-next-toc-sheet_open) & {
@@ -90,14 +103,17 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     right: 0;
     bottom: $bar-height;
     left: 0;
+
     box-sizing: border-box;
     max-height: calc(100dvh - #{$open-top-gap} - #{$open-gap} - #{$bar-height});
-    overflow-y: auto;
-    overscroll-behavior: contain;
     // Figma: Tree List starts 8px down and ends with a 48px List End Space.
     padding: var(--kbq-size-s) 0 var(--kbq-size-5xl);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
     opacity: 0;
     scrollbar-width: none;
+
     translate: 0 var(--kbq-size-s);
     transition:
         opacity 150ms $fade-easing,
@@ -123,21 +139,27 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
 
     position: relative;
-    display: flex;
-    min-height: $bar-height;
-    box-sizing: border-box;
-    padding: 0 var(--kbq-size-l);
-    color: var(--kbq-foreground-contrast);
-    text-decoration: none;
-    outline: none;
     isolation: isolate;
 
+    display: flex;
+
+    box-sizing: border-box;
+    min-height: $bar-height;
+    padding: 0 var(--kbq-size-l);
+
+    text-decoration: none;
+
+    color: var(--kbq-foreground-contrast);
+    outline: none;
+
     &::before {
+        content: '';
+
         position: absolute;
         inset: 0 var(--kbq-size-xxs);
         z-index: -1;
+
         border-radius: var(--kbq-size-s);
-        content: '';
     }
 
     &:focus-visible::before {
@@ -161,13 +183,16 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
 // Figma: Indent, a 1px line and 16px to the text.
 .docs-next-toc-sheet__item_nested::after {
+    content: '';
+
     position: absolute;
     top: 0;
     bottom: 0;
     left: var(--kbq-size-l);
+
     width: 1px;
+
     background: var(--kbq-line-contrast-less);
-    content: '';
 }
 
 .docs-next-toc-sheet__item_nested .docs-next-toc-sheet__item-text {
@@ -181,34 +206,44 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     right: 0;
     bottom: 0;
     left: 0;
+    isolation: isolate;
+
     display: flex;
     align-items: center;
+
     height: $bar-height;
     padding: 0 calc(#{$island-side-inset} + var(--kbq-size-xxs));
+
     translate: 0 calc(-1 * #{$island-bottom-inset});
-    isolation: isolate;
     transition: translate $close-duration $easing;
 
     // The island is a card; the open panel is on the page background.
     &::after {
+        content: '';
+
         position: absolute;
         inset: 0;
         z-index: -1;
+
         background: var(--kbq-background-card);
-        content: '';
+
         transition: opacity 200ms $fade-easing;
     }
 
     // The top border of the open panel.
     &::before {
+        content: '';
+
         position: absolute;
         top: 0;
         right: 0;
         left: 0;
+
         height: 1px;
+
         background: var(--kbq-line-contrast-less);
         opacity: 0;
-        content: '';
+
         transition: opacity 200ms $fade-easing;
     }
 
@@ -231,12 +266,15 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     position: absolute;
     inset: 0 $island-side-inset;
     z-index: 1;
+
     padding: 0;
+
+    background: none;
     border: none;
     border-radius: var(--kbq-size-s);
-    background: none;
-    cursor: pointer;
     outline: none;
+
+    cursor: pointer;
 
     &:focus-visible {
         box-shadow: inset 0 0 0 2px var(--kbq-states-line-focus-theme);
@@ -255,8 +293,11 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     flex: none;
     align-items: center;
     justify-content: center;
+
     width: 38px;
+
     pointer-events: none;
+
     transition:
         translate $close-duration $easing,
         rotate $close-duration $easing;
@@ -272,9 +313,9 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
 // Figma: Progress 16px, a 2px ring on a track; it starts at the top and goes clockwise.
 .docs-next-toc-sheet__progress svg {
-    rotate: -90deg;
     fill: none;
     stroke-width: 2;
+    rotate: -90deg;
 }
 
 .docs-next-toc-sheet__progress-track {
@@ -290,12 +331,17 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big-medium);
 
     flex: 1;
+
     min-width: 0;
     overflow: hidden;
-    color: var(--kbq-foreground-contrast);
+
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    color: var(--kbq-foreground-contrast);
+
     pointer-events: none;
+
     transition: opacity 200ms $fade-easing 100ms;
 
     :host(.docs-next-toc-sheet_open) & {

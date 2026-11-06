@@ -107,24 +107,28 @@ export class DocsNextTocRail {
     private readonly document = inject(DOCUMENT);
     private readonly window = inject(KBQ_WINDOW);
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
     private readonly injector = inject(Injector);
+
     private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
     private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
 
-    protected readonly open = signal(false);
-    /** Whether the keyboard opened the panel: a key press is answered at once, without the fade. */
-    protected readonly instant = signal(false);
     private openTimer?: ReturnType<typeof setTimeout>;
     private closeTimer?: ReturnType<typeof setTimeout>;
+
     /** When the panel last closed, in `performance.now()` milliseconds. */
     private closedAt = -Infinity;
+
     /**
      * How the open panel got open: by a press or the keyboard ('press'); by pointing ('hover'), when the pointer is still
      * over it, so a click on an item does not close it and it goes with the pointer; or by pointing and then a press
      * ('pinned'), which keeps it open like a menu until it is closed.
      */
     private mode: 'press' | 'hover' | 'pinned' = 'press';
+
+    protected readonly open = signal(false);
+
+    /** Whether the keyboard opened the panel: a key press is answered at once, without the fade. */
+    protected readonly instant = signal(false);
 
     constructor() {
         inject(DestroyRef).onDestroy(() => this.document.removeEventListener('keydown', this.onEscape));
@@ -187,7 +191,7 @@ export class DocsNextTocRail {
         if (next === undefined) return;
 
         event.preventDefault();
-        items[next].focus();
+        items[next]?.focus();
     }
 
     protected close(returnFocus = false): void {

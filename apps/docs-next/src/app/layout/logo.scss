@@ -8,13 +8,17 @@
 
 .docs-next-logo__link {
     position: relative;
+
     display: flex;
-    align-items: center;
     gap: 9px;
+    align-items: center;
+
     height: 27px;
+
+    text-decoration: none;
+
     border-radius: var(--kbq-size-xxs);
     outline: none;
-    text-decoration: none;
 
     &:focus-visible {
         box-shadow: 0 0 0 2px var(--kbq-states-line-focus-theme);
@@ -27,8 +31,10 @@
 
 .docs-next-logo__letters {
     display: block;
+
     width: 108px;
     height: 27px;
+
     background: var(--kbq-foreground-contrast);
     mask: url('/assets/images/logo-letters.svg') no-repeat center / contain;
 }

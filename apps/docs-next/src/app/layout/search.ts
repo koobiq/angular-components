@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { DocsNextSiteState } from '../services/site-state';
 
@@ -58,16 +58,16 @@ export class DocsNextSearch {
     /** Whether the field-shaped button shows; the phone header opens the dialog from its own icon. */
     readonly withButton = input(true);
 
+    private readonly button = viewChild<ElementRef<HTMLButtonElement>>('button');
+    private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+    private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
+
     /**
      * The field is drawn in while the dialog is open when it was opened from the button, with the pointer on it or with
      * the keyboard from its focus: the backdrop takes the hover away and the focus moves into the dialog, which would
      * widen the field behind it. Opened with the hotkey from elsewhere, the field stays as it was.
      */
     protected readonly held = signal(false);
-
-    private readonly button = viewChild<ElementRef<HTMLButtonElement>>('button');
-    private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-    private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
     open(): void {
         const button = this.button()?.nativeElement;

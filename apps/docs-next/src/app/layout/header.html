@@ -2,6 +2,7 @@
     <docs-next-logo class="docs-next-header__logo" />
 
     <button
+        type="button"
         kbq-button
         class="docs-next-header__version"
         color="contrast"
@@ -49,6 +50,7 @@
         </span>
     }
     <button
+        type="button"
         kbq-button
         kbqOverflowItemsResult
         class="docs-next-header__more"
@@ -66,6 +68,7 @@
     <docs-next-search />
 
     <button
+        type="button"
         kbq-button
         class="kbq-button-icon"
         color="contrast"
@@ -77,6 +80,7 @@
     </button>
 
     <button
+        type="button"
         kbq-button
         class="kbq-button-icon"
         color="contrast"
@@ -91,6 +95,7 @@
 <kbq-dropdown #versionDropdown="kbqDropdown">
     @for (version of state.versions(); track version.id) {
         <button
+            type="button"
             kbq-dropdown-item
             [class.kbq-selected]="version.id === state.version()"
             (click)="state.version.set(version.id)"
@@ -125,7 +130,12 @@
 
 <kbq-dropdown #themeDropdown="kbqDropdown">
     @for (option of themeOptions; track option.mode) {
-        <button kbq-dropdown-item [class.kbq-selected]="option.mode === themeMode()" (click)="setTheme(option.mode)">
+        <button
+            type="button"
+            kbq-dropdown-item
+            [class.kbq-selected]="option.mode === themeMode()"
+            (click)="setTheme(option.mode)"
+        >
             <i kbq-icon="" [class]="option.icon"></i>
             {{ state.t(option.title) }}
         </button>

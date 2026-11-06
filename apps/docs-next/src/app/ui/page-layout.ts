@@ -7,7 +7,7 @@ import {
     inject,
     InjectionToken,
     input,
-    Signal,
+    type Signal,
     signal,
     viewChild
 } from '@angular/core';
@@ -122,8 +122,10 @@ export class DocsNextPageLayout {
 
     readonly wide = input(false);
     readonly withToc = input(true);
+
     /** Whether the page has "Copy" and the other page actions; on a phone they sit in the row over the article. */
     readonly withActions = input(true);
+
     /** Source of a component, which the actions link on a phone. */
     readonly githubUrl = input<string>();
 
@@ -142,6 +144,8 @@ export class DocsNextPageLayout {
             const article = this.article().nativeElement;
             // The article keeps its width in both modes, so its content box is the room the column can take.
             const observer = new ResizeObserver(([entry]) => {
+                if (!entry) return;
+
                 const limit = window
                     .getComputedStyle(host)
                     .getPropertyValue(this.wide() ? '--docs-next-wide-width' : '--docs-next-text-width');

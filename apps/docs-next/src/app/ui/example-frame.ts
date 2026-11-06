@@ -1,10 +1,11 @@
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqCodeBlockFile, KbqCodeBlockModule } from '@koobiq/components/code-block';
+import { type KbqCodeBlockFile, KbqCodeBlockModule } from '@koobiq/components/code-block';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLinkModule } from '@koobiq/components/link';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
-import { DocsNextContent, DocsNextExampleFile } from '../services/content';
+import { DocsNextContent, type DocsNextExampleFile } from '../services/content';
 import { DocsNextSiteState } from '../services/site-state';
 
 const LANGUAGES: Record<string, string> = { ts: 'typescript', html: 'html', css: 'css', scss: 'scss' };
@@ -15,23 +16,25 @@ const LANGUAGES: Record<string, string> = { ts: 'typescript', html: 'html', css:
  */
 @Component({
     selector: 'docs-next-example-frame',
-    imports: [KbqButtonModule, KbqCodeBlockModule, KbqIconModule, KbqLinkModule, KbqToolTipModule],
+    imports: [NgOptimizedImage, KbqButtonModule, KbqCodeBlockModule, KbqIconModule, KbqLinkModule, KbqToolTipModule],
     templateUrl: './example-frame.html',
     styleUrl: './example-frame.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DocsNextExampleFrame {
     protected readonly state = inject(DocsNextSiteState);
+    private readonly content = inject(DocsNextContent);
 
     readonly exampleId = input.required<string>();
     readonly exampleTitle = input.required<string>();
+
     /** Where the source files of the example are loaded from, when its page has them. */
     readonly sources = input<string>();
 
-    private readonly content = inject(DocsNextContent);
     private readonly files = signal<DocsNextExampleFile[]>([]);
 
     protected readonly codeVisible = signal(false);
+
     /** The source files are on their way after the code was asked for. */
     protected readonly codeLoading = signal(false);
     protected readonly codeFiles = computed<KbqCodeBlockFile[]>(() =>

@@ -7,22 +7,22 @@
 
     > .kbq-icon {
         grid-area: 1 / 1;
-        transition-duration: 200ms;
         transition-property: opacity, transform, filter;
+        transition-duration: 200ms;
         transition-timing-function: var(--docs-next-ease-out);
     }
 
     > .docs-next-icon-swap__to,
     &[data-swapped] > .docs-next-icon-swap__from {
         opacity: 0;
-        transform: scale(0.25);
         filter: blur(4px);
+        transform: scale(0.25);
     }
 
     &[data-swapped] > .docs-next-icon-swap__to {
         opacity: 1;
-        transform: none;
         filter: none;
+        transform: none;
     }
 }
 
@@ -35,8 +35,8 @@
 
         > .docs-next-icon-swap__to,
         &[data-swapped] > .docs-next-icon-swap__from {
-            transform: none;
             filter: none;
+            transform: none;
         }
     }
 }

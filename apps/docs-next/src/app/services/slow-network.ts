@@ -1,7 +1,7 @@
-import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { type HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject, Injectable, isDevMode } from '@angular/core';
-import { KBQ_WINDOW } from '@koobiq/components/core';
 import { map, mergeMap, of, timer } from 'rxjs';
+import { KBQ_WINDOW } from '@koobiq/components/core';
 
 interface DocsNextSlowProfile {
     label: string;

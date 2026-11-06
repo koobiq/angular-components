@@ -2,8 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { filter, map } from 'rxjs/operators';
 import { DOCS_NEXT_COMPONENTS } from '../data/components';
 import { docsNextGetSection, docsNextGetSectionPages, docsNextIsAvailable } from '../data/sections';
 import {
@@ -12,13 +12,13 @@ import {
     DOCS_NEXT_TABLET_QUERY,
     DOCS_NEXT_VERSIONS,
     docsNextFormat,
-    DocsNextFramework,
+    type DocsNextFramework,
     docsNextFrameworkTitle,
-    DocsNextI18nKey,
+    type DocsNextI18nKey,
     docsNextIsFramework,
     docsNextIsLocale,
-    DocsNextLocale,
-    DocsNextVersion,
+    type DocsNextLocale,
+    type DocsNextVersion,
     docsNextVersionShortTitle,
     docsNextVersionsOfCount
 } from '../data/site';
@@ -58,7 +58,10 @@ interface DocsNextPath {
 }
 
 const parsePath = (url: string): DocsNextPath | null => {
-    const [locale, framework, ...rest] = url.split(/[?#]/)[0].split('/').filter(Boolean);
+    const [locale, framework, ...rest] = url
+        .replace(/[?#].*/, '')
+        .split('/')
+        .filter(Boolean);
 
     return docsNextIsLocale(locale) && docsNextIsFramework(framework) ? { locale, framework, rest } : null;
 };
@@ -71,7 +74,6 @@ export class DocsNextSiteState {
     private readonly window = inject(KBQ_WINDOW);
     private readonly mobileQuery = this.window.matchMedia?.(DOCS_NEXT_MOBILE_QUERY);
     private readonly tabletQuery = this.window.matchMedia?.(DOCS_NEXT_TABLET_QUERY);
-
     private readonly url = toSignal(
         this.router.events.pipe(
             filter((event) => event instanceof NavigationEnd),
@@ -79,13 +81,14 @@ export class DocsNextSiteState {
         ),
         { initialValue: this.router.url }
     );
-
     private readonly path = computed(() => parsePath(this.url()));
+    private pendingNotice: string | null = null;
 
     readonly locale = computed<DocsNextLocale>(() => this.path()?.locale ?? docsNextStoredLocale(this.window));
     readonly framework = computed<DocsNextFramework>(
         () => this.path()?.framework ?? docsNextStoredFramework(this.window)
     );
+
     /** Section, page and subsection of the open page. */
     readonly rest = computed(() => this.path()?.rest ?? []);
     readonly section = computed(() => this.rest()[0] ?? null);
@@ -93,6 +96,7 @@ export class DocsNextSiteState {
     /** Versions to pick from; `?versions=N` in the address the site opens with tries a list of another length. */
     readonly versions = signal<readonly DocsNextVersion[]>(DOCS_NEXT_VERSIONS);
     readonly version = signal(readStored(this.window, STORAGE_KEYS.version) ?? '21');
+
     /** Title of the chosen version in the header: Next goes without its number. */
     readonly versionTitle = computed(() =>
         this.version() === 'next'
@@ -118,7 +122,11 @@ export class DocsNextSiteState {
 
     /** Explains why a framework switch opened another page than the one the visitor was on. */
     readonly notice = signal<string | null>(null);
-    private pendingNotice: string | null = null;
+
+    /** Component of the open page, if it is a component page. */
+    readonly component = computed(() =>
+        this.section() === 'components' ? DOCS_NEXT_COMPONENTS.find(({ id }) => id === this.rest()[1]) : undefined
+    );
 
     constructor() {
         effect(() => {
@@ -189,11 +197,6 @@ export class DocsNextSiteState {
     setPendingNotice(notice: string | null): void {
         this.pendingNotice = notice;
     }
-
-    /** Component of the open page, if it is a component page. */
-    readonly component = computed(() =>
-        this.section() === 'components' ? DOCS_NEXT_COMPONENTS.find(({ id }) => id === this.rest()[1]) : undefined
-    );
 }
 
 /** Called in an injection context unless a window is passed. */

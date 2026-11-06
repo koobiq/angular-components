@@ -17,5 +17,6 @@ import { DocsNextPageLayout } from '../ui/page-layout';
 })
 export class DocsNextIconsPage {
     protected readonly state = inject(DocsNextSiteState);
+
     protected readonly section = docsNextGetSection('icons')!;
 }

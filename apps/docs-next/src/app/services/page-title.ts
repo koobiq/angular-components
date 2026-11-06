@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs/operators';
+import { filter } from 'rxjs';
 import { DOCS_NEXT_COMPONENTS } from '../data/components';
 import { docsNextGetSection, docsNextGetSectionPages } from '../data/sections';
 import { DocsNextSiteState } from './site-state';
@@ -24,7 +24,10 @@ export class DocsNextPageTitle {
     }
 
     private update(url: string): void {
-        const [, , sectionId, pageId] = url.split(/[?#]/)[0].split('/').slice(1);
+        const [, , sectionId, pageId] = url
+            .replace(/[?#].*/, '')
+            .split('/')
+            .slice(1);
         const name = this.nameOf(sectionId, pageId);
 
         this.title.setTitle(name ? `${name} — ${SITE_TITLE}` : SITE_TITLE);

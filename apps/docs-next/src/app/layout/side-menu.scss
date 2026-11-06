@@ -22,30 +22,33 @@
 .docs-next-side-menu__header {
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, caps-compact-strong);
 
-    padding: var(--kbq-size-s) var(--kbq-size-m);
     margin-top: var(--kbq-size-s);
+    padding: var(--kbq-size-s) var(--kbq-size-m);
     color: var(--kbq-foreground-contrast-secondary);
 }
 
 .docs-next-side-menu__divider {
     height: 1px;
     margin: var(--kbq-size-s) var(--kbq-size-m);
-    border: none;
     background: var(--kbq-line-contrast-less);
+    border: none;
 }
 
 .docs-next-side-menu__item {
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
 
     display: flex;
-    align-items: center;
     gap: var(--kbq-size-xs);
-    min-height: 32px;
+    align-items: center;
+
     box-sizing: border-box;
+    min-height: 32px;
     padding: var(--kbq-size-xs) var(--kbq-size-m);
-    border-radius: var(--kbq-size-s);
-    color: var(--kbq-foreground-contrast);
+
     text-decoration: none;
+
+    color: var(--kbq-foreground-contrast);
+    border-radius: var(--kbq-size-s);
     outline: none;
 
     &:hover {
@@ -95,8 +98,10 @@
 // would belong to nothing.
 .docs-next-side-menu__title {
     flex: 0 1 auto;
+
     min-width: 0;
     overflow: hidden;
+
     text-overflow: ellipsis;
     white-space: nowrap;
 }

@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { type Observable, of } from 'rxjs';
+import { catchError, shareReplay } from 'rxjs';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { Observable, of } from 'rxjs';
-import { catchError, shareReplay } from 'rxjs/operators';
 import { DOCS_NEXT_COMPONENTS } from '../data/components';
-import { DocsNextLocale } from '../data/site';
+import type { DocsNextLocale } from '../data/site';
 
 export interface DocsNextExampleFile {
     name: string;
@@ -23,6 +23,7 @@ export type DocsNextContentBlock =
 export class DocsNextContent {
     private readonly http = inject(HttpClient);
     private readonly window = inject(KBQ_WINDOW);
+
     private readonly cache = new Map<string, Observable<DocsNextContentBlock[] | null>>();
     private readonly sourcesCache = new Map<string, Observable<Record<string, DocsNextExampleFile[]> | null>>();
 
@@ -53,7 +54,7 @@ export class DocsNextContent {
                 url,
                 this.http.get<DocsNextContentBlock[]>(url).pipe(
                     catchError(() => of(null)),
-                    shareReplay(1)
+                    shareReplay({ bufferSize: 1, refCount: false })
                 )
             );
         }
@@ -68,7 +69,7 @@ export class DocsNextContent {
                 sources,
                 this.http.get<Record<string, DocsNextExampleFile[]>>(`/content/${sources}.sources.json`).pipe(
                     catchError(() => of(null)),
-                    shareReplay(1)
+                    shareReplay({ bufferSize: 1, refCount: false })
                 )
             );
         }

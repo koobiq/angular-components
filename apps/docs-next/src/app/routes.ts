@@ -1,4 +1,4 @@
-import { Routes, UrlSegment } from '@angular/router';
+import type { Routes, UrlSegment } from '@angular/router';
 import { DOCS_NEXT_COMPONENT_TABS } from './data/components';
 import { docsNextIsFramework, docsNextIsLocale } from './data/site';
 import { docsNextStoredFramework, docsNextStoredLocale } from './services/site-state';

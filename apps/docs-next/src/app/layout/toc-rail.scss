@@ -4,8 +4,10 @@
 :host {
     position: sticky;
     top: var(--docs-next-header-height);
+
     display: block;
     flex: none;
+
     width: var(--docs-next-toc-rail-width);
 }
 
@@ -30,15 +32,18 @@
 // The button is the target: 40px wide and as high as its ticks, so each tick needs no target of its own.
 .docs-next-toc-rail__trigger {
     display: flex;
+
     box-sizing: border-box;
     width: var(--docs-next-toc-rail-width);
     height: var(--docs-next-toc-rail-height);
     padding: var(--kbq-size-s) var(--kbq-size-m) var(--kbq-size-s) 0;
+
+    background: none;
     border: none;
     border-radius: var(--kbq-size-s);
-    background: none;
-    cursor: pointer;
     outline: none;
+
+    cursor: pointer;
 
     &:focus-visible {
         box-shadow: inset 0 0 0 2px var(--kbq-states-line-focus-theme);
@@ -56,8 +61,10 @@
 .docs-next-toc-rail__tick {
     width: 14px;
     height: 2px;
-    border-radius: 1px;
+
     background: var(--kbq-line-contrast-fade);
+    border-radius: 1px;
+
     transition: background-color 150ms var(--docs-next-ease-out);
 
     &.docs-next-toc-rail__tick_nested {
@@ -82,23 +89,25 @@
     top: calc(-1 * var(--kbq-size-s));
     right: 0;
     z-index: 1;
+
     box-sizing: border-box;
     width: min(260px, calc(100vw - var(--docs-next-aside-width) - 96px));
     // Never less than a few items, however short the window: the list scrolls inside.
     max-height: max(120px, calc(var(--docs-next-toc-rail-room) - var(--kbq-size-l)));
     padding: var(--kbq-size-xs);
-    border: 1px solid var(--kbq-line-contrast-less);
-    border-radius: var(--kbq-size-m);
-    background: var(--kbq-background-card);
-    box-shadow: var(--kbq-shadow-popup);
     overflow-y: auto;
     // The wheel scrolls the list while it has anything to scroll, and the page when it has not or when the list is at its end.
     overscroll-behavior: auto;
+
+    background: var(--kbq-background-card);
+    border: 1px solid var(--kbq-line-contrast-less);
+    border-radius: var(--kbq-size-m);
+    box-shadow: var(--kbq-shadow-popup);
     opacity: 0;
+    visibility: hidden;
     // It comes out of the right, from the edge of the window, and grows from the middle of its right edge.
     transform: translateX(var(--kbq-size-xxl)) scale(0.96);
     transform-origin: right center;
-    visibility: hidden;
     // Going is quicker than coming, as it answers the pointer leaving or an item chosen: the panel goes out of sight after
     // it has faded, and comes into it at once.
     transition:
@@ -108,8 +117,8 @@
 
     &.docs-next-toc-rail__panel_open {
         opacity: 1;
-        transform: none;
         visibility: visible;
+        transform: none;
         transition:
             opacity 150ms var(--docs-next-ease-out),
             transform 150ms var(--docs-next-ease-drawer),
@@ -139,18 +148,14 @@
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
 
     display: block;
-    padding: var(--kbq-size-xs) var(--kbq-size-s);
-    border-radius: var(--kbq-size-s);
-    color: var(--kbq-foreground-contrast);
-    text-decoration: none;
-    outline: none;
 
-    @media (hover: hover) and (pointer: fine) {
-        &:hover {
-            background: var(--kbq-states-background-transparent-hover);
-            color: var(--kbq-foreground-contrast);
-        }
-    }
+    padding: var(--kbq-size-xs) var(--kbq-size-s);
+
+    text-decoration: none;
+
+    color: var(--kbq-foreground-contrast);
+    border-radius: var(--kbq-size-s);
+    outline: none;
 
     &:active {
         background: var(--kbq-states-background-transparent-active);
@@ -166,17 +171,24 @@
 
     // The item the reader is at keeps its own states, as the open item of the side menu does.
     &[aria-current='location'] {
-        background: var(--kbq-background-contrast-less);
         color: var(--kbq-foreground-contrast);
+        background: var(--kbq-background-contrast-less);
+
+        &:active {
+            background: var(--kbq-states-background-contrast-fade-active);
+        }
 
         @media (hover: hover) and (pointer: fine) {
             &:hover {
                 background: var(--kbq-states-background-contrast-fade-hover);
             }
         }
+    }
 
-        &:active {
-            background: var(--kbq-states-background-contrast-fade-active);
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            color: var(--kbq-foreground-contrast);
+            background: var(--kbq-states-background-transparent-hover);
         }
     }
 }

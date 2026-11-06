@@ -6,8 +6,10 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
+
     height: 48px;
     padding: 0 var(--kbq-size-xxs);
+
     border-top: 1px solid var(--kbq-line-contrast-less);
 }
 
@@ -19,16 +21,20 @@
 
 .docs-next-menu-footer__theme {
     position: relative;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
+
     width: 40px;
     height: 48px;
     padding: 0;
-    border: none;
+
     background: none;
-    cursor: pointer;
+    border: none;
     outline: none;
+
+    cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
     .kbq-icon {
@@ -49,11 +55,13 @@
 
     // Figma: Focus Ring - Inner, 2px, 4px from the top and bottom.
     &:focus-visible::after {
+        content: '';
+
         position: absolute;
         inset: var(--kbq-size-xxs) 0;
+
         border-radius: var(--kbq-size-s);
         box-shadow: inset 0 0 0 2px var(--kbq-states-line-focus-theme);
-        content: '';
     }
 }
 

@@ -36,7 +36,7 @@ const DESCRIPTIONS: Record<string, { ru: string; en: string }> = {
                     <li>
                         <a class="docs-next-home__section" [routerLink]="state.link(section.id)">
                             <span class="docs-next-home__title">{{ section.title[state.locale()] }}</span>
-                            <span class="docs-next-home__text">{{ descriptions[section.id][state.locale()] }}</span>
+                            <span class="docs-next-home__text">{{ descriptions[section.id]?.[state.locale()] }}</span>
                         </a>
                     </li>
                 }
@@ -99,6 +99,7 @@ const DESCRIPTIONS: Record<string, { ru: string; en: string }> = {
 })
 export class DocsNextHomePage {
     protected readonly state = inject(DocsNextSiteState);
+
     protected readonly sections = DOCS_NEXT_SECTIONS;
     protected readonly descriptions = DESCRIPTIONS;
 }

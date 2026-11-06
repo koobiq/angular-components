@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -10,7 +11,7 @@ import { DocsNextSiteState } from '../services/site-state';
  */
 @Component({
     selector: 'docs-next-stub',
-    imports: [KbqButtonModule, KbqIconModule, KbqLinkModule],
+    imports: [NgOptimizedImage, KbqButtonModule, KbqIconModule, KbqLinkModule],
     template: `
         <h1 class="docs-next-h1">{{ title() }}</h1>
         <div class="docs-next-stub__card">
@@ -18,7 +19,7 @@ import { DocsNextSiteState } from '../services/site-state';
                 alt=""
                 class="docs-next-stub__image"
                 height="160"
-                src="assets/images/koobiq-illustration-wip.png"
+                ngSrc="assets/images/koobiq-illustration-wip.png"
                 width="320"
             />
             <h2 class="docs-next-stub__title">{{ state.t('stubTitle') }}</h2>

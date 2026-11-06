@@ -19,14 +19,18 @@
 
     display: flex;
     align-items: center;
+
     width: 148px;
     height: 100%;
     padding: 0;
-    border: none;
+
     background: none;
-    cursor: pointer;
+    border: none;
     outline: none;
+
+    cursor: pointer;
     user-select: none;
+
     transition: padding var(--docs-next-search-transition);
 
     // Hover on a touch screen stays after the tap, so it counts only for a pointer that can hover.
@@ -44,16 +48,19 @@
 
     display: flex;
     flex: 1;
+    gap: var(--kbq-size-xs);
     align-items: center;
     justify-content: center;
-    gap: var(--kbq-size-xs);
-    height: 32px;
+
     box-sizing: border-box;
+    height: 32px;
     padding: 0 var(--kbq-size-m);
+
+    color: var(--kbq-foreground-contrast-secondary);
+    background: var(--kbq-background-transparent);
     border: 1px solid var(--kbq-line-contrast-fade);
     border-radius: var(--kbq-size-s);
-    background: var(--kbq-background-transparent);
-    color: var(--kbq-foreground-contrast-secondary);
+
     transition:
         background-color var(--docs-next-search-transition),
         border-color var(--docs-next-search-transition),
@@ -65,23 +72,12 @@
         transition: color var(--docs-next-search-transition);
     }
 
-    // The icon and the label turn contrast, the hotkey stays tertiary.
-    @media (hover: hover) and (pointer: fine) {
-        .docs-next-search__button:hover &,
-        .docs-next-search__button_held & {
-            --kbq-icon-fade-contrast-color: var(--kbq-icon-contrast);
-
-            background: var(--kbq-states-background-transparent-hover);
-            color: var(--kbq-foreground-contrast);
-        }
-    }
-
     // A press answers fast and changes the colour only.
     .docs-next-search__button:active & {
         --kbq-icon-fade-contrast-color: var(--kbq-icon-contrast);
 
-        background: var(--kbq-states-background-transparent-active);
         color: var(--kbq-foreground-contrast);
+        background: var(--kbq-states-background-transparent-active);
         transition-duration: 100ms;
 
         .kbq-icon {
@@ -94,6 +90,17 @@
         border-color: var(--kbq-states-line-focus-theme);
         box-shadow: inset 0 0 0 1px var(--kbq-states-line-focus-theme);
         transition-property: background-color, color;
+    }
+
+    // The icon and the label turn contrast, the hotkey stays tertiary.
+    @media (hover: hover) and (pointer: fine) {
+        .docs-next-search__button:hover &,
+        .docs-next-search__button_held & {
+            --kbq-icon-fade-contrast-color: var(--kbq-icon-contrast);
+
+            color: var(--kbq-foreground-contrast);
+            background: var(--kbq-states-background-transparent-hover);
+        }
     }
 }
 
@@ -138,10 +145,11 @@
     width: min(640px, calc(100vw - 32px));
     margin-top: 12vh;
     padding: 0;
+
+    color: var(--kbq-foreground-contrast);
+    background: var(--kbq-background-card);
     border: 1px solid var(--kbq-line-contrast-less);
     border-radius: var(--kbq-size-m);
-    background: var(--kbq-background-card);
-    color: var(--kbq-foreground-contrast);
     box-shadow: var(--kbq-shadow-popup);
 
     &::backdrop {
@@ -152,20 +160,23 @@
 
 .docs-next-search__field {
     display: flex;
-    align-items: center;
     gap: var(--kbq-size-s);
+    align-items: center;
+
     padding: var(--kbq-size-m) var(--kbq-size-l);
-    border-bottom: 1px solid var(--kbq-line-contrast-less);
+
     color: var(--kbq-foreground-contrast-secondary);
+    border-bottom: 1px solid var(--kbq-line-contrast-less);
 }
 
 .docs-next-search__input {
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
 
     flex: 1;
-    border: none;
-    background: transparent;
+
     color: var(--kbq-foreground-contrast);
+    background: transparent;
+    border: none;
     outline: none;
 
     &::placeholder {
@@ -178,6 +189,6 @@
 
     margin: 0;
     padding: var(--kbq-size-xxl) var(--kbq-size-l);
-    color: var(--kbq-foreground-contrast-secondary);
     text-align: center;
+    color: var(--kbq-foreground-contrast-secondary);
 }

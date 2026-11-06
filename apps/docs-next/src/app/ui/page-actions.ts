@@ -28,6 +28,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             </button>
         } @else {
             <button
+                type="button"
                 kbq-button
                 class="docs-next-page-actions__copy"
                 color="contrast"
@@ -38,7 +39,9 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
                     <i kbq-icon="kbq-square-multiple-o_16" class="docs-next-icon-swap__from"></i>
                     <i kbq-icon="kbq-check_16" class="docs-next-icon-swap__to"></i>
                 </span>
-                {{ copied() ? state.t('copied') : state.t('copyPage') }}
+                <span class="docs-next-page-actions__label">
+                    {{ copied() ? state.t('copied') : state.t('copyPage') }}
+                </span>
             </button>
             @if (githubUrl(); as url) {
                 <a
@@ -55,6 +58,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
                 </a>
             }
             <button
+                type="button"
                 kbq-button
                 class="kbq-button-icon docs-next-page-actions__more"
                 color="contrast"
@@ -68,7 +72,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
 
         <kbq-dropdown #menu="kbqDropdown" xPosition="before">
             @if (state.isMobile()) {
-                <button kbq-dropdown-item (click)="copy()">{{ state.t('copyPage') }}</button>
+                <button type="button" kbq-dropdown-item (click)="copy()">{{ state.t('copyPage') }}</button>
             }
             <a kbq-dropdown-item [href]="location.pathname + '.md'">{{ state.t('viewMarkdown') }}</a>
             <a kbq-dropdown-item [href]="cursorUrl">{{ state.t('addToCursor') }}</a>
@@ -128,6 +132,32 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             order: 1;
         }
 
+        /* Beside the tabs, the row can be too narrow for them and the label together: "Copy" then keeps the icon, the
+           size of the buttons next to it. The label stays for assistive technology. */
+        @container docs-next-page-bar (max-width: 500px) {
+            :host(:not(.docs-next-page-actions_without-tabs)) {
+                .docs-next-page-actions__copy {
+                    width: var(--kbq-size-3xl);
+                    min-width: 0;
+                    padding: 0;
+                    justify-content: center;
+                }
+
+                .docs-next-icon-swap {
+                    margin: 0;
+                }
+
+                .docs-next-page-actions__label {
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip-path: inset(50%);
+                    white-space: nowrap;
+                }
+            }
+        }
+
         .docs-next-page-actions__github {
             order: 2;
         }
@@ -151,8 +181,9 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
 export class DocsNextPageActions {
     protected readonly state = inject(DocsNextSiteState);
     private readonly window = inject(KBQ_WINDOW);
-    protected readonly location = this.window.location;
     private readonly sanitizer = inject(DomSanitizer);
+
+    protected readonly location = this.window.location;
 
     // Constant links to editors, whose schemes the sanitizer would otherwise turn into `unsafe:`.
     protected readonly cursorUrl = this.sanitizer.bypassSecurityTrustUrl(
@@ -164,13 +195,16 @@ export class DocsNextPageActions {
 
     /** Element whose text the main action copies. */
     readonly source = input.required<HTMLElement>();
+
     /** Source of a component on GitHub; other pages have none. */
     readonly githubUrl = input<string>();
+
     /** Whether the tabs stand in the same row, which puts the actions to their right. */
     readonly withTabs = input(false);
 
-    protected readonly copied = signal(false);
     private resetTimer?: ReturnType<typeof setTimeout>;
+
+    protected readonly copied = signal(false);
 
     constructor() {
         inject(DestroyRef).onDestroy(() => clearTimeout(this.resetTimer));

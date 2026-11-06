@@ -10,6 +10,7 @@
         @if (sources()) {
             @if (state.isMobile()) {
                 <button
+                    type="button"
                     kbq-button
                     class="kbq-button-icon"
                     color="theme"
@@ -41,6 +42,7 @@
 
         <div class="docs-next-example__actions">
             <button
+                type="button"
                 kbq-button
                 class="kbq-button-icon"
                 color="theme"
@@ -52,6 +54,7 @@
                 <i kbq-icon="kbq-arrow-rotate-right_16"></i>
             </button>
             <button
+                type="button"
                 kbq-button
                 class="kbq-button-icon"
                 color="theme"
@@ -63,6 +66,7 @@
                 <i kbq-icon="kbq-arrows-expand-diagonal_16"></i>
             </button>
             <button
+                type="button"
                 kbq-button
                 class="kbq-button-icon"
                 color="theme"
@@ -84,7 +88,7 @@
                     target="_blank"
                     aria-label="StackBlitz"
                 >
-                    <img alt="" height="16" src="assets/images/stackblitz.svg" width="11" />
+                    <img alt="" height="16" ngSrc="assets/images/stackblitz.svg" width="11" />
                 </a>
             } @else {
                 <a kbqLink external size="big" href="https://stackblitz.com" rel="noopener noreferrer" target="_blank">

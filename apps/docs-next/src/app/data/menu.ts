@@ -1,6 +1,6 @@
 import { DOCS_NEXT_COMPONENTS } from './components';
-import { docsNextGetSection, docsNextIsAvailable, DocsNextPage } from './sections';
-import { DOCS_NEXT_I18N, DocsNextFramework, DocsNextLocale } from './site';
+import { docsNextGetSection, docsNextIsAvailable, type DocsNextPage } from './sections';
+import { DOCS_NEXT_I18N, type DocsNextFramework, type DocsNextLocale } from './site';
 
 export interface DocsNextMenuItem {
     /** Section and page, the part of the address the open page is matched by. */

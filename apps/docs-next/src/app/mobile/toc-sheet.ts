@@ -5,7 +5,7 @@ import {
     Component,
     computed,
     DestroyRef,
-    ElementRef,
+    type ElementRef,
     inject,
     signal,
     viewChild
@@ -116,7 +116,6 @@ export class DocsNextTocSheet {
 
     protected readonly open = signal(false);
     protected readonly openHeight = signal(0);
-
     protected readonly activeTitle = computed(
         () => this.outline.items().find(({ id }) => id === this.outline.activeId())?.title ?? ''
     );

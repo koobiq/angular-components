@@ -2,8 +2,8 @@ import { DOCUMENT, Location } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { filter } from 'rxjs/operators';
 import { DocsNextHeadingHighlight } from './heading-highlight';
 
 export interface DocsNextOutlineItem {
@@ -29,7 +29,16 @@ export class DocsNextPageOutline {
     private readonly location = inject(Location);
     private readonly highlight = inject(DocsNextHeadingHighlight);
 
+    private readonly url = toSignal(inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd)), {
+        initialValue: null
+    });
+    private container: HTMLElement | null = null;
+
+    /** The item pressed in the contents, while the page is still scrolling to its heading. */
+    private lockedId: string | null = null;
+
     readonly items = signal<DocsNextOutlineItem[]>([]);
+
     /** The items with their addresses, which follow the address of the page: a bare `#id` would resolve to the site root. */
     readonly links = computed<DocsNextOutlineLink[]>(() => {
         this.url();
@@ -40,16 +49,9 @@ export class DocsNextPageOutline {
         }));
     });
     readonly activeId = signal<string | null>(null);
+
     /** How far the page is read, in percent. */
     readonly progress = signal(0);
-
-    private readonly url = toSignal(inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd)), {
-        initialValue: null
-    });
-
-    private container: HTMLElement | null = null;
-    /** The item pressed in the contents, while the page is still scrolling to its heading. */
-    private lockedId: string | null = null;
     private readonly observer = new MutationObserver(() => this.collect());
     private readonly onScroll = (): void => {
         this.updateActive();

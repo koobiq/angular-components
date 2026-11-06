@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { filter } from 'rxjs/operators';
 
 /** The two layouts of the phone menu the mockup offers (Figma: Nav Drawer #1 and #2), kept side by side to compare. */
 export type DocsNextNavVariant = 'levels' | 'accordion';

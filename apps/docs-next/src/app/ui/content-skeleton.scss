@@ -8,11 +8,14 @@
 
 .docs-next-skeleton__status {
     position: absolute;
+
     width: 1px;
     height: 1px;
     overflow: hidden;
-    clip-path: inset(50%);
+
     white-space: nowrap;
+
+    clip-path: inset(50%);
 }
 
 .docs-next-skeleton__paragraph {
@@ -23,15 +26,17 @@
 .docs-next-skeleton__line {
     height: var(--kbq-size-m);
     margin-block: var(--kbq-size-xs);
-    border-radius: var(--kbq-size-xxs);
+
     background: var(--kbq-background-contrast-fade);
+    border-radius: var(--kbq-size-xxs);
+
     animation: docs-next-skeleton-pulse 1.6s ease-in-out infinite;
 }
 
 .docs-next-skeleton__code {
     height: 120px;
-    border-radius: var(--kbq-size-s);
     background: var(--kbq-background-contrast-fade);
+    border-radius: var(--kbq-size-s);
     animation: docs-next-skeleton-pulse 1.6s ease-in-out infinite;
 }
 

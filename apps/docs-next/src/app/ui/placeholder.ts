@@ -1,5 +1,5 @@
-import { DocsNextLocale } from '../data/site';
-import { DocsNextContentBlock } from '../services/content';
+import type { DocsNextLocale } from '../data/site';
+import type { DocsNextContentBlock } from '../services/content';
 
 const SECTIONS: Record<DocsNextLocale, { component: string[]; page: string[]; text: string[] }> = {
     ru: {
@@ -59,9 +59,9 @@ export const docsNextSplitLead = (
     const [first, ...rest] = blocks;
     const match = first?.kind === 'html' ? /^<p[^>]*>([\s\S]*?)<\/p>/.exec(first.html) : null;
 
-    if (!match || first.kind !== 'html') return { lead: null, blocks };
+    if (!match || first?.kind !== 'html') return { lead: null, blocks };
 
     const remainder = first.html.slice(match[0].length);
 
-    return { lead: match[1], blocks: remainder ? [{ kind: 'html', html: remainder }, ...rest] : rest };
+    return { lead: match[1] ?? null, blocks: remainder ? [{ kind: 'html', html: remainder }, ...rest] : rest };
 };

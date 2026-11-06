@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { KbqCodeBlockModule } from '@koobiq/components/code-block';
-import { DocsNextComponent } from '../data/components';
+import type { DocsNextComponent } from '../data/components';
 import { DocsNextSiteState } from '../services/site-state';
 
 const pascal = (value: string): string =>
     value
         .split('-')
-        .map((word) => word[0].toUpperCase() + word.slice(1))
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join('');
 
 /**
@@ -87,15 +87,12 @@ export class DocsNextApiPreview {
     protected readonly className = computed(() =>
         this.isAngular() ? `Kbq${pascal(this.component().angular ?? '')}` : (this.component().react ?? '')
     );
-
     protected readonly selector = computed(() => (this.isAngular() ? `kbq-${this.component().angular}` : null));
-
     protected readonly importLine = computed(() =>
         this.isAngular()
             ? `import { ${this.className()}Module } from '@koobiq/components/${this.component().angular}';`
             : `import { ${this.className()} } from '@koobiq/react-components';`
     );
-
     protected readonly rows = computed(() =>
         this.isAngular()
             ? [

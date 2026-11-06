@@ -4,7 +4,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    ElementRef,
+    type ElementRef,
     inject,
     Injector,
     signal,
@@ -13,8 +13,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { KBQ_WINDOW } from '@koobiq/components/core';
 import { KbqIconButton, KbqIconModule } from '@koobiq/components/icon';
-import { DocsNextMenuGroup, docsNextMenuGroups } from '../data/menu';
-import { DOCS_NEXT_SECTIONS, DocsNextSection } from '../data/sections';
+import { type DocsNextMenuGroup, docsNextMenuGroups } from '../data/menu';
+import { DOCS_NEXT_SECTIONS, type DocsNextSection } from '../data/sections';
 import { DocsNextContent } from '../services/content';
 import { DocsNextSiteState } from '../services/site-state';
 import { DocsNextMenuFooter } from './menu-footer';
@@ -84,7 +84,6 @@ export class DocsNextMobileMenu {
 
     /** The slide is off while the menu opens, so the level of the open page appears in place. */
     protected readonly animated = signal(false);
-
     protected readonly expanded = signal<ReadonlySet<string>>(this.readExpanded());
 
     /** Section whose accordion header is stuck over the list right now. */

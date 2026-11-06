@@ -5,6 +5,8 @@
 // The compiled MDX keeps the `kbq-markdown__*` classes, so the article reuses the markdown styles and only
 // scales them up.
 .docs-next-prose.kbq-markdown {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
+
     --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
     --kbq-markdown-h2-size-margin-bottom: var(--kbq-size-m);
     --kbq-markdown-h3-size-margin-top: var(--kbq-size-xxl);
@@ -12,8 +14,6 @@
     --kbq-markdown-h4-size-margin-top: var(--kbq-size-xl);
     --kbq-markdown-h4-size-margin-bottom: var(--kbq-size-s);
     --kbq-markdown-p-size-margin-bottom: var(--kbq-size-m);
-
-    @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
 
     color: var(--kbq-foreground-contrast);
 

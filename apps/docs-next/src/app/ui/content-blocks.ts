@@ -11,12 +11,12 @@ import {
     signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { KbqCodeBlockModule } from '@koobiq/components/code-block';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { filter } from 'rxjs/operators';
-import { DocsNextContentBlock } from '../services/content';
+import type { DocsNextContentBlock } from '../services/content';
 import { DocsNextHeadingHighlight } from '../services/heading-highlight';
 import { DocsNextPageOutline } from '../services/page-outline';
 import { docsNextIsPlainClick } from '../services/plain-click';
@@ -97,12 +97,21 @@ export class DocsNextContentBlocks {
     private readonly highlight = inject(DocsNextHeadingHighlight);
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-    /** Said to screen readers when an address is copied. */
-    protected readonly announcement = signal('');
+    readonly blocks = input.required<DocsNextContentBlock[]>();
+
     /** One timer per link: a link copied after another must not cancel the way back of the first. */
     private readonly resetTimers = new Map<HTMLAnchorElement, ReturnType<typeof setTimeout>>();
 
-    readonly blocks = input.required<DocsNextContentBlock[]>();
+    /** Said to screen readers when an address is copied. */
+    protected readonly announcement = signal('');
+
+    // The HTML is compiled at build time from the MDX of this repository, so it is trusted: the sanitizer would
+    // otherwise drop the heading ids the table of contents links to.
+    protected readonly rendered = computed<DocsNextRenderedBlock[]>(() =>
+        this.blocks().map((block) =>
+            block.kind === 'html' ? { kind: 'html', html: this.sanitizer.bypassSecurityTrustHtml(block.html) } : block
+        )
+    );
 
     constructor() {
         const destroyRef = inject(DestroyRef);
@@ -127,14 +136,6 @@ export class DocsNextContentBlocks {
             .subscribe(() => this.addHeadingLinks());
         destroyRef.onDestroy(() => this.resetTimers.forEach((timer) => clearTimeout(timer)));
     }
-
-    // The HTML is compiled at build time from the MDX of this repository, so it is trusted: the sanitizer would
-    // otherwise drop the heading ids the table of contents links to.
-    protected readonly rendered = computed<DocsNextRenderedBlock[]>(() =>
-        this.blocks().map((block) =>
-            block.kind === 'html' ? { kind: 'html', html: this.sanitizer.bypassSecurityTrustHtml(block.html) } : block
-        )
-    );
 
     protected onClick(event: MouseEvent): void {
         const link = (event.target as Element).closest<HTMLAnchorElement>(`a.${HEADING_LINK}`);

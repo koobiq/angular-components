@@ -72,6 +72,5 @@ export class DocsNextMobileHeader {
 
         return `${version === 'Next' ? version : `v${version}`} · ${docsNextFrameworkTitle(this.state.framework())}`;
     });
-
     protected readonly contextLabel = computed(() => `${this.state.t('versionAndFramework')}: ${this.context()}`);
 }
