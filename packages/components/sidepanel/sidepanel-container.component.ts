@@ -54,6 +54,7 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
         '[attr.aria-label]': 'sidepanelConfig.ariaLabel ?? null',
         '[attr.aria-labelledby]': 'ariaLabelledBy',
         '[class.kbq-animations-disabled]': 'animationsDisabled',
+        '[class.kbq-sidepanel-container_exiting]': 'isExiting()',
         '[style.transform]': 'stateTransform()',
         '[style.opacity]': 'stateOpacity()'
     }
@@ -170,6 +171,9 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     set ariaLabelledBy(value: string | null) {
         this._ariaLabelledBy.set(value);
     }
+
+    /** @internal */
+    protected readonly isExiting = computed(() => this.animationState() === KbqSidepanelAnimationState.Hidden);
 
     /** @docs-private */
     get size(): string {

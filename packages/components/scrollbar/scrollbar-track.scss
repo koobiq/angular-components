@@ -25,6 +25,16 @@
     }
 }
 
+@keyframes kbq-scrollbar-fade-out {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
 .kbq-scrollbar-track__bar {
     position: absolute;
     inset-inline-end: 0;
@@ -32,16 +42,16 @@
     pointer-events: auto;
 }
 
-.kbq-scrollbar-track__bar_enter,
-.kbq-scrollbar-track__bar_leave {
+.kbq-scrollbar-track__bar_enter {
     @include animation.kbq-animations-off();
 
     animation: kbq-scrollbar-fade var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-enter);
 }
 
 .kbq-scrollbar-track__bar_leave {
-    animation-direction: reverse;
-    animation-timing-function: var(--kbq-animation-easing-exit);
+    animation: kbq-scrollbar-fade-out var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-exit);
+
+    @include animation.kbq-animations-off();
 }
 
 .kbq-scrollbar-track__bar_vertical {

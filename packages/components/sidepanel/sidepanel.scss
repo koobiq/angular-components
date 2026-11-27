@@ -45,6 +45,10 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
         opacity var(--kbq-animation-duration-transition) var(--kbq-animation-easing-standard);
     animation: kbq-sidepanel-enter var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
 
+    &.kbq-sidepanel-container_exiting {
+        transition-timing-function: var(--kbq-animation-easing-exit);
+    }
+
     /* stylelint-disable-next-line selector-class-pattern -- a layout utility that consumers put into the sidepanel body */
     .flex {
         min-height: 0;
