@@ -10,9 +10,8 @@ $overlay-layer-z-index: 980 !default;
 // Background color for all of the backdrops
 $overlay-backdrop-color: rgb(0 0 0 / 50%) !default;
 
-// Default backdrop animation is based on the Material Design swift-ease-out.
-$backdrop-animation-duration: 300ms !default;
-$backdrop-animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1) !default;
+$backdrop-animation-duration: var(--kbq-animation-duration-transition) !default;
+$backdrop-animation-timing-function: var(--kbq-animation-easing-standard) !default;
 
 /// Emits structural styles required for cdk/overlay to function.
 @mixin overlay() {
@@ -125,8 +124,8 @@ $backdrop-animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1) !default;
         visibility: hidden;
         // Define a transition on the visibility so that the `transitionend` event can fire immediately.
         transition:
-            visibility 1ms linear,
-            opacity 1ms linear;
+            visibility var(--kbq-animation-duration-compatibility) linear,
+            opacity var(--kbq-animation-duration-compatibility) linear;
 
         // Note: as of Firefox 57, having the backdrop be `background: none` will prevent it from
         // capturing the user's mouse scroll events. Since we also can't use something like
