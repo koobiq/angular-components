@@ -32,8 +32,9 @@ function readQuickDuration(
     // Resolve CSS math in the element's style context, using a time property that preserves negative results.
     const probe = element.ownerDocument.createElement('span');
 
-    probe.style.display = 'none';
-    probe.style.animationDelay = `calc(${value})`;
+    // Inline priority keeps author styles from changing the probe's visibility or measured time.
+    probe.style.setProperty('display', 'none', 'important');
+    probe.style.setProperty('animation-delay', `calc(${value})`, 'important');
 
     if (!probe.style.animationDelay) return DEFAULT_DURATION;
 
