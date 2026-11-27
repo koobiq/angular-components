@@ -1,5 +1,6 @@
 @use './scrollbar-component-theme';
 
+$scrollbar-transition: var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
 .kbq-scrollbar-component {
     $scrollbar-size-thumb-width: var(--kbq-scrollbar-size-thumb-width);
     $padding-vertical: var(--kbq-scrollbar-size-track-padding-vertical);
@@ -18,10 +19,10 @@
             min-height: $thumb-min-height;
             border: $padding-horizontal solid;
             transition:
-                opacity 0.15s,
-                background-color 0.15s,
-                border-color 0.15s,
-                width 0.15s;
+                opacity $scrollbar-transition,
+                background-color $scrollbar-transition,
+                border-color $scrollbar-transition,
+                width $scrollbar-transition;
         }
 
         &:hover .os-scrollbar-handle,
@@ -40,10 +41,10 @@
             height: 100%;
             border: $padding-horizontal solid;
             transition:
-                opacity 0.15s,
-                background-color 0.15s,
-                border-color 0.15s,
-                height 0.15s;
+                opacity $scrollbar-transition,
+                background-color $scrollbar-transition,
+                border-color $scrollbar-transition,
+                height $scrollbar-transition;
         }
 
         &:hover .os-scrollbar-handle,
@@ -63,9 +64,9 @@
         .os-scrollbar-track {
             border-width: $border-width !important;
             transition:
-                opacity 0.15s,
-                background-color 0.15s,
-                border-color 0.15s;
+                opacity $scrollbar-transition,
+                background-color $scrollbar-transition,
+                border-color $scrollbar-transition;
         }
     }
 }
@@ -135,7 +136,8 @@
 }
 
 .os-size-observer-appear {
-    animation: os-size-observer-appear-animation 1ms forwards;
+    animation: os-size-observer-appear-animation var(--kbq-animation-duration-compatibility)
+        var(--kbq-animation-easing-standard) forwards;
 }
 
 .os-size-observer-listener {
@@ -475,12 +477,12 @@ html[data-overlayscrollbars~='viewport'] > body {
     pointer-events: none;
 
     transition:
-        opacity 0.15s,
-        visibility 0.15s,
-        top 0.15s,
-        right 0.15s,
-        bottom 0.15s,
-        left 0.15s;
+        opacity $scrollbar-transition,
+        visibility $scrollbar-transition,
+        top $scrollbar-transition,
+        right $scrollbar-transition,
+        bottom $scrollbar-transition,
+        left $scrollbar-transition;
 }
 
 body > .os-scrollbar {

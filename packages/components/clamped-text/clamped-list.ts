@@ -10,6 +10,8 @@ import {
     input,
     model,
     numberAttribute,
+    type OnChanges,
+    type SimpleChanges,
     untracked
 } from '@angular/core';
 import {
@@ -46,9 +48,10 @@ import {
     ],
     exportAs: 'kbqClampedList'
 })
-export class KbqClampedList<T> implements KbqClamped, AfterViewInit {
+export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
     private readonly nativeElement = kbqInjectNativeElement();
     private readonly animateCollapse = kbqInjectCollapseAnimation();
+    private durationWasSupplied = false;
 
     /** Clamped text locale configuration. */
     readonly localeConfiguration = kbqInjectClampedTextLocaleConfiguration();
@@ -194,6 +197,11 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit {
         this.overflow.applyVisibility();
     }
 
+    /** @docs-private */
+    ngOnChanges(changes: SimpleChanges): void {
+        if (changes['duration']) this.durationWasSupplied = true;
+    }
+
     /** Toggles the collapsed state of the list. Stops event propagation. */
     toggle(event: Event): void {
         event.stopPropagation();
@@ -201,7 +209,8 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit {
         // Untracked: called from a consumer's `effect()`, the collapsed state read here would make the effect toggle
         // again on every change it makes.
         untracked(() => {
-            const settled = this.animateCollapse(this.nativeElement, this.duration(), () => {
+            const duration = this.durationWasSupplied ? this.duration() : undefined;
+            const settled = this.animateCollapse(this.nativeElement, duration, () => {
                 this.isCollapsed.update((state) => !state);
                 // The animation measures the host right after the change, so the visibility lands here rather
                 // than in the debounced recalculation the state flip also schedules.

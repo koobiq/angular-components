@@ -1,6 +1,4 @@
-@use '../core/styles/functions/timing';
-
-$animation-duration-base: 0.3s;
+$animation-duration-base: var(--kbq-animation-duration-transition);
 
 @mixin -motion-common($duration: $animation-duration-base) {
     animation-duration: $duration;
@@ -10,13 +8,11 @@ $animation-duration-base: 0.3s;
 @mixin -make-motion($className, $keyframeName, $duration: $animation-duration-base) {
     .#{$className}-enter {
         @include -motion-common($duration);
-
         animation-play-state: paused;
     }
 
     .#{$className}-leave {
         @include -motion-common($duration);
-
         animation-play-state: paused;
     }
 
@@ -26,9 +22,9 @@ $animation-duration-base: 0.3s;
     }
 
     .#{$className}-leave.#{$className}-leave-active {
-        pointer-events: none;
         animation-name: #{$keyframeName}Out;
         animation-play-state: running;
+        pointer-events: none;
     }
 }
 
@@ -37,12 +33,12 @@ $animation-duration-base: 0.3s;
 
     .#{$className}-enter {
         transform: translate(0, -25%);
-        animation-timing-function: timing.$ease-out-circ;
+        animation-timing-function: var(--kbq-animation-easing-enter);
     }
 
     .#{$className}-leave {
         transform: translate(0, 0);
-        animation-timing-function: timing.$ease-in-out-circ;
+        animation-timing-function: var(--kbq-animation-easing-exit);
     }
 }
 
@@ -51,15 +47,14 @@ $animation-duration-base: 0.3s;
 
     .#{$className}-enter {
         opacity: 0;
-        animation-timing-function: ease-out;
+        animation-timing-function: var(--kbq-animation-easing-enter);
     }
 
     .#{$className}-leave {
-        animation-timing-function: ease-out;
+        animation-timing-function: var(--kbq-animation-easing-exit);
     }
 }
 
-/* stylelint-disable keyframes-name-pattern -- published names: the CSS of a consumer may refer to them */
 @keyframes mcFadeIn {
     0% {
         opacity: 0;
@@ -102,7 +97,6 @@ $animation-duration-base: 0.3s;
         transform: translate(0, -30%);
     }
 }
-/* stylelint-enable keyframes-name-pattern */
 
 // A full-viewport zoom-and-fade is the most motion-heavy thing the library renders, so it is the
 // least appropriate place to ignore the preference. The transforms have to be reset along with the
@@ -112,14 +106,15 @@ $animation-duration-base: 0.3s;
     @media (prefers-reduced-motion: reduce) {
         .#{$className}-enter,
         .#{$className}-leave {
+            animation: none;
             opacity: 1;
             transform: none;
-            animation: none;
         }
     }
 }
 
 @include fade-motion(fade, mcFade);
 @include zoom-motion(zoom, mcZoom);
+
 @include reduced-motion(fade);
 @include reduced-motion(zoom);

@@ -21,5 +21,5 @@
     /* THEME TOKENS */
     --kbq-top-bar-background: var(--kbq-background-bg);
     --kbq-top-bar-shadow-bottom: var(--kbq-shadow-overflow-normal-bottom);
-    --kbq-top-bar-shadow-transition: ease-out 300ms;
+    --kbq-top-bar-shadow-transition: var(--kbq-animation-easing-enter) var(--kbq-animation-duration-micro);
 }

@@ -36,11 +36,12 @@
 .kbq-scrollbar-track__bar_leave {
     @include animation.kbq-animations-off();
 
-    animation: kbq-scrollbar-fade var(--kbq-scrollbar-transition-duration) ease-in-out;
+    animation: kbq-scrollbar-fade var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-enter);
 }
 
 .kbq-scrollbar-track__bar_leave {
     animation-direction: reverse;
+    animation-timing-function: var(--kbq-animation-easing-exit);
 }
 
 .kbq-scrollbar-track__bar_vertical {
@@ -79,7 +80,7 @@
     pointer-events: auto;
     user-select: none;
 
-    transition: background-color var(--kbq-scrollbar-transition-duration) ease;
+    transition: background-color var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-standard);
 }
 
 .kbq-scrollbar-track__thumb:hover {
