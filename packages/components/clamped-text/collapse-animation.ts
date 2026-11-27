@@ -2,15 +2,62 @@ import { Platform } from '@angular/cdk/platform';
 import { afterNextRender, DestroyRef, inject, Injector, runInInjectionContext } from '@angular/core';
 import { KBQ_WINDOW, kbqAnimationsDisabled } from '@koobiq/components/core';
 
-function readQuickDuration(styles: CSSStyleDeclaration | undefined): number {
-    const value = styles?.getPropertyValue('--kbq-animation-duration-quick').trim();
-    const match = value?.match(/^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(ms|s)$/i);
+const DEFAULT_DURATION = 100;
+const DEFAULT_EASING = 'cubic-bezier(.2, 0, .38, .9)';
 
-    if (!match) return 100;
+function parseCssTime(value: string): number | undefined {
+    const match = value.trim().match(/^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(ms|s)$/i);
+
+    if (!match) return undefined;
 
     const milliseconds = Number(match[1]) * (match[2].toLowerCase() === 's' ? 1000 : 1);
 
-    return Number.isFinite(milliseconds) && milliseconds >= 0 ? milliseconds : 100;
+    return Number.isFinite(milliseconds) && milliseconds >= 0 ? milliseconds : undefined;
+}
+
+function readQuickDuration(
+    browserWindow: Window | null,
+    element: HTMLElement,
+    styles: CSSStyleDeclaration | undefined
+): number {
+    const value = styles?.getPropertyValue('--kbq-animation-duration-quick').trim();
+
+    if (!value) return DEFAULT_DURATION;
+
+    const milliseconds = parseCssTime(value);
+
+    if (milliseconds !== undefined) return milliseconds;
+    if (!browserWindow?.getComputedStyle || !element.isConnected) return DEFAULT_DURATION;
+
+    // Resolve CSS math in the element's style context, using a time property that preserves negative results.
+    const probe = element.ownerDocument.createElement('span');
+
+    probe.style.display = 'none';
+    probe.style.animationDelay = `calc(${value})`;
+
+    if (!probe.style.animationDelay) return DEFAULT_DURATION;
+
+    element.append(probe);
+
+    try {
+        return parseCssTime(browserWindow.getComputedStyle(probe).animationDelay) ?? DEFAULT_DURATION;
+    } finally {
+        probe.remove();
+    }
+}
+
+function readStandardEasing(element: HTMLElement, styles: CSSStyleDeclaration | undefined): string {
+    const easing = styles?.getPropertyValue('--kbq-animation-easing-standard').trim();
+    const KeyframeEffect = element.ownerDocument.defaultView?.KeyframeEffect;
+
+    if (!easing || !KeyframeEffect) return DEFAULT_EASING;
+
+    try {
+        // The Web Animations parser accepts a single easing, including functions with comma-separated arguments.
+        return new KeyframeEffect(null, null, { easing }).getTiming().easing ?? DEFAULT_EASING;
+    } catch {
+        return DEFAULT_EASING;
+    }
 }
 
 /**
@@ -56,8 +103,8 @@ export function kbqInjectCollapseAnimation(): (
 
         const styles = browserWindow?.getComputedStyle?.(element);
         const timing = {
-            duration: duration ?? readQuickDuration(styles),
-            easing: styles?.getPropertyValue('--kbq-animation-easing-standard').trim() || 'cubic-bezier(.2, 0, .38, .9)'
+            duration: duration ?? readQuickDuration(browserWindow, element, styles),
+            easing: readStandardEasing(element, styles)
         };
         const from = element.getBoundingClientRect().height;
 
