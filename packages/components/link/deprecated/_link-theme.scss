@@ -169,7 +169,7 @@ $-kbq-link-trailing-icon-reserve: 15.5px;
         @include kbq-link-geometry();
         @include kbq-link-state();
 
-        transition: color var(--kbq-animation-duration-micro) var(--kbq-animation-easing-exit);
+        transition: color var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
 
         &.kbq-hovered,
         &:hover {
