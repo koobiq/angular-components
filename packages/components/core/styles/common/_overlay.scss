@@ -124,8 +124,8 @@ $backdrop-animation-timing-function: var(--kbq-animation-easing-standard) !defau
         visibility: hidden;
         // Define a transition on the visibility so that the `transitionend` event can fire immediately.
         transition:
-            visibility var(--kbq-animation-duration-compatibility) linear,
-            opacity var(--kbq-animation-duration-compatibility) linear;
+            visibility var(--kbq-animation-duration-compatibility) var(--kbq-animation-easing-standard),
+            opacity var(--kbq-animation-duration-compatibility) var(--kbq-animation-easing-standard);
 
         // Note: as of Firefox 57, having the backdrop be `background: none` will prevent it from
         // capturing the user's mouse scroll events. Since we also can't use something like
