@@ -521,7 +521,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'core',
                     hasApi: true,
                     apiId: 'core',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2026-12-11')
                 },
                 {
                     id: DocsStructureItemId.Datepicker,
