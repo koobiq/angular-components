@@ -57,14 +57,14 @@
         @include animation.kbq-animations-off();
 
         height: var(--kbq-accordion-content-height, auto);
-        transition: height 300ms ease-out;
+        transition: height var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
     }
 
     &[data-state='closed'] {
         @include animation.kbq-animations-off();
 
         height: 0;
-        transition: height 300ms ease-out;
+        transition: height var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit);
     }
 }
 

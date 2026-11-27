@@ -14,13 +14,13 @@
     padding-right: var(--kbq-toast-size-container-padding-right);
     padding-left: var(--kbq-toast-size-container-padding-left);
 
-    animation: kbq-toast-enter 150ms ease-out;
+    animation: kbq-toast-enter var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
 
     &.kbq-toast_leaving {
         @include animation.kbq-animations-off();
 
         pointer-events: none;
-        animation: kbq-toast-leave 300ms ease-in forwards;
+        animation: kbq-toast-leave var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit) forwards;
     }
 }
 

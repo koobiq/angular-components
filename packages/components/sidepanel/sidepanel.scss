@@ -5,8 +5,6 @@
 
 $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
 
-$state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
-
 @mixin -sidepanel-container($selected-side) {
     $sides: top, right, bottom, left;
     $opposite-sides: (
@@ -43,9 +41,9 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
 
     // The state of the container sets its `transform` and `opacity`, see `KbqSidepanelContainerComponent`.
     transition:
-        transform $state-transition,
-        opacity $state-transition;
-    animation: kbq-sidepanel-enter $state-transition;
+        transform var(--kbq-animation-duration-transition) var(--kbq-animation-easing-standard),
+        opacity var(--kbq-animation-duration-transition) var(--kbq-animation-easing-standard);
+    animation: kbq-sidepanel-enter var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
 
     /* stylelint-disable-next-line selector-class-pattern -- a layout utility that consumers put into the sidepanel body */
     .flex {
@@ -213,7 +211,7 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
     padding: var(--kbq-sidepanel-size-header-padding-vertical) var(--kbq-sidepanel-size-header-padding-right)
         var(--kbq-sidepanel-size-header-padding-vertical) var(--kbq-sidepanel-size-header-padding-left);
 
-    transition: box-shadow 100ms ease-in-out;
+    transition: box-shadow var(--kbq-animation-duration-quick) var(--kbq-animation-easing-standard);
 
     .kbq-sidepanel-close {
         margin-left: var(--kbq-sidepanel-size-close-button-margin-left);
@@ -253,7 +251,7 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
     padding: var(--kbq-sidepanel-size-footer-padding-top) var(--kbq-sidepanel-size-footer-padding-horizontal)
         var(--kbq-sidepanel-size-footer-padding-bottom);
 
-    transition: box-shadow 100ms ease-in-out;
+    transition: box-shadow var(--kbq-animation-duration-quick) var(--kbq-animation-easing-standard);
 
     .kbq-sidepanel-actions {
         display: flex;

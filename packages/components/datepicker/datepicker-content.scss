@@ -23,13 +23,15 @@ $kbq-datepicker-non-touch-calendar-height: 270px;
         padding-top: var(--kbq-datepicker-size-container-padding-vertical);
         padding-bottom: var(--kbq-datepicker-size-container-padding-vertical);
 
-        animation: kbq-datepicker-calendar-enter 120ms 100ms cubic-bezier(0.55, 0, 0.55, 0.2) backwards;
+        animation: kbq-datepicker-calendar-enter var(--kbq-animation-duration-reveal)
+            var(--kbq-animation-delay-calendar-enter) var(--kbq-animation-easing-enter) backwards;
     }
 
     &.kbq-datepicker__content_leave {
         @include animation.kbq-animations-off();
 
-        animation: kbq-datepicker-content-leave 100ms linear forwards;
+        animation: kbq-datepicker-content-leave var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit)
+            forwards;
     }
 
     &.kbq-animations-disabled .kbq-calendar {

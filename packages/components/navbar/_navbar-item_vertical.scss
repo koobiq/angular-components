@@ -75,8 +75,8 @@
             margin-left: calc(-1 * var(--kbq-size-s));
             opacity: 0;
             transition:
-                opacity 150ms ease-out,
-                margin-left 150ms ease-out;
+                opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard),
+                margin-left var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
         }
 
         &.kbq-navbar-bento:hover,
