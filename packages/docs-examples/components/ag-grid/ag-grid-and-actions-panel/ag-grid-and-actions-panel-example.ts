@@ -82,23 +82,16 @@ type ExampleAction = {
             width: 100%;
         }
 
-        /*
-         * Reserve space for the actions panel only while it's open, animating in sync with its
-         * own slide transition instead of a permanent gap that's still there once the panel is
-         * closed. Duration/curve values below are copied from KBQ_ACTIONS_PANEL_CONTAINER_ANIMATION
-         * (packages/components/actions-panel/actions-panel-container.ts) — not importable here since
-         * that trigger is defined for the panel's own 'state' animation, not exposed as CSS. Keep in
-         * sync if that trigger's durations/curve ever change.
-         */
+        /* Use the Actions Panel's motion tokens to keep the grid padding in sync with the panel. */
         :host ::ng-deep .ag-body-viewport {
             padding-bottom: 0;
-            transition: padding-bottom 150ms cubic-bezier(0.4, 0, 0.2, 1);
+            transition: padding-bottom var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit);
         }
 
         :host(.example-grid_actions-panel-opened) ::ng-deep .ag-body-viewport {
             /* see ACTIONS_PANEL_HEIGHT */
             padding-bottom: 72px;
-            transition: padding-bottom 125ms cubic-bezier(0.4, 0, 0.2, 1);
+            transition: padding-bottom var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

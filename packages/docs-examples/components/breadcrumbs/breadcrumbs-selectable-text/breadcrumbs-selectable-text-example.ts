@@ -59,7 +59,7 @@ import { TRANSLATIONS } from './l10n';
             border-radius: var(--kbq-size-xxs);
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.2s ease;
+            transition: opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
         }
 
         a:hover .example-item__copy-icon,
