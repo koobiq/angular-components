@@ -46,6 +46,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import {
     applyPopupMargins,
     EmptyFocusTrapStrategy,
+    ESCAPE,
     KBQ_OVERLAY_LAYERS,
     type KbqCaretRect,
     KbqComponentColors,
@@ -67,6 +68,7 @@ import {
     PopUpPlacements,
     PopUpSizes,
     PopUpTriggers,
+    PopUpVisibility,
     POSITION_TO_CSS_MAP
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -181,6 +183,8 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     }
 
     ngAfterViewInit() {
+        let reopening = false;
+
         this.visibleChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((state) => {
             if (this.offset !== null && state && this.elementRef) {
                 applyPopupMargins(
@@ -196,12 +200,19 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
             if (state) {
                 this.detectChanges();
                 this.updateArrowPosition();
+
+                if (reopening && this.trigger?.capturesFocusOnOpen) {
+                    this.cdkTrapFocus().focusTrap.focusFirstTabbableElement();
+                }
+
+                reopening = false;
             }
 
             // Every closing path ends here, and the panel is still in the DOM at this point, so this is the
             // one place where focus can be handed back to the trigger instead of falling to `<body>`.
             if (!state) {
                 this.trigger?.restoreFocus();
+                reopening = true;
             }
         });
 
@@ -226,6 +237,13 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
 
         // Spent, so that a container closing on Escape, such as a modal around an overlay layer, stays open.
         event?.preventDefault();
+
+        if (this.trigger) {
+            this.trigger.suppressMotion();
+        } else {
+            this.classMap = { ...this.classMap, 'kbq-popover_motion-disabled': true };
+        }
+
         this.requestClose();
     }
 
@@ -556,6 +574,8 @@ export class KbqPopoverTrigger
      * pointer and focus listeners reach with the name they have just written.
      */
     private deliberateOpen = true;
+    private motionDisabled = false;
+    private handlingEscapeKeydown = false;
 
     /** Input (`kbqPopoverDefaultPaddings`) — sets {@link defaultPaddings}. */
     set popoverDefaultPaddings(value: boolean) {
@@ -1026,7 +1046,11 @@ export class KbqPopoverTrigger
         const event = this.mouseEvent;
         const pointerEvent =
             this.relativeToPointer && this.triggerName === PopUpTriggers.Click && event?.detail ? event : null;
+        const keyboardInitiated =
+            this.triggerName === PopUpTriggers.Keydown ||
+            (this.triggerName === PopUpTriggers.Click && event?.detail === 0);
         const wasAttached = !!this.instance;
+        const wasHiding = untracked(() => this.instance?.visibility === PopUpVisibility.Hidden);
 
         this.mouseEvent = undefined;
 
@@ -1050,17 +1074,53 @@ export class KbqPopoverTrigger
         }
 
         this.deliberateOpen = !passiveOpenEvents.includes(this.triggerName);
+        this.motionDisabled = keyboardInitiated;
 
         super.show(delay);
 
+        if ((wasHiding && this.triggerName !== 'mouseenter') || (pointerEvent && wasAttached)) {
+            this.ngZone.run(() => this.instance?.show(delay));
+        }
+
         if (pointerEvent && wasAttached) {
-            this.ngZone.run(() => this.instance.show(delay));
             this.updatePosition();
             this.strategy?.withLockedPosition(false);
             this.overlayRef?.updatePosition();
             this.strategy?.withLockedPosition(true);
             this.instance?.updateArrowPosition();
         }
+
+        this.updateMotionDisabledClass();
+
+        // The delayed show no longer needs to retain the event that initiated it. In particular, a later
+        // programmatic show must not inherit a stale keyboard trigger and skip motion by accident.
+        if (keyboardInitiated) this.triggerName = PopUpTriggers.Program;
+    }
+
+    /**
+     * Suppresses motion for an Escape close.
+     *
+     * @internal
+     */
+    suppressMotion(): void {
+        this.motionDisabled = true;
+        this.updateMotionDisabledClass();
+    }
+
+    override keydownHandler(event: KeyboardEvent): void {
+        this.handlingEscapeKeydown = event.keyCode === ESCAPE && !event.defaultPrevented;
+
+        try {
+            super.keydownHandler(event);
+        } finally {
+            this.handlingEscapeKeydown = false;
+        }
+    }
+
+    override hide(delay: number = this.leaveDelay): void {
+        if (this.handlingEscapeKeydown) this.suppressMotion();
+
+        super.hide(delay);
     }
 
     /** Current click point in viewport coordinates, or `null` when the host or an explicit origin is used. @docs-private */
@@ -1164,6 +1224,16 @@ export class KbqPopoverTrigger
         }
 
         this.instance.updateClassMap(POSITION_TO_CSS_MAP[newPlacement], this.customClass, this.size);
+        this.updateMotionDisabledClass();
+    }
+
+    private updateMotionDisabledClass(): void {
+        if (!this.instance) return;
+
+        this.instance.classMap = {
+            ...this.instance.classMap,
+            'kbq-popover_motion-disabled': this.motionDisabled
+        };
     }
 
     /** @docs-private */
