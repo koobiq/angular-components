@@ -1,11 +1,12 @@
 <div
     #popover
     role="dialog"
-    class="kbq-popover-confirm kbq-popover"
+    class="kbq-popover-confirm kbq-popover kbq-pop-up_exit-animated"
     [attr.aria-label]="confirmText"
     [id]="panelId"
     [class.kbq-popover_arrowless]="!arrow"
-    [cdkTrapFocus]="isTrapFocus"
+    [attr.inert]="visibility === 'hidden' ? '' : null"
+    [cdkTrapFocus]="isTrapFocus && visibility !== 'hidden'"
     [class]="classMap"
     [class.kbq-animations-disabled]="animationsDisabled"
     [class.kbq-popover_visible]="isVisible()"

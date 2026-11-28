@@ -364,10 +364,15 @@
         }
     }
 
-    // The overlays are attached outside the route host.
-    ::ng-deep .dev-motion-popover_before {
+    // The overlays are attached outside the route host. Before used a vertical scale and closed immediately.
+    ::ng-deep .kbq-popover.dev-motion-popover_before:not(.kbq-popover_visible) {
+        transform: scale(1, 0.8);
+        transition: none;
+    }
+
+    ::ng-deep .kbq-popover.dev-motion-popover_before.kbq-popover_visible {
         --kbq-animation-duration-reveal: 120ms;
-        --kbq-animation-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+        --kbq-popover-transition-easing: cubic-bezier(0, 0, 0.2, 1);
     }
 
     ::ng-deep .dev-motion-modal_before .kbq-modal-container {

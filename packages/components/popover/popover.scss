@@ -27,10 +27,42 @@ $z-index-above-content: 2;
     white-space: pre-line;
     list-style: none;
 
+    --kbq-popover-transition-easing: cubic-bezier(0.23, 1, 0.32, 1);
+    --kbq-popover-motion-offset-x: 0px;
+    --kbq-popover-motion-offset-y: 3px;
+
     // Shown once `KbqPopUp.show()` has made it visible.
     opacity: 0;
+    transform: translate(var(--kbq-popover-motion-offset-x), var(--kbq-popover-motion-offset-y)) scale(0.97);
+    transition:
+        opacity var(--kbq-animation-duration-reveal) var(--kbq-popover-transition-easing),
+        transform var(--kbq-animation-duration-reveal) var(--kbq-popover-transition-easing);
 
-    transform: scale(1, 0.8);
+    &.kbq-popover_placement-top,
+    &.kbq-popover_placement-top-left,
+    &.kbq-popover_placement-top-right {
+        --kbq-popover-motion-offset-y: 3px;
+    }
+
+    &.kbq-popover_placement-bottom,
+    &.kbq-popover_placement-bottom-left,
+    &.kbq-popover_placement-bottom-right {
+        --kbq-popover-motion-offset-y: -3px;
+    }
+
+    &.kbq-popover_placement-left,
+    &.kbq-popover_placement-left-top,
+    &.kbq-popover_placement-left-bottom {
+        --kbq-popover-motion-offset-x: 3px;
+        --kbq-popover-motion-offset-y: 0px;
+    }
+
+    &.kbq-popover_placement-right,
+    &.kbq-popover_placement-right-top,
+    &.kbq-popover_placement-right-bottom {
+        --kbq-popover-motion-offset-x: -3px;
+        --kbq-popover-motion-offset-y: 0px;
+    }
 
     &.kbq-popover_small {
         width: var(--kbq-popover-size-container-width-small);
@@ -53,10 +85,24 @@ $z-index-above-content: 2;
 
         opacity: 1;
         transform: none;
-        transition:
-            opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter),
-            transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
     }
+
+    &.kbq-popover_motion-disabled {
+        transition: none;
+    }
+
+    @include animation.kbq-animations-off();
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kbq-popover {
+        transform: none;
+        transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-popover-transition-easing);
+    }
+}
+
+.kbq-popover__panel:has(> * > .kbq-popover[inert]) {
+    pointer-events: none;
 }
 
 .kbq-popover__content {
