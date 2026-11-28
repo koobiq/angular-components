@@ -220,3 +220,104 @@
         transform: translateY(100%);
     }
 }
+
+.dev-motion-stage_interactive,
+.dev-motion-stage_inline {
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--kbq-size-m);
+}
+
+.dev-motion-stage_inline {
+    place-items: start stretch;
+    gap: var(--kbq-size-s);
+}
+
+.dev-motion-select {
+    inline-size: min(100%, 176px);
+}
+
+.dev-motion-content-panel {
+    --kbq-content-panel-vertical-padding: var(--kbq-size-m);
+
+    block-size: 176px;
+    border-radius: var(--kbq-size-s);
+    background: var(--kbq-background-bg-secondary);
+}
+
+.dev-motion-content-panel__main {
+    display: grid;
+    gap: var(--kbq-size-xs);
+    padding: var(--kbq-size-m);
+    overflow-wrap: anywhere;
+}
+
+::ng-deep .dev-motion-sidepanel .kbq-sidepanel-container {
+    --kbq-sidepanel-size-small-width: min(400px, calc(100vw - var(--kbq-size-l)));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    // Keep the component's own transitions, keyframes and animation-disabled rules.
+    :host ::ng-deep .dev-motion-sample_before {
+        .kbq-accordion-trigger__icon {
+            --kbq-animation-duration-micro: 300ms;
+            --kbq-animation-easing-standard: ease-out;
+        }
+
+        .kbq-accordion-content {
+            --kbq-animation-duration-transition: 300ms;
+            --kbq-animation-easing-enter: ease-out;
+            --kbq-animation-easing-exit: ease-out;
+        }
+
+        .kbq-tab-list__active-tab-underline {
+            --kbq-animation-duration-transition: 200ms;
+            --kbq-animation-easing-standard: ease-in-out;
+        }
+
+        .kbq-tab-label_underlined {
+            --kbq-animation-duration-micro: 200ms;
+            --kbq-animation-easing-standard: ease-in-out;
+        }
+
+        .dev-motion-content-panel {
+            --kbq-animation-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+            --kbq-animation-easing-exit: cubic-bezier(0.4, 0, 1, 1);
+        }
+
+        .kbq-content-panel-container__scrollbar_animating,
+        .kbq-content-panel-container__panel_enter {
+            --kbq-animation-duration-transition: 150ms;
+        }
+
+        .kbq-content-panel-container__opened .kbq-content-panel-container__scrollbar_animating,
+        .kbq-content-panel-container__panel_leave {
+            --kbq-animation-duration-transition: 125ms;
+        }
+    }
+
+    // The overlays are attached outside the route host.
+    ::ng-deep .dev-motion-popover_before {
+        --kbq-animation-duration-reveal: 120ms;
+        --kbq-animation-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+    }
+
+    ::ng-deep .dev-motion-modal_before .kbq-modal-container {
+        --kbq-animation-duration-transition: 300ms;
+        --kbq-animation-easing-enter: cubic-bezier(0.075, 0.82, 0.165, 1);
+        --kbq-animation-easing-exit: cubic-bezier(0.785, 0.135, 0.15, 0.86);
+    }
+
+    ::ng-deep .kbq-modal-mask:has(+ .dev-motion-modal_before) {
+        --kbq-animation-duration-transition: 300ms;
+        --kbq-animation-easing-enter: ease-out;
+        --kbq-animation-easing-exit: ease-out;
+    }
+
+    ::ng-deep .dev-motion-sidepanel_before .kbq-sidepanel-container {
+        --kbq-animation-duration-transition: 300ms;
+        --kbq-animation-easing-enter: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+        --kbq-animation-easing-standard: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+        --kbq-animation-easing-exit: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+    }
+}

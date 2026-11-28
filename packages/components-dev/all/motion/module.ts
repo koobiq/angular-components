@@ -5,20 +5,43 @@ import {
     Component,
     ElementRef,
     inject,
+    Injector,
     signal,
+    TemplateRef,
     WritableSignal
 } from '@angular/core';
+import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqContentPanelModule } from '@koobiq/components/content-panel';
+import { KbqDropdownModule } from '@koobiq/components/dropdown';
+import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
+import { KbqPopoverModule } from '@koobiq/components/popover';
+import { KbqSelectModule } from '@koobiq/components/select';
+import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
+import { KbqTabsModule } from '@koobiq/components/tabs';
 
 type ToastAnimation = 'entering' | 'leaving';
 
 type ToastPhase = ToastAnimation | 'shown' | 'hidden';
 
+type MotionVersion = { name: 'before' | 'after'; label: string };
+
 @Component({
     selector: 'dev-motion-app',
-    imports: [KbqButtonModule],
+    imports: [
+        KbqAccordionModule,
+        KbqButtonModule,
+        KbqContentPanelModule,
+        KbqDropdownModule,
+        KbqModalModule,
+        KbqPopoverModule,
+        KbqSelectModule,
+        KbqSidepanelModule,
+        KbqTabsModule
+    ],
     templateUrl: './template.html',
     styleUrl: './styles.scss',
+    providers: [KbqSidepanelService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { lang: 'ru' }
 })
@@ -31,6 +54,16 @@ export class DevMotionApp {
         { name: 'before', label: 'Было', toastPhase: signal<ToastPhase>('hidden') },
         { name: 'after', label: 'Стало', toastPhase: signal<ToastPhase>('hidden') }
     ] as const;
+
+    protected readonly accordionExpanded = signal(false);
+    protected readonly selectedTab = signal(0);
+    protected readonly contentPanelOpened = signal(false);
+    protected readonly modalVersion = signal<MotionVersion | null>(null);
+    protected readonly sidepanelStack = signal<{ version: MotionVersion; depth: 1 | 2 } | null>(null);
+
+    private readonly injector = inject(Injector);
+    private readonly modal = inject(KbqModalService);
+    private readonly sidepanel = inject(KbqSidepanelService);
 
     constructor() {
         const document = inject(DOCUMENT);
@@ -64,5 +97,40 @@ export class DevMotionApp {
         if (run === this.toastRun()) {
             phase.update((current) => (current === 'entering' ? 'shown' : 'hidden'));
         }
+    }
+
+    protected openModal(version: MotionVersion): void {
+        if (this.modalVersion()) return;
+
+        this.modalVersion.set(version);
+        const dialog = this.modal.create({
+            injector: this.injector,
+            kbqSize: ModalSize.Small,
+            kbqWrapClassName: version.name === 'before' ? 'dev-motion-modal_before' : undefined,
+            kbqTitle: `Модальное окно — ${version.label}`,
+            kbqContent: 'При открытии и закрытии окна одновременно меняется затемнение страницы.',
+            kbqOkText: 'Закрыть',
+            kbqCancelText: '',
+            kbqMaskClosable: true
+        });
+
+        dialog.afterClose.subscribe(() => this.modalVersion.set(null));
+    }
+
+    protected openSidepanel(template: TemplateRef<unknown>, version: MotionVersion, depth: 1 | 2): void {
+        const stack = this.sidepanelStack();
+
+        if ((stack?.depth ?? 0) !== depth - 1 || (stack && stack.version !== version)) return;
+
+        this.sidepanelStack.set({ version, depth });
+        const panel = this.sidepanel.open(template, {
+            size: KbqSidepanelSize.Small,
+            overlayPanelClass: ['dev-motion-sidepanel', `dev-motion-sidepanel_${version.name}`],
+            data: version
+        });
+
+        panel.afterClosed().subscribe(() => {
+            this.sidepanelStack.update((current) => (current?.depth === 2 ? { version, depth: 1 } : null));
+        });
     }
 }
