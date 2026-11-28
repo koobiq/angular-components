@@ -3,6 +3,7 @@ import { BasePortalOutlet, CdkPortalOutlet, type ComponentPortal, type TemplateP
 import {
     afterNextRender,
     type AfterRenderRef,
+    ANIMATION_MODULE_TYPE,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
@@ -19,7 +20,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { type Observable, Subject } from 'rxjs';
-import { kbqAfterAnimations, kbqAnimationsDisabled } from '@koobiq/components/core';
+import { KBQ_ANIMATIONS_CONFIG, kbqAfterAnimations } from '@koobiq/components/core';
 import {
     type KbqSidepanelAnimationEvent,
     KbqSidepanelAnimationState,
@@ -86,7 +87,9 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private destroyed?: boolean;
 
     /** Whether the sidepanel moves without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
 
     /** ID for the container DOM element, assigned by the `KbqSidepanelRef` created along with the container. */
     id = '';
