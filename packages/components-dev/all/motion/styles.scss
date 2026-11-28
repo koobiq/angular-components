@@ -321,3 +321,10 @@
         --kbq-animation-easing-exit: cubic-bezier(0.455, 0.03, 0.515, 0.955);
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    // Tabs do not disable the hover underline transition with the shared reduced-motion mixin.
+    :host ::ng-deep .dev-motion-sample .kbq-tab-label_underlined {
+        --kbq-animation-duration-micro: 0ms;
+    }
+}

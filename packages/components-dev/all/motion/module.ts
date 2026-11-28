@@ -125,6 +125,7 @@ export class DevMotionApp {
         this.sidepanelStack.set({ version, depth });
         const panel = this.sidepanel.open(template, {
             size: KbqSidepanelSize.Small,
+            hasBackdrop: false,
             overlayPanelClass: ['dev-motion-sidepanel', `dev-motion-sidepanel_${version.name}`],
             data: version
         });
