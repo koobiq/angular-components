@@ -158,4 +158,396 @@
             }
         </div>
     </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-dropdown-title">
+        <h2 class="kbq-title" id="dev-motion-dropdown-title">Dropdown</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button
+                            kbq-button
+                            type="button"
+                            [attr.aria-label]="`Открыть меню — ${version.label}`"
+                            [kbqDropdownTriggerFor]="menu"
+                        >
+                            Открыть меню
+                        </button>
+                        <kbq-dropdown #menu="kbqDropdown">
+                            <button kbq-dropdown-item type="button">Переименовать</button>
+                            <button kbq-dropdown-item type="button">Копировать</button>
+                        </kbq-dropdown>
+                    </div>
+                    <p class="dev-motion-caption">Открытие и закрытие без анимации.</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-select-title">
+        <h2 class="kbq-title" id="dev-motion-select-title">Select</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <kbq-form-field class="dev-motion-select">
+                            <kbq-select value="name" [aria-label]="`Сортировка — ${version.label}`">
+                                <kbq-option value="name">По имени</kbq-option>
+                                <kbq-option value="date">По дате</kbq-option>
+                                <kbq-option value="status">По статусу</kbq-option>
+                            </kbq-select>
+                        </kbq-form-field>
+                    </div>
+                    <p class="dev-motion-caption">Открытие и закрытие без анимации.</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-popover-title">
+        <h2 class="kbq-title" id="dev-motion-popover-title">Popover</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button
+                            kbq-button
+                            kbqPopover
+                            type="button"
+                            kbqPopoverSize="small"
+                            kbqPopoverHeader="Срок хранения"
+                            kbqPopoverContent="История хранится 30 дней."
+                            [attr.aria-label]="`Открыть Popover — ${version.label}`"
+                            [kbqPopoverClass]="version.name === 'before' ? 'dev-motion-popover_before' : undefined"
+                        >
+                            Открыть Popover
+                        </button>
+                    </div>
+                    <dl class="dev-motion-caption">
+                        <dt>Открытие · прозрачность и масштаб</dt>
+                        <dd>
+                            @if (version.name === 'before') {
+                                <code>120ms cubic-bezier(0, 0, 0.2, 1)</code>
+                            } @else {
+                                <code>150ms (Reveal) {{ easingCurves().enter }} (Enter)</code>
+                            }
+                        </dd>
+                        <dt>Закрытие</dt>
+                        <dd>Без анимации.</dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-modal-title">
+        <h2 class="kbq-title" id="dev-motion-modal-title">Modal</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let before = version.name === 'before';
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button
+                            kbq-button
+                            type="button"
+                            [attr.aria-label]="`Открыть Modal — ${version.label}`"
+                            [disabled]="modalVersion() !== null && modalVersion() !== version"
+                            (click)="openModal(version)"
+                        >
+                            Открыть Modal
+                        </button>
+                    </div>
+                    <dl class="dev-motion-caption">
+                        <dt>Открытие окна · прозрачность и сдвиг</dt>
+                        <dd>
+                            @if (before) {
+                                <div><code>300ms cubic-bezier(0.075, 0.82, 0.165, 1)</code></div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                </div>
+                            }
+                            <code>mcZoomIn</code>
+                        </dd>
+                        <dt>Закрытие окна · прозрачность и сдвиг</dt>
+                        <dd>
+                            @if (before) {
+                                <div><code>300ms cubic-bezier(0.785, 0.135, 0.15, 0.86)</code></div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                                </div>
+                            }
+                            <code>mcZoomOut</code>
+                        </dd>
+                        <dt>Появление затемнения</dt>
+                        <dd>
+                            @if (before) {
+                                <div><code>300ms ease-out</code></div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                </div>
+                            }
+                            <code>mcFadeIn</code>
+                        </dd>
+                        <dt>Снятие затемнения</dt>
+                        <dd>
+                            @if (before) {
+                                <div><code>300ms ease-out</code></div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                                </div>
+                            }
+                            <code>mcFadeOut</code>
+                        </dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-accordion-title">
+        <h2 class="kbq-title" id="dev-motion-accordion-title">Accordion</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let before = version.name === 'before';
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_inline">
+                        <kbq-accordion>
+                            <kbq-accordion-item [(expanded)]="accordionExpanded">
+                                <button kbq-accordion-trigger type="button">Сведения о проекте</button>
+                                <kbq-accordion-content>
+                                    В проекте 12 задач. Из них 3 находятся на проверке, 9 уже выполнены.
+                                </kbq-accordion-content>
+                            </kbq-accordion-item>
+                        </kbq-accordion>
+                        <div>Последнее обновление сегодня</div>
+                    </div>
+                    <dl class="dev-motion-caption">
+                        <dt>Поворот стрелки при раскрытии и сворачивании</dt>
+                        <dd>
+                            @if (before) {
+                                <code>300ms ease-out</code>
+                            } @else {
+                                <code>120ms (Micro) {{ easingCurves().standard }} (Standard)</code>
+                            }
+                        </dd>
+                        <dt>Раскрытие секции · измеренная высота</dt>
+                        <dd>
+                            @if (before) {
+                                <code>300ms ease-out</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                            }
+                        </dd>
+                        <dt>Сворачивание секции · высота до нуля</dt>
+                        <dd>
+                            @if (before) {
+                                <code>300ms ease-out</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-tabs-title">
+        <h2 class="kbq-title" id="dev-motion-tabs-title">Tabs underlined</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let before = version.name === 'before';
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_inline">
+                        <kbq-tab-group underlined animationDuration="0ms" [(selectedIndex)]="selectedTab">
+                            <kbq-tab label="Обзор">12 задач</kbq-tab>
+                            <kbq-tab label="Подробности">3 задачи на проверке</kbq-tab>
+                        </kbq-tab-group>
+                    </div>
+                    <dl class="dev-motion-caption">
+                        <dt>Индикатор активной вкладки · положение и ширина</dt>
+                        <dd>
+                            @if (before) {
+                                <code>200ms ease-in-out</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().standard }} (Standard)</code>
+                            }
+                        </dd>
+                        <dt>Подчёркивание неактивной вкладки при наведении · цвет фона</dt>
+                        <dd>
+                            @if (before) {
+                                <code>200ms ease-in-out</code>
+                            } @else {
+                                <code>120ms (Micro) {{ easingCurves().standard }} (Standard)</code>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-sidepanel-title">
+        <h2 class="kbq-title" id="dev-motion-sidepanel-title">SidePanel</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let before = version.name === 'before';
+                @let beforeTiming = '300ms cubic-bezier(0.455, 0.03, 0.515, 0.955)';
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button
+                            kbq-button
+                            type="button"
+                            [attr.aria-label]="`Открыть SidePanel — ${version.label}`"
+                            [disabled]="sidepanelStack() !== null && sidepanelStack()?.version !== version"
+                            (click)="openSidepanel(firstSidepanel, version, 1)"
+                        >
+                            Открыть SidePanel
+                        </button>
+                    </div>
+                    <dl class="dev-motion-caption">
+                        <dt>Открытие · сдвиг и прозрачность</dt>
+                        <dd>
+                            @if (before) {
+                                <div>
+                                    <code>{{ beforeTiming }}</code>
+                                </div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                </div>
+                            }
+                            <code>kbq-sidepanel-enter</code>
+                        </dd>
+                        <dt>Наслоение · сдвиг и масштаб нижней панели</dt>
+                        <dd>
+                            @if (before) {
+                                <code>{{ beforeTiming }}</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().standard }} (Standard)</code>
+                            }
+                        </dd>
+                        <dt>Закрытие · сдвиг верхней панели</dt>
+                        <dd>
+                            @if (before) {
+                                <code>{{ beforeTiming }}</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-content-panel-title">
+        <header class="dev-motion-card__header">
+            <h2 class="kbq-title" id="dev-motion-content-panel-title">Content Panel</h2>
+            <button
+                #contentPanelToggle
+                kbq-button
+                type="button"
+                [attr.aria-pressed]="contentPanelOpened()"
+                (click)="contentPanelOpened.set(!contentPanelOpened())"
+            >
+                Переключить Content Panel
+            </button>
+        </header>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let before = version.name === 'before';
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <kbq-content-panel-container
+                        class="dev-motion-content-panel"
+                        width="144"
+                        minWidth="144"
+                        maxWidth="144"
+                        disableResizer
+                        [opened]="contentPanelOpened()"
+                        (openedChange)="contentPanelOpened.set($event); contentPanelToggle.focus()"
+                    >
+                        <div class="dev-motion-content-panel__main">
+                            <strong>Задачи проекта</strong>
+                            <div>Девять задач выполнено, ещё три находятся на проверке.</div>
+                        </div>
+                        <kbq-content-panel>
+                            <kbq-content-panel-header>
+                                <span kbqContentPanelHeaderTitle>Сводка</span>
+                            </kbq-content-panel-header>
+                            <kbq-content-panel-body>12 задач</kbq-content-panel-body>
+                        </kbq-content-panel>
+                    </kbq-content-panel-container>
+                    <dl class="dev-motion-caption">
+                        <dt>Сужение основной области</dt>
+                        <dd>
+                            @if (before) {
+                                <code>125ms cubic-bezier(0, 0, 0.2, 1)</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                            }
+                        </dd>
+                        <dt>Появление панели справа</dt>
+                        <dd>
+                            @if (before) {
+                                <div><code>150ms cubic-bezier(0, 0, 0.2, 1)</code></div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                </div>
+                            }
+                            <code>kbq-content-panel-slide-in</code>
+                        </dd>
+                        <dt>Восстановление ширины основной области</dt>
+                        <dd>
+                            @if (before) {
+                                <code>150ms cubic-bezier(0.4, 0, 1, 1)</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                            }
+                        </dd>
+                        <dt>Закрытие панели со сдвигом вправо</dt>
+                        <dd>
+                            @if (before) {
+                                <div><code>125ms cubic-bezier(0.4, 0, 1, 1)</code></div>
+                            } @else {
+                                <div>
+                                    <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                                </div>
+                            }
+                            <code>kbq-content-panel-slide-out</code>
+                        </dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
 </div>
+
+<ng-template #firstSidepanel let-version>
+    <kbq-sidepanel-header closeable>Боковая панель — {{ version.label }}</kbq-sidepanel-header>
+    <kbq-sidepanel-body>
+        <div>
+            <button kbq-button type="button" (click)="openSidepanel(nestedSidepanel, version, 2)">
+                Открыть вложенную панель
+            </button>
+        </div>
+    </kbq-sidepanel-body>
+</ng-template>
+
+<ng-template #nestedSidepanel let-version>
+    <kbq-sidepanel-header closeable>Вложенная панель — {{ version.label }}</kbq-sidepanel-header>
+    <kbq-sidepanel-body>Закройте эту панель, чтобы вернуться к первой.</kbq-sidepanel-body>
+</ng-template>
