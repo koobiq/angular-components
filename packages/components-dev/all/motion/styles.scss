@@ -325,6 +325,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    // The old dropdown surfaces open and close immediately.
+    ::ng-deep .dev-motion-dropdown_before {
+        --kbq-connected-overlay-enter-animation: none;
+        --kbq-connected-overlay-exit-animation: none;
+    }
+
     // Keep the component's own transitions, keyframes and animation-disabled rules.
     :host ::ng-deep .dev-motion-sample_before {
         .kbq-accordion-trigger__icon {
