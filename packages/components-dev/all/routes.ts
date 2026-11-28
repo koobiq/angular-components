@@ -72,6 +72,7 @@ export const devAppRoutes: Routes = [
     { path: 'locale', loadComponent: () => import('../locale/module').then((m) => m.DevApp) },
     { path: 'markdown', loadComponent: () => import('../markdown/module').then((m) => m.DevApp) },
     { path: 'modal', loadComponent: () => import('../modal/module').then((m) => m.DevApp) },
+    { path: 'motion', loadComponent: () => import('./motion/module').then((m) => m.DevMotionApp) },
     { path: 'navbar', loadComponent: () => import('../navbar/module').then((m) => m.DevApp) },
     { path: 'notification-center', loadComponent: () => import('../notification-center/module').then((m) => m.DevApp) },
     { path: 'number-formatter', loadComponent: () => import('../number-formatter/module').then((m) => m.DevApp) },
