@@ -2984,6 +2984,13 @@ export enum KbqComponentColors {
 }
 
 // @public
+export function kbqConnectedOverlayExit(): {
+    start(overlay: OverlayRef | undefined | null, panel: HTMLElement | undefined | null, done: () => void): boolean;
+    cancel(): boolean;
+    finish(): void;
+};
+
+// @public
 export interface KbqConnectedOverlayOriginProvider {
     getConnectedOverlayOrigin(): ElementRef | undefined;
 }

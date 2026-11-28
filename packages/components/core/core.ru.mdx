@@ -478,6 +478,7 @@ this.keyManager = new FocusKeyManager(this.items)
 | `--kbq-animation-easing-exit`            | `cubic-bezier(.2, 0, 1, .9)`               | Скрытие меню, закрытие окон и панелей, скрытие содержимого                                                             |
 | `--kbq-animation-easing-linear`          | `linear`                                   | Циклы с постоянной скоростью, например вращение индикатора                                                             |
 | `--kbq-animation-delay-calendar-enter`   | `100ms`                                    | Задержка при последовательном раскрытии календаря                                                                      |
+| `--kbq-animation-delay-overlay-exit`     | `100ms`                                    | Откладывает скрытие выпадающей панели до окончания анимации выхода                                                     |
 | `--kbq-animation-delay-after-exit`       | `var(--kbq-animation-duration-transition)` | Откладывает изменение `visibility` до завершения перехода при скрытии                                                  |
 
 Токены задержки предназначены для CSS-свойств `animation-delay` и `transition-delay`. Задержки взаимодействия задавайте отдельно. К ним относятся `enterDelay`, `leaveDelay`, задержка обработки частых событий (debounce), таймеры показа индикатора загрузки и автоматического скрытия сообщений.

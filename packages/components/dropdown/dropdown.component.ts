@@ -56,6 +56,7 @@ import {
     isPointInRect,
     isPointInTriangle,
     isVerticalMovement,
+    kbqAnimationsDisabled,
     KBQ_PANEL_DEFAULT_MIN_WIDTH,
     type KbqPanelMaxWidth,
     type KbqPanelMinWidth,
@@ -137,6 +138,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     private readonly renderer = inject(Renderer2);
     private defaultOptions = inject<KbqDropdownDefaultOptions>(KBQ_DROPDOWN_DEFAULT_OPTIONS);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly animationsDisabled = kbqAnimationsDisabled();
 
     /**
      * Whether the arrow keys move a highlight instead of the DOM focus. Turn it on when the keyboard belongs to
@@ -304,6 +306,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         const { posX, posY } = this.positionOverride() ?? { posX: this.xPosition(), posY: this.yPosition() };
 
         const classes: Record<string, boolean> = {
+            'kbq-animations-disabled': this.animationsDisabled,
             'kbq-dropdown-before': posX === 'before',
             'kbq-dropdown-after': posX === 'after',
             'kbq-dropdown-center': posX === 'center',

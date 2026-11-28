@@ -477,6 +477,7 @@ For SCSS builds, use the following mixins:
 | `--kbq-animation-easing-exit`            | `cubic-bezier(.2, 0, 1, .9)`               | Hiding menus, dialogs, panels, and content                                                                    |
 | `--kbq-animation-easing-linear`          | `linear`                                   | Constant-speed cycles, such as a spinning indicator                                                           |
 | `--kbq-animation-delay-calendar-enter`   | `100ms`                                    | Delay before revealing the calendar in sequence                                                               |
+| `--kbq-animation-delay-overlay-exit`     | `100ms`                                    | Delays hiding a dropdown panel until its exit animation finishes                                              |
 | `--kbq-animation-delay-after-exit`       | `var(--kbq-animation-duration-transition)` | Defers a `visibility` change until the exit transition finishes                                               |
 
 Use the delay tokens for CSS `animation-delay` and `transition-delay`. Configure interaction delays such as `enterDelay`, `leaveDelay`, debounce, and loading or auto-dismiss timers separately.

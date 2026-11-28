@@ -221,6 +221,7 @@
 
     <section class="dev-motion-card" aria-labelledby="dev-motion-dropdown-title">
         <h2 class="kbq-title" id="dev-motion-dropdown-title">Dropdown</h2>
+        <p class="dev-motion-caption">Мышь показывает переход; Enter, Space, Escape и Tab меняют состояние сразу.</p>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -234,12 +235,34 @@
                         >
                             Открыть меню
                         </button>
-                        <kbq-dropdown #menu="kbqDropdown">
+                        <kbq-dropdown
+                            #menu="kbqDropdown"
+                            [class]="version.name === 'before' ? 'dev-motion-dropdown_before' : ''"
+                        >
                             <button kbq-dropdown-item type="button">Переименовать</button>
                             <button kbq-dropdown-item type="button">Копировать</button>
                         </kbq-dropdown>
                     </div>
-                    <p class="dev-motion-caption">Открытие и закрытие без анимации.</p>
+                    <dl class="dev-motion-caption">
+                        <dt>Открытие панели</dt>
+                        <dd>
+                            @if (version.name === 'before') {
+                                Без анимации.
+                            } @else {
+                                <div><code>100 мс Quick · 120 мс Micro</code></div>
+                                <code>{{ easingCurves().enter }} (Enter)</code>
+                            }
+                        </dd>
+                        <dt>Закрытие панели</dt>
+                        <dd>
+                            @if (version.name === 'before') {
+                                Без анимации.
+                            } @else {
+                                <div><code>50 мс Minimal · смещение, масштаб и прозрачность</code></div>
+                                <code>cubic-bezier(0.23, 1, 0.32, 1) (strong ease-out)</code>
+                            }
+                        </dd>
+                    </dl>
                 </div>
             }
         </div>
