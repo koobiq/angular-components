@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, signal, WritableSignal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    ElementRef,
+    inject,
+    signal,
+    WritableSignal
+} from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 
 type ToastAnimation = 'entering' | 'leaving';
@@ -17,10 +26,30 @@ export class DevMotionApp {
     protected readonly toggleOn = signal(false);
     protected readonly actionsOpen = signal(false);
     protected readonly toastRun = signal(0);
+    protected readonly easingCurves = signal({ standard: '', enter: '', exit: '' });
     protected readonly versions = [
         { name: 'before', label: 'Было', toastPhase: signal<ToastPhase>('hidden') },
         { name: 'after', label: 'Стало', toastPhase: signal<ToastPhase>('hidden') }
     ] as const;
+
+    constructor() {
+        const document = inject(DOCUMENT);
+        const { nativeElement } = inject<ElementRef<HTMLElement>>(ElementRef);
+
+        afterNextRender({
+            read: () => {
+                const styles = document.defaultView?.getComputedStyle(nativeElement);
+
+                if (styles) {
+                    this.easingCurves.set({
+                        standard: styles.getPropertyValue('--kbq-animation-easing-standard').trim(),
+                        enter: styles.getPropertyValue('--kbq-animation-easing-enter').trim(),
+                        exit: styles.getPropertyValue('--kbq-animation-easing-exit').trim()
+                    });
+                }
+            }
+        });
+    }
 
     protected playToast(phase: ToastAnimation): void {
         for (const version of this.versions) {
