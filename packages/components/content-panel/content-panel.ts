@@ -1,4 +1,5 @@
 import {
+    ANIMATION_MODULE_TYPE,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -27,7 +28,7 @@ import { KbqButtonModule, KbqButtonStyles } from '@koobiq/components/button';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
     kbqAfterAnimations,
-    kbqAnimationsDisabled,
+    KBQ_ANIMATIONS_CONFIG,
     KbqComponentColors,
     KbqLocaleOverridesDirective,
     KbqOverflowShadowContainer,
@@ -418,7 +419,9 @@ export class KbqContentPanelContainer implements OnInit {
     protected readonly contentAnimating = signal(false);
 
     /** @docs-private */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
 
     /**
      * Whether state is currently persisted for this panel — restored on init, or written since.

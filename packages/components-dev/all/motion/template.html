@@ -524,7 +524,7 @@
                                 </div>
                             } @else {
                                 <div>
-                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                    <code>200ms (Transition) cubic-bezier(0.23, 1, 0.32, 1)</code>
                                 </div>
                             }
                             <code>kbq-sidepanel-enter</code>
@@ -534,7 +534,7 @@
                             @if (before) {
                                 <code>{{ beforeTiming }}</code>
                             } @else {
-                                <code>200ms (Transition) {{ easingCurves().standard }} (Standard)</code>
+                                <code>200ms (Transition) cubic-bezier(0.23, 1, 0.32, 1)</code>
                             }
                         </dd>
                         <dt>Закрытие · сдвиг верхней панели</dt>
@@ -595,7 +595,7 @@
                             @if (before) {
                                 <code>125ms cubic-bezier(0, 0, 0.2, 1)</code>
                             } @else {
-                                <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                <code>Без анимации</code>
                             }
                         </dd>
                         <dt>Появление панели справа</dt>
@@ -604,17 +604,17 @@
                                 <div><code>150ms cubic-bezier(0, 0, 0.2, 1)</code></div>
                             } @else {
                                 <div>
-                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                    <code>200ms (Transition) cubic-bezier(0.23, 1, 0.32, 1)</code>
                                 </div>
                             }
-                            <code>kbq-content-panel-slide-in</code>
+                            <code>opacity + transform</code>
                         </dd>
                         <dt>Восстановление ширины основной области</dt>
                         <dd>
                             @if (before) {
                                 <code>150ms cubic-bezier(0.4, 0, 1, 1)</code>
                             } @else {
-                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                                <code>Без анимации</code>
                             }
                         </dd>
                         <dt>Закрытие панели со сдвигом вправо</dt>
@@ -626,7 +626,7 @@
                                     <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
                                 </div>
                             }
-                            <code>kbq-content-panel-slide-out</code>
+                            <code>opacity + transform</code>
                         </dd>
                     </dl>
                 </div>

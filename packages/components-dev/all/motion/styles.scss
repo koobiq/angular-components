@@ -355,18 +355,28 @@
         }
 
         .dev-motion-content-panel {
-            --kbq-animation-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+            --kbq-content-panel-easing-enter: cubic-bezier(0, 0, 0.2, 1);
             --kbq-animation-easing-exit: cubic-bezier(0.4, 0, 1, 1);
-        }
 
-        .kbq-content-panel-container__scrollbar_animating,
-        .kbq-content-panel-container__panel_enter {
-            --kbq-animation-duration-transition: 150ms;
-        }
+            .kbq-content-panel-container__scrollbar:not(.kbq-animations-disabled) {
+                transition: margin-right 150ms var(--kbq-animation-easing-exit);
+            }
 
-        .kbq-content-panel-container__opened .kbq-content-panel-container__scrollbar_animating,
-        .kbq-content-panel-container__panel_leave {
-            --kbq-animation-duration-transition: 125ms;
+            &.kbq-content-panel-container__opened
+                .kbq-content-panel-container__scrollbar:not(.kbq-animations-disabled) {
+                transition-duration: 125ms;
+                transition-timing-function: var(--kbq-content-panel-easing-enter);
+            }
+
+            .kbq-content-panel-container__panel_enter:not(.kbq-animations-disabled) {
+                animation: mcContentPanelSlideIn 150ms var(--kbq-content-panel-easing-enter);
+                transition: none;
+            }
+
+            .kbq-content-panel-container__panel_leave:not(.kbq-animations-disabled) {
+                animation: mcContentPanelSlideOut 125ms var(--kbq-animation-easing-exit) forwards;
+                transition: none;
+            }
         }
     }
 
@@ -395,9 +405,20 @@
 
     ::ng-deep .dev-motion-sidepanel_before .kbq-sidepanel-container {
         --kbq-animation-duration-transition: 300ms;
-        --kbq-animation-easing-enter: cubic-bezier(0.455, 0.03, 0.515, 0.955);
-        --kbq-animation-easing-standard: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+        --kbq-sidepanel-motion-easing: cubic-bezier(0.455, 0.03, 0.515, 0.955);
         --kbq-animation-easing-exit: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+    }
+}
+
+@keyframes mcContentPanelSlideIn {
+    from {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes mcContentPanelSlideOut {
+    to {
+        transform: translateX(100%);
     }
 }
 
