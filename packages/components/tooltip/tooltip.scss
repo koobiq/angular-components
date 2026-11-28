@@ -63,8 +63,55 @@ $navbar-trigger-margin: $trigger-margin + 1px;
 
     // Shown once `KbqPopUp.show()` has made it visible.
     opacity: 0;
+    transform: scale(0.95);
 
-    transform: scale(0);
+    &.kbq-tooltip_placement-top {
+        transform-origin: center bottom;
+    }
+
+    &.kbq-tooltip_placement-top-left {
+        transform-origin: left bottom;
+    }
+
+    &.kbq-tooltip_placement-top-right {
+        transform-origin: right bottom;
+    }
+
+    &.kbq-tooltip_placement-right {
+        transform-origin: left center;
+    }
+
+    &.kbq-tooltip_placement-right-top {
+        transform-origin: left top;
+    }
+
+    &.kbq-tooltip_placement-right-bottom {
+        transform-origin: left bottom;
+    }
+
+    &.kbq-tooltip_placement-bottom {
+        transform-origin: center top;
+    }
+
+    &.kbq-tooltip_placement-bottom-left {
+        transform-origin: left top;
+    }
+
+    &.kbq-tooltip_placement-bottom-right {
+        transform-origin: right top;
+    }
+
+    &.kbq-tooltip_placement-left {
+        transform-origin: right center;
+    }
+
+    &.kbq-tooltip_placement-left-top {
+        transform-origin: right top;
+    }
+
+    &.kbq-tooltip_placement-left-bottom {
+        transform-origin: right bottom;
+    }
 
     .kbq-tooltip__inner {
         padding: var(--kbq-tooltip-size-padding-vertical) var(--kbq-tooltip-size-padding-horizontal);
@@ -82,19 +129,21 @@ $navbar-trigger-margin: $trigger-margin + 1px;
         // text for as long as it is on screen. A transform rather than `none`: it makes the tooltip the
         // stacking context the arrow's negative `z-index` is drawn in, behind the panel but not behind the page.
         transform: scale(1);
-        animation: kbq-tooltip-enter var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
-    }
-}
-
-@keyframes kbq-tooltip-enter {
-    0% {
-        opacity: 0;
-        transform: scale(0);
     }
 
-    50% {
-        opacity: 0.5;
-        transform: scale(0.9);
+    &.kbq-tooltip_hover-triggered {
+        @media (hover: hover) and (pointer: fine) {
+            transition:
+                opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter),
+                transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
+        }
+
+        @include animation.kbq-animations-off();
+
+        // Keep the comprehension cue while dropping scale-based movement for reduced-motion users.
+        @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+            transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-animation-easing-enter);
+        }
     }
 }
 

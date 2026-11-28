@@ -1248,9 +1248,13 @@ export class KbqTooltipTrigger
             return;
         }
 
-        this.instance.updateClassMap(POSITION_TO_CSS_MAP[newPlacement], `${this.customClass} ${this.colorClass}`, {
-            modifier: this.modifier
-        });
+        const hoverTriggeredClass = this.triggerName === 'mouseenter' ? 'kbq-tooltip_hover-triggered' : '';
+
+        this.instance.updateClassMap(
+            POSITION_TO_CSS_MAP[newPlacement],
+            `${this.customClass} ${this.colorClass} ${hoverTriggeredClass}`,
+            { modifier: this.modifier }
+        );
     }
 
     /**
