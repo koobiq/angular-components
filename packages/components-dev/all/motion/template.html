@@ -25,7 +25,9 @@
                                 <code>--kbq-animation-duration-quick</code>
                                 (100 мс)
                             </div>
-                            <div><code>--kbq-animation-easing-standard</code></div>
+                            <div>
+                                <code>--kbq-animation-easing-standard {{ easingCurves().standard }}</code>
+                            </div>
                         }
                         <div><code>transition: transform</code></div>
                     </div>
@@ -71,7 +73,9 @@
                                     <code>--kbq-animation-duration-reveal</code>
                                     (150 мс)
                                 </div>
-                                <div><code>--kbq-animation-easing-enter</code></div>
+                                <div>
+                                    <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
+                                </div>
                             }
                             <code>kbq-toast-enter</code>
                         </dd>
@@ -84,7 +88,9 @@
                                     <code>--kbq-animation-duration-reveal</code>
                                     (150 мс)
                                 </div>
-                                <div><code>--kbq-animation-easing-exit</code></div>
+                                <div>
+                                    <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
+                                </div>
                             }
                             <code>kbq-toast-leave</code>
                         </dd>
@@ -126,7 +132,9 @@
                                     <code>--kbq-animation-duration-transition</code>
                                     (200 мс)
                                 </div>
-                                <div><code>--kbq-animation-easing-enter</code></div>
+                                <div>
+                                    <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
+                                </div>
                             }
                             <code>kbq-actions-panel-enter</code>
                         </dd>
@@ -139,7 +147,9 @@
                                     <code>--kbq-animation-duration-transition</code>
                                     (200 мс)
                                 </div>
-                                <div><code>--kbq-animation-easing-exit</code></div>
+                                <div>
+                                    <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
+                                </div>
                             }
                             <code>transition: transform</code>
                         </dd>
