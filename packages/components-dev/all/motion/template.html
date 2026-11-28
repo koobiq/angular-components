@@ -36,6 +36,66 @@
         </div>
     </section>
 
+    <section class="dev-motion-card" aria-labelledby="dev-motion-tooltip-title">
+        <h2 class="kbq-title" id="dev-motion-tooltip-title">Tooltip</h2>
+        <p class="dev-motion-caption">
+            Наведите на кнопку, чтобы сравнить появление. Tab открывает подсказку при клавиатурном фокусе. В группе
+            новая подсказка сменяет предыдущую.
+        </p>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let tooltipClass = version.name === 'before' ? 'dev-motion-tooltip_before' : undefined;
+                <div devMotionTooltipScope class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_inline">
+                        <div class="dev-motion-tooltip-actions">
+                            <span>Одиночная подсказка</span>
+                            <button
+                                kbq-button
+                                type="button"
+                                kbqTooltip="История хранится 30 дней."
+                                [kbqEnterDelay]="0"
+                                [kbqTooltipClass]="tooltipClass"
+                            >
+                                Срок хранения
+                            </button>
+                        </div>
+                        <div class="dev-motion-tooltip-actions" role="group" aria-label="Группа тултипов">
+                            <span aria-hidden="true">Группа</span>
+                            @for (action of tooltipActions; track action.label) {
+                                <button
+                                    kbq-button
+                                    type="button"
+                                    [kbqTooltip]="action.tooltip"
+                                    [kbqEnterDelay]="0"
+                                    [kbqTooltipClass]="tooltipClass"
+                                >
+                                    {{ action.label }}
+                                </button>
+                            }
+                        </div>
+                    </div>
+                    <dl class="dev-motion-caption">
+                        <dt>Появление · прозрачность и масштаб</dt>
+                        <dd>
+                            @if (version.name === 'before') {
+                                <div><code>200ms cubic-bezier(0, 0, 0.2, 1)</code></div>
+                                <code>kbq-tooltip-enter</code>
+                            } @else {
+                                <div>
+                                    <code>150ms (Reveal) {{ easingCurves().enter }} (Enter)</code>
+                                </div>
+                                <code>transition: opacity, transform</code>
+                            }
+                        </dd>
+                        <dt>Скрытие</dt>
+                        <dd>Без анимации.</dd>
+                    </dl>
+                </div>
+            }
+        </div>
+    </section>
+
     <section class="dev-motion-card" aria-labelledby="dev-motion-toast-title">
         <header class="dev-motion-card__header">
             <h2 class="kbq-title" id="dev-motion-toast-title">Toast</h2>
