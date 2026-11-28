@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal, WritableSignal } from '@angular/core';
-import { KbqButton } from '@koobiq/components/button';
+import { KbqButtonModule } from '@koobiq/components/button';
 
 type ToastAnimation = 'entering' | 'leaving';
 
@@ -7,7 +7,7 @@ type ToastPhase = ToastAnimation | 'shown' | 'hidden';
 
 @Component({
     selector: 'dev-motion-app',
-    imports: [KbqButton],
+    imports: [KbqButtonModule],
     templateUrl: './template.html',
     styleUrl: './styles.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
