@@ -1,4 +1,4 @@
-$animation-duration-base: var(--kbq-animation-duration-transition);
+$animation-duration-base: var(--kbq-animation-duration-quick);
 
 @mixin -motion-common($duration: $animation-duration-base) {
     animation-duration: $duration;
@@ -28,17 +28,35 @@ $animation-duration-base: var(--kbq-animation-duration-transition);
     }
 }
 
-@mixin zoom-motion($className, $keyframeName, $duration: $animation-duration-base) {
-    @include -make-motion($className, $keyframeName, $duration);
+@mixin transition-motion($className, $duration: $animation-duration-base) {
+    .#{$className}-enter,
+    .#{$className}-leave {
+        transition:
+            opacity $duration,
+            transform $duration;
+    }
 
     .#{$className}-enter {
-        transform: translate(0, -25%);
-        animation-timing-function: var(--kbq-animation-easing-enter);
+        opacity: 0;
+        transform: translateY(8px);
+        transition-timing-function: var(--kbq-animation-easing-enter);
+    }
+
+    .#{$className}-enter-active {
+        opacity: 1;
+        transform: translateY(0);
     }
 
     .#{$className}-leave {
-        transform: translate(0, 0);
-        animation-timing-function: var(--kbq-animation-easing-exit);
+        opacity: 1;
+        transform: translateY(0);
+        transition-timing-function: var(--kbq-animation-easing-exit);
+    }
+
+    .#{$className}-leave-active {
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
     }
 }
 
@@ -47,11 +65,11 @@ $animation-duration-base: var(--kbq-animation-duration-transition);
 
     .#{$className}-enter {
         opacity: 0;
-        animation-timing-function: var(--kbq-animation-easing-enter);
+        animation-timing-function: linear;
     }
 
     .#{$className}-leave {
-        animation-timing-function: var(--kbq-animation-easing-exit);
+        animation-timing-function: linear;
     }
 }
 
@@ -75,38 +93,13 @@ $animation-duration-base: var(--kbq-animation-duration-transition);
     }
 }
 
-@keyframes mcZoomIn {
-    0% {
-        opacity: 0;
-        transform: translate(0, -25%);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-@keyframes mcZoomOut {
-    0% {
-        transform: scale(1);
-    }
-
-    100% {
-        opacity: 0;
-        transform: translate(0, -30%);
-    }
-}
-
-// A full-viewport zoom-and-fade is the most motion-heavy thing the library renders, so it is the
-// least appropriate place to ignore the preference. The transforms have to be reset along with the
-// animations: they are plain rules on the enter/leave classes, not part of the keyframes. Emitted
-// after both motions, because it wins on source order rather than on specificity.
+// Remove movement and CSS motion from this phase when the user asks for reduced motion.
 @mixin reduced-motion($className) {
     @media (prefers-reduced-motion: reduce) {
         .#{$className}-enter,
         .#{$className}-leave {
             animation: none;
+            transition: none;
             opacity: 1;
             transform: none;
         }
@@ -114,7 +107,7 @@ $animation-duration-base: var(--kbq-animation-duration-transition);
 }
 
 @include fade-motion(fade, mcFade);
-@include zoom-motion(zoom, mcZoom);
+@include transition-motion(zoom);
 
 @include reduced-motion(fade);
 @include reduced-motion(zoom);

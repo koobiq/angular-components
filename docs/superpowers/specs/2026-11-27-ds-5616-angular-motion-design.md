@@ -1,5 +1,7 @@
 # DS-5616: дизайн стандартизации motion в Angular
 
+> **Datepicker follow-up (2026-11-29):** Supersedes the dedicated 100 ms calendar-entry delay below. Datepicker now uses the same connected-overlay transition as Dropdown and has no component-specific CSS delay token.
+
 <!-- cspell:words аудированный аудированном анимациях transitionend WAAPI -->
 
 **Статус:** согласовано
@@ -55,7 +57,7 @@
 ## Задержки
 
 - `animation-delay` и `transition-delay` входят в область унификации.
-- CSS-задержка последовательного появления календаря остаётся `100ms` через `--kbq-animation-delay-calendar-enter`.
+- В базовом варианте CSS-задержка последовательного появления календаря составляла `100ms`. Решение от 2026-11-29 заменяет его Dropdown-style переходом без отдельной задержки Datepicker.
 - CSS-задержка переключения `visibility` после ухода навигации привязывается к `--kbq-animation-delay-after-exit`, равной длительности соответствующего перехода (`200ms`).
 - `enterDelay`, `leaveDelay`, debounce, таймеры показа загрузки и автоматического скрытия сообщений — поведенческие ожидания, а не задержки CSS-анимации. Их значения и публичные настройки компонентов сохраняются.
 

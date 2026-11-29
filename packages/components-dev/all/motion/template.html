@@ -237,7 +237,9 @@
                         </button>
                         <kbq-dropdown
                             #menu="kbqDropdown"
-                            [class]="version.name === 'before' ? 'dev-motion-dropdown_before' : ''"
+                            [class]="
+                                version.name === 'before' ? 'dev-motion-dropdown_before kbq-animations-disabled' : ''
+                            "
                         >
                             <button kbq-dropdown-item type="button">Переименовать</button>
                             <button kbq-dropdown-item type="button">Копировать</button>
@@ -276,14 +278,37 @@
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <kbq-form-field class="dev-motion-select">
-                            <kbq-select value="name" [aria-label]="`Сортировка — ${version.label}`">
+                            <kbq-select
+                                value="name"
+                                [aria-label]="`Сортировка — ${version.label}`"
+                                [panelClass]="version.name === 'before' ? 'dev-motion-dropdown_before' : ''"
+                            >
                                 <kbq-option value="name">По имени</kbq-option>
                                 <kbq-option value="date">По дате</kbq-option>
                                 <kbq-option value="status">По статусу</kbq-option>
                             </kbq-select>
                         </kbq-form-field>
                     </div>
-                    <p class="dev-motion-caption">Открытие и закрытие без анимации.</p>
+                    <dl class="dev-motion-caption">
+                        <dt>Открытие панели</dt>
+                        <dd>
+                            @if (version.name === 'before') {
+                                Без анимации.
+                            } @else {
+                                <div><code>100 мс Quick · 120 мс Micro</code></div>
+                                <code>{{ easingCurves().enter }} (Enter)</code>
+                            }
+                        </dd>
+                        <dt>Закрытие панели</dt>
+                        <dd>
+                            @if (version.name === 'before') {
+                                Без анимации.
+                            } @else {
+                                <div><code>50 мс Minimal · смещение, масштаб и прозрачность</code></div>
+                                <code>{{ easingCurves().exit }} (Exit)</code>
+                            }
+                        </dd>
+                    </dl>
                 </div>
             }
         </div>
@@ -361,27 +386,27 @@
                         </button>
                     </div>
                     <dl class="dev-motion-caption">
-                        <dt>Открытие окна · прозрачность и сдвиг</dt>
+                        <dt>Открытие окна · прозрачность и {{ before ? 'сдвиг' : 'сдвиг на 8 px' }}</dt>
                         <dd>
                             @if (before) {
                                 <div><code>300ms cubic-bezier(0.075, 0.82, 0.165, 1)</code></div>
                             } @else {
                                 <div>
-                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                    <code>100ms (Quick) {{ easingCurves().enter }} (Enter)</code>
                                 </div>
                             }
-                            <code>mcZoomIn</code>
+                            <code>{{ before ? 'mcZoomIn' : 'CSS transition' }}</code>
                         </dd>
-                        <dt>Закрытие окна · прозрачность и сдвиг</dt>
+                        <dt>Закрытие окна · прозрачность и {{ before ? 'сдвиг' : 'сдвиг на 8 px' }}</dt>
                         <dd>
                             @if (before) {
                                 <div><code>300ms cubic-bezier(0.785, 0.135, 0.15, 0.86)</code></div>
                             } @else {
                                 <div>
-                                    <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                                    <code>100ms (Quick) {{ easingCurves().exit }} (Exit)</code>
                                 </div>
                             }
-                            <code>mcZoomOut</code>
+                            <code>{{ before ? 'mcZoomOut' : 'CSS transition' }}</code>
                         </dd>
                         <dt>Появление затемнения</dt>
                         <dd>
@@ -389,7 +414,7 @@
                                 <div><code>300ms ease-out</code></div>
                             } @else {
                                 <div>
-                                    <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                                    <code>100ms (Quick) linear</code>
                                 </div>
                             }
                             <code>mcFadeIn</code>
@@ -400,7 +425,7 @@
                                 <div><code>300ms ease-out</code></div>
                             } @else {
                                 <div>
-                                    <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                                    <code>100ms (Quick) linear</code>
                                 </div>
                             }
                             <code>mcFadeOut</code>

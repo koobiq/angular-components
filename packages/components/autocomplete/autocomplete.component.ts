@@ -28,6 +28,7 @@ import {
     ActiveDescendantKeyManager,
     KBQ_OPTION_PARENT_COMPONENT,
     KBQ_PANEL_DEFAULT_MIN_WIDTH,
+    kbqAnimationsDisabled,
     kbqInjectNativeElement,
     KbqOptgroup,
     KbqOption,
@@ -113,6 +114,7 @@ export class KbqAutocomplete implements AfterContentChecked, AfterContentInit, K
     private readonly parentFormField = inject(KBQ_FORM_FIELD, { host: true, optional: true });
     private readonly destroyRef = inject(DestroyRef);
     private readonly defaultOptions = inject<KbqAutocompleteDefaultOptions>(KBQ_AUTOCOMPLETE_DEFAULT_OPTIONS);
+    private readonly animationsDisabled = kbqAnimationsDisabled();
 
     /** Unique id, rendered as the panel element's `id`. */
     readonly id: string = inject(_IdGenerator).getId('kbq-autocomplete-');
@@ -227,6 +229,7 @@ export class KbqAutocomplete implements AfterContentChecked, AfterContentInit, K
 
     /** @docs-private */
     protected readonly classList = computed<Record<string, boolean>>(() => ({
+        'kbq-animations-disabled': this.animationsDisabled,
         ...Object.fromEntries(
             this.hostClass()
                 .split(' ')

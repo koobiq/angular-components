@@ -78,6 +78,7 @@ import {
     Subscription,
     switchMap,
     take,
+    tap,
     timer
 } from 'rxjs';
 import {
@@ -114,6 +115,8 @@ import {
     KbqSelectSearch,
     KbqSelectTrigger,
     type KbqSiblingPopup,
+    kbqAnimationsDisabled,
+    kbqConnectedOverlayExit,
     kbqSiblingPopupProvider,
     MultipleMode,
     runClearPredicate,
@@ -311,6 +314,8 @@ export class KbqTreeSelect<T = any, K = T>
     defaultErrorStateMatcher = inject(ErrorStateMatcher);
     private readonly scrollStrategyFactory = inject(KBQ_SELECT_SCROLL_STRATEGY);
     private readonly overlayLayers = inject(KBQ_OVERLAY_LAYERS);
+    private readonly animationsDisabled = kbqAnimationsDisabled();
+    private readonly overlayExit = kbqConnectedOverlayExit();
     parentForm = inject(NgForm, { optional: true });
     parentFormGroup = inject(FormGroupDirective, { optional: true });
     private readonly parentFormField = inject(KBQ_FORM_FIELD, { host: true, optional: true })!;
@@ -756,6 +761,12 @@ export class KbqTreeSelect<T = any, K = T>
     );
     private readonly focusedValue = signal(false);
     private readonly panelOpenValue = signal(false);
+    private readonly panelLeaving = signal(false);
+
+    /** @docs-private */
+    protected get overlayPanelOpen(): boolean {
+        return this.panelOpen || this.panelLeaving();
+    }
     private closeSubscription = Subscription.EMPTY;
 
     /** The scroll offset the panel is restored to when it attaches — the list always opens at the top. */
@@ -835,7 +846,11 @@ export class KbqTreeSelect<T = any, K = T>
     protected readonly panelClasses = computed<string>(() => {
         const panelClass = this.panelClass();
         const formFieldColor = this.parentFormField?.color();
-        const classes = ['kbq-tree-select__panel', formFieldColor ? `kbq-${formFieldColor}` : ''];
+        const classes = [
+            'kbq-tree-select__panel',
+            formFieldColor ? `kbq-${formFieldColor}` : '',
+            this.animationsDisabled ? 'kbq-animations-disabled' : ''
+        ];
 
         if (typeof panelClass === 'string') {
             classes.push(panelClass);
@@ -1048,6 +1063,8 @@ export class KbqTreeSelect<T = any, K = T>
             .subscribe(() => {
                 if (this.panelOpen) {
                     this.scheduleTimeout(() => {
+                        if (!this.panelOpen) return;
+
                         this.highlightCorrectOption();
 
                         const search = this.search();
@@ -1359,6 +1376,13 @@ export class KbqTreeSelect<T = any, K = T>
 
         if (!this.options.length && !this.noOptionsMessage()) return;
 
+        const reopensBeforeDetach = this.overlayDirQuery()?.overlayRef?.hasAttached();
+
+        if (reopensBeforeDetach) {
+            this.overlayExit.finish();
+            this.overlayDir.detachOverlay();
+        }
+
         // add check for form-field bounding rectangles, since it adds extra padding around the trigger
         this.triggerRect = (
             this.parentFormField?.getConnectedOverlayOrigin().nativeElement || this.trigger().nativeElement
@@ -1379,11 +1403,16 @@ export class KbqTreeSelect<T = any, K = T>
 
         this.panelOpenValue.set(true);
 
+        // The template binding was still `true` for the outgoing panel, so CDK would not attach it again.
+        if (reopensBeforeDetach) this.overlayDir.attachOverlay();
+
         this.changeDetectorRef.markForCheck();
 
         // Set the font size on the panel element once it exists.
         afterNextRender(
             () => {
+                if (!this.panelOpen) return;
+
                 if (this.triggerFontSize && this.overlayDir.overlayRef && this.overlayDir.overlayRef.overlayElement) {
                     this.overlayDir.overlayRef.overlayElement.style.fontSize = `${this.triggerFontSize}px`;
                 }
@@ -1405,22 +1434,27 @@ export class KbqTreeSelect<T = any, K = T>
                 return;
             }
 
+            this.panelRender?.destroy();
             this.panelOpenValue.set(false);
+            this.closeSubscription.unsubscribe();
             this.unsubscribeFromPanelResize();
-            // Back to the two default sides, so the next open is not resolved against a first row that has since
-            // changed height.
-            this.positions = this.withOverlapPosition(this.positions, null) ?? this.positions;
+
+            const finish = () => {
+                this.panelLeaving.set(false);
+                // Keep the current options and placement until the outgoing frame has finished.
+                this.search()?.reset();
+                this.positions = this.withOverlapPosition(this.positions, null) ?? this.positions;
+                this.reportPanelRendered('void');
+            };
+
+            if (this.overlayExit.start(this.overlayDirQuery()?.overlayRef, this.panel()?.nativeElement, finish)) {
+                this.panelLeaving.set(true);
+            } else {
+                finish();
+            }
 
             this.changeDetectorRef.markForCheck();
             this.onTouched();
-
-            const search = this.search();
-
-            if (search) {
-                search.reset();
-            }
-
-            this.reportPanelRendered('void');
         });
     }
 
@@ -1843,13 +1877,17 @@ export class KbqTreeSelect<T = any, K = T>
     }
 
     private closingActions() {
-        const backdrop = this.overlayDir.overlayRef!.backdropClick();
-        const outsidePointerEvents = this.overlayDir
-            .overlayRef!.outsidePointerEvents()
+        const overlay = this.overlayDir.overlayRef;
+        const backdrop = overlay.backdropClick();
+        const outsidePointerEvents = overlay
+            .outsidePointerEvents()
             .pipe(filter((event) => !this.elementRef.nativeElement.contains(_getEventTarget(event))));
-        const detachments = this.overlayDir.overlayRef!.detachments();
+        const escape = overlay.keydownEvents().pipe(
+            filter((event) => event.keyCode === ESCAPE && !hasModifierKey(event)),
+            tap((event) => event.preventDefault())
+        );
 
-        return merge(backdrop, outsidePointerEvents, detachments);
+        return merge(backdrop, outsidePointerEvents, escape, overlay.detachments());
     }
 
     /**

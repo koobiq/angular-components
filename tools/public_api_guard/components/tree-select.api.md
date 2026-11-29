@@ -166,6 +166,7 @@ export class KbqTreeSelect<T = any, K = T> extends KbqAbstractSelect implements 
     readonly optionSelectionChanges: Observable<KbqTreeSelectChange>;
     protected get overlayDir(): CdkConnectedOverlay;
     protected overlayOrigin?: CdkOverlayOrigin | ElementRef;
+    protected get overlayPanelOpen(): boolean;
     readonly panel: _angular_core.Signal<ElementRef<any> | undefined>;
     readonly panelClass: InputSignal<string | string[] | Set<string> | {
         [key: string]: any;

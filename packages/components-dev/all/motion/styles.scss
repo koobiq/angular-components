@@ -395,12 +395,31 @@
         --kbq-animation-duration-transition: 300ms;
         --kbq-animation-easing-enter: cubic-bezier(0.075, 0.82, 0.165, 1);
         --kbq-animation-easing-exit: cubic-bezier(0.785, 0.135, 0.15, 0.86);
+
+        &[class~='zoom-enter'],
+        &[class~='zoom-leave'] {
+            animation-duration: var(--kbq-animation-duration-transition);
+        }
+
+        &[class~='zoom-enter'][class~='zoom-enter-active'] {
+            animation-name: mcZoomIn;
+        }
+
+        &[class~='zoom-leave'][class~='zoom-leave-active'] {
+            animation-name: mcZoomOut;
+        }
     }
 
     ::ng-deep .kbq-modal-mask:has(+ .dev-motion-modal_before) {
         --kbq-animation-duration-transition: 300ms;
         --kbq-animation-easing-enter: ease-out;
         --kbq-animation-easing-exit: ease-out;
+
+        &[class~='fade-enter'],
+        &[class~='fade-leave'] {
+            animation-duration: var(--kbq-animation-duration-transition);
+            animation-timing-function: ease-out;
+        }
     }
 
     ::ng-deep .dev-motion-sidepanel_before .kbq-sidepanel-container {
@@ -419,6 +438,29 @@
 @keyframes mcContentPanelSlideOut {
     to {
         transform: translateX(100%);
+    }
+}
+
+@keyframes mcZoomIn {
+    0% {
+        opacity: 0;
+        transform: translate(0, -25%);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes mcZoomOut {
+    0% {
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(0, -30%);
     }
 }
 
