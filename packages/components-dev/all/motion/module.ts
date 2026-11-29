@@ -3,6 +3,7 @@ import {
     afterNextRender,
     ChangeDetectionStrategy,
     Component,
+    Directive,
     ElementRef,
     inject,
     Injector,
@@ -14,17 +15,25 @@ import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqContentPanelModule } from '@koobiq/components/content-panel';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
+import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
 import { KbqPopoverModule } from '@koobiq/components/popover';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
 import { KbqTabsModule } from '@koobiq/components/tabs';
+import { KbqToolTipModule, KbqTooltipRegistry } from '@koobiq/components/tooltip';
 
 type ToastAnimation = 'entering' | 'leaving';
 
 type ToastPhase = ToastAnimation | 'shown' | 'hidden';
 
 type MotionVersion = { name: 'before' | 'after'; label: string };
+
+@Directive({
+    selector: '[devMotionTooltipScope]',
+    providers: [KbqTooltipRegistry]
+})
+class DevMotionTooltipScope {}
 
 @Component({
     selector: 'dev-motion-app',
@@ -33,11 +42,14 @@ type MotionVersion = { name: 'before' | 'after'; label: string };
         KbqButtonModule,
         KbqContentPanelModule,
         KbqDropdownModule,
+        KbqIconModule,
         KbqModalModule,
         KbqPopoverModule,
         KbqSelectModule,
         KbqSidepanelModule,
-        KbqTabsModule
+        KbqTabsModule,
+        KbqToolTipModule,
+        DevMotionTooltipScope
     ],
     templateUrl: './template.html',
     styleUrl: './styles.scss',
@@ -54,6 +66,12 @@ export class DevMotionApp {
         { name: 'before', label: 'Было', toastPhase: signal<ToastPhase>('hidden') },
         { name: 'after', label: 'Стало', toastPhase: signal<ToastPhase>('hidden') }
     ] as const;
+
+    protected readonly tooltipActions = [
+        { label: 'Поиск', tooltip: 'Найти проект' },
+        { label: 'Ссылка', tooltip: 'Скопировать ссылку на проект' },
+        { label: 'Уведомления', tooltip: 'Настроить уведомления проекта' }
+    ];
 
     protected readonly accordionExpanded = signal(false);
     protected readonly selectedTab = signal(0);

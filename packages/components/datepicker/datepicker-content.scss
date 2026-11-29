@@ -1,4 +1,4 @@
-@use '../core/styles/common/animation';
+@use '../core/styles/common/connected-overlay';
 @use './datepicker-theme';
 @use '../core/styles/common/squircle';
 
@@ -13,47 +13,40 @@ $kbq-datepicker-non-touch-calendar-width: calc(
 $kbq-datepicker-non-touch-calendar-height: 270px;
 
 .kbq-datepicker__content {
-    @include squircle.kbq-squircle(var(--kbq-datepicker-size-container-border-radius));
-
     display: block;
+
+    @include connected-overlay.kbq-connected-overlay-transition-motion();
+
+    @include squircle.kbq-squircle(var(--kbq-datepicker-size-container-border-radius));
 
     .kbq-calendar {
         width: $kbq-datepicker-non-touch-calendar-width;
         height: $kbq-datepicker-non-touch-calendar-height;
+
         padding-top: var(--kbq-datepicker-size-container-padding-vertical);
+
         padding-bottom: var(--kbq-datepicker-size-container-padding-vertical);
-
-        animation: kbq-datepicker-calendar-enter var(--kbq-animation-duration-reveal)
-            var(--kbq-animation-delay-calendar-enter) var(--kbq-animation-easing-enter) backwards;
-    }
-
-    &.kbq-datepicker__content_leave {
-        @include animation.kbq-animations-off();
-
-        animation: kbq-datepicker-content-leave var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit)
-            forwards;
-    }
-
-    &.kbq-animations-disabled .kbq-calendar {
-        animation: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .kbq-calendar {
-            animation: none;
+        transform: none;
+        transition: opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter);
+
+        :where(.kbq-connected-overlay_entering) > & {
+            opacity: 0;
         }
-    }
-}
 
-@keyframes kbq-datepicker-calendar-enter {
-    from {
-        opacity: 0;
-    }
-}
+        :where(.kbq-connected-overlay_closing) > & {
+            opacity: 0;
+            transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-connected-overlay-exit-easing);
+            animation: kbq-connected-overlay-hide 0s var(--kbq-animation-delay-overlay-exit) forwards;
+        }
 
-@keyframes kbq-datepicker-content-leave {
-    to {
-        opacity: 0;
+        :where(.kbq-connected-overlay_no-motion) > &,
+        &.kbq-animations-disabled {
+            animation: none;
+            transition: none;
+        }
     }
 }
 

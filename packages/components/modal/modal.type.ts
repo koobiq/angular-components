@@ -39,7 +39,7 @@ export enum ModalSize {
 }
 
 /**
- * Duration when perform animations (ms)
+ * Fallback timeout for modal animations (ms).
  *
  * @internal
  */

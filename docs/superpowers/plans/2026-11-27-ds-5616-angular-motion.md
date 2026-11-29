@@ -1,5 +1,7 @@
 # DS-5616 Angular Motion Implementation Plan
 
+> **Datepicker follow-up (2026-11-29):** The dedicated calendar-enter delay was removed when Datepicker adopted Dropdown's connected-overlay motion. The original plan below records the earlier design; `--kbq-animation-delay-calendar-enter` is no longer part of the public token set.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` to implement this plan task by task. Each task needs an independent review before the next task starts. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Standardize Angular motion durations, CSS delays and easing functions on a small set of public CSS custom properties, and record their actual use in DS-5616.
@@ -48,7 +50,7 @@
 
 **Interfaces:**
 
-- Produces public CSS properties `--kbq-animation-duration-minimal`, `--kbq-animation-duration-quick`, `--kbq-animation-duration-micro`, `--kbq-animation-duration-reveal`, `--kbq-animation-duration-transition`, `--kbq-animation-duration-compatibility`, `--kbq-animation-easing-standard`, `--kbq-animation-easing-enter`, `--kbq-animation-easing-exit`, `--kbq-animation-easing-linear`, `--kbq-animation-delay-calendar-enter` and `--kbq-animation-delay-after-exit`.
+- Produces public CSS properties `--kbq-animation-duration-minimal`, `--kbq-animation-duration-quick`, `--kbq-animation-duration-micro`, `--kbq-animation-duration-reveal`, `--kbq-animation-duration-transition`, `--kbq-animation-duration-compatibility`, `--kbq-animation-easing-standard`, `--kbq-animation-easing-enter`, `--kbq-animation-easing-exit`, `--kbq-animation-easing-linear` and `--kbq-animation-delay-after-exit`.
 - Token values are exactly those in the spec; the `after-exit` delay refers to `--kbq-animation-duration-transition`.
 
 - [x] Create the shared token mixin with the duration, easing and delay properties from the spec, emitted at `:root` so body-level CDK overlays inherit them.
@@ -90,7 +92,7 @@
 **Interfaces:**
 
 - Consumes: core CSS properties from Task 1.
-- `--kbq-animation-delay-calendar-enter` preserves the Datepicker's 100 ms CSS sequence. `--kbq-animation-delay-after-exit` tracks the standardized 200 ms exit before `visibility` changes.
+- `--kbq-animation-delay-after-exit` tracks the standardized 200 ms exit before `visibility` changes. The dedicated Datepicker delay from the original plan was superseded on 2026-11-29; Datepicker now uses Dropdown's shared connected-overlay timing.
 
 - [x] Replace direct CSS durations and non-linear easing values in Angular examples, dev applications and the docs app with the selected motion properties.
 - [x] Convert the docs app's post-exit `visibility` delays to `--kbq-animation-delay-after-exit`; the production Datepicker delay is handled by Task 2.

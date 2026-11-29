@@ -312,6 +312,7 @@ export class KbqModalComponent<T = any, R = any>
 
     /** Phase of the open/close animation, which the class list and the hidden state follow. */
     private readonly animationPhase = signal<AnimationState>(null);
+    private readonly animationActive = signal(false);
 
     /**
      * Phase of the dim layer's animation. Follows the dialog's own phase, except while
@@ -395,7 +396,11 @@ export class KbqModalComponent<T = any, R = any>
         const phase = this.animationPhase();
         const classes = ['kbq-modal-container', this.kbqClassName(), `kbq-modal_${this.kbqSize()}`];
 
-        if (phase) classes.push(`zoom-${phase}`, `zoom-${phase}-active`);
+        if (phase) {
+            classes.push(`zoom-${phase}`);
+
+            if (this.animationActive()) classes.push(`zoom-${phase}-active`);
+        }
 
         return classes.filter(Boolean).join(' ');
     });
@@ -573,6 +578,11 @@ export class KbqModalComponent<T = any, R = any>
     }
 
     ngOnDestroy() {
+        this.destroyed = true;
+        this.animationRunId++;
+        this.cancelAnimationWait?.();
+        this.cancelAnimationWait = null;
+
         // Created in `ngOnInit` but owned by `bodyContainer` only from `ngAfterViewInit`, so a modal
         // closed in between would leak it. Destroying an already-destroyed view is a no-op.
         this.contentComponentRef?.destroy();
@@ -916,22 +926,23 @@ export class KbqModalComponent<T = any, R = any>
             this.modalControl.setVisible(this, false);
         }
 
-        return (
-            Promise.resolve(animation && this.animateTo(visible))
-                // Emit open/close event after animations over
-                .then(() => {
-                    // eslint-disable-next-line promise/always-return -- the outputs are emitted, nothing is returned
-                    if (visible) {
-                        this.scrollbarViewports().forEach((viewport) => viewport.flashScrollIndicators());
-                        this.kbqAfterOpen.emit();
-                    } else {
-                        this.kbqAfterClose.emit(closeResult);
-                        // Show/hide scrollbar when animation is over
-                        this.changeBodyOverflow();
-                        this.restoreFocus();
-                    }
-                })
-        );
+        const animationWait = animation ? this.animateTo(visible) : Promise.resolve(true);
+
+        return animationWait.then((completed) => {
+            // A newer visibility request settles the previous animation promise as cancelled. Its
+            // completion must not emit afterOpen/afterClose or restore focus for an outdated state.
+            if (this.destroyed || !completed || this.kbqVisible() !== visible) return;
+
+            if (visible) {
+                this.scrollbarViewports().forEach((viewport) => viewport.flashScrollIndicators());
+                this.kbqAfterOpen.emit();
+            } else {
+                this.kbqAfterClose.emit(closeResult);
+                // Show/hide scrollbar when animation is over
+                this.changeBodyOverflow();
+                this.restoreFocus();
+            }
+        });
     }
 
     /**
@@ -1063,6 +1074,7 @@ export class KbqModalComponent<T = any, R = any>
     private changeAnimationState(state: AnimationState) {
         this.animationState = state;
         this.animationPhase.set(state);
+        this.animationActive.set(state === 'leave');
         this.animateMaskTo(state);
 
         if (this.contentComponentRef) {
@@ -1073,11 +1085,15 @@ export class KbqModalComponent<T = any, R = any>
     }
 
     /**
-     * Runs the enter/leave animation and settles when it is really over: on `animationend`, as soon
-     * as the dialog is rendered when animations are disabled (`kbqAnimationsDisabled`), and on a
-     * timer when neither arrives.
+     * Runs the enter/leave transition and settles on `transitionend`, after render when animations are
+     * disabled (`kbqAnimationsDisabled`), or on the fallback timer if the event does not arrive.
      */
-    private animateTo(isVisible: boolean): Promise<any> {
+    private animateTo(isVisible: boolean): Promise<boolean> {
+        const runId = ++this.animationRunId;
+
+        this.cancelAnimationWait?.();
+        this.cancelAnimationWait = null;
+
         this.changeAnimationState(isVisible ? 'enter' : 'leave');
 
         if (this.animationsDisabled) {
@@ -1087,24 +1103,18 @@ export class KbqModalComponent<T = any, R = any>
             // detection on the imperative path. Settling synchronously would report the dialog as
             // open before its view exists, and everything hanging off that — the scrollbar flash,
             // whatever a consumer does in `afterOpen` — would find nothing to act on.
-            if (this.viewInitialized) return Promise.resolve(null);
+            if (this.viewInitialized) return Promise.resolve(true);
 
-            return new Promise((resolve) => afterNextRender(() => resolve(null), { injector: this.injector }));
+            return new Promise((resolve) => afterNextRender(() => resolve(true), { injector: this.injector }));
         }
 
         return new Promise((resolve) => {
-            // `open()` runs before the first change detection on the imperative path, so the view
-            // may not exist yet; the timer alone drives the promise then.
-            const container = this.viewInitialized ? (this.modalContainer().nativeElement as HTMLElement) : null;
             let settled = false;
             let timer: ReturnType<typeof setTimeout> | undefined;
             let unlisten: (() => void) | undefined;
+            let renderRef: { destroy(): void } | undefined;
 
-            const finish = () => {
-                if (settled) return;
-
-                settled = true;
-
+            const cleanup = () => {
                 if (timer) {
                     clearTimeout(timer);
                     timer = undefined;
@@ -1112,18 +1122,55 @@ export class KbqModalComponent<T = any, R = any>
 
                 unlisten?.();
                 unlisten = undefined;
-                this.changeAnimationState(null);
-                resolve(null);
+                renderRef?.destroy();
+                renderRef = undefined;
+
+                if (this.cancelAnimationWait === cancel) this.cancelAnimationWait = null;
             };
 
-            if (container) {
-                unlisten = this.renderer.listen(container, 'animationend', (event: AnimationEvent) => {
-                    // The dialog hosts animated content of its own, and `animationend` bubbles.
-                    if (event.target === container) finish();
-                });
-            }
+            const finish = (completed: boolean) => {
+                if (settled) return;
 
-            timer = setTimeout(finish, MODAL_ANIMATE_DURATION);
+                settled = true;
+                cleanup();
+
+                if (runId === this.animationRunId && completed) {
+                    this.changeAnimationState(null);
+                }
+
+                resolve(completed);
+            };
+
+            const cancel = () => finish(false);
+
+            this.cancelAnimationWait = cancel;
+            timer = setTimeout(() => finish(true), MODAL_ANIMATE_DURATION);
+
+            // The enter phase first renders its hidden state, then targets the visible state. Exit
+            // targets hidden immediately, so a close during entry retargets the current transition.
+            renderRef = afterNextRender(
+                () => {
+                    if (runId !== this.animationRunId) {
+                        cancel();
+
+                        return;
+                    }
+
+                    this.animationActive.set(true);
+
+                    const container = this.viewInitialized
+                        ? (this.modalContainer().nativeElement as HTMLElement)
+                        : null;
+
+                    if (container) {
+                        unlisten = this.renderer.listen(container, 'transitionend', (event: TransitionEvent) => {
+                            // The dialog hosts transitions of its own, and `transitionend` bubbles.
+                            if (event.target === container && event.propertyName === 'opacity') finish(true);
+                        });
+                    }
+                },
+                { injector: this.injector }
+            );
         });
     }
 

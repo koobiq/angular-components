@@ -1,5 +1,9 @@
 # DS-5616: Animation inventory and standardization design
 
+> **Scope update (2026-11-28):** This document records the original audit design. The user later approved an Angular-only implementation of motion tokens and eligible transitions, plus a local interactive comparison page. The user also asked Angular Modal to match the supplied HTML reference: 100 ms Quick opacity and an 8 px vertical shift for the dialog, with a linear 100 ms backdrop. That approval supersedes the original read-only non-goals for this follow-up; effects over 600 ms remain out of scope, and the branch stays local without a PR or push.
+
+> **Datepicker follow-up (2026-11-29):** Replace its delayed keyframe entrance and separate leave effect with the shared Dropdown connected-overlay transition. Use Quick 100 ms for transform, Micro 120 ms for opacity, Enter easing on open, Minimal 50 ms with the Dropdown exit easing and overlay visibility delay on close. Do not add a Datepicker-specific delay token.
+
 ## Intent
 
 Create a source-backed inventory of animation use across Koobiq Angular and React before changing either library. The inventory should make repeated timings and easing functions visible, explain each effect's purpose, and give a practical basis for a later unification proposal.
