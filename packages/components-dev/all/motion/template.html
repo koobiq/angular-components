@@ -100,63 +100,46 @@
         <header class="dev-motion-card__header">
             <h2 class="kbq-title" id="dev-motion-toast-title">Toast</h2>
             <div class="dev-motion-card__controls">
-                <button kbq-button type="button" (click)="playToast('entering')">Показать Toast</button>
-                <button kbq-button type="button" (click)="playToast('leaving')">Закрыть Toast</button>
+                <button kbq-button type="button" (click)="showToastPair()">Добавить Toast в обе стопки</button>
             </div>
         </header>
+        <p class="dev-motion-caption">
+            Нажмите кнопку несколько раз. Стопки появятся у левого и правого края экрана. Закрывайте уведомления по
+            одному крестиком, чтобы увидеть, как остальные сдвигаются.
+        </p>
         <div class="dev-motion-comparison">
-            @for (version of versions; track version.name) {
-                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage" aria-hidden="true">
-                        @for (run of [toastRun()]; track run) {
-                            @let phase = version.toastPhase();
-                            @if (phase !== 'hidden') {
-                                <div
-                                    class="dev-motion-toast"
-                                    [class.dev-motion-toast_entering]="phase === 'entering'"
-                                    [class.dev-motion-toast_leaving]="phase === 'leaving'"
-                                    (animationend)="finishToast(run, version.toastPhase)"
-                                >
-                                    Изменения сохранены
-                                </div>
-                            }
-                        }
-                    </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Появление</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                <div><code>150ms ease-out</code></div>
-                            } @else {
-                                <div>
-                                    <code>--kbq-animation-duration-reveal</code>
-                                    (150 мс)
-                                </div>
-                                <div>
-                                    <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
-                                </div>
-                            }
-                            <code>kbq-toast-enter</code>
-                        </dd>
-                        <dt>Закрытие</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                <div><code>300ms ease-in</code></div>
-                            } @else {
-                                <div>
-                                    <code>--kbq-animation-duration-reveal</code>
-                                    (150 мс)
-                                </div>
-                                <div>
-                                    <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
-                                </div>
-                            }
-                            <code>kbq-toast-leave</code>
-                        </dd>
-                    </dl>
-                </div>
-            }
+            <div devMotionToastBefore class="dev-motion-sample dev-motion-sample_before">
+                <h3 class="kbq-subheading">Было · левый край</h3>
+                <dl class="dev-motion-caption">
+                    <dt>Появление</dt>
+                    <dd>
+                        <code>150ms ease-out</code>
+                        , keyframes
+                    </dd>
+                    <dt>Закрытие</dt>
+                    <dd>
+                        <code>300ms ease-in</code>
+                        , keyframes
+                    </dd>
+                </dl>
+            </div>
+            <div devMotionToastAfter class="dev-motion-sample dev-motion-sample_after">
+                <h3 class="kbq-subheading">Стало · правый край</h3>
+                <dl class="dev-motion-caption">
+                    <dt>Появление</dt>
+                    <dd>
+                        <code>--kbq-animation-duration-reveal</code>
+                        (150 мс) ·
+                        <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
+                    </dd>
+                    <dt>Закрытие и сдвиг стопки</dt>
+                    <dd>
+                        <code>--kbq-animation-duration-reveal</code>
+                        (150 мс) ·
+                        <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
+                    </dd>
+                </dl>
+            </div>
         </div>
     </section>
 

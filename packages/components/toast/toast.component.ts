@@ -1,6 +1,7 @@
 import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+    ANIMATION_MODULE_TYPE,
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
@@ -17,6 +18,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, take } from 'rxjs';
 import {
+    KBQ_ANIMATIONS_CONFIG,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
     kbqInjectA11yLocaleConfiguration,
@@ -70,6 +72,7 @@ const assertiveStyles: string[] = [KbqToastStyle.Warning, KbqToastStyle.Error];
         'aria-atomic': 'true',
         '[class.kbq-toast_leaving]': 'leavingHeight() !== null',
         '[style.--kbq-toast-leaving-height.px]': 'leavingHeight()',
+        '[class.kbq-animations-explicitly-disabled]': 'animationsDisabledExplicitly',
         '[class.kbq-animations-disabled]': 'animationsDisabled',
         '(mouseenter)': 'setHovered(true)',
         '(mouseleave)': 'setHovered(false)',
@@ -85,6 +88,10 @@ export class KbqToastComponent implements OnDestroy {
     private readonly injector = inject(Injector);
     protected readonly readStateDirective = inject(KbqReadStateDirective, { host: true });
     protected readonly a11yLocaleConfiguration = kbqInjectA11yLocaleConfiguration();
+
+    protected readonly animationsDisabledExplicitly =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
 
     private readonly _hovered = signal(false);
     private readonly _focused = signal(false);
@@ -160,8 +167,13 @@ export class KbqToastComponent implements OnDestroy {
         const element = this.elementRef.nativeElement;
         const destroyRef = this.injector.get(DestroyRef);
 
-        // `auto` does not animate, so the collapse starts from the measured height.
-        this.leavingHeight.set(element.offsetHeight);
+        // Resolve `auto` to the measured height before the leaving class transitions the stack item to zero.
+        const height = element.offsetHeight;
+
+        element.style.setProperty('--kbq-toast-leaving-height', `${height}px`);
+
+        void element.offsetHeight;
+        this.leavingHeight.set(height);
 
         // Raising the stack without `moveBefore()` takes it out of the DOM, which cancels the exit animation and
         // starts it over: the one that runs then is waited for as well.

@@ -9,7 +9,8 @@ import {
     Injector,
     signal,
     TemplateRef,
-    WritableSignal
+    viewChild,
+    ViewEncapsulation
 } from '@angular/core';
 import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
@@ -22,11 +23,15 @@ import { KbqPopoverModule } from '@koobiq/components/popover';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
 import { KbqTabsModule } from '@koobiq/components/tabs';
+import {
+    kbqToastConfigurationProvider,
+    KbqToastData,
+    KbqToastModule,
+    KbqToastPosition,
+    KbqToastService,
+    KbqToastStyle
+} from '@koobiq/components/toast';
 import { KbqToolTipModule, KbqTooltipRegistry } from '@koobiq/components/tooltip';
-
-type ToastAnimation = 'entering' | 'leaving';
-
-type ToastPhase = ToastAnimation | 'shown' | 'hidden';
 
 type MotionVersion = { name: 'before' | 'after'; label: string };
 
@@ -35,6 +40,63 @@ type MotionVersion = { name: 'before' | 'after'; label: string };
     providers: [KbqTooltipRegistry]
 })
 class DevMotionTooltipScope {}
+
+@Directive({
+    selector: '[devMotionToastBefore]',
+    providers: [
+        KbqToastService,
+        kbqToastConfigurationProvider({
+            position: KbqToastPosition.TOP_LEFT,
+            duration: 0,
+            indent: { vertical: 72, horizontal: 0 }
+        })
+    ],
+    exportAs: 'devMotionToastBefore'
+})
+class DevMotionToastBefore {
+    private readonly toast = inject(KbqToastService);
+    private nextToastId = 0;
+
+    showToast(): void {
+        const id = ++this.nextToastId;
+        const data = new KbqToastData();
+
+        data.title = `Уведомление ${id}`;
+        data.caption = 'Изменения сохранены';
+        data.style = KbqToastStyle.Contrast;
+        data.iconClass = 'dev-motion-toast-before';
+
+        this.toast.show(data, 0);
+    }
+}
+
+@Directive({
+    selector: '[devMotionToastAfter]',
+    providers: [
+        KbqToastService,
+        kbqToastConfigurationProvider({
+            position: KbqToastPosition.TOP_RIGHT,
+            duration: 0,
+            indent: { vertical: 72, horizontal: 0 }
+        })
+    ],
+    exportAs: 'devMotionToastAfter'
+})
+class DevMotionToastAfter {
+    private readonly toast = inject(KbqToastService);
+    private nextToastId = 0;
+
+    showToast(): void {
+        const id = ++this.nextToastId;
+        const data = new KbqToastData();
+
+        data.title = `Уведомление ${id}`;
+        data.caption = 'Изменения сохранены';
+        data.style = KbqToastStyle.Contrast;
+
+        this.toast.show(data, 0);
+    }
+}
 
 @Component({
     selector: 'dev-motion-app',
@@ -51,24 +113,29 @@ class DevMotionTooltipScope {}
         KbqSidepanelModule,
         KbqTabsModule,
         KbqToolTipModule,
-        DevMotionTooltipScope
+        KbqToastModule,
+        DevMotionTooltipScope,
+        DevMotionToastBefore,
+        DevMotionToastAfter
     ],
     templateUrl: './template.html',
     styleUrl: './styles.scss',
     providers: [KbqSidepanelService],
     changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None,
     host: { lang: 'ru' }
 })
 export class DevMotionApp {
     protected readonly toggleOn = signal(false);
     protected readonly actionsOpen = signal(false);
     protected readonly actionsPanelContainerNarrow = signal(false);
-    protected readonly toastRun = signal(0);
     protected readonly easingCurves = signal({ standard: '', enter: '', exit: '' });
     protected readonly versions = [
-        { name: 'before', label: 'Было', toastPhase: signal<ToastPhase>('hidden') },
-        { name: 'after', label: 'Стало', toastPhase: signal<ToastPhase>('hidden') }
+        { name: 'before', label: 'Было' },
+        { name: 'after', label: 'Стало' }
     ] as const;
+    private readonly toastBefore = viewChild(DevMotionToastBefore);
+    private readonly toastAfter = viewChild(DevMotionToastAfter);
 
     protected readonly tooltipActions = [
         { label: 'Поиск', tooltip: 'Найти проект' },
@@ -111,19 +178,9 @@ export class DevMotionApp {
         });
     }
 
-    protected playToast(phase: ToastAnimation): void {
-        for (const version of this.versions) {
-            version.toastPhase.set(phase);
-        }
-
-        // A new element restarts the keyframes even when the same control is pressed again mid-animation.
-        this.toastRun.update((run) => run + 1);
-    }
-
-    protected finishToast(run: number, phase: WritableSignal<ToastPhase>): void {
-        if (run === this.toastRun()) {
-            phase.update((current) => (current === 'entering' ? 'shown' : 'hidden'));
-        }
+    protected showToastPair(): void {
+        this.toastBefore()?.showToast();
+        this.toastAfter()?.showToast();
     }
 
     protected toggleActionsPanelContainerWidth(): void {
