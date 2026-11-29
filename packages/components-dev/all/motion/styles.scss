@@ -1,6 +1,6 @@
 @use '../../../components/core/styles/common/squircle' as *;
 
-:host {
+dev-motion-app {
     display: block;
     container-type: inline-size;
 }
@@ -62,10 +62,6 @@
 .dev-motion-sample_before {
     --dev-motion-toggle-duration: 100ms;
     --dev-motion-toggle-easing: ease;
-    --dev-motion-toast-enter-duration: 150ms;
-    --dev-motion-toast-enter-easing: ease-out;
-    --dev-motion-toast-exit-duration: 300ms;
-    --dev-motion-toast-exit-easing: ease-in;
     --dev-motion-panel-enter-duration: 125ms;
     --dev-motion-panel-exit-duration: 150ms;
     --dev-motion-panel-enter-easing: cubic-bezier(0.4, 0, 0.2, 1);
@@ -75,10 +71,6 @@
 .dev-motion-sample_after {
     --dev-motion-toggle-duration: var(--kbq-animation-duration-quick);
     --dev-motion-toggle-easing: var(--kbq-animation-easing-standard);
-    --dev-motion-toast-enter-duration: var(--kbq-animation-duration-reveal);
-    --dev-motion-toast-enter-easing: var(--kbq-animation-easing-enter);
-    --dev-motion-toast-exit-duration: var(--kbq-animation-duration-reveal);
-    --dev-motion-toast-exit-easing: var(--kbq-animation-easing-exit);
     --dev-motion-panel-enter-duration: var(--kbq-animation-duration-reveal);
     --dev-motion-panel-exit-duration: var(--kbq-animation-duration-quick);
     --dev-motion-panel-enter-easing: var(--kbq-animation-easing-enter);
@@ -88,8 +80,6 @@
 @media (prefers-reduced-motion: reduce) {
     .dev-motion-sample {
         --dev-motion-toggle-duration: 1ms;
-        --dev-motion-toast-enter-duration: 1ms;
-        --dev-motion-toast-exit-duration: 1ms;
         --dev-motion-panel-enter-duration: 1ms;
         --dev-motion-panel-exit-duration: 1ms;
     }
@@ -158,27 +148,13 @@
     }
 }
 
-.dev-motion-toast {
-    --dev-motion-toast-height: 44px;
-
-    box-sizing: border-box;
-    display: grid;
-    align-items: center;
-    max-inline-size: calc(100% - 2 * var(--kbq-size-xs));
-    height: var(--dev-motion-toast-height);
-    padding-inline: var(--kbq-size-m);
-    overflow: hidden;
-    border-radius: var(--kbq-size-s);
-    background: var(--kbq-background-card);
-    box-shadow: var(--kbq-shadow-card);
+.kbq-toast:has(.dev-motion-toast-before) {
+    animation: dev-motion-toast-before-enter 150ms ease-out;
+    transition: none;
 }
 
-.dev-motion-toast_entering {
-    animation: kbq-toast-enter var(--dev-motion-toast-enter-duration) var(--dev-motion-toast-enter-easing);
-}
-
-.dev-motion-toast_leaving {
-    animation: kbq-toast-leave var(--dev-motion-toast-exit-duration) var(--dev-motion-toast-exit-easing) forwards;
+.kbq-toast:has(.dev-motion-toast-before).kbq-toast_leaving {
+    animation: dev-motion-toast-before-leave 300ms ease-in forwards;
 }
 
 .dev-motion-panel {
@@ -259,16 +235,16 @@
     }
 }
 
-@keyframes kbq-toast-enter {
+@keyframes dev-motion-toast-before-enter {
     from {
         transform: translateX(100%);
         opacity: 0;
     }
 }
 
-@keyframes kbq-toast-leave {
+@keyframes dev-motion-toast-before-leave {
     from {
-        height: var(--dev-motion-toast-height);
+        height: var(--kbq-toast-leaving-height);
     }
 
     to {

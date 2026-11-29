@@ -1,6 +1,6 @@
 # Анимации Koobiq в Angular и React
 
-Базовый аудит за 27 ноября содержит **242 места применения эффектов и задержек**: 137 в Angular и 105 в React. В CSV сохранены эти строки и добавлены десять production-записей о локальных изменениях Angular, две записи для анимации Modal и одна запись для прежней анимации Tooltip в dev-примере. Дополнение от 29 ноября добавляет две записи Datepicker вместо двух исходных. В текущем дереве остаётся на двенадцать активных мест больше: **254**. Две записи Content Panel о сдвиге основного содержимого остаются активными. В сводных таблицах сохранены базовые числа. Изменения текущего дерева перечислены в дополнениях.
+Базовый аудит за 27 ноября содержит **242 места применения эффектов и задержек**: 137 в Angular и 105 в React. В CSV сохранены эти строки и добавлены десять production-записей о локальных изменениях Angular, две записи для анимации Modal и одна запись для прежней анимации Tooltip в dev-примере. Дополнение от 29 ноября добавляет две записи Datepicker вместо двух исходных. В текущем дереве остаётся на четырнадцать активных мест больше: **256**. Две записи Content Panel о сдвиге основного содержимого остаются активными. В сводных таблицах сохранены базовые числа. Изменения текущего дерева перечислены в дополнениях.
 
 В базовом срезе токены из `applied_*` указаны в 74 местах Angular. В текущем дереве 83 активных записи реестра содержат хотя бы один такой токен; устаревшие записи Popover Enter и Datepicker Enter/Exit в эту цифру не входят. В исходном аудите (до DS-5616) чаще всего встречались длительность 120 мс (53 места) и кривая `ease-in-out` (85 мест). В проверенной версии `@koobiq/design-tokens` общих токенов длительности, задержки и кривой не было.
 
@@ -8,7 +8,7 @@
 
 ## Область аудита
 
-Таблицы с историческими итогами и повторяющимися значениями описывают базовый срез из 242 записей. CSV содержит 257 строк данных. Старая запись Popover Enter и обе исходные записи Datepicker сохранены для воспроизводимости базовых итогов; новые актуальные записи помечены как заменяющие их. Для подсчёта текущих активных мест исключите эти три прежние строки.
+Таблицы с историческими итогами и повторяющимися значениями описывают базовый срез из 242 записей. CSV содержит 259 строк данных. Старая запись Popover Enter и обе исходные записи Datepicker сохранены для воспроизводимости базовых итогов; новые актуальные записи помечены как заменяющие их. Для подсчёта текущих активных мест исключите эти три прежние строки.
 
 Исходный аудит проведён 27 ноября 2026 года по рабочим деревьям из таблицы. Базовая Angular-часть реестра сверена с реализацией DS-5616 (`c234be3c4`); строки с заполненным `working_tree_note` отражают последующие изменения локальной ветки. Для React сохранены ссылки на исходную ревизию аудита.
 
@@ -40,23 +40,25 @@ Actions Panel появляется за 150 мс с Reveal и Enter: сдвиг
 
 Accordion плавно раскрывает измеренную высоту и проявляет содержимое за 200 мс с Transition и Enter. При закрытии высота сворачивается до нуля, а содержимое затухает за 200 мс с Transition и Exit. При reduced motion высота меняется за 1 мс, а opacity остаётся на 50 мс Minimal; при закрытии высота схлопывается после этого fade. Явная настройка отключения анимаций отключает оба эффекта. Это расширяет два существующих места перехода; число записей Angular Accordion остаётся равным трём вместе с поворотом стрелки.
 
-| Повтор в активных эффектах дополнения           | Частота | Где используется                                                                                                  |
-| ----------------------------------------------- | ------: | ----------------------------------------------------------------------------------------------------------------- |
-| `--kbq-animation-duration-quick` · 100 мс       |      13 | Transform пяти выпадающих панелей, четыре фазы Modal, выход Actions Panel и AG Grid, обе фазы reduced-motion fade |
-| `--kbq-animation-duration-micro` · 120 мс       |       5 | Проявление пяти выпадающих панелей                                                                                |
-| `--kbq-animation-duration-reveal` · 150 мс      |       4 | Появление и закрытие Popover, вход Actions Panel и AG Grid                                                        |
-| `--kbq-animation-duration-transition` · 200 мс  |       6 | Сужение и восстановление Content Panel; высота и opacity Accordion при раскрытии и сворачивании                   |
-| `--kbq-animation-duration-compatibility` · 1 мс |       2 | Схлопывание и раскрытие высоты Accordion без заметного движения при reduced motion                                |
-| `--kbq-animation-duration-minimal` · 50 мс      |      12 | Выход пяти панелей; opacity Tooltip, Popover, Content Panel, SidePanel и Accordion при reduced motion             |
-| `--kbq-animation-delay-overlay-exit` · 100 мс   |       5 | Снятие видимости пяти закрывающихся панелей                                                                       |
-| `--kbq-animation-easing-linear`                 |       2 | Быстрое изменение высоты Accordion при reduced motion                                                             |
-| `--kbq-animation-easing-enter`                  |      13 | Пять выпадающих панелей, Content Panel, Modal, вход Actions Panel и AG Grid, Accordion и reduced-motion fade      |
-| `--kbq-animation-easing-exit`                   |      13 | Content Panel, три выпадающих панели, Modal, SidePanel, выход Actions Panel и AG Grid, Accordion и fade           |
-| `cubic-bezier(0.23, 1, 0.32, 1)`                |       7 | Вход Content Panel, вход и смена положения SidePanel, фазы Popover, закрытие Dropdown и Datepicker                |
-| `kbq-connected-overlay-enter-transform`         |       3 | Сдвиг и масштаб Select, Tree Select и Autocomplete                                                                |
-| `kbq-connected-overlay-enter-opacity`           |       3 | Проявление тех же панелей                                                                                         |
-| `kbq-connected-overlay-exit`                    |       3 | Сдвиг, масштаб и угасание тех же панелей                                                                          |
-| `kbq-connected-overlay-hide`                    |       5 | Снятие видимости после выхода                                                                                     |
+Toast входит с края экрана к центру и уходит за тот же край за 150 мс Reveal с кривыми Enter и Exit. Направление определяется позицией стека. Прерываемые CSS-переходы transform и opacity заменяют keyframes; измеренная высота выходящего Toast схлопывается за те же 150 мс, чтобы остальные уведомления плавно сдвигались. При reduced motion остаётся fade на 50 мс, затем высота схлопывается за 1 мс; явные KBQ_ANIMATIONS_CONFIG и NoopAnimations отключают все переходы. В motion демо повторное нажатие добавляет синхронное уведомление в настоящие левые и правые стеки; каждое закрывается отдельно, чтобы сравнить вход, выход и сдвиг оставшихся элементов. Две legacy-анимации учтены отдельно в CSV как dev-app.
+
+| Повтор в активных эффектах дополнения           | Частота | Где используется                                                                                                    |
+| ----------------------------------------------- | ------: | ------------------------------------------------------------------------------------------------------------------- |
+| `--kbq-animation-duration-quick` · 100 мс       |      13 | Transform пяти выпадающих панелей, четыре фазы Modal, выход Actions Panel и AG Grid, обе фазы reduced-motion fade   |
+| `--kbq-animation-duration-micro` · 120 мс       |       5 | Проявление пяти выпадающих панелей                                                                                  |
+| `--kbq-animation-duration-reveal` · 150 мс      |       6 | Появление и закрытие Popover, вход Actions Panel и AG Grid, обе фазы Toast                                          |
+| `--kbq-animation-duration-transition` · 200 мс  |       6 | Сужение и восстановление Content Panel; высота и opacity Accordion при раскрытии и сворачивании                     |
+| `--kbq-animation-duration-compatibility` · 1 мс |       3 | Схлопывание высоты Accordion и Toast после fade без заметного движения при reduced motion                           |
+| `--kbq-animation-duration-minimal` · 50 мс      |      14 | Выход пяти панелей; opacity Tooltip, Popover, Content Panel, SidePanel, Accordion и Toast при reduced motion        |
+| `--kbq-animation-delay-overlay-exit` · 100 мс   |       5 | Снятие видимости пяти закрывающихся панелей                                                                         |
+| `--kbq-animation-easing-linear`                 |       3 | Быстрое изменение высоты Accordion и Toast при reduced motion                                                       |
+| `--kbq-animation-easing-enter`                  |      14 | Пять выпадающих панелей, Content Panel, Modal, Toast, вход Actions Panel и AG Grid, Accordion и reduced-motion fade |
+| `--kbq-animation-easing-exit`                   |      14 | Content Panel, три выпадающих панели, Modal, SidePanel, Toast, выход Actions Panel и AG Grid, Accordion и fade      |
+| `cubic-bezier(0.23, 1, 0.32, 1)`                |       7 | Вход Content Panel, вход и смена положения SidePanel, фазы Popover, закрытие Dropdown и Datepicker                  |
+| `kbq-connected-overlay-enter-transform`         |       3 | Сдвиг и масштаб Select, Tree Select и Autocomplete                                                                  |
+| `kbq-connected-overlay-enter-opacity`           |       3 | Проявление тех же панелей                                                                                           |
+| `kbq-connected-overlay-exit`                    |       3 | Сдвиг, масштаб и угасание тех же панелей                                                                            |
+| `kbq-connected-overlay-hide`                    |       5 | Снятие видимости после выхода                                                                                       |
 
 При открытии выпадающих панелей, Datepicker и в обеих фазах Popover CSS-задержек нет. При закрытии выпадающих панелей и Datepicker CSS-задержка 100 мс управляется токеном `--kbq-animation-delay-overlay-exit`. Показ Tooltip запускается с нулевой интерактивной задержкой в демо; эта настройка уже относится к существующей записи компонента.
 
