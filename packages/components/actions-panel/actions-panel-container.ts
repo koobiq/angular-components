@@ -1,6 +1,7 @@
 import { CdkDialogContainer } from '@angular/cdk/dialog';
 import { CdkPortalOutlet } from '@angular/cdk/portal';
 import {
+    ANIMATION_MODULE_TYPE,
     ChangeDetectionStrategy,
     Component,
     inject,
@@ -15,9 +16,9 @@ import {
 import { Subject } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
+    KBQ_ANIMATIONS_CONFIG,
     type KbqActionsPanelLocaleConfiguration,
     kbqAfterAnimations,
-    kbqAnimationsDisabled,
     type KbqDeepPartial,
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
@@ -144,11 +145,13 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
     readonly animationDone = new Subject<'visible' | 'hidden'>();
 
     /**
-     * Whether the actions panel moves without motion.
+     * Whether the panel skips all motion. Reduced motion is handled by CSS and keeps an opacity fade.
      *
      * @docs-private
      */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
 
     override ngOnDestroy() {
         super.ngOnDestroy();

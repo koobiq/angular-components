@@ -163,23 +163,90 @@
     <section class="dev-motion-card" aria-labelledby="dev-motion-panel-title">
         <header class="dev-motion-card__header">
             <h2 class="kbq-title" id="dev-motion-panel-title">Actions Panel</h2>
-            <button
-                kbq-button
-                type="button"
-                [attr.aria-pressed]="actionsOpen()"
-                (click)="actionsOpen.set(!actionsOpen())"
-            >
-                Переключить Actions Panel
-            </button>
+            <div class="dev-motion-card__controls">
+                <button
+                    kbq-button
+                    type="button"
+                    [attr.aria-pressed]="actionsOpen()"
+                    (click)="actionsOpen.set(!actionsOpen())"
+                >
+                    Переключить Actions Panel
+                </button>
+                <button
+                    kbq-button
+                    type="button"
+                    [attr.aria-pressed]="actionsPanelContainerNarrow()"
+                    (click)="toggleActionsPanelContainerWidth()"
+                >
+                    {{ actionsPanelContainerNarrow() ? 'Расширить контейнер' : 'Сузить контейнер' }}
+                </button>
+            </div>
         </header>
+        <p class="dev-motion-caption">При нехватке ширины действия перемещаются в меню «Ещё».</p>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage dev-motion-stage_panel" aria-hidden="true">
+                    <div
+                        #panelStage
+                        class="dev-motion-stage dev-motion-stage_panel"
+                        [attr.aria-hidden]="actionsOpen() ? null : 'true'"
+                        [attr.inert]="actionsOpen() ? null : ''"
+                        [style.max-width.px]="actionsPanelContainerNarrow() ? 280 : 420"
+                    >
                         <div class="dev-motion-panel" [class.dev-motion-panel_open]="actionsOpen()">
-                            <span>Выбрано 3</span>
-                            <span>Действия</span>
+                            <div
+                                #panelOverflowItems="kbqOverflowItems"
+                                class="dev-motion-panel__content"
+                                kbqOverflowItems
+                                [additionalResizeObserverTargets]="panelStage"
+                            >
+                                @for (action of actionsPanelActions; track action.id) {
+                                    <button
+                                        color="contrast"
+                                        kbq-button
+                                        type="button"
+                                        [kbqOverflowItem]="action.id"
+                                        [class.layout-margin-left-xxs]="!$first"
+                                        (click)="closeActionsPanel()"
+                                    >
+                                        {{ action.label }}
+                                    </button>
+                                }
+                                @let hiddenActionIDs = panelOverflowItems.hiddenItemIDs();
+                                @if (hiddenActionIDs.size) {
+                                    <button
+                                        kbqOverflowItemsResult
+                                        color="contrast"
+                                        kbq-button
+                                        aria-label="Ещё"
+                                        type="button"
+                                        [kbqDropdownTriggerFor]="panelActionsDropdown"
+                                    >
+                                        <i kbq-icon="kbq-ellipsis-vertical_16" aria-hidden="true"></i>
+                                    </button>
+                                }
+                                <kbq-dropdown #panelActionsDropdown="kbqDropdown">
+                                    @for (action of actionsPanelActions; track action.id) {
+                                        @if (hiddenActionIDs.has(action.id)) {
+                                            <button kbq-dropdown-item type="button" (click)="closeActionsPanel()">
+                                                {{ action.label }}
+                                            </button>
+                                        }
+                                    }
+                                </kbq-dropdown>
+                            </div>
+                            <span class="dev-motion-panel__divider" aria-hidden="true"></span>
+                            <button
+                                class="dev-motion-panel__close-button"
+                                color="contrast"
+                                kbq-button
+                                aria-label="Закрыть панель"
+                                type="button"
+                                (click)="closeActionsPanel()"
+                            >
+                                <i kbq-icon="kbq-circle-xmark_16" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
                     <dl class="dev-motion-caption">
@@ -189,14 +256,18 @@
                                 <div><code>125ms cubic-bezier(0.4, 0, 0.2, 1)</code></div>
                             } @else {
                                 <div>
-                                    <code>--kbq-animation-duration-transition</code>
-                                    (200 мс)
+                                    <code>--kbq-animation-duration-reveal</code>
+                                    (150 мс)
                                 </div>
                                 <div>
                                     <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
                                 </div>
                             }
-                            <code>kbq-actions-panel-enter</code>
+                            @if (version.name === 'before') {
+                                <code>translateY(calc(100% + var(--kbq-size-l)))</code>
+                            } @else {
+                                <code>translateY(3px) scaleY(0.97) + opacity</code>
+                            }
                         </dd>
                         <dt>Закрытие</dt>
                         <dd>
@@ -204,14 +275,18 @@
                                 <div><code>150ms cubic-bezier(0.4, 0, 0.2, 1)</code></div>
                             } @else {
                                 <div>
-                                    <code>--kbq-animation-duration-transition</code>
-                                    (200 мс)
+                                    <code>--kbq-animation-duration-quick</code>
+                                    (100 мс)
                                 </div>
                                 <div>
                                     <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
                                 </div>
                             }
-                            <code>transition: transform</code>
+                            @if (version.name === 'before') {
+                                <code>transition: transform</code>
+                            } @else {
+                                <code>translateY(3px) scaleY(0.97) + opacity</code>
+                            }
                         </dd>
                     </dl>
                 </div>

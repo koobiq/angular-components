@@ -17,6 +17,7 @@ import { KbqContentPanelModule } from '@koobiq/components/content-panel';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
+import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
 import { KbqPopoverModule } from '@koobiq/components/popover';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
@@ -44,6 +45,7 @@ class DevMotionTooltipScope {}
         KbqDropdownModule,
         KbqIconModule,
         KbqModalModule,
+        KbqOverflowItemsModule,
         KbqPopoverModule,
         KbqSelectModule,
         KbqSidepanelModule,
@@ -60,6 +62,7 @@ class DevMotionTooltipScope {}
 export class DevMotionApp {
     protected readonly toggleOn = signal(false);
     protected readonly actionsOpen = signal(false);
+    protected readonly actionsPanelContainerNarrow = signal(false);
     protected readonly toastRun = signal(0);
     protected readonly easingCurves = signal({ standard: '', enter: '', exit: '' });
     protected readonly versions = [
@@ -71,6 +74,12 @@ export class DevMotionApp {
         { label: 'Поиск', tooltip: 'Найти проект' },
         { label: 'Ссылка', tooltip: 'Скопировать ссылку на проект' },
         { label: 'Уведомления', tooltip: 'Настроить уведомления проекта' }
+    ];
+
+    protected readonly actionsPanelActions = [
+        { id: 'action-1', label: 'Action 1' },
+        { id: 'action-2', label: 'Action 2' },
+        { id: 'action-3', label: 'Action 3' }
     ];
 
     protected readonly accordionExpanded = signal(false);
@@ -115,6 +124,14 @@ export class DevMotionApp {
         if (run === this.toastRun()) {
             phase.update((current) => (current === 'entering' ? 'shown' : 'hidden'));
         }
+    }
+
+    protected toggleActionsPanelContainerWidth(): void {
+        this.actionsPanelContainerNarrow.update((narrow) => !narrow);
+    }
+
+    protected closeActionsPanel(): void {
+        this.actionsOpen.set(false);
     }
 
     protected openModal(version: MotionVersion): void {

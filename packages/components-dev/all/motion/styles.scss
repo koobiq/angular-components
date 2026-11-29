@@ -1,3 +1,5 @@
+@use '../../../components/core/styles/common/squircle' as *;
+
 :host {
     display: block;
     container-type: inline-size;
@@ -77,8 +79,8 @@
     --dev-motion-toast-enter-easing: var(--kbq-animation-easing-enter);
     --dev-motion-toast-exit-duration: var(--kbq-animation-duration-reveal);
     --dev-motion-toast-exit-easing: var(--kbq-animation-easing-exit);
-    --dev-motion-panel-enter-duration: var(--kbq-animation-duration-transition);
-    --dev-motion-panel-exit-duration: var(--kbq-animation-duration-transition);
+    --dev-motion-panel-enter-duration: var(--kbq-animation-duration-reveal);
+    --dev-motion-panel-exit-duration: var(--kbq-animation-duration-quick);
     --dev-motion-panel-enter-easing: var(--kbq-animation-easing-enter);
     --dev-motion-panel-exit-easing: var(--kbq-animation-easing-exit);
 }
@@ -103,7 +105,13 @@
 }
 
 .dev-motion-stage_panel {
+    box-sizing: border-box;
+    justify-self: center;
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+    max-inline-size: 420px;
     align-items: end;
+    padding: 0 var(--kbq-size-s) var(--kbq-size-l);
 }
 
 .dev-motion-caption {
@@ -176,24 +184,79 @@
 .dev-motion-panel {
     box-sizing: border-box;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--kbq-size-xs);
-    inline-size: min(100%, 240px);
-    padding: var(--kbq-size-s) var(--kbq-size-m);
-    border-start-start-radius: var(--kbq-size-s);
-    border-start-end-radius: var(--kbq-size-s);
+    inline-size: max-content;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: var(--kbq-size-5xl);
+    padding: var(--kbq-size-s);
+    @include kbq-squircle(var(--kbq-size-l));
     background: var(--kbq-background-contrast);
     color: var(--kbq-foreground-on-contrast);
-    transform: translateY(100%);
+    box-shadow: var(--kbq-shadow-card);
+    overflow: hidden;
+    transform: translateY(calc(100% + var(--kbq-size-l)));
     transition: transform var(--dev-motion-panel-exit-duration) var(--dev-motion-panel-exit-easing);
+}
+
+.dev-motion-panel__content {
+    display: flex;
+    align-items: center;
+    flex-grow: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+}
+
+.dev-motion-panel__content .kbq-overflow-item {
+    display: flex;
+    align-items: center;
+}
+
+.dev-motion-panel__divider {
+    flex: none;
+    inline-size: 1px;
+    block-size: var(--kbq-size-m);
+    margin: 0 var(--kbq-size-s);
+    background: var(--kbq-line-on-contrast-less, var(--kbq-line-contrast-fade));
+}
+
+.dev-motion-panel__close-button {
+    flex: none;
 }
 
 .dev-motion-panel_open {
     transform: none;
     transition: none;
-    animation: kbq-actions-panel-enter var(--dev-motion-panel-enter-duration) var(--dev-motion-panel-enter-easing);
+    animation: dev-motion-panel-enter-before var(--dev-motion-panel-enter-duration) var(--dev-motion-panel-enter-easing);
+}
+
+.dev-motion-sample_after .dev-motion-panel {
+    transform-origin: center bottom;
+    transform: translateY(3px) scaleY(0.97);
+    opacity: 0;
+    transition:
+        transform var(--dev-motion-panel-exit-duration) var(--dev-motion-panel-exit-easing),
+        opacity var(--dev-motion-panel-exit-duration) var(--dev-motion-panel-exit-easing);
+}
+
+.dev-motion-sample_after .dev-motion-panel_open {
+    transform: none;
+    opacity: 1;
+    animation: dev-motion-panel-enter-after var(--dev-motion-panel-enter-duration) var(--dev-motion-panel-enter-easing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dev-motion-sample_after .dev-motion-panel {
+        animation: none;
+        transform: none;
+        opacity: 0;
+        transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
+    }
+
+    .dev-motion-sample_after .dev-motion-panel_open {
+        opacity: 1;
+        transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter);
+    }
 }
 
 @keyframes kbq-toast-enter {
@@ -215,9 +278,16 @@
     }
 }
 
-@keyframes kbq-actions-panel-enter {
+@keyframes dev-motion-panel-enter-before {
     from {
-        transform: translateY(100%);
+        transform: translateY(calc(100% + var(--kbq-size-l)));
+    }
+}
+
+@keyframes dev-motion-panel-enter-after {
+    from {
+        transform: translateY(3px) scaleY(0.97);
+        opacity: 0;
     }
 }
 

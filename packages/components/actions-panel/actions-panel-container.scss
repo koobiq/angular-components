@@ -27,14 +27,34 @@
     background: var(--kbq-actions-panel-background-color);
     box-shadow: var(--kbq-actions-panel-box-shadow);
 
-    transform: translateY(100%);
-    transition: transform var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit);
+    transform-origin: center bottom;
+    transform: translateY(3px) scaleY(0.97);
+    opacity: 0;
+    transition:
+        transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit),
+        opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
 
     &.kbq-actions-panel-container_visible {
-        @include animation.kbq-animations-off();
-
         transform: none;
-        animation: kbq-actions-panel-enter var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
+        opacity: 1;
+        animation: kbq-actions-panel-enter var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
+
+        @include animation.kbq-animations-off();
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        // Reduced motion keeps an opacity cue while dropping movement; explicit animation disable still wins.
+        &:not(.kbq-animations-disabled) {
+            animation: none;
+            transform: none;
+            opacity: 0;
+            transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
+
+            &.kbq-actions-panel-container_visible {
+                opacity: 1;
+                transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter);
+            }
+        }
     }
 
     .kbq-actions-panel-container__content {
@@ -75,6 +95,7 @@
 
 @keyframes kbq-actions-panel-enter {
     from {
-        transform: translateY(100%);
+        transform: translateY(3px) scaleY(0.97);
+        opacity: 0;
     }
 }

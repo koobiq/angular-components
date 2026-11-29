@@ -85,13 +85,13 @@ type ExampleAction = {
         /* Use the Actions Panel's motion tokens to keep the grid padding in sync with the panel. */
         :host ::ng-deep .ag-body-viewport {
             padding-bottom: 0;
-            transition: padding-bottom var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit);
+            transition: padding-bottom var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
         }
 
         :host(.example-grid_actions-panel-opened) ::ng-deep .ag-body-viewport {
             /* see ACTIONS_PANEL_HEIGHT */
             padding-bottom: 72px;
-            transition: padding-bottom var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
+            transition: padding-bottom var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
