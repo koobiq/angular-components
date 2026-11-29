@@ -36,21 +36,23 @@ SidePanel использует ease-out `cubic-bezier(0.23, 1, 0.32, 1)` для 
 
 Datepicker теперь использует тот же `kbq-connected-overlay-transition-motion()` и `kbqConnectedOverlayExit()`, что Dropdown. На входе transform занимает 100 мс (Quick), opacity — 120 мс (Micro), кривая — Enter. На выходе transform и opacity занимают 50 мс (Minimal) с Dropdown-кривой `cubic-bezier(0.23, 1, 0.32, 1)`; `visibility` скрывается после общей задержки 100 мс. Панель перестаёт принимать ввод на время выхода; повторное открытие отменяет закрытие и продолжает переход от текущего состояния. Клавиатурное и указательное управление запускают одинаковую анимацию. При reduced motion сохраняется только затухание opacity: 120 мс при появлении и 50 мс при закрытии; явная настройка отключения анимаций выключает и его. Собственная задержка Datepicker удалена; отдельный токен не нужен.
 
-| Повтор в активных эффектах дополнения          | Частота | Где используется                                                                                   |
-| ---------------------------------------------- | ------: | -------------------------------------------------------------------------------------------------- |
-| `--kbq-animation-duration-quick` · 100 мс      |       9 | Transform пяти выпадающих панелей и четыре фазы Modal                                              |
-| `--kbq-animation-duration-micro` · 120 мс      |       5 | Проявление пяти выпадающих панелей                                                                 |
-| `--kbq-animation-duration-reveal` · 150 мс     |       2 | Появление и закрытие Popover                                                                       |
-| `--kbq-animation-duration-transition` · 200 мс |       2 | Сужение и восстановление основной области Content Panel                                            |
-| `--kbq-animation-duration-minimal` · 50 мс     |       9 | Выход пяти панелей; opacity Tooltip, Popover, Content Panel и SidePanel при reduced motion         |
-| `--kbq-animation-delay-overlay-exit` · 100 мс  |       5 | Снятие видимости пяти закрывающихся панелей                                                        |
-| `--kbq-animation-easing-enter`                 |       7 | Пять выпадающих панелей, открытие основной области Content Panel и появление Modal                 |
-| `--kbq-animation-easing-exit`                  |       7 | Выход основной области и панели Content Panel, закрытие трёх выпадающих панелей, Modal и SidePanel |
-| `cubic-bezier(0.23, 1, 0.32, 1)`               |       7 | Вход Content Panel, вход и смена положения SidePanel, фазы Popover, закрытие Dropdown и Datepicker |
-| `kbq-connected-overlay-enter-transform`        |       3 | Сдвиг и масштаб Select, Tree Select и Autocomplete                                                 |
-| `kbq-connected-overlay-enter-opacity`          |       3 | Проявление тех же панелей                                                                          |
-| `kbq-connected-overlay-exit`                   |       3 | Сдвиг, масштаб и угасание тех же панелей                                                           |
-| `kbq-connected-overlay-hide`                   |       5 | Снятие видимости после выхода                                                                      |
+Actions Panel появляется за 150 мс с Reveal и Enter: сдвиг на 3 px сочетается с вертикальным `scaleY(0.97)` от нижней кромки и fade opacity. При закрытии панель сдвигается вниз на те же 3 px, сжимается до `scaleY(0.97)` и затухает за 100 мс с Quick и прежней кривой Exit. Полная ширина панели не масштабируется. Пример AG Grid использует те же длительности для освобождения места под панель и возвращения прокрутки. При reduced motion движение убирается, остаётся 100-миллисекундный fade; явное отключение анимаций по-прежнему выключает весь эффект. Escape оставлен без изменений.
+
+| Повтор в активных эффектах дополнения          | Частота | Где используется                                                                                                  |
+| ---------------------------------------------- | ------: | ----------------------------------------------------------------------------------------------------------------- |
+| `--kbq-animation-duration-quick` · 100 мс      |      13 | Transform пяти выпадающих панелей, четыре фазы Modal, выход Actions Panel и AG Grid, обе фазы reduced-motion fade |
+| `--kbq-animation-duration-micro` · 120 мс      |       5 | Проявление пяти выпадающих панелей                                                                                |
+| `--kbq-animation-duration-reveal` · 150 мс     |       4 | Появление и закрытие Popover, вход Actions Panel и AG Grid                                                        |
+| `--kbq-animation-duration-transition` · 200 мс |       2 | Сужение и восстановление основной области Content Panel                                                           |
+| `--kbq-animation-duration-minimal` · 50 мс     |       9 | Выход пяти панелей; opacity Tooltip, Popover, Content Panel и SidePanel при reduced motion                        |
+| `--kbq-animation-delay-overlay-exit` · 100 мс  |       5 | Снятие видимости пяти закрывающихся панелей                                                                       |
+| `--kbq-animation-easing-enter`                 |      10 | Пять выпадающих панелей, Content Panel, Modal, вход Actions Panel и AG Grid, reduced-motion fade                  |
+| `--kbq-animation-easing-exit`                  |      10 | Content Panel, три выпадающих панели, Modal, SidePanel, выход Actions Panel и AG Grid, reduced-motion fade        |
+| `cubic-bezier(0.23, 1, 0.32, 1)`               |       7 | Вход Content Panel, вход и смена положения SidePanel, фазы Popover, закрытие Dropdown и Datepicker                |
+| `kbq-connected-overlay-enter-transform`        |       3 | Сдвиг и масштаб Select, Tree Select и Autocomplete                                                                |
+| `kbq-connected-overlay-enter-opacity`          |       3 | Проявление тех же панелей                                                                                         |
+| `kbq-connected-overlay-exit`                   |       3 | Сдвиг, масштаб и угасание тех же панелей                                                                          |
+| `kbq-connected-overlay-hide`                   |       5 | Снятие видимости после выхода                                                                                     |
 
 При открытии выпадающих панелей, Datepicker и в обеих фазах Popover CSS-задержек нет. При закрытии выпадающих панелей и Datepicker CSS-задержка 100 мс управляется токеном `--kbq-animation-delay-overlay-exit`. Показ Tooltip запускается с нулевой интерактивной задержкой в демо; эта настройка уже относится к существующей записи компонента.
 
@@ -502,7 +504,7 @@ Tooltip-секция страницы сравнения показывает о
 
 Диапазоны описывают группы длительностей. Если выбрать по одному значению CSS на группу, наиболее частым значениям в реестре соответствуют `120ms` для Micro и `200ms` для Transition. Применение такого выбора изменило бы длительность части эффектов. В смешанном переходе React Calendar Grid кандидат Transition относится только к `opacity` (200 мс).
 
-В четырех местах Angular панель появляется или скрывается либо содержимое освобождает для нее место. Сюда входят Actions Panel, два эффекта Content Panel и пример Actions Panel с AG Grid. В исходном аудите длительность 125 мс попадала в диапазон Micro, а назначение было ближе к Transition. В реализации для всех четырёх мест выбран Transition.
+В четырех группах Angular панель появляется или скрывается либо содержимое освобождает для нее место: Actions Panel, два эффекта Content Panel и пример Actions Panel с AG Grid. В реестре это шесть фаз: вход и выход Actions Panel, два эффекта Content Panel и вход/выход AG Grid. В исходном решении для всех них выбран Transition. Дополнение от 29 ноября меняет Actions Panel и связанные переходы AG Grid на Reveal 150 мс при входе и Quick 100 мс при выходе; Content Panel сохраняет Transition.
 
 Для исходной длительности 150 мс аудит предлагал Micro в семи местах (подпись Navbar, граница Checkbox и пять эффектов Scrollbar) и Transition в пяти (панели, уведомление и отступ таблицы). Четыре перехода устаревшего Scrollbar остались без кандидата. Micro предложен для локальной смены видимости, Transition — для изменений рабочей области. Для движения индикатора Toggle за 100 мс аудит предлагал Micro. В реализации используется Quick.
 
