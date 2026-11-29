@@ -546,10 +546,26 @@
                                 <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
                             }
                         </dd>
+                        <dt>Появление содержимого · opacity</dt>
+                        <dd>
+                            @if (before) {
+                                <code>Без перехода</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
+                            }
+                        </dd>
                         <dt>Сворачивание секции · высота до нуля</dt>
                         <dd>
                             @if (before) {
                                 <code>300ms ease-out</code>
+                            } @else {
+                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
+                            }
+                        </dd>
+                        <dt>Исчезновение содержимого · opacity</dt>
+                        <dd>
+                            @if (before) {
+                                <code>Без перехода</code>
                             } @else {
                                 <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
                             }

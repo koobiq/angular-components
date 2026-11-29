@@ -6,9 +6,8 @@
 }
 
 .kbq-accordion-item {
-    display: block;
-
     box-sizing: border-box;
+    display: block;
 
     border-width: var(--kbq-accordion-size-item-border-width);
     border-style: solid;
@@ -17,6 +16,7 @@
 
 .kbq-accordion-header {
     display: flex;
+
     height: var(--kbq-accordion-size-item-header-height);
     // The height above is fixed, so a trigger label long enough to wrap would paint outside the
     // header and over the item's border. Clipping keeps it inside; the trigger is a flex container,
@@ -30,12 +30,12 @@
     // the trigger's own right padding, which is `--kbq-size-s` in every variant.
     & > .kbq-accordion-header__actions {
         display: flex;
+        align-items: center;
+        gap: var(--kbq-accordion-size-item-header-actions-gap);
 
         // Icon buttons have a fixed size and nothing to reflow, so the trigger — not the actions —
         // is what gives way when the header runs out of room.
         flex-shrink: 0;
-        gap: var(--kbq-accordion-size-item-header-actions-gap);
-        align-items: center;
 
         padding-right: var(--kbq-accordion-size-item-header-actions-padding-right);
     }
@@ -54,17 +54,40 @@
     }
 
     &[data-state='open'] {
-        @include animation.kbq-animations-off();
-
+        transition:
+            height var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter),
+            opacity var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
         height: var(--kbq-accordion-content-height, auto);
-        transition: height var(--kbq-animation-duration-transition) var(--kbq-animation-easing-enter);
+        opacity: 1;
+
+        @include animation.kbq-animations-off();
     }
 
     &[data-state='closed'] {
-        @include animation.kbq-animations-off();
-
+        transition:
+            height var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit),
+            opacity var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit);
         height: 0;
-        transition: height var(--kbq-animation-duration-transition) var(--kbq-animation-easing-exit);
+        opacity: 0;
+
+        @include animation.kbq-animations-off();
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:not(.kbq-animations-explicitly-disabled) {
+            &[data-state='open'] {
+                transition:
+                    height var(--kbq-animation-duration-compatibility) var(--kbq-animation-easing-linear),
+                    opacity var(--kbq-animation-duration-minimal) var(--kbq-animation-easing-enter);
+            }
+
+            &[data-state='closed'] {
+                transition:
+                    height var(--kbq-animation-duration-compatibility) var(--kbq-animation-easing-linear)
+                        var(--kbq-animation-duration-minimal),
+                    opacity var(--kbq-animation-duration-minimal) var(--kbq-animation-easing-exit);
+            }
+        }
     }
 }
 

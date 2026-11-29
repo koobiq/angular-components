@@ -412,6 +412,12 @@
             --kbq-animation-duration-transition: 300ms;
             --kbq-animation-easing-enter: ease-out;
             --kbq-animation-easing-exit: ease-out;
+
+            &[data-state='open'],
+            &[data-state='closed'] {
+                transition-property: height;
+                opacity: 1;
+            }
         }
 
         .kbq-tab-list__active-tab-underline {
