@@ -7,6 +7,19 @@
 
     & .kbq-navbar-item__container {
         gap: var(--kbq-size-m);
+        max-width: 0;
+        overflow: hidden;
+        opacity: 0;
+        transform: translateX(-8px);
+        visibility: hidden;
+
+        transition:
+            max-width var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-standard),
+            opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
+            transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
+            visibility 0s linear var(--kbq-animation-duration-transition);
+
+        @include animation.kbq-animations-off();
     }
 
     // Pinned to the right edge, in the column of the dropdown chevron.
@@ -46,6 +59,18 @@
     &.kbq-expanded {
         gap: var(--kbq-size-m);
         align-items: center;
+
+        & .kbq-navbar-item__container {
+            max-width: calc(var(--kbq-navbar-vertical-size-expanded-width) - var(--kbq-size-6xl));
+            opacity: 1;
+            transform: translateX(0);
+            visibility: visible;
+            transition-timing-function:
+                var(--kbq-animation-easing-standard), var(--kbq-animation-easing-enter),
+                var(--kbq-animation-easing-enter), linear;
+            transition-delay:
+                0ms, var(--kbq-animation-delay-content-reveal), var(--kbq-animation-delay-content-reveal), 0ms;
+        }
 
         // The shared `.kbq-navbar-item .kbq-badge` rule takes the badge out of flow for the icon-corner
         // overlay used when collapsed; expanded, a badge that is a direct child stays a normal flex child
@@ -132,10 +157,6 @@
         & .kbq-badge {
             top: calc(-1 * var(--kbq-size-3xs));
             right: var(--kbq-size-xs);
-        }
-
-        & .kbq-navbar-item__container {
-            display: none;
         }
     }
 
