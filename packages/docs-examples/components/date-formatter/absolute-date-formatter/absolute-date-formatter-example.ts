@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import {
     DateAdapter,
@@ -64,7 +65,9 @@ export class AbsoluteDateFormatterExample {
         private changeDetectorRef: ChangeDetectorRef,
         @Inject(KBQ_LOCALE_SERVICE) private localeService: KbqLocaleService
     ) {
-        this.localeService.changes.pipe(distinctUntilChanged(), delay(0)).subscribe(this.onLocaleChange);
+        this.localeService.changes
+            .pipe(distinctUntilChanged(), delay(0), takeUntilDestroyed())
+            .subscribe(this.onLocaleChange);
     }
 
     private onLocaleChange = (locale: string) => {
