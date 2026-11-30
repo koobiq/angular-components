@@ -258,12 +258,11 @@ export class KbqCalendarHeader<D> implements AfterContentInit, OnChanges {
 
         const currentYear = this.adapter.getYear(this._activeDate);
 
-        if (currentYear === minYear) {
-            this.monthNames.forEach((month) => (month.disabled = month.value < minMonth));
-        } else if (currentYear === maxYear) {
-            this.monthNames.forEach((month) => (month.disabled = month.value > maxMonth));
-        } else {
-            this.monthNames.forEach((month) => (month.disabled = false));
-        }
+        // Both bounds apply on their own: the same year is both the first and the last.
+        this.monthNames.forEach((month) => {
+            month.disabled =
+                (currentYear === minYear && month.value < minMonth) ||
+                (currentYear === maxYear && month.value > maxMonth);
+        });
     }
 }
