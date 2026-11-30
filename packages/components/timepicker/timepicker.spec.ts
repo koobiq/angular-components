@@ -1805,6 +1805,41 @@ describe(KbqTimepicker.name, () => {
             expect(host.runs).toBe(1);
         });
     });
+
+    describe('the subscription to a control the consumer owns', () => {
+        it('should stop writing to the directive once the input is removed', async () => {
+            const fixture = createStandaloneComponent(TimepickerInsideConditional);
+            const host = fixture.componentInstance;
+            const timepicker = host.timepicker();
+
+            await fixture.whenStable();
+
+            host.shown.set(false);
+            await fixture.whenStable();
+
+            host.control.setValue(DateTime.fromISO('2024-05-17T11:30:00'));
+
+            expect(timepicker.value()).toBe(null);
+        });
+
+        it('should not take the value from a control it is no longer bound to', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+            const first = host.control;
+
+            await fixture.whenStable();
+
+            const second = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T12:00:00'));
+
+            host.control = second;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            first.setValue(DateTime.fromISO('2024-05-17T09:00:00'));
+
+            expect(host.timepicker().value()?.toISO()).toBe(second.value?.toISO());
+        });
+    });
 });
 
 @Component({
@@ -1962,4 +1997,35 @@ class TimepickerWithValidationTooltip {
 })
 class TimepickerInFormGroup {
     readonly group = new FormGroup({ time: new FormControl<DateTime | null>(null) });
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        @if (shown()) {
+            <kbq-form-field>
+                <input kbqTimepicker [formControl]="control" />
+            </kbq-form-field>
+        }
+    `
+})
+class TimepickerInsideConditional {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    readonly control = new FormControl<DateTime | null>(null);
+    readonly shown = signal(true);
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [formControl]="control" />
+        </kbq-form-field>
+    `
+})
+class TimepickerWithReassignedControl {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    control = new FormControl<DateTime | null>(null);
 }

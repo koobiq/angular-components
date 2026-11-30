@@ -2766,6 +2766,42 @@ describe('KbqDatepicker', () => {
             expect(control.errors).toBeNull();
         });
     });
+
+    describe('the subscription to a control the consumer owns', () => {
+        it('should stop writing to the directive once the input is removed', async () => {
+            const fixture = createComponent(DatepickerInputInsideConditional, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+
+            fixture.detectChanges();
+
+            const datepickerInput = host.datepickerInput();
+
+            host.shown.set(false);
+            await fixture.whenStable();
+
+            host.control.setValue(DateTime.fromISO('2024-05-17T11:30:00'));
+
+            expect(datepickerInput.value()).toBeNull();
+        });
+
+        it('should not take the value from a control it is no longer bound to', async () => {
+            const fixture = createComponent(DatepickerInputWithReassignedControl, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+            const first = host.control;
+
+            fixture.detectChanges();
+
+            const second = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T12:00:00'));
+
+            host.control = second;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            first.setValue(DateTime.fromISO('2024-05-17T09:00:00'));
+
+            expect(host.datepickerInput().value()?.toISO()).toBe(second.value?.toISO());
+        });
+    });
 });
 
 @Component({
@@ -3258,4 +3294,34 @@ class DatepickerInModalHost {
     open() {
         return this.modalService.open({ kbqComponent: DatepickerInModalContent });
     }
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, ReactiveFormsModule],
+    template: `
+        @if (shown()) {
+            <kbq-form-field>
+                <input kbqDatepicker [formControl]="control" />
+            </kbq-form-field>
+        }
+    `
+})
+class DatepickerInputInsideConditional {
+    readonly datepickerInput = viewChild.required(KbqDatepickerInput);
+
+    readonly control = new FormControl<DateTime | null>(null);
+    readonly shown = signal(true);
+}
+
+@Component({
+    imports: [ReactiveFormsModule, KbqDatepickerModule],
+    template: `
+        <input [formControl]="control" [kbqDatepicker]="d" />
+        <kbq-datepicker #d />
+    `
+})
+class DatepickerInputWithReassignedControl {
+    readonly datepickerInput = viewChild.required(KbqDatepickerInput);
+
+    control = new FormControl<DateTime | null>(null);
 }

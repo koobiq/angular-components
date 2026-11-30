@@ -49,7 +49,7 @@ import {
     type ValidatorFn,
     Validators
 } from '@angular/forms';
-import { noop } from 'rxjs';
+import { noop, Subscription } from 'rxjs';
 import {
     DateAdapter,
     ErrorStateMatcher,
@@ -260,6 +260,13 @@ export class KbqTimepicker<D>
     /** `max` as the date adapter reads it, or null when it cannot. */
     private readonly maxDate = computed(() => this.getValidDateOrNull(this.dateAdapter.deserialize(this.max())));
     private readonly valueState = signal<D | null>(null);
+
+    /**
+     * Captured here rather than built where it is used: `setControl` runs from `validate()`, outside the
+     * injection context that `takeUntilDestroyed()` reads `DestroyRef` from.
+     */
+    private readonly takeUntilDestroyed = takeUntilDestroyed<any>();
+    private controlSubscription = Subscription.EMPTY;
 
     /** Unique id of the element, generated when not provided. */
     readonly id = computed(() => this.idInput() || this.uid);
@@ -1114,11 +1121,16 @@ export class KbqTimepicker<D>
     }
 
     private setControl(control: AbstractControl) {
-        if (this.control) return;
+        // `validate()` runs on every revalidation, so the same control arrives again: only a different one rebinds.
+        if (this.control === control) return;
+
+        this.controlSubscription.unsubscribe();
 
         this.control = control;
 
-        this.control.valueChanges.subscribe((value) => this.valueState.set(value));
+        this.controlSubscription = control.valueChanges
+            .pipe(this.takeUntilDestroyed)
+            .subscribe((value) => this.valueState.set(value));
 
         // @TODO resolve types
         this.errorStateTracker.ngControl = { control } as unknown as NgControl;

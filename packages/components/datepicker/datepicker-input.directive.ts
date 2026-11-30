@@ -404,6 +404,13 @@ export class KbqDatepickerInput<D>
 
     private readonly valueState = signal<D | null>(null);
 
+    /**
+     * Captured here rather than built where it is used: `setControl` runs from `validate()`, outside the
+     * injection context that `takeUntilDestroyed()` reads `DestroyRef` from.
+     */
+    private readonly takeUntilDestroyed = takeUntilDestroyed<any>();
+    private controlSubscription = Subscription.EMPTY;
+
     datepicker: KbqDatepicker<D> | undefined;
     calendar: KbqCalendar<D> | undefined;
 
@@ -1677,13 +1684,16 @@ export class KbqDatepickerInput<D>
     }
 
     private setControl(control: AbstractControl) {
-        if (this.control) {
-            return;
-        }
+        // `validate()` runs on every revalidation, so the same control arrives again: only a different one rebinds.
+        if (this.control === control) return;
+
+        this.controlSubscription.unsubscribe();
 
         this.control = control;
 
-        this.control.valueChanges.subscribe((value) => this.valueState.set(value));
+        this.controlSubscription = control.valueChanges
+            .pipe(this.takeUntilDestroyed)
+            .subscribe((value) => this.valueState.set(value));
 
         // @TODO resolve types
         this.errorStateTracker.ngControl = { control } as unknown as NgControl;
