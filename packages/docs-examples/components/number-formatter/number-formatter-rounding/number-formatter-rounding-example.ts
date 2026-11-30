@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KBQ_LOCALE_SERVICE, KbqFormattersModule, KbqLocaleService } from '@koobiq/components/core';
 import { KbqTableModule } from '@koobiq/components/table';
 import { delay } from 'rxjs';
@@ -38,7 +39,7 @@ export class NumberFormatterRoundingExample {
 
     constructor() {
         this.localeService.changes
-            .pipe(distinctUntilChanged(), delay(0))
+            .pipe(distinctUntilChanged(), delay(0), takeUntilDestroyed())
             .subscribe(() => this.changeDetectorRef.markForCheck());
     }
 }
