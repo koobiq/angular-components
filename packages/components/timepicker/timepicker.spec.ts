@@ -1810,19 +1810,45 @@ describe(KbqTimepicker.name, () => {
         it('should stop writing to the directive once the input is removed', async () => {
             const fixture = createStandaloneComponent(TimepickerInsideConditional);
             const host = fixture.componentInstance;
-            const timepicker = host.timepicker();
 
             await fixture.whenStable();
+
+            const timepicker = host.timepicker();
+            const written = DateTime.fromISO('2024-05-17T10:00:00');
+
+            host.control.setValue(written, { emitModelToViewChange: false });
+
+            expect(timepicker.value()?.toISO()).toBe(written.toISO());
 
             host.shown.set(false);
             await fixture.whenStable();
 
-            host.control.setValue(DateTime.fromISO('2024-05-17T11:30:00'));
+            host.control.setValue(DateTime.fromISO('2024-05-17T11:30:00'), { emitModelToViewChange: false });
 
-            expect(timepicker.value()).toBe(null);
+            expect(timepicker.value()?.toISO()).toBe(written.toISO());
         });
 
-        it('should not take the value from a control it is no longer bound to', async () => {
+        it('should bind a control that is disabled when the binding is swapped', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            const second = new FormControl<DateTime | null>({
+                value: DateTime.fromISO('2024-05-17T12:00:00'),
+                disabled: true
+            });
+
+            host.control = second;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
+
+            expect(host.timepicker().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
+        });
+
+        it('should follow the control the binding points at, not the one it pointed at', async () => {
             const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
             const host = fixture.componentInstance;
             const first = host.control;
@@ -1835,9 +1861,13 @@ describe(KbqTimepicker.name, () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
-            first.setValue(DateTime.fromISO('2024-05-17T09:00:00'));
+            first.setValue(DateTime.fromISO('2024-05-17T09:00:00'), { emitModelToViewChange: false });
 
             expect(host.timepicker().value()?.toISO()).toBe(second.value?.toISO());
+
+            second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
+
+            expect(host.timepicker().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
         });
     });
 });

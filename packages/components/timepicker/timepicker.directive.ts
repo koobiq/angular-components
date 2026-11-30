@@ -25,6 +25,7 @@ import {
     forwardRef,
     inject,
     InjectionToken,
+    Injector,
     input,
     linkedSignal,
     type OnChanges,
@@ -42,7 +43,7 @@ import {
     FormGroupDirective,
     NG_VALIDATORS,
     NG_VALUE_ACCESSOR,
-    type NgControl,
+    NgControl,
     NgForm,
     type ValidationErrors,
     type Validator,
@@ -182,6 +183,7 @@ export class KbqTimepicker<D>
         'timepicker',
         KBQ_TIMEPICKER_LOCALE_CONFIGURATION
     );
+    private readonly injector = inject(Injector);
 
     private readonly errorStateTracker = new KbqErrorStateTracker(
         inject(ErrorStateMatcher),
@@ -190,6 +192,7 @@ export class KbqTimepicker<D>
         inject(NgForm, { optional: true })
     );
     private readonly focusedValue = signal(false);
+    private ngControlDirective: NgControl | null | undefined;
 
     /** @docs-private */
     readonly errorState = this.errorStateTracker.errorState;
@@ -453,6 +456,18 @@ export class KbqTimepicker<D>
     }
 
     ngDoCheck() {
+        // A disabled control never runs its validators, so `validate()` never binds it, and the form directive on
+        // this element is the only source that knows which control this input is bound to. Resolved once, not at
+        // construction: `NgModel` provides both `NgControl` and this validator, so asking for it while this
+        // directive is being created is a cycle (NG0200).
+        if (this.ngControlDirective === undefined) {
+            this.ngControlDirective = this.injector.get(NgControl, null, { optional: true, self: true });
+        }
+
+        if (this.ngControlDirective?.control && this.ngControlDirective.control !== this.control) {
+            this.setControl(this.ngControlDirective.control);
+        }
+
         if (this.ngControl) {
             // We need to re-evaluate this on every change detection cycle, because there are some
             // error triggers that we can't subscribe to (e.g. parent form submissions). This means
