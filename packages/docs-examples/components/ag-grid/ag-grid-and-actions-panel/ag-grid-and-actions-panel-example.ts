@@ -82,7 +82,6 @@ type ExampleAction = {
             width: 100%;
         }
 
-        /* Use the Actions Panel's motion tokens to keep the grid padding in sync with the panel. */
         :host ::ng-deep .ag-body-viewport {
             padding-bottom: 0;
             transition: padding-bottom var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);

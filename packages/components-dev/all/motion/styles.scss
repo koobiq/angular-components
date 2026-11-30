@@ -1,4 +1,4 @@
-@use '../../../components/core/styles/common/squircle' as *;
+@use '../../../components/core/styles/common/squircle';
 
 dev-motion-app {
     display: block;
@@ -6,9 +6,10 @@ dev-motion-app {
 }
 
 .dev-motion {
-    box-sizing: border-box;
     display: grid;
     gap: var(--kbq-size-l);
+
+    box-sizing: border-box;
     max-inline-size: 1080px;
     margin-inline: auto;
     padding: clamp(var(--kbq-size-s), 4cqi, var(--kbq-size-xxl));
@@ -23,19 +24,21 @@ dev-motion-app {
 .dev-motion-card {
     display: grid;
     gap: var(--kbq-size-m);
+
     min-inline-size: 0;
     padding: var(--kbq-size-m);
+
+    background: var(--kbq-background-bg);
     border: 1px solid var(--kbq-line-contrast-less);
     border-radius: var(--kbq-size-m);
-    background: var(--kbq-background-bg);
 }
 
 .dev-motion-card__header,
 .dev-motion-card__controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--kbq-size-xs);
+    align-items: center;
 }
 
 .dev-motion-card__header {
@@ -43,19 +46,19 @@ dev-motion-app {
 }
 
 .dev-motion-comparison {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--kbq-size-m);
-
     @container (inline-size < 560px) {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--kbq-size-m);
 }
 
 .dev-motion-sample {
     display: grid;
-    align-content: start;
     gap: var(--kbq-size-xs);
+    align-content: start;
     min-inline-size: 0;
 }
 
@@ -88,26 +91,29 @@ dev-motion-app {
 .dev-motion-stage {
     display: grid;
     place-items: center;
+
     min-block-size: 88px;
     overflow: hidden;
-    border-radius: var(--kbq-size-s);
+
     background: var(--kbq-background-bg-secondary);
+    border-radius: var(--kbq-size-s);
 }
 
 .dev-motion-stage_panel {
-    box-sizing: border-box;
-    justify-self: center;
     grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    justify-self: center;
+
+    box-sizing: border-box;
     inline-size: 100%;
     max-inline-size: 420px;
-    align-items: end;
     padding: 0 var(--kbq-size-s) var(--kbq-size-l);
 }
 
 .dev-motion-caption {
     margin: 0;
-    color: var(--kbq-foreground-contrast-secondary);
     overflow-wrap: anywhere;
+    color: var(--kbq-foreground-contrast-secondary);
 
     dt {
         font-weight: 600;
@@ -125,10 +131,12 @@ dev-motion-app {
 .dev-motion-toggle {
     display: flex;
     align-items: center;
+
     inline-size: 28px;
     block-size: var(--kbq-size-l);
-    border-radius: var(--kbq-size-l);
+
     background: var(--kbq-background-contrast-fade);
+    border-radius: var(--kbq-size-l);
 }
 
 .dev-motion-toggle_on {
@@ -139,8 +147,10 @@ dev-motion-app {
     inline-size: 10px;
     block-size: 10px;
     margin-inline-start: 3px;
-    border-radius: 50%;
+
     background: var(--kbq-background-bg);
+    border-radius: 50%;
+
     transition: transform var(--dev-motion-toggle-duration) var(--dev-motion-toggle-easing);
 
     .dev-motion-toggle_on & {
@@ -149,8 +159,8 @@ dev-motion-app {
 }
 
 .kbq-toast:has(.dev-motion-toast-before) {
-    animation: dev-motion-toast-before-enter 150ms ease-out;
     transition: none;
+    animation: dev-motion-toast-before-enter 150ms ease-out;
 }
 
 .kbq-toast:has(.dev-motion-toast-before).kbq-toast_leaving {
@@ -158,27 +168,32 @@ dev-motion-app {
 }
 
 .dev-motion-panel {
-    box-sizing: border-box;
+    @include squircle.kbq-squircle(var(--kbq-size-l));
+
     display: flex;
     align-items: center;
+
+    box-sizing: border-box;
     inline-size: max-content;
     min-inline-size: 0;
     max-inline-size: 100%;
     block-size: var(--kbq-size-5xl);
     padding: var(--kbq-size-s);
-    @include kbq-squircle(var(--kbq-size-l));
-    background: var(--kbq-background-contrast);
-    color: var(--kbq-foreground-on-contrast);
-    box-shadow: var(--kbq-shadow-card);
     overflow: hidden;
+
+    color: var(--kbq-foreground-on-contrast);
+    background: var(--kbq-background-contrast);
+    box-shadow: var(--kbq-shadow-card);
+
     transform: translateY(calc(100% + var(--kbq-size-l)));
     transition: transform var(--dev-motion-panel-exit-duration) var(--dev-motion-panel-exit-easing);
 }
 
 .dev-motion-panel__content {
     display: flex;
-    align-items: center;
     flex-grow: 1;
+    align-items: center;
+
     min-inline-size: 0;
     overflow: hidden;
 }
@@ -190,9 +205,11 @@ dev-motion-app {
 
 .dev-motion-panel__divider {
     flex: none;
+
     inline-size: 1px;
     block-size: var(--kbq-size-m);
     margin: 0 var(--kbq-size-s);
+
     background: var(--kbq-line-on-contrast-less, var(--kbq-line-contrast-fade));
 }
 
@@ -207,26 +224,26 @@ dev-motion-app {
 }
 
 .dev-motion-sample_after .dev-motion-panel {
-    transform-origin: center bottom;
-    transform: translateY(3px) scaleY(0.97);
     opacity: 0;
+    transform: translateY(3px) scaleY(0.97);
+    transform-origin: center bottom;
     transition:
         transform var(--dev-motion-panel-exit-duration) var(--dev-motion-panel-exit-easing),
         opacity var(--dev-motion-panel-exit-duration) var(--dev-motion-panel-exit-easing);
 }
 
 .dev-motion-sample_after .dev-motion-panel_open {
-    transform: none;
     opacity: 1;
+    transform: none;
     animation: dev-motion-panel-enter-after var(--dev-motion-panel-enter-duration) var(--dev-motion-panel-enter-easing);
 }
 
 @media (prefers-reduced-motion: reduce) {
     .dev-motion-sample_after .dev-motion-panel {
-        animation: none;
-        transform: none;
         opacity: 0;
+        transform: none;
         transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
+        animation: none;
     }
 
     .dev-motion-sample_after .dev-motion-panel_open {
@@ -237,8 +254,8 @@ dev-motion-app {
 
 @keyframes dev-motion-toast-before-enter {
     from {
-        transform: translateX(100%);
         opacity: 0;
+        transform: translateX(100%);
     }
 }
 
@@ -248,9 +265,9 @@ dev-motion-app {
     }
 
     to {
-        transform: translateX(50%);
-        opacity: 0;
         height: 0;
+        opacity: 0;
+        transform: translateX(50%);
     }
 }
 
@@ -262,28 +279,28 @@ dev-motion-app {
 
 @keyframes dev-motion-panel-enter-after {
     from {
-        transform: translateY(3px) scaleY(0.97);
         opacity: 0;
+        transform: translateY(3px) scaleY(0.97);
     }
 }
 
 .dev-motion-stage_interactive,
 .dev-motion-stage_inline {
-    box-sizing: border-box;
     grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
     padding: var(--kbq-size-m);
 }
 
 .dev-motion-stage_inline {
-    place-items: start stretch;
     gap: var(--kbq-size-s);
+    place-items: start stretch;
 }
 
 .dev-motion-tooltip-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--kbq-size-xs);
+    align-items: center;
 }
 
 ::ng-deep .dev-motion-tooltip_before {
@@ -336,7 +353,7 @@ dev-motion-app {
 }
 
 @keyframes kbq-tooltip-enter {
-    from {
+    0% {
         opacity: 0;
         transform: scale(0);
     }
@@ -355,8 +372,8 @@ dev-motion-app {
     --kbq-content-panel-vertical-padding: var(--kbq-size-m);
 
     block-size: 176px;
-    border-radius: var(--kbq-size-s);
     background: var(--kbq-background-bg-secondary);
+    border-radius: var(--kbq-size-s);
 }
 
 .dev-motion-content-panel__main {
@@ -371,13 +388,11 @@ dev-motion-app {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    // The old dropdown surfaces open and close immediately.
     ::ng-deep .dev-motion-dropdown_before {
         --kbq-connected-overlay-enter-animation: none;
         --kbq-connected-overlay-exit-animation: none;
     }
 
-    // Keep the component's own transitions, keyframes and animation-disabled rules.
     :host ::ng-deep .dev-motion-sample_before {
         .kbq-accordion-trigger__icon {
             --kbq-animation-duration-micro: 300ms;
@@ -391,8 +406,8 @@ dev-motion-app {
 
             &[data-state='open'],
             &[data-state='closed'] {
-                transition-property: height;
                 opacity: 1;
+                transition-property: height;
             }
         }
 
@@ -421,18 +436,17 @@ dev-motion-app {
             }
 
             .kbq-content-panel-container__panel_enter:not(.kbq-animations-disabled) {
-                animation: mcContentPanelSlideIn 150ms var(--kbq-content-panel-easing-enter);
                 transition: none;
+                animation: dev-motion-content-panel-slide-in 150ms var(--kbq-content-panel-easing-enter);
             }
 
             .kbq-content-panel-container__panel_leave:not(.kbq-animations-disabled) {
-                animation: mcContentPanelSlideOut 125ms var(--kbq-animation-easing-exit) forwards;
                 transition: none;
+                animation: dev-motion-content-panel-slide-out 125ms var(--kbq-animation-easing-exit) forwards;
             }
         }
     }
 
-    // The overlays are attached outside the route host. Before used a vertical scale and closed immediately.
     ::ng-deep .kbq-popover.dev-motion-popover_before:not(.kbq-popover_visible) {
         transform: scale(1, 0.8);
         transition: none;
@@ -481,43 +495,19 @@ dev-motion-app {
     }
 }
 
-@keyframes mcContentPanelSlideIn {
+@keyframes dev-motion-content-panel-slide-in {
     from {
         transform: translateX(100%);
     }
 }
 
-@keyframes mcContentPanelSlideOut {
+@keyframes dev-motion-content-panel-slide-out {
     to {
         transform: translateX(100%);
     }
 }
 
-@keyframes mcZoomIn {
-    0% {
-        opacity: 0;
-        transform: translate(0, -25%);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-@keyframes mcZoomOut {
-    0% {
-        transform: scale(1);
-    }
-
-    100% {
-        opacity: 0;
-        transform: translate(0, -30%);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    // Tabs do not disable the hover underline transition with the shared reduced-motion mixin.
     :host ::ng-deep .dev-motion-sample .kbq-tab-label_underlined {
         --kbq-animation-duration-micro: 0ms;
     }

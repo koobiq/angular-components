@@ -1,4 +1,4 @@
-import { OverlayKeyboardDispatcher, OverlayOutsideClickDispatcher, OverlayRef } from '@angular/cdk/overlay';
+import { OverlayKeyboardDispatcher, OverlayOutsideClickDispatcher, type OverlayRef } from '@angular/cdk/overlay';
 import { Platform } from '@angular/cdk/platform';
 import { DestroyRef, inject, MAX_ANIMATION_TIMEOUT } from '@angular/core';
 import { Subscription, take } from 'rxjs';
@@ -7,12 +7,7 @@ import { kbqAnimationsSettled } from '../animation';
 const closingClass = 'kbq-connected-overlay_closing';
 const closingBackdropClass = 'kbq-connected-overlay_backdrop-closing';
 
-/**
- * Keeps a connected overlay mounted during its CSS exit as a noninteractive surface.
- * A new open calls `finish()` before reusing the overlay, so the old exit cannot detach the new panel.
- *
- * @docs-private
- */
+/** @docs-private */
 export function kbqConnectedOverlayExit(): {
     start(overlay: OverlayRef | undefined | null, panel: HTMLElement | undefined | null, done: () => void): boolean;
     cancel(): boolean;
@@ -65,7 +60,6 @@ export function kbqConnectedOverlayExit(): {
             const wasInert = pane.inert;
 
             pane.inert = true;
-            // The overlay stays visible briefly, but stops consuming events and blocking scroll immediately.
             keyboard.remove(overlay);
             outsideClicks.remove(overlay);
             backdrop?.classList.add(closingBackdropClass);
@@ -90,7 +84,7 @@ export function kbqConnectedOverlayExit(): {
                     exit.restore();
                     if (pending === exit) finish();
                 });
-            settled.then(() => {
+            void settled.then(() => {
                 if (pending === exit) finish();
             });
 

@@ -8,11 +8,13 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
 @mixin -make-motion($className, $keyframeName, $duration: $animation-duration-base) {
     .#{$className}-enter {
         @include -motion-common($duration);
+
         animation-play-state: paused;
     }
 
     .#{$className}-leave {
         @include -motion-common($duration);
+
         animation-play-state: paused;
     }
 
@@ -22,9 +24,9 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
     }
 
     .#{$className}-leave.#{$className}-leave-active {
+        pointer-events: none;
         animation-name: #{$keyframeName}Out;
         animation-play-state: running;
-        pointer-events: none;
     }
 }
 
@@ -55,8 +57,8 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
 
     .#{$className}-leave-active {
         opacity: 0;
-        transform: translateY(8px);
         pointer-events: none;
+        transform: translateY(8px);
     }
 }
 
@@ -73,6 +75,7 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
     }
 }
 
+/* stylelint-disable keyframes-name-pattern -- published names: the CSS of a consumer may refer to them */
 @keyframes mcFadeIn {
     0% {
         opacity: 0;
@@ -93,21 +96,43 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
     }
 }
 
-// Remove movement and CSS motion from this phase when the user asks for reduced motion.
+@keyframes mcZoomIn {
+    0% {
+        opacity: 0;
+        transform: translate(0, -25%);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes mcZoomOut {
+    0% {
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(0, -30%);
+    }
+}
+/* stylelint-enable keyframes-name-pattern */
+
 @mixin reduced-motion($className) {
     @media (prefers-reduced-motion: reduce) {
         .#{$className}-enter,
         .#{$className}-leave {
-            animation: none;
-            transition: none;
             opacity: 1;
             transform: none;
+            transition: none;
+            animation: none;
         }
     }
 }
 
 @include fade-motion(fade, mcFade);
 @include transition-motion(zoom);
-
 @include reduced-motion(fade);
 @include reduced-motion(zoom);

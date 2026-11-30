@@ -185,7 +185,6 @@ export abstract class KbqPopUp implements OnDestroy {
             if (waitForExit) {
                 this.showAnimation?.destroy();
                 this.removeEventListenerForHide();
-                // A visibility listener may request a reopen and cancel this wait.
                 this.hideAnimation = kbqAfterAnimations(
                     () => this.elementRef?.nativeElement,
                     () => {
@@ -312,7 +311,9 @@ export abstract class KbqPopUp implements OnDestroy {
         this.appliedArrowShift = null;
     }
 
-    /** Called once the pop-up has animated in. */
+    /**
+     * Called once the pop-up has animated in.
+     */
     protected afterShowAnimation(): void {}
 
     /** Calls `afterShowAnimation()` once the pop-up has animated in. */

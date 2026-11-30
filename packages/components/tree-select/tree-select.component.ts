@@ -99,7 +99,9 @@ import {
     KBQ_SELECT_SCROLL_STRATEGY,
     KBQ_SELECT_SEARCH_POPUP,
     KbqAbstractSelect,
+    kbqAnimationsDisabled,
     KbqComponentColors,
+    kbqConnectedOverlayExit,
     KbqErrorStateTracker,
     KbqLocaleOverridesDirective,
     type KbqPanelMaxHeight,
@@ -115,8 +117,6 @@ import {
     KbqSelectSearch,
     KbqSelectTrigger,
     type KbqSiblingPopup,
-    kbqAnimationsDisabled,
-    kbqConnectedOverlayExit,
     kbqSiblingPopupProvider,
     MultipleMode,
     runClearPredicate,
@@ -314,8 +314,6 @@ export class KbqTreeSelect<T = any, K = T>
     defaultErrorStateMatcher = inject(ErrorStateMatcher);
     private readonly scrollStrategyFactory = inject(KBQ_SELECT_SCROLL_STRATEGY);
     private readonly overlayLayers = inject(KBQ_OVERLAY_LAYERS);
-    private readonly animationsDisabled = kbqAnimationsDisabled();
-    private readonly overlayExit = kbqConnectedOverlayExit();
     parentForm = inject(NgForm, { optional: true });
     parentFormGroup = inject(FormGroupDirective, { optional: true });
     private readonly parentFormField = inject(KBQ_FORM_FIELD, { host: true, optional: true })!;
@@ -323,6 +321,8 @@ export class KbqTreeSelect<T = any, K = T>
     protected readonly isBrowser = inject(Platform).isBrowser;
     private readonly defaultOptions = inject(KBQ_TREE_SELECT_OPTIONS, { optional: true });
 
+    private readonly animationsDisabled = kbqAnimationsDisabled();
+    private readonly overlayExit = kbqConnectedOverlayExit();
     private readonly errorStateTracker = new KbqErrorStateTracker(
         this.defaultErrorStateMatcher,
         this.ngControl,
@@ -762,11 +762,6 @@ export class KbqTreeSelect<T = any, K = T>
     private readonly focusedValue = signal(false);
     private readonly panelOpenValue = signal(false);
     private readonly panelLeaving = signal(false);
-
-    /** @docs-private */
-    protected get overlayPanelOpen(): boolean {
-        return this.panelOpen || this.panelLeaving();
-    }
     private closeSubscription = Subscription.EMPTY;
 
     /** The scroll offset the panel is restored to when it attaches — the list always opens at the top. */
@@ -875,6 +870,11 @@ export class KbqTreeSelect<T = any, K = T>
 
     /** Id of the overlay panel, referenced by the host's `aria-controls`. */
     protected readonly panelId = `${this.uid}-panel`;
+
+    /** @docs-private */
+    protected get overlayPanelOpen(): boolean {
+        return this.panelOpen || this.panelLeaving();
+    }
 
     /** Whether multiple nodes can be selected. Cannot be changed once the selection model exists. */
     get multiple(): boolean {
@@ -1403,7 +1403,6 @@ export class KbqTreeSelect<T = any, K = T>
 
         this.panelOpenValue.set(true);
 
-        // The template binding was still `true` for the outgoing panel, so CDK would not attach it again.
         if (reopensBeforeDetach) this.overlayDir.attachOverlay();
 
         this.changeDetectorRef.markForCheck();
@@ -1441,7 +1440,6 @@ export class KbqTreeSelect<T = any, K = T>
 
             const finish = () => {
                 this.panelLeaving.set(false);
-                // Keep the current options and placement until the outgoing frame has finished.
                 this.search()?.reset();
                 this.positions = this.withOverlapPosition(this.positions, null) ?? this.positions;
                 this.reportPanelRendered('void');

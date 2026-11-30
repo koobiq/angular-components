@@ -55,8 +55,8 @@
 
     @keyframes kbq-connected-overlay-exit {
         to {
-            transform: translateY(var(--kbq-connected-overlay-offset-y)) scale(0.96);
             opacity: 0;
+            transform: translateY(var(--kbq-connected-overlay-offset-y)) scale(0.96);
         }
     }
 
@@ -77,8 +77,9 @@
     }
 }
 
-/// Animates the panel surface while leaving the overlay pane used for positioning and hit testing in place.
 @mixin kbq-connected-overlay-motion() {
+    @include animation.kbq-animations-off();
+
     --kbq-connected-overlay-offset-y: -3px;
 
     transform-origin: top center;
@@ -101,18 +102,17 @@
             kbq-connected-overlay-hide 0s var(--kbq-animation-delay-overlay-exit) forwards
         );
     }
-
-    @include animation.kbq-animations-off();
 }
 
-/// Uses retargetable transitions for the Dropdown panel and blocks interaction until its enter settles.
-@mixin kbq-connected-overlay-transition-motion() {
+@mixin kbq-connected-overlay-transition-motion($disable-on-reduced-motion: true) {
+    @include animation.kbq-animations-off($disable-on-reduced-motion);
+
     --kbq-connected-overlay-offset-y: -3px;
     --kbq-connected-overlay-exit-easing: cubic-bezier(0.23, 1, 0.32, 1);
 
-    transform-origin: top center;
     opacity: 1;
     transform: translateY(0) scale(1);
+    transform-origin: top center;
     transition:
         transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter),
         opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter);
@@ -132,6 +132,7 @@
         pointer-events: none;
     }
 
+    &:where(.kbq-connected-overlay_closing),
     :where(.kbq-connected-overlay_closing) > & {
         opacity: 0;
         transform: translateY(var(--kbq-connected-overlay-offset-y)) scale(0.96);
@@ -145,6 +146,4 @@
         transition: none;
         animation: none;
     }
-
-    @include animation.kbq-animations-off();
 }

@@ -1,7 +1,6 @@
 import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { NgTemplateOutlet } from '@angular/common';
 import {
-    ANIMATION_MODULE_TYPE,
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
@@ -18,7 +17,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, take } from 'rxjs';
 import {
-    KBQ_ANIMATIONS_CONFIG,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
     kbqInjectA11yLocaleConfiguration,
@@ -72,7 +70,6 @@ const assertiveStyles: string[] = [KbqToastStyle.Warning, KbqToastStyle.Error];
         'aria-atomic': 'true',
         '[class.kbq-toast_leaving]': 'leavingHeight() !== null',
         '[style.--kbq-toast-leaving-height.px]': 'leavingHeight()',
-        '[class.kbq-animations-explicitly-disabled]': 'animationsDisabledExplicitly',
         '[class.kbq-animations-disabled]': 'animationsDisabled',
         '(mouseenter)': 'setHovered(true)',
         '(mouseleave)': 'setHovered(false)',
@@ -89,15 +86,11 @@ export class KbqToastComponent implements OnDestroy {
     protected readonly readStateDirective = inject(KbqReadStateDirective, { host: true });
     protected readonly a11yLocaleConfiguration = kbqInjectA11yLocaleConfiguration();
 
-    protected readonly animationsDisabledExplicitly =
-        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled ||
-        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
-
     private readonly _hovered = signal(false);
     private readonly _focused = signal(false);
 
     /** Whether the toast appears and leaves without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled = kbqAnimationsDisabled(false);
 
     /** Height the exit animation collapses from, set once the toast leaves. */
     protected readonly leavingHeight = signal<number | null>(null);
@@ -167,7 +160,6 @@ export class KbqToastComponent implements OnDestroy {
         const element = this.elementRef.nativeElement;
         const destroyRef = this.injector.get(DestroyRef);
 
-        // Resolve `auto` to the measured height before the leaving class transitions the stack item to zero.
         const height = element.offsetHeight;
 
         element.style.setProperty('--kbq-toast-leaving-height', `${height}px`);

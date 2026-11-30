@@ -1,6 +1,7 @@
 @use './scrollbar-component-theme';
 
 $scrollbar-transition: var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
+
 .kbq-scrollbar-component {
     $scrollbar-size-thumb-width: var(--kbq-scrollbar-size-thumb-width);
     $padding-vertical: var(--kbq-scrollbar-size-track-padding-vertical);

@@ -10,7 +10,7 @@ function parseCssTime(value: string): number | undefined {
 
     if (!match) return undefined;
 
-    const milliseconds = Number(match[1]) * (match[2].toLowerCase() === 's' ? 1000 : 1);
+    const milliseconds = Number(match[1]) * (match[2]?.toLowerCase() === 's' ? 1000 : 1);
 
     return Number.isFinite(milliseconds) && milliseconds >= 0 ? milliseconds : undefined;
 }
@@ -29,10 +29,8 @@ function readQuickDuration(
     if (milliseconds !== undefined) return milliseconds;
     if (!browserWindow?.getComputedStyle || !element.isConnected) return DEFAULT_DURATION;
 
-    // Resolve CSS math in the element's style context, using a time property that preserves negative results.
     const probe = element.ownerDocument.createElement('span');
 
-    // Inline priority keeps author styles from changing the probe's visibility or measured time.
     probe.style.setProperty('display', 'none', 'important');
     probe.style.setProperty('animation-delay', `calc(${value})`, 'important');
 
@@ -54,7 +52,6 @@ function readStandardEasing(element: HTMLElement, styles: CSSStyleDeclaration | 
     if (!easing || !KeyframeEffect) return DEFAULT_EASING;
 
     try {
-        // The Web Animations parser accepts a single easing, including functions with comma-separated arguments.
         return new KeyframeEffect(null, null, { easing }).getTiming().easing ?? DEFAULT_EASING;
     } catch {
         return DEFAULT_EASING;
@@ -66,8 +63,6 @@ function readStandardEasing(element: HTMLElement, styles: CSSStyleDeclaration | 
  * and returns a promise that settles when the motion ends or is cancelled. The promise resolves
  * right away when the change is not animated: the Web Animations API is missing, the motion is
  * turned off, the duration is not a non-negative number, or the height did not change.
- * The timing uses the computed standard easing token. An omitted duration uses the computed quick
- * motion token and falls back to 100 ms.
  *
  * A running animation is cancelled and the next one starts from the visible height; destroying the
  * injector cancels the animation it owns. A fixed `block-size` makes a flex host squeeze its

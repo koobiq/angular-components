@@ -25,6 +25,8 @@
     }
 
     & .kbq-vertical-navbar__container {
+        @include animation.kbq-animations-off();
+
         position: relative;
 
         display: flex;
@@ -38,8 +40,6 @@
         height: 100%;
 
         transition: width var(--kbq-animation-duration-transition) var(--kbq-animation-easing-standard);
-
-        @include animation.kbq-animations-off();
 
         &.kbq-collapsed {
             width: var(--kbq-size-6xl);

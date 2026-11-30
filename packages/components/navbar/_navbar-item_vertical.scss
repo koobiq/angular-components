@@ -6,20 +6,22 @@
     padding-left: var(--kbq-size-xl);
 
     & .kbq-navbar-item__container {
+        @include animation.kbq-animations-off();
+
         gap: var(--kbq-size-m);
+
         max-width: 0;
         overflow: hidden;
+
         opacity: 0;
-        transform: translateX(-8px);
         visibility: hidden;
 
+        transform: translateX(-8px);
         transition:
             max-width var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-standard),
             opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
             transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
             visibility 0s linear var(--kbq-animation-duration-transition);
-
-        @include animation.kbq-animations-off();
     }
 
     // Pinned to the right edge, in the column of the dropdown chevron.
@@ -62,9 +64,11 @@
 
         & .kbq-navbar-item__container {
             max-width: calc(var(--kbq-navbar-vertical-size-expanded-width) - var(--kbq-size-6xl));
+
             opacity: 1;
-            transform: translateX(0);
             visibility: visible;
+
+            transform: translateX(0);
             transition-timing-function:
                 var(--kbq-animation-easing-standard), var(--kbq-animation-easing-enter),
                 var(--kbq-animation-easing-enter), linear;

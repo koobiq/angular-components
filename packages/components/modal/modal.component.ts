@@ -313,6 +313,9 @@ export class KbqModalComponent<T = any, R = any>
     /** Phase of the open/close animation, which the class list and the hidden state follow. */
     private readonly animationPhase = signal<AnimationState>(null);
     private readonly animationActive = signal(false);
+    private destroyed = false;
+    private animationRunId = 0;
+    private cancelAnimationWait: (() => void) | null = null;
 
     /**
      * Phase of the dim layer's animation. Follows the dialog's own phase, except while
@@ -929,19 +932,18 @@ export class KbqModalComponent<T = any, R = any>
         const animationWait = animation ? this.animateTo(visible) : Promise.resolve(true);
 
         return animationWait.then((completed) => {
-            // A newer visibility request settles the previous animation promise as cancelled. Its
-            // completion must not emit afterOpen/afterClose or restore focus for an outdated state.
-            if (this.destroyed || !completed || this.kbqVisible() !== visible) return;
+            if (this.destroyed || !completed || this.kbqVisible() !== visible) return undefined;
 
             if (visible) {
                 this.scrollbarViewports().forEach((viewport) => viewport.flashScrollIndicators());
                 this.kbqAfterOpen.emit();
             } else {
                 this.kbqAfterClose.emit(closeResult);
-                // Show/hide scrollbar when animation is over
                 this.changeBodyOverflow();
                 this.restoreFocus();
             }
+
+            return undefined;
         });
     }
 
@@ -1084,10 +1086,6 @@ export class KbqModalComponent<T = any, R = any>
         }
     }
 
-    /**
-     * Runs the enter/leave transition and settles on `transitionend`, after render when animations are
-     * disabled (`kbqAnimationsDisabled`), or on the fallback timer if the event does not arrive.
-     */
     private animateTo(isVisible: boolean): Promise<boolean> {
         const runId = ++this.animationRunId;
 
@@ -1146,8 +1144,6 @@ export class KbqModalComponent<T = any, R = any>
             this.cancelAnimationWait = cancel;
             timer = setTimeout(() => finish(true), MODAL_ANIMATE_DURATION);
 
-            // The enter phase first renders its hidden state, then targets the visible state. Exit
-            // targets hidden immediately, so a close during entry retargets the current transition.
             renderRef = afterNextRender(
                 () => {
                     if (runId !== this.animationRunId) {
@@ -1164,7 +1160,6 @@ export class KbqModalComponent<T = any, R = any>
 
                     if (container) {
                         unlisten = this.renderer.listen(container, 'transitionend', (event: TransitionEvent) => {
-                            // The dialog hosts transitions of its own, and `transitionend` bubbles.
                             if (event.target === container && event.propertyName === 'opacity') finish(true);
                         });
                     }

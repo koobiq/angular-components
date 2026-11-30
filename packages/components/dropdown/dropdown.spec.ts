@@ -903,6 +903,38 @@ describe('KbqDropdown', () => {
             expect(trigger.opened).toBe(false);
         });
 
+        it('should refresh the lazy context when the same trigger reopens during exit', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createComponent(LazyDropdownWithContext);
+            const instance = fixture.componentInstance;
+
+            fixture.detectChanges();
+            instance.triggerOne().open();
+            fixture.detectChanges();
+
+            const panel = overlayContainerElement.querySelector<HTMLElement>(PANEL_SELECTOR)!;
+            let finish!: () => void;
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            panel.getAnimations = () => [
+                { finished, effect: { getComputedTiming: () => ({ endTime: 100 }) } } as unknown as Animation
+            ];
+
+            instance.triggerOne().close();
+            expect(panel.isConnected).toBe(true);
+
+            instance.firstLabel.set('updated');
+            fixture.detectChanges();
+            instance.triggerOne().open();
+            fixture.detectChanges();
+
+            finish();
+            await vi.advanceTimersByTimeAsync(500);
+
+            expect(panel.querySelector(ITEM_SELECTOR)?.textContent?.trim()).toBe('updated');
+        });
+
         it('should focus the first dropdown item when opening a lazy dropdown via keyboard', async () => {
             vi.useFakeTimers();
 
@@ -5159,7 +5191,7 @@ class SimpleLazyDropdown {
         <button
             #triggerOne="kbqDropdownTrigger"
             [kbqDropdownTriggerFor]="dropdown"
-            [kbqDropdownTriggerData]="{ label: 'one' }"
+            [kbqDropdownTriggerData]="{ label: firstLabel() }"
         >
             One
         </button>
@@ -5180,6 +5212,8 @@ class SimpleLazyDropdown {
 class LazyDropdownWithContext {
     readonly triggerOne = viewChild.required<KbqDropdownTrigger>('triggerOne');
     readonly triggerTwo = viewChild.required<KbqDropdownTrigger>('triggerTwo');
+
+    readonly firstLabel = signal('one');
 }
 
 @Component({

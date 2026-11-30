@@ -67,7 +67,6 @@ let templateId = 0;
 /** `ParentNode.moveBefore()`, which TypeScript does not declare yet. */
 type StatePreservingParent = ParentNode & { moveBefore?(node: Node, child: Node | null): void };
 
-/** Where a CSS animation or transition in a subtree had got to. */
 type MotionProgress = { target: Element | null; name: string; time: CSSNumberish | null };
 
 const cssMotionsIn = (element: Element): (CSSAnimation | CSSTransition)[] =>
@@ -81,12 +80,6 @@ const targetOf = (animation: Animation): Element | null => (animation.effect as 
 const nameOf = (animation: CSSAnimation | CSSTransition): string =>
     'animationName' in animation ? animation.animationName : animation.transitionProperty;
 
-/**
- * Moves `node` right after `reference` without starting CSS motion inside it over, as taking a node out of
- * the DOM and putting it back does: the exit animation of a leaving toast would be cancelled, and every visible toast
- * would slide in again. `moveBefore()` keeps them running; where it is missing, each restarted animation or
- * transition is set back to the time it had reached, and one that had ended is ended again.
- */
 const moveAfter = (node: Element, reference: ChildNode): void => {
     const parent = reference.parentNode as StatePreservingParent | null;
 

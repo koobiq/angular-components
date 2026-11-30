@@ -48,6 +48,7 @@ import {
     EmptyFocusTrapStrategy,
     ESCAPE,
     KBQ_OVERLAY_LAYERS,
+    kbqAnimationsDisabled,
     type KbqCaretRect,
     KbqComponentColors,
     kbqCreateCaretOrigin,
@@ -136,6 +137,9 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     /** @docs-private */
     readonly overflowContainer = viewChild(KbqOverflowShadowContainer);
     private readonly scrollbarViewport = viewChild(KbqScrollbarViewport);
+
+    /** @docs-private */
+    protected override readonly animationsDisabled = kbqAnimationsDisabled(false);
 
     /** Debounce shared by the mutation observer and the scroll-shadow container (both expose `debounce`). */
     protected readonly contentObserverDebounce = contentObserverDebounce;
@@ -1092,21 +1096,16 @@ export class KbqPopoverTrigger
 
         this.updateMotionDisabledClass();
 
-        // The delayed show no longer needs to retain the event that initiated it. In particular, a later
-        // programmatic show must not inherit a stale keyboard trigger and skip motion by accident.
         if (keyboardInitiated) this.triggerName = PopUpTriggers.Program;
     }
 
-    /**
-     * Suppresses motion for an Escape close.
-     *
-     * @internal
-     */
+    /** @docs-private */
     suppressMotion(): void {
         this.motionDisabled = true;
         this.updateMotionDisabledClass();
     }
 
+    /** @docs-private */
     override keydownHandler(event: KeyboardEvent): void {
         this.handlingEscapeKeydown = event.keyCode === ESCAPE && !event.defaultPrevented;
 
@@ -1117,6 +1116,7 @@ export class KbqPopoverTrigger
         }
     }
 
+    /** @docs-private */
     override hide(delay: number = this.leaveDelay): void {
         if (this.handlingEscapeKeydown) this.suppressMotion();
 
@@ -1228,12 +1228,16 @@ export class KbqPopoverTrigger
     }
 
     private updateMotionDisabledClass(): void {
-        if (!this.instance) return;
+        const instance = this.instance;
 
-        this.instance.classMap = {
-            ...this.instance.classMap,
-            'kbq-popover_motion-disabled': this.motionDisabled
-        };
+        if (!instance) return;
+
+        const classes = untracked(() => instance.classMap);
+        const motionDisabledClass = 'kbq-popover_motion-disabled';
+
+        if (!!classes[motionDisabledClass] !== this.motionDisabled) {
+            instance.classMap = { ...classes, [motionDisabledClass]: this.motionDisabled };
+        }
     }
 
     /** @docs-private */

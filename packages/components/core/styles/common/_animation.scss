@@ -70,14 +70,16 @@
 /// motion. A component that waits for the animation to end then finds none and goes on at once. It works wherever
 /// it stands in a block: the class adds to the specificity of the element, and the reduced motion is `!important`,
 /// as a user preference outranks the motion of the component.
-@mixin kbq-animations-off() {
+@mixin kbq-animations-off($disable-on-reduced-motion: true) {
+    @if $disable-on-reduced-motion {
+        @media (prefers-reduced-motion: reduce) {
+            transition: none !important;
+            animation: none !important;
+        }
+    }
+
     &.kbq-animations-disabled {
         transition: none;
         animation: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none !important;
-        animation: none !important;
     }
 }

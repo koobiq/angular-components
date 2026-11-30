@@ -8,8 +8,8 @@ import {
     END,
     ENTER,
     ESCAPE,
-    HOME,
     hasModifierKey,
+    HOME,
     LEFT_ARROW,
     PAGE_DOWN,
     PAGE_UP,
@@ -110,7 +110,9 @@ import {
     KBQ_SELECT_SCROLL_STRATEGY,
     KBQ_SELECT_SEARCH_POPUP,
     KbqAbstractSelect,
+    kbqAnimationsDisabled,
     KbqComponentColors,
+    kbqConnectedOverlayExit,
     KbqErrorStateTracker,
     kbqGetElementHeight,
     KbqLocaleOverridesDirective,
@@ -137,8 +139,6 @@ import {
     KbqSelectSearchEmptyResult,
     KbqSelectTrigger,
     type KbqSiblingPopup,
-    kbqAnimationsDisabled,
-    kbqConnectedOverlayExit,
     kbqSiblingPopupProvider,
     KbqVirtualOption,
     runClearPredicate,
@@ -322,8 +322,6 @@ export class KbqSelect
     private readonly injector = inject(Injector);
     private readonly hiddenItemsMeasurer = inject(KbqSelectHiddenItemsMeasurer);
     private readonly interactivityChecker = inject(InteractivityChecker);
-    private readonly animationsDisabled = kbqAnimationsDisabled();
-    private readonly overlayExit = kbqConnectedOverlayExit();
     defaultErrorStateMatcher = inject(ErrorStateMatcher);
     elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private overlayContainer = inject(OverlayContainer);
@@ -335,6 +333,9 @@ export class KbqSelect
     ngControl = inject(NgControl, { self: true, optional: true });
     private readonly scrollStrategyFactory = inject(KBQ_SELECT_SCROLL_STRATEGY);
     private readonly carrier = inject(KbqLocaleOverridesDirective, { self: true });
+
+    private readonly animationsDisabled = kbqAnimationsDisabled();
+    private readonly overlayExit = kbqConnectedOverlayExit();
 
     /** Localized strings of the select, following the active locale. */
     private readonly localeConfiguration = this.carrier.read('select', KBQ_SELECT_LOCALE_CONFIGURATION);
@@ -945,11 +946,6 @@ export class KbqSelect
     private readonly focusedValue = signal(false);
     private readonly panelOpenValue = signal(false);
     private readonly panelLeaving = signal(false);
-
-    /** @docs-private */
-    protected get overlayPanelOpen(): boolean {
-        return this.panelOpen || this.panelLeaving();
-    }
     private readonly emptyValue = signal(false);
 
     /** @docs-private */
@@ -966,6 +962,11 @@ export class KbqSelect
 
     /** Whether virtual scrolling is enabled for the options panel. Defaults to `false`. */
     withVirtualScroll = false;
+
+    /** @docs-private */
+    protected get overlayPanelOpen(): boolean {
+        return this.panelOpen || this.panelLeaving();
+    }
 
     /**
      * Whether multiple options can be selected.
@@ -1685,7 +1686,6 @@ export class KbqSelect
         this.keyManager.withHorizontalOrientation(null);
         this.highlightCorrectOption();
 
-        // The template binding was still `true` for the outgoing panel, so CDK would not attach it again.
         if (reopensBeforeDetach) this.overlayDir.attachOverlay();
 
         this._changeDetectorRef.markForCheck();
@@ -1726,7 +1726,6 @@ export class KbqSelect
 
             const finish = () => {
                 this.panelLeaving.set(false);
-                // Keep the current options and placement until the outgoing frame has finished.
                 this.resetSearch();
                 this.positions = this.withOverlapPosition(this.positions, null) ?? this.positions;
                 this.reportPanelRendered('void');

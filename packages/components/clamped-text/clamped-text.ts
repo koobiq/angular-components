@@ -14,9 +14,9 @@ import {
     model,
     numberAttribute,
     type OnChanges,
-    type SimpleChanges,
     type Signal,
     signal,
+    type SimpleChanges,
     untracked,
     viewChild,
     ViewEncapsulation
@@ -131,7 +131,6 @@ export class KbqClampedText implements KbqClamped, AfterViewInit, OnChanges {
     private readonly resizeObserver = inject(SharedResizeObserver);
     private readonly platform = inject(Platform);
     private readonly animateCollapse = kbqInjectCollapseAnimation();
-    private durationWasSupplied = false;
 
     /**
      * Clamped text locale configuration.
@@ -139,6 +138,8 @@ export class KbqClampedText implements KbqClamped, AfterViewInit, OnChanges {
      * @docs-private
      */
     readonly localeConfiguration = kbqInjectClampedTextLocaleConfiguration();
+
+    private durationWasSupplied = false;
 
     /** Whether the content has been measured at least once. */
     private readonly measured = signal(false);

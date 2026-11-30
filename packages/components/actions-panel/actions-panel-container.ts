@@ -124,6 +124,15 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
         KBQ_ACTIONS_PANEL_LOCALE_CONFIGURATION
     );
 
+    /**
+     * Whether the actions panel moves without motion.
+     *
+     * @docs-private
+     */
+    protected readonly animationsDisabled =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
+
     /** The transition in progress, ended early by the next one. */
     private pendingTransition?: { state: 'visible' | 'hidden'; wait: { destroy(): void } };
 
@@ -143,15 +152,6 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
      * @docs-private
      */
     readonly animationDone = new Subject<'visible' | 'hidden'>();
-
-    /**
-     * Whether the panel skips all motion. Reduced motion is handled by CSS and keeps an opacity fade.
-     *
-     * @docs-private
-     */
-    protected readonly animationsDisabled =
-        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
-        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
 
     override ngOnDestroy() {
         super.ngOnDestroy();

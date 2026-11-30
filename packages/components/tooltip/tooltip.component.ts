@@ -35,6 +35,7 @@ import {
     applyPopupMargins,
     KBQ_PARENT_POPUP,
     KBQ_SIBLING_POPUP,
+    kbqAnimationsDisabled,
     type KbqCaretRect,
     KbqComponentColors,
     kbqCreateCaretOrigin,
@@ -147,6 +148,8 @@ export class KbqTooltipComponent extends KbqPopUp implements AfterViewInit {
 
     private readonly tooltipElement = viewChild<ElementRef<HTMLElement>>('tooltip');
 
+    /** @docs-private */
+    protected override readonly animationsDisabled = kbqAnimationsDisabled(false);
     override prefix = 'kbq-tooltip';
 
     // Safe arrow inset from tooltip.scss: ($arrow-footprint + $trigger-margin) / 2 with the default arrow token.
@@ -1317,11 +1320,17 @@ export class KbqTooltipTrigger
                 (event: KeyboardEvent) => {
                     // An imperatively driven tooltip (`manual`/`none`) is pinned on purpose — the validation hints
                     // of datepicker, timepicker and inline-edit must survive an unrelated Escape.
-                    if (event.keyCode !== ESCAPE || !this.isOpen || !this.hasInteractiveTrigger || this.preventClose) {
+                    if (
+                        event.keyCode !== ESCAPE ||
+                        !this.isAttached ||
+                        !this.hasInteractiveTrigger ||
+                        this.preventClose
+                    ) {
                         return;
                     }
 
-                    event.preventDefault();
+                    if (this.isOpen) event.preventDefault();
+
                     this.hideAsInactive();
                 },
                 { capture: true }

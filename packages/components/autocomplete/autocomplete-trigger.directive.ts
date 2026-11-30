@@ -182,7 +182,6 @@ export class KbqAutocompleteTrigger
     private readonly overlayLayers = inject(KBQ_OVERLAY_LAYERS);
     private zone = inject(NgZone);
     private readonly injector = inject(Injector);
-    private readonly overlayExit = kbqConnectedOverlayExit();
     private dir = inject(Directionality, { optional: true })!;
     private readonly formField = inject(KBQ_FORM_FIELD, { optional: true, host: true });
     private viewportRuler = inject(ViewportRuler);
@@ -190,6 +189,8 @@ export class KbqAutocompleteTrigger
 
     /** The autocomplete panel to be attached to this trigger. */
     readonly autocomplete = input<KbqAutocomplete>(undefined!, { alias: 'kbqAutocomplete' });
+
+    private readonly overlayExit = kbqConnectedOverlayExit();
 
     /** The bound panel, replayed to every subscriber: it may be bound, or rendered, after they subscribe. */
     private readonly autocompleteChanges = toObservable(this.autocomplete);

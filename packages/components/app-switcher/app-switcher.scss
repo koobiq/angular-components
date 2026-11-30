@@ -4,6 +4,14 @@
 
 .kbq-app-switcher {
     @include squircle.kbq-squircle(var(--kbq-size-xs));
+    @include animation.kbq-animations-off();
+
+    @starting-style {
+        opacity: 0;
+        transform: var(--kbq-app-switcher-enter-transform);
+    }
+
+    --kbq-app-switcher-enter-transform: translateY(-3px) scale(0.96);
 
     position: relative;
 
@@ -20,20 +28,13 @@
     margin-bottom: var(--kbq-size-xxs);
 
     box-shadow: var(--kbq-shadow-popup);
-
-    --kbq-app-switcher-enter-transform: translateY(-3px) scale(0.96);
+    opacity: 1;
 
     transform: translateY(0) scale(1);
     transform-origin: top left;
-    opacity: 1;
     transition:
         transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter),
         opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter);
-
-    @starting-style {
-        opacity: 0;
-        transform: var(--kbq-app-switcher-enter-transform);
-    }
 
     &.kbq-app-switcher_placement-bottom {
         transform-origin: top center;
@@ -47,6 +48,7 @@
     &.kbq-app-switcher_placement-top-left,
     &.kbq-app-switcher_placement-top-right {
         --kbq-app-switcher-enter-transform: translateY(3px) scale(0.96);
+
         transform-origin: bottom center;
     }
 
@@ -62,6 +64,7 @@
     &.kbq-app-switcher_placement-right-top,
     &.kbq-app-switcher_placement-right-bottom {
         --kbq-app-switcher-enter-transform: translateX(-3px) scale(0.96);
+
         transform-origin: left center;
     }
 
@@ -77,6 +80,7 @@
     &.kbq-app-switcher_placement-left-top,
     &.kbq-app-switcher_placement-left-bottom {
         --kbq-app-switcher-enter-transform: translateX(3px) scale(0.96);
+
         transform-origin: right center;
     }
 
@@ -87,8 +91,6 @@
     &.kbq-app-switcher_placement-left-bottom {
         transform-origin: right bottom;
     }
-
-    @include animation.kbq-animations-off();
 }
 
 .kbq-app-switcher__search-container {

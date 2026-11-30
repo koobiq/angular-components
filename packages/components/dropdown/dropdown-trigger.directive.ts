@@ -244,6 +244,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     private enterMotionRenderRef: AfterRenderRef | null = null;
     private enterMotionRun = 0;
     private keyboardCloseRequested = false;
+    private keyboardClick = false;
 
     /** Per-session subscription to `closingActions()`; torn down on every close. */
     private closingActionsSubscription = Subscription.EMPTY;
@@ -333,10 +334,10 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     }
 
     ngOnDestroy() {
-        if (this.overlayRef) {
-            this.overlayRef.dispose();
-            this.overlayRef = null;
-        }
+        this.cancelEnterMotion();
+        this.overlayExit.finish();
+        this.overlayRef?.dispose();
+        this.overlayRef = null;
 
         this.elementRef.nativeElement.removeEventListener(
             'touchstart',
@@ -437,7 +438,6 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
         const reopeningDuringExit = this.overlayExit.cancel();
 
-        // Triggers can share one panel and its lazy content. Finalize its previous exit before moving either.
         for (const trigger of panelBindings.get(this.dropdown())?.triggers ?? [this]) {
             trigger.overlayExit.finish();
         }
@@ -457,22 +457,16 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
             overlayRef.updateSize(this.getOverlaySize());
         }
 
-        const keyboardTriggered = this.openedBy === 'keyboard';
+        const keyboardTriggered = this.openedBy === 'keyboard' || this.keyboardClick;
 
         if (!reopeningDuringExit) {
             this.prepareEnterMotion(overlayRef, keyboardTriggered);
             overlayRef.attach(this.getPortal());
-
-            const lazyContent = this.dropdown().lazyContent?.();
-
-            if (lazyContent) {
-                lazyContent.detach();
-
-                lazyContent.attach(this.data());
-            }
         } else if (keyboardTriggered) {
             this.prepareEnterMotion(overlayRef, true, true);
         }
+
+        this.dropdown().lazyContent?.()?.attach(this.data());
 
         // The overlay positions the pane once its content has rendered, which without zone.js happens in a later
         // task: the browser can paint a frame in between with the pane at the viewport origin, where the item
@@ -606,18 +600,18 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
     /** Handles click events on the trigger. */
     handleClick(event: MouseEvent): void {
-        if (event.detail === 0) {
-            this.openedBy = 'keyboard';
-            this.keyboardCloseRequested = !this.isNested() && this.openedState();
-        }
+        this.keyboardClick = event.detail === 0 && !this.openedBy;
 
-        if (this.isNested()) {
-            // Stop event propagation to avoid closing the parent dropdown.
-            event.stopPropagation();
+        try {
+            if (this.isNested()) {
+                event.stopPropagation();
 
-            this.open();
-        } else {
-            this.toggle();
+                this.open();
+            } else {
+                this.toggle();
+            }
+        } finally {
+            this.keyboardClick = false;
         }
     }
 
@@ -645,7 +639,6 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.widthLockRef?.destroy();
         this.cancelEnterMotion();
 
-        // Read before the outgoing surface becomes inert.
         const focusIsOurs = this.overlayHoldsFocus();
         const overlay = this.overlayRef;
         const dropdown = this.dropdown();
@@ -654,9 +647,10 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
             overlay.detach();
             lazyContent?.detach();
         };
-        const panel = overlay.overlayElement.querySelector<HTMLElement>('.kbq-dropdown__panel');
+        const panel = overlay.overlayElement?.querySelector<HTMLElement>('.kbq-dropdown__panel');
 
-        const keyboardInitiated = this.keyboardCloseRequested || reason === 'keydown' || reason === 'tab';
+        const keyboardInitiated =
+            this.keyboardCloseRequested || this.keyboardClick || reason === 'keydown' || reason === 'tab';
 
         this.keyboardCloseRequested = false;
 
@@ -681,7 +675,6 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.setIsOpened(false);
     }
 
-    /** Keeps the panel inert to pointer input until its enter transition has settled. */
     private prepareEnterMotion(overlay: OverlayRef, keyboardTriggered: boolean, reopeningDuringExit = false): void {
         if (!this.isBrowser) return;
 
@@ -725,7 +718,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
                     return;
                 }
 
-                settled.then(() => {
+                void settled.then(() => {
                     if (run === this.enterMotionRun) pane.classList.remove(enterActiveClass);
                 });
             },
@@ -733,14 +726,13 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         );
     }
 
-    /** Cancels an obsolete enter wait before the panel closes or starts a newer open. */
     private cancelEnterMotion(): void {
         this.enterMotionRun++;
         this.enterMotionRenderRef?.destroy();
         this.enterMotionRenderRef = null;
 
         if (this.isBrowser) {
-            this.overlayRef?.overlayElement.classList.remove(
+            this.overlayRef?.overlayElement?.classList.remove(
                 'kbq-connected-overlay_entering',
                 'kbq-connected-overlay_enter-active',
                 'kbq-connected-overlay_no-motion'

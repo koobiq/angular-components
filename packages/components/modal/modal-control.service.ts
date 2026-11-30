@@ -1,9 +1,9 @@
 import { _getShadowRoot } from '@angular/cdk/platform';
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable, type Signal, signal, type WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, Injector, type Signal, signal, type WritableSignal } from '@angular/core';
 import { Subject, type Subscription } from 'rxjs';
+import { kbqAfterAnimations } from '@koobiq/components/core';
 import type { KbqModalComponent } from './modal.component';
-import { MODAL_ANIMATE_DURATION } from './modal.type';
 import type { KbqModalRef } from './modal-ref.class';
 
 interface IRegisteredMeta {
@@ -11,6 +11,7 @@ interface IRegisteredMeta {
     afterOpenSubscription: Subscription;
     afterCloseSubscription: Subscription;
     beforeCloseSubscription?: Subscription;
+    maskAnimationWait?: { destroy(): void };
 }
 
 /** Whether `element` is `ancestor` or inside it, continuing the walk across shadow boundaries. */
@@ -30,6 +31,7 @@ const isComposedDescendant = (ancestor: Element, element: Element): boolean => {
 export class KbqModalControlService {
     private parentService = inject(KbqModalControlService, { optional: true, skipSelf: true });
     private readonly document = inject(DOCUMENT);
+    private readonly injector = inject(Injector);
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
@@ -56,7 +58,6 @@ export class KbqModalControlService {
 
     /** Elements this service took out of the accessibility tree while a dialog is shown. */
     private inertedElements: Element[] = [];
-    private readonly maskAnimationWaits = new Map<KbqModalRef, () => void>();
 
     // Track singleton afterAllClose through over the injection tree
     get afterAllClose(): Subject<void> {
@@ -106,7 +107,6 @@ export class KbqModalControlService {
      * triggers — would otherwise stay in the root-level map forever.
      */
     deregisterModal(modalRef: KbqModalRef): void {
-        this.cancelMaskAnimationWait(modalRef);
         this.setVisible(modalRef, false);
         this.removeOpenModal(modalRef);
     }
@@ -201,6 +201,7 @@ export class KbqModalControlService {
         meta.afterOpenSubscription.unsubscribe();
         meta.afterCloseSubscription.unsubscribe();
         meta.beforeCloseSubscription?.unsubscribe();
+        meta.maskAnimationWait?.destroy();
 
         this.registeredMetaMap.delete(modalRef);
     }
@@ -218,7 +219,7 @@ export class KbqModalControlService {
                 modal.getInstance().animateMaskTo('leave');
                 modal.markForCheck();
 
-                this.afterMaskAnimation(modal, 'leave', () => {
+                this.afterMaskAnimation(modal, () => {
                     modal.getInstance().animateMaskTo(null);
                     modal.getInstance().setMaskEnabled(false);
                     modal.markForCheck();
@@ -227,34 +228,26 @@ export class KbqModalControlService {
 
             // On close, restore other masks with enter animation, then reset animation state after it completes
             const beforeCloseSubscription = modalRef.beforeClose.subscribe(() => {
-                // Invariant with respect to the loop below — the dialog being closed is the same
-                // one every time round.
                 modalRef.getInstance().animateMaskTo('leave');
 
-                this.afterMaskAnimation(modalRef, 'leave', () => {
+                this.afterMaskAnimation(modalRef, () => {
                     modalRef.getInstance().animateMaskTo(null);
                     modalRef.getInstance().setMaskEnabled(false);
                 });
 
-                // A covered modal may close while a newer one remains open. Only restore the mask
-                // directly below the topmost dialog; lower masks stay off until they become topmost.
-                if (this.topVisibleModal() !== modalRef) return;
+                const modals = Array.from(this.registeredMetaMap.keys());
+                const underlyingModal = modals.findLast(
+                    (modal) => modal !== modalRef && modal.getInstance().kbqVisible() && modal.getInstance().kbqMask()
+                );
 
-                const underlyingModal = this.visibleModals()
-                    .filter(
-                        (modal) =>
-                            modal !== modalRef && modal.getInstance().kbqVisible() && modal.getInstance().kbqMask()
-                    )
-                    .pop();
-
-                if (!underlyingModal) return;
+                if (!underlyingModal || modals.indexOf(underlyingModal) > modals.indexOf(modalRef)) return;
 
                 underlyingModal.getInstance().setMaskEnabled(true);
                 underlyingModal.getInstance().animateMaskTo('enter');
 
                 underlyingModal.markForCheck();
 
-                this.afterMaskAnimation(underlyingModal, 'enter', () => {
+                this.afterMaskAnimation(underlyingModal, () => {
                     underlyingModal.getInstance().animateMaskTo(null);
                     underlyingModal.markForCheck();
                 });
@@ -267,62 +260,27 @@ export class KbqModalControlService {
         }
     }
 
-    /**
-     * Runs `fn` on the matching mask `animationend`, or after the fallback if that event does not arrive.
-     * A newer phase cancels the old wait so a stale callback cannot turn off a current mask animation.
-     */
-    private afterMaskAnimation(modal: KbqModalRef, phase: 'enter' | 'leave', fn: () => void): void {
-        this.cancelMaskAnimationWait(modal);
+    private afterMaskAnimation(modal: KbqModalRef, fn: () => void): void {
+        const meta = this.registeredMetaMap.get(modal);
 
-        const mask = modal.getElement().querySelector<HTMLElement>('.kbq-modal-mask');
+        if (!meta) return;
 
-        if (modal.getInstance().animationsDisabled || !mask) {
+        meta.maskAnimationWait?.destroy();
+
+        if (modal.getInstance().animationsDisabled) {
+            meta.maskAnimationWait = undefined;
             fn();
 
             return;
         }
 
-        const expectedAnimation = phase === 'enter' ? 'mcFadeIn' : 'mcFadeOut';
-        let timeout: ReturnType<typeof setTimeout> | undefined;
-        let settled = false;
-
-        const cleanup = () => {
-            if (timeout) {
-                clearTimeout(timeout);
-                timeout = undefined;
-            }
-
-            mask.removeEventListener('animationend', onAnimationEnd);
-
-            if (this.maskAnimationWaits.get(modal) === cancel) this.maskAnimationWaits.delete(modal);
-        };
-
-        const cancel = () => {
-            if (settled) return;
-
-            settled = true;
-            cleanup();
-        };
-
-        const finish = () => {
-            if (settled) return;
-
-            settled = true;
-            cleanup();
-            fn();
-        };
-
-        const onAnimationEnd = (event: AnimationEvent) => {
-            if (event.target === mask && event.animationName === expectedAnimation) finish();
-        };
-
-        mask.addEventListener('animationend', onAnimationEnd);
-        timeout = setTimeout(finish, MODAL_ANIMATE_DURATION);
-        this.maskAnimationWaits.set(modal, cancel);
-    }
-
-    private cancelMaskAnimationWait(modal: KbqModalRef): void {
-        this.maskAnimationWaits.get(modal)?.();
-        this.maskAnimationWaits.delete(modal);
+        meta.maskAnimationWait = kbqAfterAnimations(
+            () => modal.getElement().querySelector('.kbq-modal-mask'),
+            () => {
+                meta.maskAnimationWait = undefined;
+                fn();
+            },
+            this.injector
+        );
     }
 }

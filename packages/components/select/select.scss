@@ -8,6 +8,7 @@
 
 .kbq-select__panel {
     @extend %kbq-select-panel;
+
     @include connected-overlay.kbq-connected-overlay-motion();
 
     & .kbq-select__footer {
