@@ -217,16 +217,14 @@ export class TreeSelectSearchSmartExample implements OnInit {
         return this.lastPredicate(viewValue);
     };
 
-    private transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => {

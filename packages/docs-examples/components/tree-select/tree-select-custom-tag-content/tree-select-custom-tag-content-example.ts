@@ -127,16 +127,14 @@ export class TreeSelectCustomTagContentExample {
         });
     }
 
-    private readonly transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.id = node.id;
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private readonly transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            id: node.id,
+            name: node.name,
+            parent,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private readonly getLevel = (node: FileFlatNode) => {

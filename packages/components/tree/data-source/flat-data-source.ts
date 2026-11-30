@@ -51,7 +51,7 @@ export class KbqTreeFlattener<T, F> {
         public transformFunction: (node: T, level: number, parent: F | null) => F,
         public getLevel: (node: F) => number,
         public isExpandable: (node: F) => boolean,
-        public getChildren: (node: T) => Observable<T[]> | T[] | undefined | null
+        public getChildren: (node: T) => Observable<T[] | undefined | null> | T[] | undefined | null
     ) {}
 
     /** @docs-private */
@@ -68,6 +68,8 @@ export class KbqTreeFlattener<T, F> {
                     this.flattenChildren(childrenNodes, level, resultNodes, flatNode);
                 } else {
                     childrenNodes.pipe(take(1)).subscribe((children) => {
+                        if (!children) return;
+
                         this.flattenChildren(children, level, resultNodes, flatNode);
                     });
                 }
