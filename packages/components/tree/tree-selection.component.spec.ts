@@ -1115,8 +1115,31 @@ describe('KbqTreeSelection', () => {
                 expect(getNodes(treeElement).length).toBe(6);
             });
 
-            // A collapse from code removes the active option, and the key manager keeps an index past the rendered ones
-            it('should not throw when the active option was removed under the focus', async () => {
+            it('should move the focus to the ancestor collapsed from code', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                // docs, src, assets, cdk, README, tests — the stale index names README
+                expect(getNodes(treeElement).length).toBe(6);
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+            });
+
+            it('should move the focus to a still rendered ancestor when a code collapse removed the active option', async () => {
                 vi.useFakeTimers();
 
                 await expandNode(1);
@@ -1132,12 +1155,38 @@ describe('KbqTreeSelection', () => {
                 fixture.detectChanges();
                 await vi.runOnlyPendingTimersAsync();
 
-                // docs, src, tests
+                // docs, src, tests — the stale index is past the rendered ones
                 expect(getNodes(treeElement).length).toBe(3);
 
                 await pressKey(LEFT_ARROW);
 
-                expect(component.tree().renderedOptions.toArray()).toContain(component.tree().keyManager.activeItem);
+                expect(getActiveValue()).toBe('src');
+            });
+
+            it('should skip an ancestor disabled from code and land on the next one up', async () => {
+                vi.useFakeTimers();
+
+                component.disabledNodes = ['cdk'];
+                fixture.detectChanges();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                // DOWN_ARROW skips the disabled `cdk`, so the fifth press lands on `keycodes`
+                for (let i = 0; i < 5; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                // `cdk` is rendered but cannot take the focus, so the walk continues to `src`
+                expect(getActiveValue()).toBe('src');
             });
 
             it('should collapse the whole tree with repeated presses', async () => {

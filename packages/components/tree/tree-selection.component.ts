@@ -1559,9 +1559,12 @@ export class KbqTreeSelection<T = any, K = T>
      * already-collapsed node, or on a node whose toggle is disabled.
      *
      * Ancestors are resolved against `renderedOptions` rather than `treeControl.dataNodes`: every
-     * ancestor of a visible option is itself visible, options are rendered depth-first, and these are
-     * the indices `keyManager` navigates — so the walk starts from `keyManager.activeItemIndex`.
-     * Scanning backwards, the first option with a smaller level is the parent.
+     * ancestor of a visible option is itself visible and options are rendered depth-first, so scanning
+     * backwards, the first option with a smaller level is the parent. The walk starts from the active
+     * option's own position in the list: the key manager moves its index only while the active option
+     * is still listed, so after a collapse made from code the index names a different row or lies past
+     * the rendered ones. An option that is gone from the list keeps its node, so its ancestors come
+     * from `treeControl` instead.
      *
      * A disabled option cannot take focus (`KbqTreeOption.focus` refuses it), so the walk steps over a
      * disabled ancestor and narrows `level` to that ancestor's level. Without narrowing, the scan would
@@ -1569,10 +1572,17 @@ export class KbqTreeSelection<T = any, K = T>
      */
     private setActiveParentOption(activeOption: KbqTreeOption<T>): void {
         const options = this.renderedOptions.toArray();
+        const activeIndex = options.indexOf(activeOption);
+
+        if (activeIndex === -1) {
+            this.setActiveRenderedAncestor(activeOption, options);
+
+            return;
+        }
 
         let level = activeOption.level;
 
-        for (let index = this.keyManager.activeItemIndex - 1; index >= 0; index--) {
+        for (let index = activeIndex - 1; index >= 0; index--) {
             const option = options[index];
 
             if (!option || option.level >= level) {
@@ -1589,6 +1599,28 @@ export class KbqTreeSelection<T = any, K = T>
         }
     }
 
+    /**
+     * Moves focus to the closest rendered enabled ancestor of an option the rendered list no longer holds.
+     *
+     * The chain comes from `treeControl.getParents`, which walks `dataNodes` and so does not depend on
+     * what is rendered; the nearest ancestor still listed is the one that was collapsed.
+     */
+    private setActiveRenderedAncestor(activeOption: KbqTreeOption<T>, options: KbqTreeOption<T>[]): void {
+        const { data } = activeOption;
+
+        if (data === undefined) return;
+
+        for (const ancestor of this.treeControl.getParents(data).reverse()) {
+            const index = options.findIndex((option) => option.data === ancestor);
+
+            if (index > -1 && !options[index]!.disabled) {
+                this.keyManager.setActiveItem(index);
+
+                return;
+            }
+        }
+    }
+
     /** `-1` is the key manager's way of keeping the letter stream running but never matching on it. */
     private applyTypeAhead(): void {
         this.keyManager.withTypeAhead(typeAheadDebounce, this.typeAhead ? 0 : -1);
@@ -1600,12 +1632,16 @@ export class KbqTreeSelection<T = any, K = T>
      * The mirror of `setActiveParentOption`: the first rendered option after the active one is its
      * first child whenever its level is greater, so nothing has to be re-derived from `treeControl`.
      * A disabled child cannot take focus, so the walk continues while the options stay inside the
-     * subtree, and stops as soon as the level falls back to the active option's own.
+     * subtree, and stops as soon as the level falls back to the active option's own. An option the
+     * list no longer holds, as after a collapse made from code, has no rendered children.
      */
     private setActiveFirstChildOption(activeOption: KbqTreeOption<T>): void {
         const options = this.renderedOptions.toArray();
+        const activeIndex = options.indexOf(activeOption);
 
-        for (let index = this.keyManager.activeItemIndex + 1; index < options.length; index++) {
+        if (activeIndex === -1) return;
+
+        for (let index = activeIndex + 1; index < options.length; index++) {
             const option = options[index]!;
 
             if (option.level <= activeOption.level) {
