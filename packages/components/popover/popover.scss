@@ -18,6 +18,11 @@ $z-index-above-content: 2;
 .kbq-popover {
     @include pop-up.popup-margins(kbq-popover, 8px);
     @include squircle.kbq-squircle(var(--kbq-popover-size-container-border-radius));
+    @include animation.kbq-animations-off(false);
+
+    --kbq-popover-transition-easing: cubic-bezier(0.23, 1, 0.32, 1);
+    --kbq-popover-motion-offset-x: 0px;
+    --kbq-popover-motion-offset-y: 3px;
 
     position: relative;
     z-index: $z-index-panel;
@@ -27,12 +32,9 @@ $z-index-above-content: 2;
     white-space: pre-line;
     list-style: none;
 
-    --kbq-popover-transition-easing: cubic-bezier(0.23, 1, 0.32, 1);
-    --kbq-popover-motion-offset-x: 0px;
-    --kbq-popover-motion-offset-y: 3px;
-
     // Shown once `KbqPopUp.show()` has made it visible.
     opacity: 0;
+
     transform: translate(var(--kbq-popover-motion-offset-x), var(--kbq-popover-motion-offset-y)) scale(0.97);
     transition:
         opacity var(--kbq-animation-duration-reveal) var(--kbq-popover-transition-easing),
@@ -81,8 +83,6 @@ $z-index-above-content: 2;
     }
 
     &.kbq-popover_visible {
-        @include animation.kbq-animations-off();
-
         opacity: 1;
         transform: none;
     }
@@ -90,12 +90,10 @@ $z-index-above-content: 2;
     &.kbq-popover_motion-disabled {
         transition: none;
     }
-
-    @include animation.kbq-animations-off();
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .kbq-popover {
+    .kbq-popover:not(.kbq-animations-disabled, .kbq-popover_motion-disabled) {
         transform: none;
         transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-popover-transition-easing);
     }

@@ -115,6 +115,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     id: string;
     indentClick(): Observable<MouseEvent>;
     protected readonly indentClickEmitter: Subject<MouseEvent>;
+    protected readonly isExiting: i0.Signal<boolean>;
     // (undocumented)
     ngOnDestroy(): void;
     readonly portalOutlet: _angular_core.Signal<CdkPortalOutlet>;

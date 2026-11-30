@@ -114,7 +114,6 @@ export class KbqAutocomplete implements AfterContentChecked, AfterContentInit, K
     private readonly parentFormField = inject(KBQ_FORM_FIELD, { host: true, optional: true });
     private readonly destroyRef = inject(DestroyRef);
     private readonly defaultOptions = inject<KbqAutocompleteDefaultOptions>(KBQ_AUTOCOMPLETE_DEFAULT_OPTIONS);
-    private readonly animationsDisabled = kbqAnimationsDisabled();
 
     /** Unique id, rendered as the panel element's `id`. */
     readonly id: string = inject(_IdGenerator).getId('kbq-autocomplete-');
@@ -179,6 +178,7 @@ export class KbqAutocomplete implements AfterContentChecked, AfterContentInit, K
     private readonly optionsQuery = contentChildren(KbqOption, { descendants: true });
     readonly optionGroups = contentChildren(KbqOptgroup);
 
+    private readonly animationsDisabled = kbqAnimationsDisabled();
     private readonly optionsList = kbqQueryListFrom(this.optionsQuery);
 
     /** Whether the trigger's form field currently holds keyboard focus. */

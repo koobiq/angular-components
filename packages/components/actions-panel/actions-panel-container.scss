@@ -12,7 +12,7 @@
 
 .kbq-actions-panel-container {
     @include squircle.kbq-squircle(var(--kbq-actions-panel-border-radius));
-    @include animation.kbq-animations-off();
+    @include animation.kbq-animations-off(false);
 
     display: flex;
     flex-grow: 1;
@@ -26,35 +26,20 @@
     color: var(--kbq-actions-panel-text-color);
     background: var(--kbq-actions-panel-background-color);
     box-shadow: var(--kbq-actions-panel-box-shadow);
-
-    transform-origin: center bottom;
-    transform: translateY(3px) scaleY(0.97);
     opacity: 0;
+
+    transform: translateY(3px) scaleY(0.97);
+    transform-origin: center bottom;
     transition:
         transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit),
         opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
 
     &.kbq-actions-panel-container_visible {
-        transform: none;
+        @include animation.kbq-animations-off(false);
+
         opacity: 1;
+        transform: none;
         animation: kbq-actions-panel-enter var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
-
-        @include animation.kbq-animations-off();
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        // Reduced motion keeps an opacity cue while dropping movement; explicit animation disable still wins.
-        &:not(.kbq-animations-disabled) {
-            animation: none;
-            transform: none;
-            opacity: 0;
-            transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
-
-            &.kbq-actions-panel-container_visible {
-                opacity: 1;
-                transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter);
-            }
-        }
     }
 
     .kbq-actions-panel-container__content {
@@ -87,6 +72,20 @@
             opacity: var(--kbq-opacity-disabled);
         }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:not(.kbq-animations-disabled) {
+            opacity: 0;
+            transform: none;
+            transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
+            animation: none;
+
+            &.kbq-actions-panel-container_visible {
+                opacity: 1;
+                transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter);
+            }
+        }
+    }
 }
 
 .kbq-actions-panel-overlay {
@@ -95,7 +94,7 @@
 
 @keyframes kbq-actions-panel-enter {
     from {
-        transform: translateY(3px) scaleY(0.97);
         opacity: 0;
+        transform: translateY(3px) scaleY(0.97);
     }
 }

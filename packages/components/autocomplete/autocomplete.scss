@@ -36,9 +36,9 @@
     }
 
     &.kbq-autocomplete_visible {
-        visibility: visible;
-
         @include connected-overlay.kbq-connected-overlay-motion();
+
+        visibility: visible;
     }
 
     &.kbq-autocomplete_hidden {

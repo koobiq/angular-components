@@ -49,9 +49,9 @@
 }
 
 .kbq-scrollbar-track__bar_leave {
-    animation: kbq-scrollbar-fade-out var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-exit);
-
     @include animation.kbq-animations-off();
+
+    animation: kbq-scrollbar-fade-out var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-exit);
 }
 
 .kbq-scrollbar-track__bar_vertical {

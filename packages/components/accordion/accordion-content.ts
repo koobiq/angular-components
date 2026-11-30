@@ -1,5 +1,5 @@
-import { ANIMATION_MODULE_TYPE, ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { KBQ_ANIMATIONS_CONFIG, kbqAnimationsDisabled } from '@koobiq/components/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { kbqAnimationsDisabled } from '@koobiq/components/core';
 import { KbqAccordionContentDirective } from './accordion-content.directive';
 
 @Component({
@@ -11,20 +11,15 @@ import { KbqAccordionContentDirective } from './accordion-content.directive';
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
         class: 'kbq-accordion-content',
-        '[class.kbq-animations-disabled]': 'animationsDisabled',
-        '[class.kbq-animations-explicitly-disabled]': 'animationsDisabledExplicitly'
+        '[class.kbq-animations-disabled]': 'animationsDisabled'
     },
     hostDirectives: [KbqAccordionContentDirective]
 })
 export class KbqAccordionContent {
-    protected readonly animationsDisabledExplicitly =
-        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled ||
-        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
-
     /**
      * Whether the content expands and collapses without motion.
      *
      * @docs-private
      */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled = kbqAnimationsDisabled(false);
 }

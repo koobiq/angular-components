@@ -51,7 +51,6 @@ import {
 export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
     private readonly nativeElement = kbqInjectNativeElement();
     private readonly animateCollapse = kbqInjectCollapseAnimation();
-    private durationWasSupplied = false;
 
     /** Clamped text locale configuration. */
     readonly localeConfiguration = kbqInjectClampedTextLocaleConfiguration();
@@ -100,6 +99,8 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
 
     /** Overflow Items result directive projected next to the items. */
     private readonly overflowResult = contentChild(KbqOverflowItemsResult);
+
+    private durationWasSupplied = false;
 
     /** What the hidden set depends on besides the geometry: data items, item ids/`alwaysVisible`, result, layout and collapse state. */
     private readonly overflowDependencies = computed<readonly unknown[]>(() => [

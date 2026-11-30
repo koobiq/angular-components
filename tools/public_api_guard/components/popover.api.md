@@ -68,6 +68,7 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     protected readonly a11yLocaleConfiguration: _angular_core.Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
     // (undocumented)
     protected afterShowAnimation(): void;
+    protected readonly animationsDisabled: boolean;
     ariaLabel: string | undefined;
     // (undocumented)
     protected arrowCenterInset: number;
@@ -216,9 +217,11 @@ export class KbqPopoverTrigger extends KbqPopUpTrigger<KbqPopoverComponent> impl
     get header(): string | TemplateRef<any>;
     set header(value: string | TemplateRef<any>);
     readonly headerInput: InputSignal<KbqPopoverTrigger['header'] | undefined>;
+    hide(delay?: number): void;
     get instanceDestroyRef(): DestroyRef;
     set kbqLeaveDelay(value: number);
     readonly kbqLeaveDelayInput: _angular_core.InputSignalWithTransform<number | undefined, string | number | null | undefined>;
+    keydownHandler(event: KeyboardEvent): void;
     // (undocumented)
     ngAfterContentInit(): void;
     // (undocumented)
@@ -272,6 +275,7 @@ export class KbqPopoverTrigger extends KbqPopUpTrigger<KbqPopoverComponent> impl
     readonly sizeInput: InputSignal<"small" | "medium" | "large" | "custom" | undefined>;
     stickToWindow: KbqStickToWindowPlacementValues | undefined;
     readonly stickToWindowInput: InputSignal<"top" | "right" | "left" | "bottom" | undefined>;
+    suppressMotion(): void;
     get trigger(): string;
     set trigger(value: string);
     readonly triggerInput: InputSignal<string | undefined>;

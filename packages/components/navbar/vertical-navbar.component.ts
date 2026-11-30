@@ -105,9 +105,6 @@ export class KbqVerticalNavbar extends KbqFocusableComponent implements AfterCon
     readonly expanded = model<boolean>(false);
 
     /** @docs-private */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
-
-    /** @docs-private */
     readonly rectangleElements = contentChildren<KbqNavbarRectangleElement>(
         forwardRef(() => KbqNavbarRectangleElement),
         { descendants: true }
@@ -123,6 +120,9 @@ export class KbqVerticalNavbar extends KbqFocusableComponent implements AfterCon
     readonly bento = contentChild<KbqNavbarBento>(forwardRef(() => KbqNavbarBento));
 
     private buttonIconsRefresh?: ReturnType<typeof setTimeout>;
+
+    /** @docs-private */
+    protected readonly animationsDisabled = kbqAnimationsDisabled();
 
     constructor() {
         super();

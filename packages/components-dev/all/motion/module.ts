@@ -8,7 +8,7 @@ import {
     inject,
     Injector,
     signal,
-    TemplateRef,
+    type TemplateRef,
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
@@ -55,6 +55,7 @@ class DevMotionTooltipScope {}
 })
 class DevMotionToastBefore {
     private readonly toast = inject(KbqToastService);
+
     private nextToastId = 0;
 
     showToast(): void {
@@ -84,6 +85,7 @@ class DevMotionToastBefore {
 })
 class DevMotionToastAfter {
     private readonly toast = inject(KbqToastService);
+
     private nextToastId = 0;
 
     showToast(): void {
@@ -126,6 +128,13 @@ class DevMotionToastAfter {
     host: { lang: 'ru' }
 })
 export class DevMotionApp {
+    private readonly injector = inject(Injector);
+    private readonly modal = inject(KbqModalService);
+    private readonly sidepanel = inject(KbqSidepanelService);
+
+    private readonly toastBefore = viewChild(DevMotionToastBefore);
+    private readonly toastAfter = viewChild(DevMotionToastAfter);
+
     protected readonly toggleOn = signal(false);
     protected readonly actionsOpen = signal(false);
     protected readonly actionsPanelContainerNarrow = signal(false);
@@ -134,30 +143,21 @@ export class DevMotionApp {
         { name: 'before', label: 'Было' },
         { name: 'after', label: 'Стало' }
     ] as const;
-    private readonly toastBefore = viewChild(DevMotionToastBefore);
-    private readonly toastAfter = viewChild(DevMotionToastAfter);
-
     protected readonly tooltipActions = [
         { label: 'Поиск', tooltip: 'Найти проект' },
         { label: 'Ссылка', tooltip: 'Скопировать ссылку на проект' },
         { label: 'Уведомления', tooltip: 'Настроить уведомления проекта' }
     ];
-
     protected readonly actionsPanelActions = [
         { id: 'action-1', label: 'Action 1' },
         { id: 'action-2', label: 'Action 2' },
         { id: 'action-3', label: 'Action 3' }
     ];
-
     protected readonly accordionExpanded = signal(false);
     protected readonly selectedTab = signal(0);
     protected readonly contentPanelOpened = signal(false);
     protected readonly modalVersion = signal<MotionVersion | null>(null);
     protected readonly sidepanelStack = signal<{ version: MotionVersion; depth: 1 | 2 } | null>(null);
-
-    private readonly injector = inject(Injector);
-    private readonly modal = inject(KbqModalService);
-    private readonly sidepanel = inject(KbqSidepanelService);
 
     constructor() {
         const document = inject(DOCUMENT);

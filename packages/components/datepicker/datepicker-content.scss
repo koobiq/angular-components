@@ -13,18 +13,15 @@ $kbq-datepicker-non-touch-calendar-width: calc(
 $kbq-datepicker-non-touch-calendar-height: 270px;
 
 .kbq-datepicker__content {
-    display: block;
-
-    @include connected-overlay.kbq-connected-overlay-transition-motion();
-
+    @include connected-overlay.kbq-connected-overlay-transition-motion(false);
     @include squircle.kbq-squircle(var(--kbq-datepicker-size-container-border-radius));
+
+    display: block;
 
     .kbq-calendar {
         width: $kbq-datepicker-non-touch-calendar-width;
         height: $kbq-datepicker-non-touch-calendar-height;
-
         padding-top: var(--kbq-datepicker-size-container-padding-vertical);
-
         padding-bottom: var(--kbq-datepicker-size-container-padding-vertical);
     }
 
@@ -36,6 +33,7 @@ $kbq-datepicker-non-touch-calendar-height: 270px;
             opacity: 0;
         }
 
+        &:where(.kbq-connected-overlay_closing),
         :where(.kbq-connected-overlay_closing) > & {
             opacity: 0;
             transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-connected-overlay-exit-easing);
@@ -44,8 +42,8 @@ $kbq-datepicker-non-touch-calendar-height: 270px;
 
         :where(.kbq-connected-overlay_no-motion) > &,
         &.kbq-animations-disabled {
-            animation: none;
             transition: none;
+            animation: none;
         }
     }
 }

@@ -60,8 +60,8 @@ import {
     isPointInRect,
     isPointInTriangle,
     isVerticalMovement,
-    kbqAnimationsDisabled,
     KBQ_PANEL_DEFAULT_MIN_WIDTH,
+    kbqAnimationsDisabled,
     type KbqPanelMaxWidth,
     type KbqPanelMinWidth,
     type KbqPanelWidth,
@@ -143,7 +143,6 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     private readonly renderer = inject(Renderer2);
     private defaultOptions = inject<KbqDropdownDefaultOptions>(KBQ_DROPDOWN_DEFAULT_OPTIONS);
     private readonly destroyRef = inject(DestroyRef);
-    private readonly animationsDisabled = kbqAnimationsDisabled();
 
     /**
      * Whether the arrow keys move a highlight instead of the DOM focus. Turn it on when the keyboard belongs to
@@ -151,6 +150,8 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
      * the keys with {@link handleKeydown}.
      */
     readonly activeDescendantNavigation = input(false, { transform: booleanAttribute });
+
+    private readonly animationsDisabled = kbqAnimationsDisabled();
 
     /** The pending deferred initial focus, see `focusFirstItem`. */
     private initialFocusRef: AfterRenderRef | null = null;
