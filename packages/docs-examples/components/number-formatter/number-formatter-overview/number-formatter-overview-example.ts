@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
     KBQ_LOCALE_SERVICE,
@@ -46,7 +47,7 @@ export class NumberFormatterOverviewExample {
 
     constructor() {
         this.localeService.changes
-            .pipe(distinctUntilChanged(), delay(0))
+            .pipe(distinctUntilChanged(), delay(0), takeUntilDestroyed())
             .subscribe(() => this.changeDetectorRef.markForCheck());
     }
 }
