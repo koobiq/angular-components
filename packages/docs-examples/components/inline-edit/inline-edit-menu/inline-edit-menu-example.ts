@@ -42,6 +42,7 @@ import { TRANSLATIONS } from './l10n';
                         kbqInlineEditMenu
                         kbq-icon-button="kbq-ellipsis-vertical_16"
                         color="contrast-fade"
+                        [attr.aria-label]="t().actions"
                         [kbqDropdownTriggerFor]="dropdown"
                     ></i>
                     <div kbqInlineEditViewMode class="example-inline-text__textarea-view">
@@ -68,6 +69,7 @@ import { TRANSLATIONS } from './l10n';
                         kbq-icon-button="kbq-undo_16"
                         kbqTooltip="Reset to default value: 1991"
                         color="contrast-fade"
+                        [attr.aria-label]="t().reset"
                         [kbqTooltipArrow]="false"
                         (click)="form.controls.foundDate.setValue('1991')"
                     ></i>
@@ -93,6 +95,7 @@ import { TRANSLATIONS } from './l10n';
                             kbqInlineEditMenu
                             kbq-icon-button="kbq-ellipsis-vertical_16"
                             color="contrast-fade"
+                            [attr.aria-label]="t().actions"
                             [kbqDropdownTriggerFor]="dropdown"
                         ></i>
                         <div kbqInlineEditViewMode class="example-inline-text__textarea-view">
@@ -121,6 +124,7 @@ import { TRANSLATIONS } from './l10n';
                             kbq-icon-button="kbq-undo_16"
                             kbqTooltip="Reset to default value: 1991"
                             color="contrast-fade"
+                            [attr.aria-label]="t().reset"
                             [kbqTooltipArrow]="false"
                             (click)="form.controls.foundDate.setValue('1991')"
                         ></i>

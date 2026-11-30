@@ -5,6 +5,7 @@ export interface ExampleTranslation {
     details: string;
     filter: string;
     share: string;
+    more: string;
     breadcrumbShortening: string;
     leftmostHidden: string;
     currentItemTruncation: string;
@@ -16,6 +17,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         details: 'Детали',
         filter: 'Фильтр',
         share: 'Поделиться',
+        more: 'Ещё',
         breadcrumbShortening:
             'За основу берется автоматическое сокращение хлебных крошек, когда средние пункты скрываются при отсутствии свободного пространства.',
         leftmostHidden:
@@ -29,6 +31,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         details: 'Details',
         filter: 'Filter',
         share: 'Share',
+        more: 'More',
         breadcrumbShortening:
             'The automatic breadcrumb shortening is used as the basis, where middle items are hidden when there is not enough free space.',
         leftmostHidden:

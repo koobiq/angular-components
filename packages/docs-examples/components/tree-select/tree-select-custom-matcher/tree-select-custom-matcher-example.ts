@@ -4,6 +4,8 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { FlatTreeControl, KbqTreeFlatDataSource, KbqTreeFlattener, KbqTreeModule } from '@koobiq/components/tree';
 import { KbqTreeSelectModule } from '@koobiq/components/tree-select';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 export class FileNode {
     children?: FileNode[];
@@ -110,7 +112,12 @@ export const DATA_OBJECT = {
             [tabIndex]="-1"
             [(ngModel)]="selected"
         >
-            <button kbq-button kbq-select-matcher type="button">
+            <button
+                kbq-button
+                kbq-select-matcher
+                type="button"
+                [attr.aria-label]="select.triggerValue || t().selectNode"
+            >
                 {{ select.triggerValue }}
 
                 <i class="layout-padding-left-3xs" kbq-icon="kbq-chevron-down-s_16"></i>
@@ -142,6 +149,7 @@ export const DATA_OBJECT = {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TreeSelectCustomMatcherExample {
+    protected readonly t = injectTranslation(TRANSLATIONS);
     selected = 'docs';
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;

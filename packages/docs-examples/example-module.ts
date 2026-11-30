@@ -7881,7 +7881,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-autocomplete-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-autocomplete-editable-example",
     "primaryFile": "tag-autocomplete-editable-example.ts",
     "importPath": "components/tags"
@@ -7993,7 +7996,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-editable-with-validation-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-editable-with-validation-example",
     "primaryFile": "tag-editable-with-validation-example.ts",
     "importPath": "components/tags"
@@ -8005,7 +8011,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-editable-example",
     "primaryFile": "tag-editable-example.ts",
     "importPath": "components/tags"
@@ -8053,7 +8062,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-input-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-input-editable-example",
     "primaryFile": "tag-input-editable-example.ts",
     "importPath": "components/tags"
@@ -8117,7 +8129,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-draggable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-draggable-example",
     "primaryFile": "tag-list-draggable-example.ts",
     "importPath": "components/tags"
@@ -8129,7 +8144,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-editable-example",
     "primaryFile": "tag-list-editable-example.ts",
     "importPath": "components/tags"
@@ -8141,7 +8159,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-overview-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-overview-example",
     "primaryFile": "tag-list-overview-example.ts",
     "importPath": "components/tags"
@@ -8153,7 +8174,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-removable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-removable-example",
     "primaryFile": "tag-list-removable-example.ts",
     "importPath": "components/tags"
@@ -8189,7 +8213,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-removable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-removable-example",
     "primaryFile": "tag-removable-example.ts",
     "importPath": "components/tags"
@@ -9206,7 +9233,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tree-select-custom-matcher-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tree-select-custom-matcher-example",
     "primaryFile": "tree-select-custom-matcher-example.ts",
     "importPath": "components/tree-select"

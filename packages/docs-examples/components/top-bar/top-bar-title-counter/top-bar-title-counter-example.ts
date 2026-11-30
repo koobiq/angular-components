@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import {
@@ -60,13 +60,14 @@ type ExampleAction = {
 
             <div kbqTopBarContainer placement="end">
                 <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems>
-                    @for (action of actions; track action.id) {
+                    @for (action of actions(); track action.id) {
                         <button
                             kbq-button
                             type="button"
                             [kbqOverflowItem]="action.id"
                             [kbqStyle]="action.style"
                             [color]="action.color"
+                            [attr.aria-label]="action.text"
                             [kbqPlacement]="PopUpPlacements.Bottom"
                             [kbqTooltipArrow]="false"
                             [kbqTooltipDisabled]="isDesktop()"
@@ -86,7 +87,7 @@ type ExampleAction = {
                         <button
                             kbq-button
                             type="button"
-                            aria-label="More"
+                            [attr.aria-label]="t().more"
                             [kbqStyle]="KbqButtonStyles.Transparent"
                             [color]="KbqComponentColors.Contrast"
                             [kbqDropdownTriggerFor]="appDropdown"
@@ -95,7 +96,7 @@ type ExampleAction = {
                         </button>
 
                         <kbq-dropdown #appDropdown="kbqDropdown">
-                            @for (action of actions; track action.id) {
+                            @for (action of actions(); track action.id) {
                                 @if (kbqOverflowItems.hiddenItemIDs().has(action.id)) {
                                     <button kbq-dropdown-item type="button">
                                         {{ action.text || action.id }}
@@ -136,30 +137,30 @@ export class TopBarTitleCounterExample {
             ),
         { initialValue: true }
     );
-    protected readonly actions: ExampleAction[] = [
+    protected readonly actions = computed<ExampleAction[]>(() => [
         {
             id: '1',
             color: KbqComponentColors.Contrast,
             style: KbqButtonStyles.Transparent,
             icon: 'kbq-list_16',
-            text: 'List'
+            text: this.t().list
         },
         {
             id: '2',
             color: KbqComponentColors.Contrast,
             style: KbqButtonStyles.Transparent,
             icon: 'kbq-filter_16',
-            text: 'Filter'
+            text: this.t().filter
         },
         {
             id: '3',
             color: KbqComponentColors.Contrast,
             style: '',
             icon: 'kbq-plus_16',
-            text: 'Create dashboard',
+            text: this.t().createDashboard,
             alwaysVisible: true
         }
-    ];
+    ]);
     protected readonly KbqComponentColors = KbqComponentColors;
     protected readonly KbqButtonStyles = KbqButtonStyles;
     protected readonly PopUpPlacements = PopUpPlacements;
