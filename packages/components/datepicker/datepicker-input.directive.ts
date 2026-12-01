@@ -1704,9 +1704,11 @@ export class KbqDatepickerInput<D>
         const adapted = this.getValidDateOrNull(this.adapter.deserialize(value));
 
         untracked(() => {
-            // No zone to rebase into: keep the control's own date, so a calendar pick stays that object.
+            // No zone to rebase into: keep the control's own date, so a calendar pick stays that object, and
+            // render it, which the identity-preserving branch would otherwise skip.
             if (raw && adapted && this.sameWallClock(raw, adapted)) {
                 this.valueState.set(raw);
+                this.formatValue(raw);
 
                 return;
             }

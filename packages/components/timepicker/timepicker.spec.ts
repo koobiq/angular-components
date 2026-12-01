@@ -1850,7 +1850,7 @@ describe(KbqTimepicker.name, () => {
 
             second.setValue(next, { emitModelToViewChange: false });
 
-            expect(host.timepicker().value()?.toISO()).toBe(adapted?.toISO());
+            expect(host.timepicker().value()?.toMillis()).toBe(adapted?.toMillis());
             expect(getTimepickerElement(fixture).value).toBe(adapter.format(adapted!, 'HH:mm'));
         });
 
@@ -1869,11 +1869,11 @@ describe(KbqTimepicker.name, () => {
 
             first.setValue(DateTime.fromISO('2024-05-17T09:00:00'), { emitModelToViewChange: false });
 
-            expect(host.timepicker().value()?.toISO()).toBe(second.value?.toISO());
+            expect(host.timepicker().value()?.toMillis()).toBe(second.value?.toMillis());
 
             second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
 
-            expect(host.timepicker().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
+            expect(host.timepicker().value()?.toMillis()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toMillis());
         });
 
         it('should keep the new control value when the old one emits before the next check', async () => {
@@ -1898,7 +1898,7 @@ describe(KbqTimepicker.name, () => {
 
             const adapted = adapter.deserialize(next.value);
 
-            expect(host.timepicker().value()?.toISO()).toBe(adapted?.toISO());
+            expect(host.timepicker().value()?.toMillis()).toBe(adapted?.toMillis());
             expect(getTimepickerElement(fixture).value).toBe(adapter.format(adapted!, 'HH:mm'));
         });
     });

@@ -1141,9 +1141,11 @@ export class KbqTimepicker<D>
         const adapted = this.getValidDateOrNull(this.dateAdapter.deserialize(value));
 
         untracked(() => {
-            // No zone to rebase into: keep the control's own date.
+            // No zone to rebase into: keep the control's own date, and render it, which the
+            // identity-preserving branch would otherwise skip.
             if (raw && adapted && this.sameWallClock(raw, adapted)) {
                 this.valueState.set(raw);
+                this.updateView();
 
                 return;
             }
