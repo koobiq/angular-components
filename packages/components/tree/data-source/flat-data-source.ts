@@ -51,7 +51,7 @@ export class KbqTreeFlattener<T, F> {
         public transformFunction: (node: T, level: number, parent: F | null) => F,
         public getLevel: (node: F) => number,
         public isExpandable: (node: F) => boolean,
-        public getChildren: (node: T) => Observable<T[] | undefined | null> | T[] | undefined | null
+        public getChildren: (node: T) => Observable<T[]> | T[] | undefined | null
     ) {}
 
     /** @docs-private */
@@ -90,6 +90,10 @@ export class KbqTreeFlattener<T, F> {
      * Flatten a list of node type T to flattened version of node F.
      * Please note that type T may be nested, and the length of `structuredData` may be different
      * from that of returned list `F[]`.
+     *
+     * An `Observable` returned by `getChildren` has to emit synchronously: `flattenNodes` returns, and the tree reads
+     * the expansion of the rows, before a later emission arrives. Such children are appended to the returned list
+     * without a new emission, after the rows of every node flattened so far.
      */
     flattenNodes(structuredData: T[]): F[] {
         const resultNodes: F[] = [];

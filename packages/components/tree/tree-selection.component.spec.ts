@@ -6002,8 +6002,7 @@ describe('KbqTreeSelection rendering a change of the data', () => {
 
         const pictures = treeData.find(({ name }) => name === 'Pictures')!;
 
-        pictures.children ??= [];
-        pictures.children.push(Object.assign(new FileNode(), { name: 'Moon' }));
+        pictures.children!.push(Object.assign(new FileNode(), { name: 'Moon' }));
         dataSource.data = [...treeData];
         TestBed.tick();
 

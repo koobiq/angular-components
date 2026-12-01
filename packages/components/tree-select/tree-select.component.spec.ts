@@ -325,8 +325,8 @@ const getVal = (node: FileFlatNode) => node.value;
 
 const isExpandable = (node: FileFlatNode) => node.expandable;
 
-const getChildren = (node: FileNode): Observable<FileNode[] | undefined> => {
-    return of(node.children);
+const getChildren = (node: FileNode): Observable<FileNode[]> => {
+    return of(node.children ?? []);
 };
 
 @Component({
