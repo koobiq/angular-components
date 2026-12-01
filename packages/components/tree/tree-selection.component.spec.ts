@@ -1189,6 +1189,110 @@ describe('KbqTreeSelection', () => {
                 expect(getActiveValue()).toBe('src');
             });
 
+            // Removing the focused option blurs it, and that blur clears the key manager before Left arrives
+            it('should move to the ancestor on Left after the removed option blurs', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const active = component.tree().keyManager.activeItem!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                // the collapse itself does not move the highlight, and the tree keeps the keyboard
+                expect(getActiveValue()).toBeUndefined();
+                expect(document.activeElement).toBe(treeElement);
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+            });
+
+            it('should move to the ancestor when an expanded branch was removed from code', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 4; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+
+                const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(src);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('src');
+                // the hidden branch is not collapsed in the model — Left only moves
+                expect(component.treeControl.isExpanded(cdk)).toBe(true);
+            });
+
+            it('should release a removed option when every rendered ancestor is disabled', async () => {
+                vi.useFakeTimers();
+
+                component.disabledNodes = ['src'];
+                fixture.detectChanges();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                // DOWN_ARROW skips the disabled `src`, so the fifth press lands on `keycodes`
+                for (let i = 0; i < 5; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+
+                component.treeControl.collapse(src);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBeUndefined();
+
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('docs');
+            });
+
+            it('should not follow the stale index after a collapse from code', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('docs');
+            });
+
             it('should collapse the whole tree with repeated presses', async () => {
                 vi.useFakeTimers();
 
@@ -2137,6 +2241,30 @@ describe('KbqTreeSelection', () => {
                 await pressKey(RIGHT_ARROW);
 
                 expect(getActiveValue()).toBe('src');
+            });
+
+            it('should move to the first child of a recreated expanded option', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+                await pressKey(RIGHT_ARROW);
+
+                expect(getActiveValue()).toBe('src');
+
+                component.dataSource.data = buildFileTree(DEEP_DATA_OBJECT_WITH_SIBLINGS, 0);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+
+                component.treeControl.expand(src);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(RIGHT_ARROW);
+
+                expect(getActiveValue()).toBe('assets');
             });
         });
 

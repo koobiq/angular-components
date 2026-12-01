@@ -17,6 +17,7 @@ import {
     UP_ARROW
 } from '@angular/cdk/keycodes';
 import { Platform } from '@angular/cdk/platform';
+import { DOCUMENT } from '@angular/common';
 import {
     type AfterContentInit,
     afterNextRender,
@@ -197,6 +198,7 @@ export class KbqTreeSelection<T = any, K = T>
     implements ControlValueAccessor, AfterContentInit, AfterViewInit, OnDestroy
 {
     private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly document = inject(DOCUMENT);
     private scheduler = inject(AsyncScheduler);
     private clipboard = inject(Clipboard, { optional: true });
     private readonly platform = inject(Platform);
@@ -259,6 +261,7 @@ export class KbqTreeSelection<T = any, K = T>
 
     /** @deprecated Use `copyChange` instead. Will be removed in 22.0.0. */
     readonly onCopy = new EventEmitter<KbqTreeCopyEvent<KbqTreeOption<T>, T, K>>();
+
     /** @docs-private */
     readonly onCopyOutput = outputFromObservable(this.onCopy, { alias: 'onCopy' });
 
@@ -266,6 +269,14 @@ export class KbqTreeSelection<T = any, K = T>
     readonly selectAllOption = viewChild<KbqTreeOption<T>>(KbqTreeOption);
     private readonly unorderedOptionsQuery = contentChildren(KbqTreeOption);
 
+    /**
+     * The active option after it left `renderedOptions`, kept so ArrowLeft can still reach its ancestor.
+     * Cleared once another key navigates the rendered list.
+     */
+    private detachedActiveOption: KbqTreeOption<T> | null = null;
+
+    /** Set while putting DOM focus back on the host, so `focus()` does not retarget the active option. */
+    private restoringHostFocus = false;
     private readonly unorderedOptionsList = kbqQueryListFrom(this.unorderedOptionsQuery);
     private sortedNodes: T[] = [];
     private lastSyncedDataNodes: readonly T[] | null = null;
@@ -957,6 +968,8 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     focus(event?: Event | null): void {
+        if (this.restoringHostFocus) return;
+
         if (this.renderedOptions.length === 0 || this.isFocusReceivedFromNestedOption(event)) {
             return;
         }
@@ -1023,6 +1036,15 @@ export class KbqTreeSelection<T = any, K = T>
             event.preventDefault();
         }
 
+        this.adoptUnrenderedActiveOption();
+
+        const keepsDetachedOrigin = keyCode === LEFT_ARROW || keyCode === RIGHT_ARROW;
+        const option = this.keyManager.activeItem ?? (keepsDetachedOrigin ? this.detachedActiveOption : null);
+
+        if (!keepsDetachedOrigin) {
+            this.detachedActiveOption = null;
+        }
+
         if (this.multiple && isSelectAll(event)) {
             this.selectAllHandler(event, this);
 
@@ -1035,29 +1057,36 @@ export class KbqTreeSelection<T = any, K = T>
             this.keyManager.tabOut.next();
 
             return;
-        } else if (keyCode === LEFT_ARROW && this.keyManager.activeItem) {
-            const activeItem = this.keyManager.activeItem;
-            const { data } = activeItem;
+        } else if (keyCode === LEFT_ARROW) {
+            if (option) {
+                const inList = this.renderedOptions.toArray().includes(option);
 
-            // An option with no node is not expandable either.
-            if (activeItem.isExpandable && activeItem.isExpanded && data !== undefined) {
-                this.treeControl.collapse(data);
-                this.saveState();
-            } else {
-                this.setActiveParentOption(activeItem);
+                // A removed option still reports expanded: collapsing it would hide a row that is already gone
+                // and never move the focus. ArrowLeft on it walks to the rendered ancestor instead.
+                if (inList && option.isExpandable && option.isExpanded && option.data !== undefined) {
+                    this.treeControl.collapse(option.data);
+                    this.saveState();
+                } else {
+                    this.setActiveParentOption(option);
+                }
             }
 
-            return;
-        } else if (keyCode === RIGHT_ARROW && this.keyManager.activeItem) {
-            const activeItem = this.keyManager.activeItem;
-            const { data } = activeItem;
+            this.detachedActiveOption = null;
 
-            // An option with no node is not expandable either.
-            if (activeItem.isExpandable && !activeItem.isExpanded && data !== undefined) {
-                this.treeControl.expand(data);
-                this.saveState();
-            } else if (activeItem.isExpandable) {
-                this.setActiveFirstChildOption(activeItem);
+            return;
+        } else if (keyCode === RIGHT_ARROW) {
+            if (option && this.renderedOptions.toArray().includes(option)) {
+                const { data } = option;
+
+                // An option with no node is not expandable either.
+                if (option.isExpandable && !option.isExpanded && data !== undefined) {
+                    this.treeControl.expand(data);
+                    this.saveState();
+                } else if (option.isExpandable) {
+                    this.setActiveFirstChildOption(option);
+                }
+
+                this.detachedActiveOption = null;
             }
 
             return;
@@ -1558,21 +1587,21 @@ export class KbqTreeSelection<T = any, K = T>
      * Moves focus to the closest enabled ancestor of the active option — ArrowLeft on a leaf, on an
      * already-collapsed node, or on a node whose toggle is disabled.
      *
-     * Ancestors are resolved against `renderedOptions` rather than `treeControl.dataNodes`: every
-     * ancestor of a visible option is itself visible and options are rendered depth-first, so scanning
-     * backwards, the first option with a smaller level is the parent. The walk starts from the active
-     * option's own position in the list: the key manager moves its index only while the active option
-     * is still listed, so after a collapse made from code the index names a different row or lies past
-     * the rendered ones. An option that is gone from the list keeps its node, so its ancestors come
+     * Ancestors of a visible option are themselves visible and options are rendered depth-first, so scanning
+     * backwards from the option's own position, the first option with a smaller level is the parent. The walk
+     * starts there rather than at `keyManager.activeItemIndex`: the key manager moves its index only while the
+     * active option is still listed. A recreated row is resolved by node identity, then by `trackBy`, then by
+     * value, and walked the same way. An option the list no longer holds keeps its node, so its ancestors come
      * from `treeControl` instead.
      *
      * A disabled option cannot take focus (`KbqTreeOption.focus` refuses it), so the walk steps over a
      * disabled ancestor and narrows `level` to that ancestor's level. Without narrowing, the scan would
-     * continue against the original level and land on a preceding sibling of the parent.
+     * continue against the original level and land on a preceding sibling of the parent. When the option is
+     * gone and no enabled ancestor is rendered, the active item is cleared so the next arrow can start again.
      */
     private setActiveParentOption(activeOption: KbqTreeOption<T>): void {
         const options = this.renderedOptions.toArray();
-        const activeIndex = options.indexOf(activeOption);
+        const activeIndex = this.renderedIndexOfOption(activeOption, options);
 
         if (activeIndex === -1) {
             this.setActiveRenderedAncestor(activeOption, options);
@@ -1580,7 +1609,7 @@ export class KbqTreeSelection<T = any, K = T>
             return;
         }
 
-        let level = activeOption.level;
+        let level = options[activeIndex]!.level;
 
         for (let index = activeIndex - 1; index >= 0; index--) {
             const option = options[index];
@@ -1602,23 +1631,107 @@ export class KbqTreeSelection<T = any, K = T>
     /**
      * Moves focus to the closest rendered enabled ancestor of an option the rendered list no longer holds.
      *
-     * The chain comes from `treeControl.getParents`, which walks `dataNodes` and so does not depend on
-     * what is rendered; the nearest ancestor still listed is the one that was collapsed.
+     * The chain comes from `treeControl.getParents`, which walks `dataNodes` and so does not depend on what is
+     * rendered. A disabled ancestor is skipped, as in the visible walk. With none left, the active item is
+     * cleared: leaving it on the detached option makes the next arrow a no-op, since its index is past the list.
      */
     private setActiveRenderedAncestor(activeOption: KbqTreeOption<T>, options: KbqTreeOption<T>[]): void {
         const { data } = activeOption;
 
-        if (data === undefined) return;
+        if (data !== undefined) {
+            for (const ancestor of this.treeControl.getParents(data).reverse()) {
+                const index = this.renderedIndexOfNode(ancestor, options);
 
-        for (const ancestor of this.treeControl.getParents(data).reverse()) {
-            const index = options.findIndex((option) => option.data === ancestor);
+                if (index > -1 && !options[index]!.disabled) {
+                    this.keyManager.setActiveItem(index);
 
-            if (index > -1 && !options[index]!.disabled) {
-                this.keyManager.setActiveItem(index);
-
-                return;
+                    return;
+                }
             }
         }
+
+        this.keyManager.setActiveItem(-1);
+    }
+
+    /**
+     * Position of an option in the rendered list: the instance itself, or the row that now stands for its node
+     * after the view was recreated. `-1` when the node is no longer rendered.
+     */
+    private renderedIndexOfOption(option: KbqTreeOption<T>, options: KbqTreeOption<T>[]): number {
+        const byInstance = options.indexOf(option);
+
+        if (byInstance > -1) return byInstance;
+
+        const { data } = option;
+
+        return data === undefined ? -1 : this.renderedIndexOfNode(data, options);
+    }
+
+    /** Position of the rendered option for a data node, matched as `updateRenderedOptions` matches rows. */
+    private renderedIndexOfNode(node: T, options: KbqTreeOption<T>[]): number {
+        const byNode = options.findIndex((option) => option.data === node);
+
+        if (byNode > -1) return byNode;
+
+        const { trackBy } = this.treeControl;
+
+        if (trackBy) {
+            const key = trackBy(node);
+            const byKey = options.findIndex((option) => option.data !== undefined && trackBy(option.data) === key);
+
+            if (byKey > -1) return byKey;
+        }
+
+        const value = this.treeControl.getValue(node);
+
+        return options.findIndex(
+            (option) => option.data !== undefined && this.treeControl.compareValues(option.value, value)
+        );
+    }
+
+    /**
+     * When the active option has left the list, follow its replacement row, or remember it and drop the stale
+     * index. The key manager keeps that index once the option is gone, and every other key reads it.
+     */
+    private adoptUnrenderedActiveOption(): void {
+        const active = this.keyManager.activeItem;
+
+        if (!active) return;
+
+        const options = this.renderedOptions.toArray();
+
+        if (options.includes(active)) {
+            this.detachedActiveOption = null;
+
+            return;
+        }
+
+        const standIn = this.renderedIndexOfOption(active, options);
+
+        if (standIn > -1) {
+            this.detachedActiveOption = null;
+            this.keyManager.setActiveItem(standIn);
+
+            return;
+        }
+
+        this.detachedActiveOption = active;
+        this.keyManager.updateActiveItem(-1);
+        this.changeDetectorRef.markForCheck();
+    }
+
+    /** Puts DOM focus back on the host after the focused option was removed, without retargeting the active item. */
+    private restoreHostFocus(): void {
+        if (!this.ownsKeyboard || !this.platform.isBrowser) return;
+
+        const host = this.elementRef.nativeElement;
+        const active = this.document.activeElement;
+
+        if (active && host.contains(active)) return;
+
+        this.restoringHostFocus = true;
+        host.focus();
+        this.restoringHostFocus = false;
     }
 
     /** `-1` is the key manager's way of keeping the letter stream running but never matching on it. */
@@ -1632,19 +1745,22 @@ export class KbqTreeSelection<T = any, K = T>
      * The mirror of `setActiveParentOption`: the first rendered option after the active one is its
      * first child whenever its level is greater, so nothing has to be re-derived from `treeControl`.
      * A disabled child cannot take focus, so the walk continues while the options stay inside the
-     * subtree, and stops as soon as the level falls back to the active option's own. An option the
-     * list no longer holds, as after a collapse made from code, has no rendered children.
+     * subtree, and stops as soon as the level falls back to the active option's own. A recreated row is
+     * resolved the same way as in `setActiveParentOption`; an option the list no longer holds has no
+     * rendered children.
      */
     private setActiveFirstChildOption(activeOption: KbqTreeOption<T>): void {
         const options = this.renderedOptions.toArray();
-        const activeIndex = options.indexOf(activeOption);
+        const activeIndex = this.renderedIndexOfOption(activeOption, options);
 
         if (activeIndex === -1) return;
+
+        const level = options[activeIndex]!.level;
 
         for (let index = activeIndex + 1; index < options.length; index++) {
             const option = options[index]!;
 
-            if (option.level <= activeOption.level) {
+            if (option.level <= level) {
                 return;
             }
 
@@ -1714,6 +1830,7 @@ export class KbqTreeSelection<T = any, K = T>
 
         this.renderedOptions.reset(orderedOptions);
         this.renderedOptions.notifyOnChanges();
+        this.rememberActiveOptionIfUnrendered();
 
         // The list above is for the server too: an embedding `KbqTreeSelect` reads it for the tags it renders.
         if (this.platform.isBrowser) {
@@ -1750,11 +1867,55 @@ export class KbqTreeSelection<T = any, K = T>
         // set, because `KbqTreeOption.hasFocus` is cleared synchronously but only raised a microtask later, so
         // `hasFocusedOption()` reports nothing focused for the whole move. Only a blur of the option the
         // key manager still points at is the focus actually leaving the options.
+        //
+        // A collapse from code removes the focused option and the browser blurs it. That must not drop the
+        // option before ArrowLeft can walk to its ancestor, and DOM focus has to return to the host or the
+        // key never arrives. A recreated row is followed instead, so the keyboard stays on the same node.
         this.optionBlurEvents.subscribe(({ option }) => {
+            const options = this.renderedOptions.toArray();
+
+            if (!options.includes(option)) {
+                const standIn = this.renderedIndexOfOption(option, options);
+
+                if (standIn > -1) {
+                    this.detachedActiveOption = null;
+                    this.keyManager.setActiveItem(standIn);
+
+                    return;
+                }
+
+                if (option === this.keyManager.activeItem || option === this.detachedActiveOption) {
+                    this.detachedActiveOption = option;
+
+                    if (this.keyManager.activeItem === option) {
+                        this.keyManager.updateActiveItem(-1);
+                        this.changeDetectorRef.markForCheck();
+                    }
+
+                    this.restoreHostFocus();
+
+                    return;
+                }
+            }
+
             if (option === this.keyManager.activeItem && !this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
+                this.detachedActiveOption = null;
                 this.keyManager.setActiveItem(-1);
             }
         });
+    }
+
+    /** Keeps a removed active option for ArrowLeft. A render that still lists it drops the memory. */
+    private rememberActiveOptionIfUnrendered(): void {
+        const active = this.keyManager.activeItem;
+
+        if (!active || this.renderedOptions.toArray().includes(active)) {
+            if (active) this.detachedActiveOption = null;
+
+            return;
+        }
+
+        this.detachedActiveOption = active;
     }
 
     /**
