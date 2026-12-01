@@ -1831,11 +1831,13 @@ describe(KbqTimepicker.name, () => {
         it('should bind a control that is disabled when the binding is swapped', async () => {
             const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
             const host = fixture.componentInstance;
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
 
             await fixture.whenStable();
+            TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
 
             const second = new FormControl<DateTime | null>({
-                value: DateTime.fromISO('2024-05-17T12:00:00'),
+                value: DateTime.fromISO('2024-05-17T01:30:00+03:00'),
                 disabled: true
             });
 
@@ -1843,9 +1845,13 @@ describe(KbqTimepicker.name, () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
-            second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
+            const next = DateTime.fromISO('2024-05-18T01:30:00+03:00');
+            const adapted = adapter.deserialize(next);
 
-            expect(host.timepicker().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
+            second.setValue(next, { emitModelToViewChange: false });
+
+            expect(host.timepicker().value()?.toISO()).toBe(adapted?.toISO());
+            expect(getTimepickerElement(fixture).value).toBe(adapter.format(adapted!, 'HH:mm'));
         });
 
         it('should follow the control the binding points at, not the one it pointed at', async () => {
@@ -1868,6 +1874,32 @@ describe(KbqTimepicker.name, () => {
             second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
 
             expect(host.timepicker().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
+        });
+
+        it('should keep the new control value when the old one emits before the next check', async () => {
+            const fixture = createStandaloneComponent(TimepickerInFormGroup);
+            const host = fixture.componentInstance;
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
+
+            await fixture.whenStable();
+
+            const previous = host.group.controls.time;
+
+            previous.setValue(DateTime.fromISO('2024-01-01T08:00:00'));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const next = new FormControl({ value: DateTime.fromISO('2024-05-17T12:00:00'), disabled: true });
+
+            host.group.setControl('time', next);
+            previous.setValue(DateTime.fromISO('2024-01-02T08:15:00'));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const adapted = adapter.deserialize(next.value);
+
+            expect(host.timepicker().value()?.toISO()).toBe(adapted?.toISO());
+            expect(getTimepickerElement(fixture).value).toBe(adapter.format(adapted!, 'HH:mm'));
         });
     });
 });
@@ -2026,6 +2058,8 @@ class TimepickerWithValidationTooltip {
     `
 })
 class TimepickerInFormGroup {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
     readonly group = new FormGroup({ time: new FormControl<DateTime | null>(null) });
 }
 

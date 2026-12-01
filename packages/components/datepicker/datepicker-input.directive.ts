@@ -18,6 +18,7 @@ import {
     type AfterContentInit,
     booleanAttribute,
     computed,
+    DestroyRef,
     Directive,
     type DoCheck,
     effect,
@@ -363,6 +364,7 @@ export class KbqDatepickerInput<D>
         KBQ_DATEPICKER_INPUT_LOCALE_CONFIGURATION
     );
     private readonly injector = inject(Injector);
+    private readonly destroyRef = inject(DestroyRef);
 
     private readonly errorStateTracker = new KbqErrorStateTracker(
         inject(ErrorStateMatcher),
@@ -406,12 +408,6 @@ export class KbqDatepickerInput<D>
     readonly valueInput = input<D | null | undefined>(undefined, { alias: 'value' });
 
     private readonly valueState = signal<D | null>(null);
-
-    /**
-     * Captured here rather than built where it is used: `setControl` runs from `validate()`, outside the
-     * injection context that `takeUntilDestroyed()` reads `DestroyRef` from.
-     */
-    private readonly takeUntilDestroyed = takeUntilDestroyed<any>();
     private controlSubscription = Subscription.EMPTY;
 
     datepicker: KbqDatepicker<D> | undefined;
@@ -1698,6 +1694,45 @@ export class KbqDatepickerInput<D>
         this.setViewValue(formattedValue);
     }
 
+    /**
+     * A control emission is the raw form value, not the date `setValue` stores. Adapting it here is what keeps
+     * `value()` in the active zone; a date also refreshes the text and `valueChange`, while an empty or
+     * unparsable one must not wipe text the field is keeping as a parse error.
+     */
+    private applyControlValue(value: unknown): void {
+        const raw = this.getValidDateOrNull(value);
+        const adapted = this.getValidDateOrNull(this.adapter.deserialize(value));
+
+        untracked(() => {
+            // No zone to rebase into: keep the control's own date, so a calendar pick stays that object.
+            if (raw && adapted && this.sameWallClock(raw, adapted)) {
+                this.valueState.set(raw);
+
+                return;
+            }
+
+            if (adapted) {
+                this.setValue(adapted);
+
+                return;
+            }
+
+            this.valueState.set(null);
+        });
+    }
+
+    /** True when rebasing into the active zone did not move the clock the field shows. */
+    private sameWallClock(left: D, right: D): boolean {
+        return (
+            this.adapter.getYear(left) === this.adapter.getYear(right) &&
+            this.adapter.getMonth(left) === this.adapter.getMonth(right) &&
+            this.adapter.getDate(left) === this.adapter.getDate(right) &&
+            this.adapter.getHours(left) === this.adapter.getHours(right) &&
+            this.adapter.getMinutes(left) === this.adapter.getMinutes(right) &&
+            this.adapter.getSeconds(left) === this.adapter.getSeconds(right)
+        );
+    }
+
     private setControl(control: AbstractControl) {
         // `validate()` runs on every revalidation, so the same control arrives again: only a different one rebinds.
         if (this.control === control) return;
@@ -1707,8 +1742,12 @@ export class KbqDatepickerInput<D>
         this.control = control;
 
         this.controlSubscription = control.valueChanges
-            .pipe(this.takeUntilDestroyed)
-            .subscribe((value) => this.valueState.set(value));
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((value) => this.applyControlValue(value));
+
+        // `validate()` never runs for a disabled control, so this rebind waits until `ngDoCheck`. A write to the
+        // control just dropped can land in that gap and leave `value()` on it. Apply this control's value now.
+        this.applyControlValue(control.value);
 
         // @TODO resolve types
         this.errorStateTracker.ngControl = { control } as unknown as NgControl;

@@ -2792,20 +2792,32 @@ describe('KbqDatepicker', () => {
         it('should bind a control that is disabled when the binding is swapped', async () => {
             const fixture = createComponent(DatepickerInputWithReassignedControl, [KbqLuxonDateModule]);
             const host = fixture.componentInstance;
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
 
             fixture.detectChanges();
+            TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
 
             const second = new FormControl<DateTime | null>({
-                value: DateTime.fromISO('2024-05-17T12:00:00'),
+                value: DateTime.fromISO('2024-05-17T01:30:00+03:00'),
                 disabled: true
             });
 
             host.control = second;
             fixture.detectChanges();
 
-            second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
+            const next = DateTime.fromISO('2024-05-18T01:30:00+03:00');
+            const adapted = adapter.deserialize(next);
+            const emitted: Array<DateTime | null> = [];
 
-            expect(host.datepickerInput().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
+            host.datepickerInput().valueChange.subscribe((value) => emitted.push(value));
+
+            second.setValue(next, { emitModelToViewChange: false });
+
+            expect(host.datepickerInput().value()?.toISO()).toBe(adapted?.toISO());
+            expect(getDatepickerInputElement(fixture).value).toBe(
+                adapter.format(adapted!, host.datepickerInput().dateInputFormat)
+            );
+            expect(emitted.map((value) => value?.toISO())).toEqual([adapted?.toISO()]);
         });
 
         it('should follow the control the binding points at, not the one it pointed at', async () => {
@@ -2828,6 +2840,32 @@ describe('KbqDatepicker', () => {
             second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
 
             expect(host.datepickerInput().value()?.toISO()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toISO());
+        });
+
+        it('should keep the new control value when the old one emits before the next check', () => {
+            const fixture = createComponent(DatepickerInputInGroup, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
+
+            fixture.detectChanges();
+
+            const previous = host.group.controls.date;
+
+            previous.setValue(DateTime.fromISO('2024-01-01T00:00:00'));
+            fixture.detectChanges();
+
+            const next = new FormControl({ value: DateTime.fromISO('2024-05-17T12:00:00+03:00'), disabled: true });
+
+            host.group.setControl('date', next);
+            previous.setValue(DateTime.fromISO('2024-01-02T00:00:00'));
+            fixture.detectChanges();
+
+            const adapted = adapter.deserialize(next.value);
+
+            expect(host.datepickerInput().value()?.toISO()).toBe(adapted?.toISO());
+            expect(getDatepickerInputElement(fixture).value).toBe(
+                adapter.format(adapted!, host.datepickerInput().dateInputFormat)
+            );
         });
     });
 });
@@ -3352,4 +3390,19 @@ class DatepickerInputWithReassignedControl {
     readonly datepickerInput = viewChild.required(KbqDatepickerInput);
 
     control = new FormControl<DateTime | null>(null);
+}
+
+@Component({
+    imports: [ReactiveFormsModule, KbqDatepickerModule],
+    template: `
+        <form [formGroup]="group">
+            <input formControlName="date" [kbqDatepicker]="d" />
+            <kbq-datepicker #d />
+        </form>
+    `
+})
+class DatepickerInputInGroup {
+    readonly datepickerInput = viewChild.required(KbqDatepickerInput);
+
+    readonly group = new FormGroup({ date: new FormControl<DateTime | null>(null) });
 }
