@@ -140,7 +140,7 @@
         "path-normalize": "^8.0.0",
         "postcss": "^8.5.28",
         "postcss-discard-comments": "^7.0.8",
-        "prettier": "^3.9.10",
+        "prettier": "^3.10.1",
         "prettier-plugin-multiline-arrays": "^4.1.11",
         "prettier-plugin-sh": "^0.20.2",
         "remark-gfm": "^4.0.1",

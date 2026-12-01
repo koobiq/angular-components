@@ -11028,7 +11028,7 @@ __metadata:
     path-normalize: "npm:^8.0.0"
     postcss: "npm:^8.5.28"
     postcss-discard-comments: "npm:^7.0.8"
-    prettier: "npm:^3.9.10"
+    prettier: "npm:^3.10.1"
     prettier-plugin-multiline-arrays: "npm:^4.1.11"
     prettier-plugin-sh: "npm:^0.20.2"
     remark-gfm: "npm:^4.0.1"
@@ -13513,7 +13513,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:^3.3.3, prettier@npm:^3.9.10":
+"prettier@npm:^3.10.1":
+  version: 3.10.1
+  resolution: "prettier@npm:3.10.1"
+  bin:
+    prettier: bin/prettier.cjs
+  checksum: 10c0/e8c03ea575a30e15afa75a3700e94609050502980d7c906374aea4cf623eef4dce0816100126207e675cc1ed54b7dfce60f02dbee8d61ec27dc69ce5df6c3723
+  languageName: node
+  linkType: hard
+
+"prettier@npm:^3.3.3":
   version: 3.9.10
   resolution: "prettier@npm:3.9.10"
   bin:
