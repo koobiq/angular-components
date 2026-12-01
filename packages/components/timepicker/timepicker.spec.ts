@@ -1845,13 +1845,15 @@ describe(KbqTimepicker.name, () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
+            const textBefore = getTimepickerElement(fixture).value;
+
             const next = DateTime.fromISO('2024-05-18T01:30:00+03:00');
             const adapted = adapter.deserialize(next);
 
             second.setValue(next, { emitModelToViewChange: false });
 
             expect(host.timepicker().value()?.toMillis()).toBe(adapted?.toMillis());
-            expect(getTimepickerElement(fixture).value).toBe(adapter.format(adapted!, 'HH:mm'));
+            expect(getTimepickerElement(fixture).value).toBe(textBefore);
         });
 
         it('should follow the control the binding points at, not the one it pointed at', async () => {
@@ -1899,7 +1901,6 @@ describe(KbqTimepicker.name, () => {
             const adapted = adapter.deserialize(next.value);
 
             expect(host.timepicker().value()?.toMillis()).toBe(adapted?.toMillis());
-            expect(getTimepickerElement(fixture).value).toBe(adapter.format(adapted!, 'HH:mm'));
         });
     });
 });

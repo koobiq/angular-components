@@ -2805,15 +2805,15 @@ describe('KbqDatepicker', () => {
             host.control = second;
             fixture.detectChanges();
 
+            const textBefore = getDatepickerInputElement(fixture).value;
+
             const next = DateTime.fromISO('2024-05-18T01:30:00+03:00');
             const adapted = adapter.deserialize(next);
 
             second.setValue(next, { emitModelToViewChange: false });
 
             expect(host.datepickerInput().value()?.toMillis()).toBe(adapted?.toMillis());
-            expect(getDatepickerInputElement(fixture).value).toBe(
-                adapter.format(adapted!, host.datepickerInput().dateInputFormat)
-            );
+            expect(getDatepickerInputElement(fixture).value).toBe(textBefore);
         });
 
         it('should follow the control the binding points at, not the one it pointed at', async () => {
@@ -2859,9 +2859,6 @@ describe('KbqDatepicker', () => {
             const adapted = adapter.deserialize(next.value);
 
             expect(host.datepickerInput().value()?.toMillis()).toBe(adapted?.toMillis());
-            expect(getDatepickerInputElement(fixture).value).toBe(
-                adapter.format(adapted!, host.datepickerInput().dateInputFormat)
-            );
         });
     });
 });

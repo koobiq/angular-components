@@ -1133,31 +1133,15 @@ export class KbqTimepicker<D>
 
     /**
      * A control emission is the raw form value, not the date `setValue` stores. Adapting it here is what keeps
-     * `value()` in the active zone; a date also refreshes the text, while an empty or unparsable one must not
-     * wipe text the field is keeping as a parse error.
+     * `value()` in the active zone; the control's own date is kept when rebasing did not move the clock the field
+     * shows. The text is left alone: `writeValue` and the typed text own it, and a model write made with
+     * `emitModelToViewChange: false` asks for exactly that.
      */
     private applyControlValue(value: unknown): void {
         const raw = this.getValidDateOrNull(value);
         const adapted = this.getValidDateOrNull(this.dateAdapter.deserialize(value));
 
-        untracked(() => {
-            // No zone to rebase into: keep the control's own date, and render it, which the
-            // identity-preserving branch would otherwise skip.
-            if (raw && adapted && this.sameWallClock(raw, adapted)) {
-                this.valueState.set(raw);
-                this.updateView();
-
-                return;
-            }
-
-            if (adapted) {
-                this.setValue(adapted);
-
-                return;
-            }
-
-            this.valueState.set(null);
-        });
+        untracked(() => this.valueState.set(raw && adapted && this.sameWallClock(raw, adapted) ? raw : adapted));
     }
 
     /** True when rebasing into the active zone did not move the clock the field shows. */
