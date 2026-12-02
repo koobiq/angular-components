@@ -2803,6 +2803,9 @@ export type KbqActionsPanelLocaleConfiguration = {
 };
 
 // @public
+export function kbqAdaptControlDate<D>(adapter: DateAdapter<D>, value: D | null): D | null;
+
+// @public
 export function kbqAfterAnimations(element: () => Element | null | undefined, callback: () => void, injector: Injector): {
     destroy(): void;
 };
