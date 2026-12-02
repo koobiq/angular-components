@@ -865,6 +865,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/select').then((m) => m.SelectCleanerWithDisabledExample);
         case 'select-custom-matcher':
             return import('@koobiq/docs-examples/components/select').then((m) => m.SelectCustomMatcherExample);
+        case 'select-custom-option':
+            return import('@koobiq/docs-examples/components/select').then((m) => m.SelectCustomOptionExample);
         case 'select-custom-tag-content':
             return import('@koobiq/docs-examples/components/select').then((m) => m.SelectCustomTagContentExample);
         case 'select-custom-trigger':

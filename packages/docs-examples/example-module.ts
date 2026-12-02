@@ -6463,6 +6463,18 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "select-custom-matcher-example.ts",
     "importPath": "components/select"
   },
+  "select-custom-option": {
+    "packagePath": "components/select/select-custom-option",
+    "title": "Select custom option",
+    "componentName": "SelectCustomOptionExample",
+    "files": [
+      "select-custom-option-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "select-custom-option-example",
+    "primaryFile": "select-custom-option-example.ts",
+    "importPath": "components/select"
+  },
   "select-custom-tag-content": {
     "packagePath": "components/select/select-custom-tag-content",
     "title": "select-custom-tag-content",
@@ -10506,6 +10518,7 @@ export type LiveExampleId =
   | 'select-auto-hide-scroll-strategy'
   | 'select-cleaner-with-disabled'
   | 'select-custom-matcher'
+  | 'select-custom-option'
   | 'select-custom-tag-content'
   | 'select-custom-trigger'
   | 'select-disabled'

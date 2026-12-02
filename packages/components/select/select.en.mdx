@@ -232,6 +232,20 @@ By default, long option text is truncated to a single line. Add `multilineOption
 
 <Example id="select-two-line-option" />
 
+### Custom option
+
+When only the row markup changes, put that markup inside `kbq-option`: bind `value`, set `viewValue` when the element's text is not the trigger label, and bind `disabled` so keyboard navigation and selection skip the row.
+
+When the option is a component of its own, extend `KbqOption`. A subclass with its own `@Component` decorator does not inherit `providers` or the parent template. For selection, keyboard, the disabled state and focus to keep working, that subclass has to:
+
+- Provide itself as `KbqOption`. `kbq-select` and `kbq-autocomplete` ignore a row that does not.
+- Provide `KBQ_TITLE_TEXT_REF` and `KBQ_GROUP_OPTION` again. Angular does not copy `providers` onto a subclass that has its own decorator.
+- Supply a template. Put the visible text on an element marked `#kbqTitleText`.
+- Keep `value`, `viewValue` and `disabled` accurate. Override the getters when the inherited inputs are not enough.
+- Leave the `click`, `keydown` and `mouseenter` handlers of `KbqOption` on the element. Click, Enter, Space, focus and the active styles come from them.
+
+<Example id="select-custom-option" />
+
 ### Localization
 
 The strings the select renders itself — the `select all` label, the hidden-items counter, the accessible names of the cleaner and of the tag remove buttons — follow the active locale. Bind `[localeOverrides]` to override them for one instance; every key you leave out keeps following the locale. See the [localization guide](/en/main/localization) for the other ways to override them.
