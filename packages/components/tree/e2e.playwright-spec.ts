@@ -136,7 +136,8 @@ test.describe('E2eTreeCodeCollapse', () => {
 
     for (const browserName of ['firefox', 'webkit'] as const) {
         test(`restores keyboard focus in ${browserName}`, async ({ baseURL, playwright }) => {
-            const browser = await playwright[browserName].launch();
+            // Clear the Chrome project's font-rendering switch: Linux WebKit rejects it while starting.
+            const browser = await playwright[browserName].launch({ args: [] });
 
             try {
                 const page = await browser.newPage({ baseURL });
