@@ -22,71 +22,9 @@ npx husky
 
 The hooks run `lint-staged` before each commit (prettier, stylelint and eslint with `--fix`, cspell on Markdown) and `commitlint` on the commit message.
 
-## Package Structure
-
-```
-packages/
-├── components/                # @koobiq/components — every subdirectory is a secondary entry point (@koobiq/components/<name>)
-├── components/core/           # @koobiq/components/core — shared code: a11y, behaviors, locales, overlay, test helpers, KBQ_WINDOW
-├── components-experimental/   # @koobiq/components-experimental — empty barrel, kept so sub-packages can land later
-├── docs-examples/             # Live examples rendered by the docs site and reused by the dev apps
-├── components-dev/            # Dev app per component (yarn run dev:<component-name>)
-├── e2e/                       # App that mounts every component's e2e.ts scenarios for Playwright
-├── angular-luxon-adapter/     # Luxon date adapter
-├── angular-moment-adapter/    # Moment date adapter
-├── schematics/                # ng-add and ng-update migrations, shipped inside @koobiq/components
-├── skills/                    # Agent Skills for consuming projects: hand-written instructions that read the docs for agents
-├── cli/                       # Release management CLI (@koobiq/cli)
-└── mcp/                       # MCP server (@koobiq/mcp) — serves this repository's API, guides and examples to a coding agent
-apps/docs/                     # Documentation site (koobiq.io): Angular SSR + prerender
-tools/                         # Build, lint, docs and release tooling; tools/public_api_guard holds the API golden files
-docs/guides/                   # Contributor guides (testing, releasing) and the guide pages of the docs site
-```
-
-## Component Structure Pattern
-
-Each component follows this structure, for example:
-
-```
-packages/components/<component-name>/
-├── <component-name>.ts                   # Main component (older components: <component-name>.component.ts)
-├── <component-name>.module.ts            # Kbq<Name>Module — NgModule re-exporting the standalone pieces (legacy support; newer dirs name it module.ts)
-├── <component-name>.spec.ts              # Unit tests (Vitest)
-├── e2e.ts                                # E2e<Name><Scenario> components mounted by the e2e app
-├── e2e.playwright-spec.ts                # Visual regression tests (Playwright)
-├── __screenshots__/                      # Playwright baselines (Linux, threshold 0) — regenerate only via Docker or /approve-snapshots
-├── <component-name>.scss                 # Base styles
-├── <component-name>-tokens.scss          # Component CSS custom properties, mapped to the global --kbq-* design tokens
-├── _<component-name>-theme.scss          # Theme mixins consuming the tokens
-├── <component-name>.{en,ru}.mdx          # Overview page of the docs site — both languages are mandatory
-├── examples.<component-name>.{en,ru}.mdx # Examples tab of the docs site
-├── public-api.ts                         # Public exports
-├── index.ts                              # Entry point (re-exports public-api)
-└── ng-package.json                       # Makes the directory a secondary entry point
-```
-
-Cross-entry-point imports go through the `@koobiq/components/<name>` alias mapped in the root `tsconfig.json`, never through relative paths into another component's directory. A nested entry point such as `scrollbar/deprecated` carries its own `ng-package.json` and alias.
-
-A new component touches more than its directory: the alias in `tsconfig.json`, the API guard list in `tools/api-extractor/config.json`, a `dev-<name>` project in `angular.json` plus a `dev:<name>` script in `package.json`, an `export *` of its `e2e.ts` in `packages/e2e/scenarios.ts`, the docs navigation in `apps/docs/src/app/structure.ts`, a line in the component index of `docs/guides/which-component-when.{en,ru}.md`, and an examples folder under `packages/docs-examples/components/<name>/`. The commit scope needs nothing: the enum is built from the directory names.
-
 ## Common Commands
 
 ### Build
-
-```bash
-yarn run build:components              # Build main components library
-yarn run build:components-experimental # Build experimental components
-yarn run build:angular-luxon-adapter   # Build Luxon date adapter
-yarn run build:angular-moment-adapter  # Build Moment date adapter
-yarn run build:cli                     # Build release management CLI
-yarn run build:schematics              # Build Angular CLI schematics
-yarn run build:mcp                     # Build the MCP server: regenerate index.json/examples.json, compile src → dist, assemble dist/mcp
-yarn run build:mcp:data                # Regenerate the committed guides.json and history.json (run by the release pipeline, not in CI)
-yarn run check-mcp-data                # Gate: packages/mcp/data/guides.json not behind docs/guides (no git needed)
-yarn run styles:build-all              # Compile all SCSS into dist/scss-compiled and the prebuilt themes into dist/components/prebuilt-themes
-yarn run docs                          # Build every package, generate docs content and examples, then serve the docs site
-yarn run docs:build                    # Build docs app for production (prerendered)
-```
 
 Libraries are built by the custom `@koobiq/builders:packager` builder around ng-packagr. It replaces the `{{VERSION}}` and `{{NG_VERSION}}` placeholders in the package manifests and in `packages/components/core/version.ts`; `{{NG_VERSION}}` comes from `requiredAngularVersion` in the root `package.json`. Never hardcode a version in those files.
 
@@ -116,27 +54,9 @@ There are two types of test files per component:
 - `*.playwright-spec.ts` — Playwright E2E / visual regression tests
 
 ```bash
-# Unit tests (Vitest)
-yarn run unit:all        # The `angular` and `node` projects of vitest.config.mts; `unit:mcp` covers the `mcp` one
-yarn run unit:components # Run component unit tests
-yarn run unit:components-experimental
-yarn run unit:angular-luxon-adapter
-yarn run unit:angular-moment-adapter
-yarn run unit:schematics # Run schematics tests
-yarn run unit:cli
-yarn run unit:koobiq-docs            # Docs app specs
-yarn run unit:tools                  # Specs under tools/
-yarn run unit:mcp                    # Just the MCP server's specs (regenerates its own index first); skips what needs a build when there isn't one
-yarn run check-spec-types            # Type-check the specs, which Vitest compiles unchecked (part of the lint gate)
 npx vitest run "<TEST_PATH_PATTERN>" # Run specific tests (e.g., npx vitest run packages/components/button/button.component.spec.ts)
 npx vitest run "<TEST_PATH_PATTERN>" -t "<test name pattern>"
-
-# E2E tests (Playwright)
-yarn run e2e:setup                        # Install Playwright browsers (run once)
-yarn run e2e:components                   # Run all component E2E tests
-yarn run e2e:docs                         # Run the docs site smoke suite (needs `yarn run docs:build` first)
 npx playwright test "<TEST_PATH_PATTERN>" # Run specific E2E tests (e.g., npx playwright test packages/components/button/e2e.playwright-spec.ts)
-yarn run check-e2e-types                  # Type-check the Playwright specs (part of the lint gate)
 
 # Screenshots differ across operating systems — always use Docker for anything visual:
 yarn run e2e:docker                                                                    # Run E2E tests in Docker (matches CI)
@@ -149,37 +69,10 @@ How specs are written and how screenshots stay stable is in [unit-tests.md](.cla
 ### Linting
 
 ```bash
-yarn run eslint                                                        # Lint TypeScript/HTML
-yarn run stylelint                                                     # Lint SCSS
-yarn run prettier                                                      # Check formatting
-yarn run cspell                                                        # Spell-check Markdown (dictionaries in tools/cspell-locales/{en,ru}.json)
-yarn run check-peer-deps                                               # Validate peerDependencies of the published packages
-yarn run check-tokens-data                                             # Verify the design tokens docs data matches the installed @koobiq/design-tokens
-yarn run check-docs-pages                                              # Fail when the en and ru versions of a docs page differ in structure or a link names a heading that is gone
 yarn run eslint:fix && yarn run stylelint:fix && yarn run prettier:fix # Auto-fix all
 ```
 
 CI runs ESLint and stylelint with `--max-warnings=0`, so a warning fails the build. Formatting is prettier with 120 columns, 4-space indent, single quotes and no trailing commas, plus the `multiline-arrays` and `sh` plugins — let it break arrays rather than fighting it. Imports are up to ESLint (`tools/eslint/imports.ts`): `--fix` sorts imports into one block (`node:`, `@angular/*`, the other packages, `@koobiq/*`, relative paths) and re-exports, adds `type` to an import used as a type only, and removes the unused imports, and `import-x/no-cycle` fails on a cycle between modules. The `sh` plugin formats shell scripts, the Dockerfile, husky hooks, ignore files and the shell snippets in Markdown. Quote placeholders in those snippets (`--project "<your project>"`): unquoted, `<` and `>` are redirects, and the plugin either rewrites the command or silently skips the block.
-
-### API Management
-
-After making changes to the package's public API, you must update the API snapshot files:
-
-```bash
-yarn run check-api                       # Verify public API hasn't changed unexpectedly (CI)
-yarn run approve-api                     # Approve API changes (updates tools/public_api_guard/**/*.api.md files)
-yarn run approve-api "components/<name>" # Approve a single entry point
-yarn run check-public-api-any            # Ratchet on `any` / `unknown` in the published type surface (CI)
-yarn run approve-public-api-any          # Record the new counts after removing `any` — the ratchet fails in both directions
-yarn run check-api-docs                  # Ratchet on public members with no description, read from the `docs:api-gen` manifest (CI)
-yarn run approve-api-docs                # Record the new counts after adding descriptions — the ratchet fails in both directions
-yarn run docs:generate-llms              # Regenerate the committed apps/docs/src/llms.txt and the Markdown for agents in dist/docs-llms
-yarn run check-llms                      # Fail on a stale llms.txt or on Markdown for agents that is incomplete or not plain Markdown (CI)
-yarn run check-skills                    # Fail on a skill the Agent Skills specification rejects or a link of it to a file the site does not serve for agents (CI)
-yarn run check-typings                   # Type-check the typings of every published package in dist/ with skipLibCheck off (CI)
-```
-
-The guard reads the flattened typings ng-packagr writes to `dist/components/types/koobiq-components-<name>.d.ts` (a nested entry point such as `scrollbar/deprecated` becomes `koobiq-components-scrollbar-deprecated.d.ts`), so build the package first; a stale `dist/` produces a wrong golden file. Only the entry points listed in `tools/api-extractor/config.json` are guarded. Adding a JSDoc comment to a public member also changes its golden file (the `(undocumented)` marker goes away).
 
 ## CI Gates
 
@@ -210,16 +103,14 @@ The details of each area live in the rule files listed under [Agent Rules](#agen
 - An export that exists for the library's own entry points rather than for consumers, such as a token that wires two components together or a helper or constant the components share, gets `@docs-private`, so that the API tab and the files for agents show only what a consumer uses; the tab of `core` also has to stay under the 750 records per page that the site search indexes. A declaration that a docs example or a dev app uses is public and stays on the tab; a mention on an MDX page alone does not keep it there. A published declaration stays in the typings, since `@internal` breaks whoever imports it; `@internal` is for a new declaration used only inside its own entry point (see [components.md](.claude/rules/components.md)).
 - Supported release lines: `main` is `21.x`; `20.4.x` (the 20 line), `19.x` and `18.x` have their own branches and receive backports. Releases are cut by maintainers with `yarn run release:stage:commit`; the tag push publishes the packages listed under `release.packages` in the root `package.json` (see `docs/guides/05-releasing-packages.md`). A maintenance branch runs push CI from its own copies of the workflows, so it is added to `push.branches` on that branch, not on `main`.
 
-### Localization and accessibility text
-
-- Locale data lives in `packages/components/core/locales/<locale>.ts`; `ru-RU` provides the defaults. Each section has an `InjectionToken` (`KBQ_A11Y_LOCALE_CONFIGURATION`, `KBQ_SELECT_LOCALE_CONFIGURATION`, ...), a `kbqInject<Section>LocaleConfiguration()` helper that returns a signal following the active locale, and a `kbq<Section>LocaleConfigurationProvider()` for partial overrides.
-- Component-provided default ARIA text comes from `kbqInjectA11yLocaleConfiguration()`; do not hardcode strings.
-
 ### SSR
 
-- `KBQ_WINDOW` from `@koobiq/components/core` and Angular's `DOCUMENT` replace the globals. ESLint's `no-restricted-globals` bans `window`, `document`, `navigator`, `localStorage`, `requestAnimationFrame`, `getComputedStyle`, `matchMedia` and the rest of that family in `packages/components`; specs and e2e code are exempt.
+- Use `KBQ_WINDOW` from `@koobiq/components/core` and Angular's `DOCUMENT` instead of browser globals in every file where ESLint keeps `no-restricted-globals` on — the library, the docs app and its live examples — not only in code that runs on the server: a browser-only callback is no exception. Specs and E2E code are exempt.
 
 ## Conventions
+
+- When adding a component, follow the [registration checklist](docs/guides/01-contribution-checklist.md#registering-a-new-component) even if the change only touches configuration or navigation.
+- When changing a published API, follow the [API guard workflow](.claude/rules/api-guard.md).
 
 - Commits and PR titles follow `type(scope): subject` (conventional commits, header at most 120 characters). Scopes are the directory names under `apps/` and `packages/components/` plus `core`, `components`, `experimental`, `schematics`, `cli`, `e2e`, `examples`, `dev`, `deps`, `deps-dev` and the rest of the list in the commitlint config at the repo root. Tracker references go in the subject as `(#DS-1234)`, for example `fix(select): panel scrolling in Safari (#DS-3299)`.
 - Public symbols are prefixed `Kbq` (classes, enums, interfaces), `kbq` (functions, directive attributes, CSS classes) or `KBQ_` (injection tokens); selectors are `kbq-<name>` or `[kbq-<name>]`.
@@ -245,6 +136,7 @@ The details of each area live in the rule files listed under [Agent Rules](#agen
 | [e2e.md](.claude/rules/e2e.md)                         | `e2e.ts` scenarios, Playwright specs and baselines                               |
 | [docs.md](.claude/rules/docs.md)                       | MDX pages, the docs app and its pipeline                                         |
 | [docs-examples.md](.claude/rules/docs-examples.md)     | Docs examples and dev apps                                                       |
+| [api-guard.md](.claude/rules/api-guard.md)             | Public API snapshots, typings and ratchets                                       |
 | [generated-files.md](.claude/rules/generated-files.md) | Committed generated files and how to regenerate them                             |
 | [schematics.md](.claude/rules/schematics.md)           | `ng add` and `ng update` migrations                                              |
 | [deps.md](.claude/rules/deps.md)                       | Dependencies, patches, tsconfigs and licenses                                    |
