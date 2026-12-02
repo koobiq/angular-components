@@ -1807,6 +1807,8 @@ describe(KbqTimepicker.name, () => {
     });
 
     describe('the subscription to a control the consumer owns', () => {
+        const LATER_TIME = DateTime.fromISO('2024-05-17T13:00:00');
+
         it('should stop writing to the directive once the input is removed', async () => {
             const fixture = createStandaloneComponent(TimepickerInsideConditional);
             const host = fixture.componentInstance;
@@ -1873,9 +1875,9 @@ describe(KbqTimepicker.name, () => {
 
             expect(host.timepicker().value()?.toMillis()).toBe(second.value?.toMillis());
 
-            second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
+            second.setValue(LATER_TIME, { emitModelToViewChange: false });
 
-            expect(host.timepicker().value()?.toMillis()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toMillis());
+            expect(host.timepicker().value()?.toMillis()).toBe(LATER_TIME.toMillis());
         });
 
         it('should keep the new control value when the old one emits before the next check', async () => {

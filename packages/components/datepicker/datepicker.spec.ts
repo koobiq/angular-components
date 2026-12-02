@@ -2768,6 +2768,8 @@ describe('KbqDatepicker', () => {
     });
 
     describe('the subscription to a control the consumer owns', () => {
+        const LATER_DATE = DateTime.fromISO('2024-05-17T13:00:00');
+
         it('should stop writing to the directive once the input is removed', async () => {
             const fixture = createComponent(DatepickerInputInsideConditional, [KbqLuxonDateModule]);
             const host = fixture.componentInstance;
@@ -2833,9 +2835,9 @@ describe('KbqDatepicker', () => {
 
             expect(host.datepickerInput().value()?.toMillis()).toBe(second.value?.toMillis());
 
-            second.setValue(DateTime.fromISO('2024-05-17T13:00:00'), { emitModelToViewChange: false });
+            second.setValue(LATER_DATE, { emitModelToViewChange: false });
 
-            expect(host.datepickerInput().value()?.toMillis()).toBe(DateTime.fromISO('2024-05-17T13:00:00').toMillis());
+            expect(host.datepickerInput().value()?.toMillis()).toBe(LATER_DATE.toMillis());
         });
 
         it('should keep the new control value when the old one emits before the next check', () => {
