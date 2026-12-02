@@ -57,8 +57,8 @@ export class KbqCalendarHeader<D> implements AfterContentInit, OnChanges {
 
     // Today until the calendar binds its own active date, as it does before the header renders.
     private _activeDate: D = this.adapter.today();
-    private _maxDate = this.adapter.createDate(defaultMaxYear, 11);
-    private _minDate = this.adapter.createDate(defaultMinYear, 1);
+    private readonly defaultMaxDate = this.adapter.createDate(defaultMaxYear, 11);
+    private readonly defaultMinDate = this.adapter.createDate(defaultMinYear, 0);
 
     /** @docs-private */
     readonly activeDateInput = input<D | undefined>(undefined, { alias: 'activeDate' });
@@ -73,6 +73,9 @@ export class KbqCalendarHeader<D> implements AfterContentInit, OnChanges {
     readonly activeDateChange = output<D>();
     readonly monthSelected = output<D>();
     readonly yearSelected = output<D>();
+
+    private _maxDate = this.defaultMaxDate;
+    private _minDate = this.defaultMinDate;
 
     get activeDate(): D {
         return this._activeDate;
@@ -90,11 +93,7 @@ export class KbqCalendarHeader<D> implements AfterContentInit, OnChanges {
     }
 
     set maxDate(value: D | null) {
-        if (!value) {
-            return;
-        }
-
-        this._maxDate = value;
+        this._maxDate = value ?? this.defaultMaxDate;
 
         this.updateSelectionOptions();
     }
@@ -104,11 +103,7 @@ export class KbqCalendarHeader<D> implements AfterContentInit, OnChanges {
     }
 
     set minDate(value: D | null) {
-        if (!value) {
-            return;
-        }
-
-        this._minDate = value;
+        this._minDate = value ?? this.defaultMinDate;
 
         this.updateSelectionOptions();
     }
@@ -250,19 +245,13 @@ export class KbqCalendarHeader<D> implements AfterContentInit, OnChanges {
     }
 
     private updateMonthOptions() {
-        const minYear = this.adapter.getYear(this.minDate!);
-        const minMonth = this.adapter.getMonth(this.minDate!);
-
-        const maxYear = this.adapter.getYear(this.maxDate!);
-        const maxMonth = this.adapter.getMonth(this.maxDate!);
-
         const currentYear = this.adapter.getYear(this._activeDate);
 
-        // Both bounds apply on their own: the same year is both the first and the last.
         this.monthNames.forEach((month) => {
+            const monthStart = this.adapter.createDate(currentYear, month.value);
+
             month.disabled =
-                (currentYear === minYear && month.value < minMonth) ||
-                (currentYear === maxYear && month.value > maxMonth);
+                this.compareDate(monthStart, this.minDate!) < 0 || this.compareDate(monthStart, this.maxDate!) > 0;
         });
     }
 }
