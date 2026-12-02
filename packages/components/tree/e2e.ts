@@ -338,6 +338,63 @@ export class E2eTreeOptionActionVisibility {
     protected getViewValue = (node: FileFlatNode): string => node.name;
 }
 
+const CODE_COLLAPSE_DATA = {
+    docs: 'app',
+    src: {
+        cdk: {
+            a11y: 'ts',
+            keycodes: 'ts'
+        }
+    },
+    tests: 'ts'
+};
+
+@Component({
+    selector: 'e2e-tree-code-collapse',
+    imports: [KbqTreeModule],
+    template: `
+        <button data-testid="collapseCdk" type="button" (mousedown)="$event.preventDefault()" (click)="collapseCdk()">
+            Collapse cdk
+        </button>
+        <kbq-tree-selection data-testid="e2eTreeCodeCollapseTree" [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid]="node.name">
+                {{ node.name }}
+            </kbq-tree-option>
+
+            <kbq-tree-option
+                *kbqTreeNodeDef="let node; when: hasChild"
+                kbqTreeNodePadding
+                [attr.data-testid]="node.name"
+            >
+                <kbq-tree-node-toggle />
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTreeCodeCollapse'
+    }
+})
+export class E2eTreeCodeCollapse extends E2eTreeOptionActionVisibility {
+    constructor() {
+        super();
+
+        this.dataSource.data = buildFileTree(CODE_COLLAPSE_DATA, 0);
+        this.treeControl.expandAll();
+    }
+
+    protected hasChild(_: number, node: FileFlatNode): boolean {
+        return node.expandable;
+    }
+
+    protected collapseCdk(): void {
+        const cdk = this.treeControl.dataNodes.find((node) => node.name === 'cdk');
+
+        if (cdk) this.treeControl.collapse(cdk);
+    }
+}
+
 @Component({
     selector: 'e2e-tree-two-line-node',
     imports: [
