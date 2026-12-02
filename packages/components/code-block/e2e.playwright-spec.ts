@@ -120,6 +120,39 @@ test.describe('KbqCodeBlockModule', () => {
         });
     });
 
+    test.describe('E2eCodeBlockActionbarFocus', () => {
+        test('actionbar keyboard focus ring', async ({ page }) => {
+            await page.goto('/E2eCodeBlockActionbarFocus');
+
+            const target = getScreenshotTarget(page, 'e2eCodeBlockActionbarFocus');
+            const tabs = page.getByTestId('e2eCodeBlockFocusTabs');
+            const plate = page.getByTestId('e2eCodeBlockFocusPlate');
+            const tabsCopy = tabs.getByRole('button', { name: 'Copy' });
+            const plateCopy = plate.getByRole('button', { name: 'Copy' });
+
+            await expectHighlighted(target, 2);
+            await e2eWaitForSettledScrollbars(target, 2);
+
+            // The copy button is the first tab stop of each block; the code area is the second.
+            await page.keyboard.press('Tab');
+            await expect(tabsCopy).toHaveClass(/cdk-keyboard-focused/);
+            await expect(tabs).toHaveScreenshot('07-actionbar-focus-tabs-light.png');
+
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await expect(plateCopy).toHaveClass(/cdk-keyboard-focused/);
+            await expect(plate).toHaveScreenshot('08-actionbar-focus-plate-light.png');
+
+            await e2eEnableDarkTheme(page);
+            await expect(plate).toHaveScreenshot('08-actionbar-focus-plate-dark.png');
+
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Shift+Tab');
+            await expect(tabsCopy).toHaveClass(/cdk-keyboard-focused/);
+            await expect(tabs).toHaveScreenshot('07-actionbar-focus-tabs-dark.png');
+        });
+    });
+
     test.describe('E2eCodeBlockScrollbarFlash', () => {
         // Scoped to the code content: the header's tab nav bar is a viewport too, but it runs in
         // `hidden` mode and builds no track at all.
