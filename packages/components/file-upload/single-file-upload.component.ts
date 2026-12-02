@@ -1,5 +1,5 @@
-import { CdkMonitorFocus, FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
-import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
+import { isPlatformBrowser } from '@angular/common';
 import {
     afterNextRender,
     type AfterViewInit,
@@ -35,7 +35,6 @@ import {
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
 import { KbqHint } from '@koobiq/components/form-field';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
-import { KbqLink } from '@koobiq/components/link';
 import { KbqProgressSpinner, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
 import { type KbqDropzoneData, KbqFullScreenDropzoneService } from './dropzone';
 import {
@@ -45,9 +44,11 @@ import {
     type KbqFileUploadAllowedTypeValues,
     KbqFileUploadBase,
     type KbqFileUploadCaptionContext,
+    kbqFileUploadCaptionContext,
     kbqFileUploadHintParentProvider
 } from './file-upload';
-import { KbqFileDropDirective, KbqFileList, KbqFileLoader, KbqFileUploadContext } from './primitives';
+import { KbqFileUploadCaption } from './file-upload-caption';
+import { KbqFileDropDirective, KbqFileList, type KbqFileLoader, KbqFileUploadContext } from './primitives';
 
 let nextSingleFileUploadUniqueId = 0;
 
@@ -57,16 +58,13 @@ export const KBQ_SINGLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqFileUploadLocaleCo
 @Component({
     selector: 'kbq-single-file-upload,kbq-file-upload:not([multiple])',
     imports: [
-        CdkMonitorFocus,
         KbqFileDropDirective,
-        KbqLink,
         KbqIcon,
         KbqIconButton,
         KbqProgressSpinner,
         KbqEllipsisCenterDirective,
         KbqDataSizePipe,
-        KbqFileLoader,
-        NgTemplateOutlet
+        KbqFileUploadCaption
     ],
     templateUrl: './single-file-upload.component.html',
     styleUrls: ['./file-upload.scss', './file-upload-tokens.scss', './single-file-upload.component.scss'],
@@ -139,11 +137,13 @@ export class KbqSingleFileUploadComponent
      */
     readonly rejected = output<File[]>();
 
-    /** @docs-private */
-    protected readonly fileLoader = viewChild.required(KbqFileLoader);
+    private readonly caption = viewChild(KbqFileUploadCaption);
 
     /** @docs-private */
     protected readonly hint = contentChildren(KbqHint);
+
+    /** @docs-private */
+    protected readonly fileLoader = computed<KbqFileLoader | undefined>(() => this.caption()?.fileLoader());
 
     /** An object used to control the error state of the component. Defaults to the injected `ErrorStateMatcher`. */
     errorStateMatcher: ErrorStateMatcher = this.defaultErrorStateMatcher;
@@ -160,31 +160,7 @@ export class KbqSingleFileUploadComponent
     protected readonly captionContext = computed<KbqFileUploadCaptionContext>(() => {
         const config = this.localeConfiguration().single;
 
-        switch (this.allowed()) {
-            case KbqFileUploadAllowedType.Mixed: {
-                const [before = '', after = ''] = config.captionTextWithFolder.split('{{ browseLink }}');
-
-                const [captionTextSeparator] = after.split('{{ browseLinkFolderMixed }}');
-
-                return {
-                    captionText: before,
-                    browseLink: config.browseLink,
-                    captionTextSeparator,
-                    browseLinkFolder: config.browseLinkFolderMixed
-                };
-            }
-            case KbqFileUploadAllowedType.Folder: {
-                const [before = ''] = config.captionTextOnlyFolder.split('{{ browseLinkFolder }}');
-
-                return { captionText: before, browseLinkFolder: config.browseLinkFolder };
-            }
-            case KbqFileUploadAllowedType.File:
-            default: {
-                const [before = ''] = config.captionTextWithFolder.split('{{ browseLink }}');
-
-                return { captionText: before, browseLink: config.browseLink };
-            }
-        }
+        return kbqFileUploadCaptionContext(config, this.allowed(), config.captionTextWithFolder);
     });
 
     /**

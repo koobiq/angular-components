@@ -51,10 +51,13 @@ import {
     type KbqFile,
     type KbqFileItem,
     KbqFileUploadAddStrategy,
-    type KbqFileUploadAddStrategyValues
+    type KbqFileUploadAddStrategyValues,
+    KbqFileUploadAllowedType,
+    kbqFileUploadCaptionContext
 } from './file-upload';
 import { KbqFileUploadModule } from './file-upload.module';
 import { kbqFileUploadLocaleConfigurationProvider } from './file-upload.tokens';
+import { KbqFileUploadCaption } from './file-upload-caption';
 import { KbqMultipleFileUploadComponent } from './multiple-file-upload.component';
 import { KbqFileDropDirective } from './primitives/file-drop';
 import { KbqSingleFileUploadComponent } from './single-file-upload.component';
@@ -3042,6 +3045,113 @@ describe('file upload caption without the browse link', () => {
     });
 });
 
+describe('kbqFileUploadCaptionContext', () => {
+    const single = ruRULocaleData.fileUpload.single;
+    const multiple = ruRULocaleData.fileUpload.multiple;
+
+    it('should split the File-mode caption around the browse link', () => {
+        expect(
+            kbqFileUploadCaptionContext(single, KbqFileUploadAllowedType.File, single.captionTextWithFolder)
+        ).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLink: single.browseLink
+        });
+    });
+
+    it('should keep Mixed and Folder independent of the File-mode caption string', () => {
+        expect(kbqFileUploadCaptionContext(single, KbqFileUploadAllowedType.Mixed, 'unused')).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLink: single.browseLink,
+            captionTextSeparator: ' или ',
+            browseLinkFolder: single.browseLinkFolderMixed
+        });
+        expect(kbqFileUploadCaptionContext(single, KbqFileUploadAllowedType.Folder, 'unused')).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLinkFolder: single.browseLinkFolder
+        });
+    });
+
+    it('should take the File-mode caption that the caller chose', () => {
+        expect(kbqFileUploadCaptionContext(multiple, KbqFileUploadAllowedType.File, multiple.captionText)).toEqual({
+            captionText: 'или ',
+            browseLink: multiple.browseLink
+        });
+        expect(
+            kbqFileUploadCaptionContext(multiple, KbqFileUploadAllowedType.File, multiple.captionTextForCompactSize)
+        ).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLink: multiple.browseLink
+        });
+    });
+});
+
+describe('file upload caption', () => {
+    it('should render the shared caption in both uploaders', () => {
+        const fixture = TestBed.createComponent(CaptionInBothUploaders);
+
+        fixture.detectChanges();
+
+        expect(fixture.debugElement.queryAll(By.directive(KbqFileUploadCaption))).toHaveLength(2);
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLink);
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.multiple.browseLink);
+    });
+
+    it('should keep the file browse input of the multiple uploader in multi-select', () => {
+        const fixture = TestBed.createComponent(CaptionInBothUploaders);
+
+        fixture.detectChanges();
+
+        const [multiple, single] = fixture.debugElement.queryAll(By.directive(KbqFileUploadCaption));
+
+        expect(multiple.componentInstance.fileLoader()?.input().nativeElement.multiple).toBe(true);
+        expect(single.componentInstance.fileLoader()?.input().nativeElement.multiple).toBe(false);
+    });
+
+    it('should show the selected caption of the multiple uploader once files are listed', () => {
+        const fixture = TestBed.createComponent(BasicMultipleFileUpload);
+        const fileUpload = fixture.componentInstance.fileUpload();
+
+        fixture.detectChanges();
+        addFiles(fixture, fileUpload, [FILE_NAME]);
+
+        expect(fixture.nativeElement.textContent).toContain(
+            ruRULocaleData.fileUpload.multiple.captionTextWhenSelected.split('{{ browseLink }}')[0]
+        );
+        expect(fixture.debugElement.query(By.directive(KbqFileUploadCaption))).toBeTruthy();
+    });
+
+    it('should use the compact caption of the multiple uploader', () => {
+        const fixture = TestBed.createComponent(CompactMultipleFileUpload);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('kbq-file-upload-empty-state')).toBeNull();
+        expect(fixture.nativeElement.textContent).toContain(
+            ruRULocaleData.fileUpload.multiple.captionTextForCompactSize.split('{{ browseLink }}')[0]
+        );
+    });
+
+    it('should render both browse links in mixed mode', () => {
+        const fixture = TestBed.createComponent(MixedSingleFileUpload);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLink);
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLinkFolderMixed);
+        expect(fixture.debugElement.queryAll(By.css('label'))).toHaveLength(2);
+    });
+
+    it('should render only the folder browse link in folder mode', () => {
+        const fixture = TestBed.createComponent(FolderSingleFileUpload);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLinkFolder);
+        expect(fixture.nativeElement.textContent).not.toContain(ruRULocaleData.fileUpload.single.browseLink);
+        expect(fixture.debugElement.queryAll(By.css('label'))).toHaveLength(1);
+    });
+});
+
 /** Caps the runs of an effect that would otherwise loop, so that a regression fails instead of hanging. */
 const EFFECT_RUN_LIMIT = 10;
 
@@ -3090,3 +3200,36 @@ class SingleFileUploadDrivenByEffect {
         });
     }
 }
+
+@Component({
+    imports: [KbqMultipleFileUploadComponent, KbqSingleFileUploadComponent],
+    template: `
+        <kbq-multiple-file-upload />
+        <kbq-single-file-upload />
+    `
+})
+class CaptionInBothUploaders {}
+
+@Component({
+    imports: [KbqMultipleFileUploadComponent],
+    template: `
+        <kbq-multiple-file-upload size="compact" />
+    `
+})
+class CompactMultipleFileUpload {}
+
+@Component({
+    imports: [KbqSingleFileUploadComponent],
+    template: `
+        <kbq-single-file-upload allowed="mixed" />
+    `
+})
+class MixedSingleFileUpload {}
+
+@Component({
+    imports: [KbqSingleFileUploadComponent],
+    template: `
+        <kbq-single-file-upload allowed="folder" />
+    `
+})
+class FolderSingleFileUpload {}
