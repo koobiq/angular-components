@@ -3,18 +3,22 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { SelectionModel } from '@angular/cdk/collections';
 import {
+    A,
     DOWN_ARROW,
     END,
     ENTER,
     hasModifierKey,
     HOME,
     LEFT_ARROW,
+    NINE,
     PAGE_DOWN,
     PAGE_UP,
     RIGHT_ARROW,
     SPACE,
     TAB,
-    UP_ARROW
+    UP_ARROW,
+    Z,
+    ZERO
 } from '@angular/cdk/keycodes';
 import { Platform } from '@angular/cdk/platform';
 import { DOCUMENT } from '@angular/common';
@@ -89,6 +93,17 @@ export const KBQ_SELECTION_TREE_VALUE_ACCESSOR: Provider = {
 
 /** How long the key manager collects keystrokes before matching them against the option labels. */
 const typeAheadDebounce = 200;
+
+/** Matches the key manager's letter input, excluding application shortcuts and pure modifiers. */
+const isTypeAheadInput = (event: KeyboardEvent): boolean => {
+    if (hasModifierKey(event)) return false;
+
+    return (
+        event.key?.length === 1 ||
+        (event.keyCode >= A && event.keyCode <= Z) ||
+        (event.keyCode >= ZERO && event.keyCode <= NINE)
+    );
+};
 
 export class KbqTreeSelectAllEvent<T, N = any, K = N> {
     constructor(
@@ -274,6 +289,9 @@ export class KbqTreeSelection<T = any, K = T>
      * Cleared once another key navigates the rendered list.
      */
     private detachedActiveOption: KbqTreeOption<T> | null = null;
+
+    /** Ancestors captured while the option's node was still present in the data. */
+    private readonly optionAncestors = new WeakMap<KbqTreeOption<T>, T[]>();
 
     /** Set while putting DOM focus back on the host, so `focus()` does not retarget the active option. */
     private restoringHostFocus = false;
@@ -715,10 +733,17 @@ export class KbqTreeSelection<T = any, K = T>
             this.changeDetectorRef.markForCheck();
 
             if (this.keyManager.activeItem) {
-                this.emitNavigationEvent(this.keyManager.activeItem);
+                const active = this.keyManager.activeItem;
+
+                if (this.renderedOptions.toArray().includes(active)) {
+                    this.detachedActiveOption = null;
+                }
+
+                this.captureOptionAncestors(active);
+                this.emitNavigationEvent(active);
 
                 // todo need check this logic
-                if (this.autoSelect && !this.keyManager.activeItem.disabled) {
+                if (this.autoSelect && !active.disabled) {
                     this.updateOptionsFocus();
                 }
             }
@@ -1036,12 +1061,20 @@ export class KbqTreeSelection<T = any, K = T>
             event.preventDefault();
         }
 
-        this.adoptUnrenderedActiveOption();
+        const navigates = [LEFT_ARROW, RIGHT_ARROW, DOWN_ARROW, UP_ARROW, HOME, END, PAGE_UP, PAGE_DOWN].includes(
+            keyCode
+        );
+        const typeAhead = isTypeAheadInput(event);
+
+        // Adoption moves DOM focus, so keys the tree does not navigate with must leave the recreated row alone.
+        if (navigates || typeAhead || [SPACE, ENTER].includes(keyCode)) {
+            this.adoptUnrenderedActiveOption();
+        }
 
         const keepsDetachedOrigin = keyCode === LEFT_ARROW || keyCode === RIGHT_ARROW;
         const option = this.keyManager.activeItem ?? (keepsDetachedOrigin ? this.detachedActiveOption : null);
 
-        if (!keepsDetachedOrigin) {
+        if ((navigates && !keepsDetachedOrigin) || typeAhead) {
             this.detachedActiveOption = null;
         }
 
@@ -1093,7 +1126,11 @@ export class KbqTreeSelection<T = any, K = T>
         } else if (keyCode === DOWN_ARROW) {
             this.keyManager.setNextItemActive();
         } else if (keyCode === UP_ARROW) {
-            this.keyManager.setPreviousItemActive();
+            if (this.keyManager.activeItemIndex < 0) {
+                this.keyManager.setLastItemActive();
+            } else {
+                this.keyManager.setPreviousItemActive();
+            }
         } else if ([SPACE, ENTER].includes(keyCode)) {
             this.toggleFocusedOption();
 
@@ -1631,15 +1668,19 @@ export class KbqTreeSelection<T = any, K = T>
     /**
      * Moves focus to the closest rendered enabled ancestor of an option the rendered list no longer holds.
      *
-     * The chain comes from `treeControl.getParents`, which walks `dataNodes` and so does not depend on what is
-     * rendered. A disabled ancestor is skipped, as in the visible walk. With none left, the active item is
-     * cleared: leaving it on the detached option makes the next arrow a no-op, since its index is past the list.
+     * The live chain comes from `treeControl.getParents`. A data refresh may already have removed the node,
+     * so an empty live result falls back to the chain captured while the option was active and resolvable.
+     * A disabled ancestor is skipped, as in the visible walk. With none left, the active item is cleared:
+     * leaving it on the detached option makes the next arrow a no-op, since its index is past the list.
      */
     private setActiveRenderedAncestor(activeOption: KbqTreeOption<T>, options: KbqTreeOption<T>[]): void {
         const { data } = activeOption;
 
         if (data !== undefined) {
-            for (const ancestor of this.treeControl.getParents(data).reverse()) {
+            const liveAncestors = this.treeControl.getParents(data);
+            const ancestors = liveAncestors.length ? liveAncestors : (this.optionAncestors.get(activeOption) ?? []);
+
+            for (const ancestor of [...ancestors].reverse()) {
                 const index = this.renderedIndexOfNode(ancestor, options);
 
                 if (index > -1 && !options[index]!.disabled) {
@@ -1667,11 +1708,18 @@ export class KbqTreeSelection<T = any, K = T>
         return data === undefined ? -1 : this.renderedIndexOfNode(data, options);
     }
 
-    /** Position of the rendered option for a data node, matched as `updateRenderedOptions` matches rows. */
+    /**
+     * Position of the rendered option for a data node: by identity, then — only after the node left the data —
+     * by `trackBy` key and by value. Value lookup uses a Map, as `updateRenderedOptions` does, including its
+     * SameValueZero handling of `NaN` and first-row-wins behavior for duplicate values.
+     */
     private renderedIndexOfNode(node: T, options: KbqTreeOption<T>[]): number {
         const byNode = options.findIndex((option) => option.data === node);
 
         if (byNode > -1) return byNode;
+
+        // A node still in the data is hidden, not recreated: it has no stand-in, and the ancestor walk must run.
+        if (this.treeControl.dataNodes.includes(node)) return -1;
 
         const { trackBy } = this.treeControl;
 
@@ -1682,11 +1730,60 @@ export class KbqTreeSelection<T = any, K = T>
             if (byKey > -1) return byKey;
         }
 
-        const value = this.treeControl.getValue(node);
+        const indexesByValue = new Map<unknown, number>();
 
-        return options.findIndex(
-            (option) => option.data !== undefined && this.treeControl.compareValues(option.value, value)
-        );
+        options.forEach((option, index) => {
+            if (option.data !== undefined && !indexesByValue.has(option.value)) {
+                indexesByValue.set(option.value, index);
+            }
+        });
+
+        return indexesByValue.get(this.treeControl.getValue(node)) ?? -1;
+    }
+
+    /** Saves the chain before a data replacement can make `getParents` unable to resolve the node. */
+    private captureOptionAncestors(option: KbqTreeOption<T>): void {
+        const { data } = option;
+
+        if (data === undefined || !this.treeControl.dataNodes.includes(data)) return;
+
+        this.optionAncestors.set(option, this.treeControl.getParents(data));
+    }
+
+    /** Follows an enabled replacement row, or remembers the removed option and drops its stale index. */
+    private followOrDetachUnrenderedOption(
+        option: KbqTreeOption<T>,
+        options: KbqTreeOption<T>[],
+        moveFocus: boolean
+    ): void {
+        const standIn = this.renderedIndexOfOption(option, options);
+
+        if (standIn > -1 && !options[standIn]!.disabled) {
+            this.detachedActiveOption = null;
+            this.captureOptionAncestors(options[standIn]!);
+
+            if (moveFocus) {
+                this.keyManager.setActiveItem(standIn);
+            } else {
+                // Blur may arrive after the browser's focus origin was reset; host restoration is safer than
+                // asking the replacement row to take focus with that ambient origin.
+                this.keyManager.updateActiveItem(standIn);
+                this.changeDetectorRef.markForCheck();
+            }
+
+            return;
+        }
+
+        this.detachActiveOption(option);
+    }
+
+    private detachActiveOption(option: KbqTreeOption<T>): void {
+        this.detachedActiveOption = option;
+
+        if (this.keyManager.activeItem === option) {
+            this.keyManager.updateActiveItem(-1);
+            this.changeDetectorRef.markForCheck();
+        }
     }
 
     /**
@@ -1702,36 +1799,38 @@ export class KbqTreeSelection<T = any, K = T>
 
         if (options.includes(active)) {
             this.detachedActiveOption = null;
+            this.captureOptionAncestors(active);
 
             return;
         }
 
-        const standIn = this.renderedIndexOfOption(active, options);
-
-        if (standIn > -1) {
-            this.detachedActiveOption = null;
-            this.keyManager.setActiveItem(standIn);
-
-            return;
-        }
-
-        this.detachedActiveOption = active;
-        this.keyManager.updateActiveItem(-1);
-        this.changeDetectorRef.markForCheck();
+        this.followOrDetachUnrenderedOption(active, options, true);
     }
 
-    /** Puts DOM focus back on the host after the focused option was removed, without retargeting the active item. */
+    /** Whether focus is on a live control outside this tree, rather than lost to the document body. */
+    private hasExternalFocus(): boolean {
+        const active = this.document.activeElement;
+
+        return !!active && active !== this.document.body && !this.elementRef.nativeElement.contains(active);
+    }
+
+    /** Puts DOM focus on the host only when removing an option left it on the document body. */
     private restoreHostFocus(): void {
         if (!this.ownsKeyboard || !this.platform.isBrowser) return;
 
         const host = this.elementRef.nativeElement;
         const active = this.document.activeElement;
 
-        if (active && host.contains(active)) return;
+        // Focus already inside the tree needs no restoration; focus on an outside control belongs to that control.
+        if (active && active !== this.document.body) return;
 
         this.restoringHostFocus = true;
-        host.focus();
-        this.restoringHostFocus = false;
+
+        try {
+            host.focus();
+        } finally {
+            this.restoringHostFocus = false;
+        }
     }
 
     /** `-1` is the key manager's way of keeping the letter stream running but never matching on it. */
@@ -1858,6 +1957,8 @@ export class KbqTreeSelection<T = any, K = T>
             this.renderedOptions.filter((option) => option.hasFocus).forEach((option) => (option.hasFocus = false));
 
             if (this.isValidIndex(index)) {
+                this.detachedActiveOption = null;
+                this.captureOptionAncestors(event.option as KbqTreeOption<T>);
                 this.keyManager.updateActiveItem(index);
             }
         });
@@ -1868,54 +1969,85 @@ export class KbqTreeSelection<T = any, K = T>
         // `hasFocusedOption()` reports nothing focused for the whole move. Only a blur of the option the
         // key manager still points at is the focus actually leaving the options.
         //
-        // A collapse from code removes the focused option and the browser blurs it. That must not drop the
-        // option before ArrowLeft can walk to its ancestor, and DOM focus has to return to the host or the
-        // key never arrives. A recreated row is followed instead, so the keyboard stays on the same node.
+        // A removed option is remembered during the render, which also restores host focus in browsers that
+        // do not blur a removed element. A deferred blur follows its enabled replacement without changing DOM
+        // focus, or keeps it as the origin for ArrowLeft. A blur of any other row must not undo newer navigation.
         this.optionBlurEvents.subscribe(({ option }) => {
             const options = this.renderedOptions.toArray();
+            const active = this.keyManager.activeItem;
+            const isActive = option === active || (!active && option === this.detachedActiveOption);
+
+            if (!isActive) return;
 
             if (!options.includes(option)) {
-                const standIn = this.renderedIndexOfOption(option, options);
-
-                if (standIn > -1) {
+                if (this.hasExternalFocus()) {
                     this.detachedActiveOption = null;
-                    this.keyManager.setActiveItem(standIn);
 
-                    return;
-                }
-
-                if (option === this.keyManager.activeItem || option === this.detachedActiveOption) {
-                    this.detachedActiveOption = option;
-
-                    if (this.keyManager.activeItem === option) {
+                    if (option === active && this.resetFocusedItemOnBlur) {
                         this.keyManager.updateActiveItem(-1);
                         this.changeDetectorRef.markForCheck();
                     }
 
-                    this.restoreHostFocus();
-
                     return;
                 }
+
+                this.followOrDetachUnrenderedOption(option, options, false);
+                this.restoreHostFocus();
+
+                return;
             }
 
-            if (option === this.keyManager.activeItem && !this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
+            if (option === active && !this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
                 this.detachedActiveOption = null;
                 this.keyManager.setActiveItem(-1);
             }
         });
     }
 
-    /** Keeps a removed active option for ArrowLeft. A render that still lists it drops the memory. */
+    /**
+     * Remembers a removed active option and clears its stale index for every keyboard owner, including tree-select.
+     * A render that lists either the active instance or the detached option again drops the memory.
+     */
     private rememberActiveOptionIfUnrendered(): void {
+        const options = this.renderedOptions.toArray();
         const active = this.keyManager.activeItem;
 
-        if (!active || this.renderedOptions.toArray().includes(active)) {
-            if (active) this.detachedActiveOption = null;
+        if (active) this.captureOptionAncestors(active);
+
+        if (active && options.includes(active)) {
+            this.detachedActiveOption = null;
 
             return;
         }
 
-        this.detachedActiveOption = active;
+        if (this.ownsKeyboard && this.hasExternalFocus()) {
+            this.detachedActiveOption = null;
+
+            if (active && this.resetFocusedItemOnBlur) {
+                this.keyManager.updateActiveItem(-1);
+                this.changeDetectorRef.markForCheck();
+            }
+
+            return;
+        }
+
+        if (!active) {
+            if (this.detachedActiveOption && this.renderedIndexOfOption(this.detachedActiveOption, options) > -1) {
+                this.detachedActiveOption = null;
+            }
+
+            return;
+        }
+
+        const standIn = this.renderedIndexOfOption(active, options);
+
+        if (standIn === -1 || options[standIn]!.disabled) {
+            this.detachActiveOption(active);
+        }
+
+        // Firefox and WebKit do not blur a removed focused row. Restoration belongs here as well as in the blur
+        // handler; the body-only guard keeps a legitimate outside or embedded-host focus where it is.
+        this.restoreHostFocus();
     }
 
     /**
