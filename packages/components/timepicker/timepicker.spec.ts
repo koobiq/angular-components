@@ -1830,10 +1830,9 @@ describe(KbqTimepicker.name, () => {
             expect(timepicker.value()?.toISO()).toBe(written.toISO());
         });
 
-        it('should bind a control that is disabled when the binding is swapped', async () => {
+        it('should bind a swapped disabled control and keep the text on a model-only write', async () => {
             const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
             const host = fixture.componentInstance;
-            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
 
             await fixture.whenStable();
             TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
@@ -1849,13 +1848,78 @@ describe(KbqTimepicker.name, () => {
 
             const textBefore = getTimepickerElement(fixture).value;
 
-            const next = DateTime.fromISO('2024-05-18T01:30:00+03:00');
-            const adapted = adapter.deserialize(next);
+            expect(textBefore).not.toBe('');
+
+            // 03:30+03 is 00:30 in UTC, a clock the field would render rather than repeat the old one.
+            const next = DateTime.fromISO('2024-05-18T03:30:00+03:00');
 
             second.setValue(next, { emitModelToViewChange: false });
 
-            expect(host.timepicker().value()?.toMillis()).toBe(adapted?.toMillis());
+            const value = host.timepicker().value();
+
+            expect(value?.toMillis()).toBe(next.toMillis());
+            expect(value?.zoneName).toBe('UTC');
             expect(getTimepickerElement(fixture).value).toBe(textBefore);
+        });
+
+        it('should keep the control own date object when no zone rebase applies', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            host.control.setValue(LATER_TIME);
+
+            expect(host.timepicker().value()).toBe(LATER_TIME);
+        });
+
+        it('should not make an effect that writes the control depend on the time zone', async () => {
+            const fixture = createStandaloneComponent(TimepickerWrittenByEffect);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+            host.write.set(true);
+            await fixture.whenStable();
+
+            expect(host.runs).toBe(1);
+
+            TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
+            await fixture.whenStable();
+
+            expect(host.runs).toBe(1);
+        });
+
+        it('should clear the error state when the swapped control is valid', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            host.control.setErrors({ invalid: true });
+            host.control.markAsTouched();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.timepicker().errorState()).toBe(true);
+
+            host.control = new FormControl<DateTime | null>(null);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.timepicker().errorState()).toBe(false);
+        });
+
+        it('should take the value from an ngModel binding', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithNgModel);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            host.model = LATER_TIME;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.timepicker().value()?.toMillis()).toBe(LATER_TIME.toMillis());
         });
 
         it('should follow the control the binding points at, not the one it pointed at', async () => {
@@ -2095,4 +2159,18 @@ class TimepickerWithReassignedControl {
     readonly timepicker = viewChild.required(KbqTimepicker);
 
     control = new FormControl<DateTime | null>(null);
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, FormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [(ngModel)]="model" />
+        </kbq-form-field>
+    `
+})
+class TimepickerWithNgModel {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    model: DateTime | null = null;
 }

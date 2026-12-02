@@ -58,6 +58,7 @@ import {
     isHorizontalMovement,
     isLetterKey,
     isVerticalMovement,
+    kbqAdaptControlDate,
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
@@ -270,7 +271,12 @@ export class KbqTimepicker<D>
     /** Unique id of the element, generated when not provided. */
     readonly id = computed(() => this.idInput() || this.uid);
 
-    /** The time the control holds: set with `[value]`, by the form control and by typing. */
+    /**
+     * The time the control holds: set with `[value]`, by the form control and by typing. The model value is
+     * adapted to the active zone, while the rendered text is owned by `writeValue` and by typing — a write made
+     * with `emitModelToViewChange: false` updates this signal without rewriting the text, and `(valueChange)`
+     * is not emitted for it.
+     */
     readonly value = this.valueState.asReadonly();
 
     /** Tooltip shown for a moment whenever a keystroke is rejected. */
@@ -1132,28 +1138,14 @@ export class KbqTimepicker<D>
     }
 
     /**
-     * A control emission is the raw form value, not the date `setValue` stores. Adapting it here is what keeps
-     * `value()` in the active zone; the control's own date is kept when rebasing did not move the clock the field
-     * shows. The text is left alone: `writeValue` and the typed text own it, and a model write made with
-     * `emitModelToViewChange: false` asks for exactly that.
+     * A control emission is the raw form value, not the date `setValue` stores. The shared helper adapts it,
+     * which keeps `value()` in the active zone while leaving the text alone: `writeValue` and the typed text
+     * own it, and a model write made with `emitModelToViewChange: false` asks for exactly that.
      */
     private applyControlValue(value: unknown): void {
-        const raw = this.getValidDateOrNull(value);
-        const adapted = this.getValidDateOrNull(this.dateAdapter.deserialize(value));
-
-        untracked(() => this.valueState.set(raw && adapted && this.sameWallClock(raw, adapted) ? raw : adapted));
-    }
-
-    /** True when rebasing into the active zone did not move the clock the field shows. */
-    private sameWallClock(left: D, right: D): boolean {
-        return (
-            this.dateAdapter.getYear(left) === this.dateAdapter.getYear(right) &&
-            this.dateAdapter.getMonth(left) === this.dateAdapter.getMonth(right) &&
-            this.dateAdapter.getDate(left) === this.dateAdapter.getDate(right) &&
-            this.dateAdapter.getHours(left) === this.dateAdapter.getHours(right) &&
-            this.dateAdapter.getMinutes(left) === this.dateAdapter.getMinutes(right) &&
-            this.dateAdapter.getSeconds(left) === this.dateAdapter.getSeconds(right)
-        );
+        // Untracked as a whole, not only the write: the adaptation reads the time zone signal, and a control
+        // written from an `effect()` would otherwise make that effect depend on it.
+        untracked(() => this.valueState.set(kbqAdaptControlDate(this.dateAdapter, value as D | null)));
     }
 
     private setControl(control: AbstractControl) {

@@ -2791,10 +2791,9 @@ describe('KbqDatepicker', () => {
             expect(datepickerInput.value()?.toISO()).toBe(written.toISO());
         });
 
-        it('should bind a control that is disabled when the binding is swapped', async () => {
+        it('should bind a swapped disabled control and keep the text on a model-only write', () => {
             const fixture = createComponent(DatepickerInputWithReassignedControl, [KbqLuxonDateModule]);
             const host = fixture.componentInstance;
-            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
 
             fixture.detectChanges();
             TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
@@ -2809,13 +2808,77 @@ describe('KbqDatepicker', () => {
 
             const textBefore = getDatepickerInputElement(fixture).value;
 
-            const next = DateTime.fromISO('2024-05-18T01:30:00+03:00');
-            const adapted = adapter.deserialize(next);
+            expect(textBefore).not.toBe('');
+
+            const next = DateTime.fromISO('2024-05-18T03:30:00+03:00');
 
             second.setValue(next, { emitModelToViewChange: false });
 
-            expect(host.datepickerInput().value()?.toMillis()).toBe(adapted?.toMillis());
+            const value = host.datepickerInput().value();
+
+            expect(value?.toMillis()).toBe(next.toMillis());
+            expect(value?.zoneName).toBe('UTC');
             expect(getDatepickerInputElement(fixture).value).toBe(textBefore);
+        });
+
+        it('should keep the control own date object when no zone rebase applies', () => {
+            const fixture = createComponent(DatepickerInputWithReassignedControl, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+
+            fixture.detectChanges();
+
+            host.control.setValue(LATER_DATE);
+
+            expect(host.datepickerInput().value()).toBe(LATER_DATE);
+        });
+
+        it('should not make an effect that writes the control depend on the time zone', async () => {
+            const fixture = createComponent(DatepickerDrivenByEffect, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+
+            fixture.detectChanges();
+            host.action.set('write');
+            await fixture.whenStable();
+
+            expect(host.runs).toBe(1);
+
+            TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
+            await fixture.whenStable();
+
+            expect(host.runs).toBe(1);
+        });
+
+        it('should clear the error state when the swapped control is valid', async () => {
+            const fixture = createComponent(DatepickerInputWithReassignedControl, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+
+            fixture.detectChanges();
+
+            host.control.setErrors({ invalid: true });
+            host.control.markAsTouched();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.datepickerInput().errorState()).toBe(true);
+
+            host.control = new FormControl<DateTime | null>(null);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.datepickerInput().errorState()).toBe(false);
+        });
+
+        it('should take the value from an ngModel binding', async () => {
+            const fixture = createComponent(DatepickerWithNgModel, [KbqLuxonDateModule]);
+            const host = fixture.componentInstance;
+
+            fixture.detectChanges();
+
+            host.selected = LATER_DATE;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.datepickerInput().value()?.toMillis()).toBe(LATER_DATE.toMillis());
         });
 
         it('should follow the control the binding points at, not the one it pointed at', async () => {
