@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { DateTime } from 'luxon';
 import { delay, distinctUntilChanged } from 'rxjs';
 import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
@@ -95,7 +96,9 @@ export class DurationDateFormatterExample {
     };
 
     constructor() {
-        this.localeService.changes.pipe(distinctUntilChanged(), delay(0)).subscribe(this.onLocaleChange);
+        this.localeService.changes
+            .pipe(distinctUntilChanged(), delay(0), takeUntilDestroyed())
+            .subscribe(this.onLocaleChange);
     }
 
     private onLocaleChange = (locale: string) => {
