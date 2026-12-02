@@ -60,6 +60,8 @@ const TAG = 'Editable tag with validation';
                 [color]="color.ContrastFade"
                 [attr.aria-label]="t().restore"
                 (click)="restart()"
+                (keydown.enter)="restart()"
+                (keydown.space)="$event.preventDefault(); restart()"
             ></i>
         }
     `,

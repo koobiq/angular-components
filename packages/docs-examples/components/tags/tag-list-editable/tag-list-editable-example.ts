@@ -45,6 +45,8 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Editable ta
                     [color]="color.ContrastFade"
                     [attr.aria-label]="t().restore"
                     (click)="restart()"
+                    (keydown.enter)="restart()"
+                    (keydown.space)="$event.preventDefault(); restart()"
                 ></i>
             }
         </kbq-tag-list>

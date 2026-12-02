@@ -31,6 +31,8 @@ const getTags = () => Array.from({ length: 6 }, (_, id) => ({ id, value: `Dragga
                     [color]="color.ContrastFade"
                     [attr.aria-label]="t().restore"
                     (click)="restart()"
+                    (keydown.enter)="restart()"
+                    (keydown.space)="$event.preventDefault(); restart()"
                 ></i>
             }
         </kbq-tag-list>

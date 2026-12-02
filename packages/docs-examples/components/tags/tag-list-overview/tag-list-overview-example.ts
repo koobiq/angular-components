@@ -27,6 +27,8 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Tag ${i}` }
                     [color]="colors.ContrastFade"
                     [attr.aria-label]="t().restore"
                     (click)="restart()"
+                    (keydown.enter)="restart()"
+                    (keydown.space)="$event.preventDefault(); restart()"
                 ></i>
             }
         </kbq-tag-list>

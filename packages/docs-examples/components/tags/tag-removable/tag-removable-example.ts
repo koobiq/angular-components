@@ -27,6 +27,8 @@ import { TRANSLATIONS } from './l10n';
                 [color]="colors.ContrastFade"
                 [attr.aria-label]="t().restore"
                 (click)="restart()"
+                (keydown.enter)="restart()"
+                (keydown.space)="$event.preventDefault(); restart()"
             ></i>
         }
     `,

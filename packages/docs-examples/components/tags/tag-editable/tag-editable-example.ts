@@ -44,6 +44,8 @@ const TAG = 'Editable tag';
                 [color]="color.ContrastFade"
                 [attr.aria-label]="t().restore"
                 (click)="restart()"
+                (keydown.enter)="restart()"
+                (keydown.space)="$event.preventDefault(); restart()"
             ></i>
         }
     `,
