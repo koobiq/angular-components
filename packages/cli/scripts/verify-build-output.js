@@ -44,6 +44,30 @@ const verify = async () => {
         } catch (error) {
             fail('bin/cli', `\`--help\` exited with an error: ${error.message}`);
         }
+
+        // A real error must print the CLI message. With chalk 6 left external, the
+        // CJS bundle calls an undefined color function and dumps the minified file.
+        try {
+            execFileSync(process.execPath, [binCliPath, 'resolve-npm-tag'], { encoding: 'utf8' });
+            fail('bin/cli', '`resolve-npm-tag` without --package-name exited 0');
+        } catch (error) {
+            if (error.status === undefined) {
+                fail('bin/cli', `\`resolve-npm-tag\` threw: ${error.message}`);
+            } else {
+                const stderr = error.stderr || '';
+
+                if (stderr.includes('is not a function')) {
+                    fail('bin/cli', 'error path threw TypeError instead of the CLI message');
+                } else if (!stderr.includes('--package-name is required')) {
+                    fail('bin/cli', 'error path did not print "--package-name is required"');
+                } else if (stderr.length > 16 * 1024) {
+                    fail(
+                        'bin/cli',
+                        `error stderr was ${stderr.length} bytes (expected a short CLI message, not a bundle dump)`
+                    );
+                }
+            }
+        }
     }
 
     // The bundled entry must be a non-trivial CommonJS file.
