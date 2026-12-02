@@ -204,16 +204,14 @@ export class E2eTreeStates implements AfterViewInit {
         return nodeData.expandable;
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => {
@@ -319,16 +317,14 @@ export class E2eTreeOptionActionVisibility {
         this.dataSource.data = buildFileTree(DATA_OBJECT_FOR_TREE_OPTION_ACTION_VISIBILITY, 0);
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => node.level;
@@ -439,16 +435,14 @@ export class E2eTreeTwoLineNode implements AfterViewInit {
         return nodeData.expandable;
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => {

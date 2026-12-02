@@ -239,7 +239,7 @@ const TREE_DATA_RESET = {
 };
 
 class FileNode {
-    children: FileNode[];
+    children?: FileNode[];
     name: string;
     type: any;
     value: any;
@@ -326,7 +326,7 @@ const getVal = (node: FileFlatNode) => node.value;
 const isExpandable = (node: FileFlatNode) => node.expandable;
 
 const getChildren = (node: FileNode): Observable<FileNode[]> => {
-    return of(node.children);
+    return of(node.children ?? []);
 };
 
 @Component({

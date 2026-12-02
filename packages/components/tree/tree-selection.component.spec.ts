@@ -3637,7 +3637,7 @@ export const DATA_OBJECT = {
 };
 
 export class FileNode {
-    children: FileNode[];
+    children?: FileNode[];
     name: string;
     type: any;
     isSpecial: boolean;
@@ -3748,16 +3748,15 @@ class SimpleKbqTreeApp {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 }
 
@@ -3812,16 +3811,15 @@ abstract class TreeParams {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 }
 
@@ -4473,16 +4471,15 @@ class KbqTreeAppWithToggle {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 }
 
@@ -4532,17 +4529,15 @@ class WhenNodeKbqTreeApp {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-        flatNode.isSpecial = !node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: !node.children
+        };
     };
 
     isSpecial = (_: number, node: FileFlatNode) => node.isSpecial;
@@ -4598,16 +4593,15 @@ class FiltrationKbqTreeApp {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 
     hasChild(_: number, nodeData: FileFlatNode) {
@@ -6006,9 +6000,9 @@ describe('KbqTreeSelection rendering a change of the data', () => {
     it('should render the "select all" state of data nodes new data adds behind the rows', () => {
         const { dataSource, treeData } = fixture.componentInstance;
 
-        treeData
-            .find(({ name }) => name === 'Pictures')!
-            .children.push(Object.assign(new FileNode(), { name: 'Moon' }));
+        const pictures = treeData.find(({ name }) => name === 'Pictures')!;
+
+        pictures.children!.push(Object.assign(new FileNode(), { name: 'Moon' }));
         dataSource.data = [...treeData];
         TestBed.tick();
 

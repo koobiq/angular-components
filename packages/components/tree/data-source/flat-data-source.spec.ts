@@ -91,6 +91,18 @@ describe('KbqTreeFlattener', () => {
         ]);
     });
 
+    it.each([null, undefined])('should skip children an observable emits as %s', (children) => {
+        // A JavaScript caller can hand over a getter that emits nothing for an expandable node.
+        const flattener = new KbqTreeFlattener<Node, FlatNode>(
+            transformer,
+            getLevel,
+            isExpandable,
+            () => of(children) as unknown as Observable<Node[]>
+        );
+
+        expect(names(flattener.flattenNodes(buildData()))).toEqual(['root', 'other']);
+    });
+
     describe('expandFlattenedNodes', () => {
         let flattener: KbqTreeFlattener<Node, FlatNode>;
         let control: FlatTreeControl<FlatNode>;
