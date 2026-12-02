@@ -26,19 +26,26 @@
 
         .kbq-code-block__header-tabs {
             flex-grow: 1;
-            overflow: hidden;
+            // Lets the tabs shrink in this flex row. `overflow: hidden` would do the same, but WebKit
+            // then clips the header — including the keyboard outline of the actionbar beside the tabs.
+            min-width: 0;
         }
     }
 
     .kbq-code-block__actionbar {
         z-index: 1;
+
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         justify-content: right;
+
+        overflow: visible;
 
         .kbq-code-block__actionbar__button-stack {
             display: flex;
             gap: var(--kbq-code-block-size-actionbar-content-gap-horizontal);
+            overflow: visible;
         }
     }
 
@@ -169,8 +176,6 @@
         }
 
         .kbq-code-block__actionbar {
-            @include squircle.kbq-squircle(var(--kbq-code-block-size-container-border-radius), border-top-right-radius);
-
             position: absolute;
             top: 0;
             right: 0;
@@ -178,10 +183,29 @@
             display: none;
 
             padding: var(--kbq-size-s) var(--kbq-size-s) 0 0;
+            overflow: visible;
+
+            // Plate on a pseudo: radius plus stacking on this box clipped the buttons'
+            // 1px keyboard outline, which sits outside their border box.
+            &::before {
+                @include squircle.kbq-squircle(
+                    var(--kbq-code-block-size-container-border-radius),
+                    border-top-right-radius
+                );
+
+                content: '';
+
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+
+                pointer-events: none;
+            }
 
             .kbq-code-block__actionbar__button-stack {
                 @include squircle.kbq-squircle(calc(var(--kbq-size-border-radius) + 1px));
 
+                overflow: visible;
                 border-width: 1px;
                 border-style: solid;
             }
