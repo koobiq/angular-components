@@ -1310,6 +1310,20 @@ describe('KbqTreeSelection', () => {
                 expect(getActiveValue()).toBe('docs');
             });
 
+            it('should cache ancestor chains until dataNodes changes', async () => {
+                vi.useFakeTimers();
+
+                const getParents = vi.spyOn(component.treeControl, 'getParents');
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+                await pressKey(UP_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('src');
+                expect(getParents).toHaveBeenCalledTimes(2);
+            });
+
             it.each([
                 { reportsBlur: true, keyed: false },
                 { reportsBlur: false, keyed: false },
@@ -1474,16 +1488,33 @@ describe('KbqTreeSelection', () => {
                 expect(document.activeElement).toBe(treeElement);
             });
 
-            it('should not adopt a recreated row for a modifier key', async () => {
+            it('should keep aria-activedescendant on the live row after recreation', async () => {
                 vi.useFakeTimers();
 
                 await pressKey(DOWN_ARROW);
                 await pressKey(DOWN_ARROW);
 
-                const active = component.tree().keyManager.activeItem!;
+                const removed = component.tree().keyManager.activeItem!;
 
                 await rebuildData();
 
+                const active = component.tree().keyManager.activeItem!;
+                const id = treeElement.getAttribute('aria-activedescendant');
+
+                expect(active).not.toBe(removed);
+                expect(active.value).toBe('src');
+                expect(id).toBe(active.id);
+                expect(document.getElementById(id!)).toBe(active.getHostElement());
+            });
+
+            it('should not adopt a recreated row for a modifier key', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+                await rebuildData();
+
+                const active = component.tree().keyManager.activeItem!;
                 const focusedElement = document.activeElement;
                 const event = createKeyboardEvent('keydown', SHIFT, undefined, 'Shift');
 

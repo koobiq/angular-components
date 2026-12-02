@@ -290,8 +290,8 @@ export class KbqTreeSelection<T = any, K = T>
      */
     private detachedActiveOption: KbqTreeOption<T> | null = null;
 
-    /** Ancestors captured while the option's node was still present in the data. */
-    private readonly optionAncestors = new WeakMap<KbqTreeOption<T>, T[]>();
+    /** Ancestors captured while the option's node was still present in the data, scoped to that data array. */
+    private readonly optionAncestors = new WeakMap<KbqTreeOption<T>, { data: T; dataNodes: T[]; ancestors: T[] }>();
 
     /** Set while putting DOM focus back on the host, so `focus()` does not retarget the active option. */
     private restoringHostFocus = false;
@@ -1678,7 +1678,9 @@ export class KbqTreeSelection<T = any, K = T>
 
         if (data !== undefined) {
             const liveAncestors = this.treeControl.getParents(data);
-            const ancestors = liveAncestors.length ? liveAncestors : (this.optionAncestors.get(activeOption) ?? []);
+            const ancestors = liveAncestors.length
+                ? liveAncestors
+                : (this.optionAncestors.get(activeOption)?.ancestors ?? []);
 
             for (const ancestor of [...ancestors].reverse()) {
                 const index = this.renderedIndexOfNode(ancestor, options);
@@ -1741,13 +1743,19 @@ export class KbqTreeSelection<T = any, K = T>
         return indexesByValue.get(this.treeControl.getValue(node)) ?? -1;
     }
 
-    /** Saves the chain before a data replacement can make `getParents` unable to resolve the node. */
+    /** Saves the chain once per option and `dataNodes` array, before a replacement can remove the node. */
     private captureOptionAncestors(option: KbqTreeOption<T>): void {
         const { data } = option;
 
-        if (data === undefined || !this.treeControl.dataNodes.includes(data)) return;
+        if (data === undefined) return;
 
-        this.optionAncestors.set(option, this.treeControl.getParents(data));
+        const { dataNodes } = this.treeControl;
+        const cached = this.optionAncestors.get(option);
+
+        if (cached && cached.data === data && cached.dataNodes === dataNodes) return;
+        if (!dataNodes.includes(data)) return;
+
+        this.optionAncestors.set(option, { data, dataNodes, ancestors: this.treeControl.getParents(data) });
     }
 
     /** Follows an enabled replacement row, or remembers the removed option and drops its stale index. */
@@ -1765,8 +1773,8 @@ export class KbqTreeSelection<T = any, K = T>
             if (moveFocus) {
                 this.keyManager.setActiveItem(standIn);
             } else {
-                // Blur may arrive after the browser's focus origin was reset; host restoration is safer than
-                // asking the replacement row to take focus with that ambient origin.
+                // Render and deferred blur have no reliable focus origin: update the active row without
+                // emitting `change` or moving DOM focus; the caller restores the host when focus was lost.
                 this.keyManager.updateActiveItem(standIn);
                 this.changeDetectorRef.markForCheck();
             }
@@ -1814,9 +1822,12 @@ export class KbqTreeSelection<T = any, K = T>
         return !!active && active !== this.document.body && !this.elementRef.nativeElement.contains(active);
     }
 
-    /** Puts DOM focus on the host only when removing an option left it on the document body. */
+    /**
+     * Puts DOM focus on the host only when removing an option left it on the document body.
+     * In an embedded tree the host keeps the event inside the panel, whose keydown handler owns navigation.
+     */
     private restoreHostFocus(): void {
-        if (!this.ownsKeyboard || !this.platform.isBrowser) return;
+        if (!this.platform.isBrowser) return;
 
         const host = this.elementRef.nativeElement;
         const active = this.document.activeElement;
@@ -2012,8 +2023,6 @@ export class KbqTreeSelection<T = any, K = T>
         const options = this.renderedOptions.toArray();
         const active = this.keyManager.activeItem;
 
-        if (active) this.captureOptionAncestors(active);
-
         if (active && options.includes(active)) {
             this.detachedActiveOption = null;
 
@@ -2039,11 +2048,7 @@ export class KbqTreeSelection<T = any, K = T>
             return;
         }
 
-        const standIn = this.renderedIndexOfOption(active, options);
-
-        if (standIn === -1 || options[standIn]!.disabled) {
-            this.detachActiveOption(active);
-        }
+        this.followOrDetachUnrenderedOption(active, options, false);
 
         // Firefox and WebKit do not blur a removed focused row. Restoration belongs here as well as in the blur
         // handler; the body-only guard keeps a legitimate outside or embedded-host focus where it is.

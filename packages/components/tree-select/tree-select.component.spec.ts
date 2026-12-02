@@ -4755,6 +4755,47 @@ describe('KbqTreeSelect', () => {
             fixture.detectChanges();
         });
 
+        it('should restore keyboard focus after a code collapse without search', async () => {
+            vi.useFakeTimers();
+
+            const trigger = fixture.debugElement.query(By.css('.kbq-select__trigger')).nativeElement;
+
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const component = fixture.componentInstance;
+            const tree = component.select().tree()!;
+
+            component.treeControl.expandAll();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const active = tree.renderedOptions.toArray().find((option) => option.value === 'Sun')!;
+
+            tree.keyManager.setFocusOrigin('keyboard');
+            tree.keyManager.setActiveItem(active);
+
+            expect(document.activeElement).toBe(active.getHostElement());
+
+            const parent = component.treeControl.getParents(active.data!).at(-1)!;
+            const treeElement = overlayContainerElement.querySelector('kbq-tree-selection')!;
+
+            expect(parent.name).toBe('Pictures');
+
+            component.treeControl.collapse(parent);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(document.activeElement).toBe(treeElement);
+
+            dispatchKeyboardEvent(document.activeElement!, 'keydown', LEFT_ARROW);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(tree.keyManager.activeItem?.value).toBe('Pictures');
+        });
+
         it('should set the value when options are clicked', async () => {
             expect(fixture.componentInstance.selectedFood).toBeFalsy();
 
