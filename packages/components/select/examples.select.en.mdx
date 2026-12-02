@@ -52,15 +52,7 @@ kbq-select-matcher allows you to replace the entire contents of kbq-select, incl
 
 ## Custom option
 
-Row markup goes inside `kbq-option`. `value` sets the value, `viewValue` is the field label when the row text should not be one, and `disabled` keeps the row out of selection and keyboard navigation.
-
-A custom option extends `KbqOption`. A component with its own `@Component` decorator has neither the parent's `providers` nor its template. For selection, keyboard, the disabled state and focus to keep working, the subclass:
-
-- Provides itself as `KbqOption`. Without that, `kbq-select` and `kbq-autocomplete` ignore the row.
-- Provides `KBQ_TITLE_TEXT_REF` and `KBQ_GROUP_OPTION` again. Angular does not copy `providers` onto a subclass with its own decorator.
-- Supplies a template. The visible text goes on the `#kbqTitleText` element.
-- Keeps `value`, `viewValue` and `disabled` accurate. It overrides the getters when the inherited inputs are not enough.
-- Leaves the `click`, `keydown` and `mouseenter` handlers in place. Click, Enter, Space, focus and the active-row styles come from them.
+When the standard row is not enough, it is a component of its own.
 
 <Example id="select-custom-option" />
 

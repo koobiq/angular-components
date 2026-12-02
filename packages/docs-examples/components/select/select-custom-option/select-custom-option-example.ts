@@ -11,7 +11,7 @@ type ExampleUser = {
 };
 
 @Component({
-    selector: 'user-option',
+    selector: 'example-user-option',
     imports: [KbqIconModule],
     template: `
         <i kbq-icon="kbq-user_16" color="contrast"></i>
@@ -50,7 +50,7 @@ export class UserOption extends KbqOption {
         <kbq-form-field>
             <kbq-select multilineOptions [value]="selected">
                 @for (user of users; track user.id) {
-                    <user-option [user]="user" [disabled]="user.disabled" />
+                    <example-user-option [user]="user" [disabled]="user.disabled" />
                 }
             </kbq-select>
         </kbq-form-field>
