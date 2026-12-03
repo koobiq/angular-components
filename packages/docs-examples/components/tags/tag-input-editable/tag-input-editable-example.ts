@@ -12,6 +12,8 @@ import {
     KbqTagsModule
 } from '@koobiq/components/tags';
 import { KbqTitleModule } from '@koobiq/components/title';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Editable tag ${i}` }));
 
@@ -34,9 +36,19 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Editable ta
                         {{ tag.value }}
                         <input kbqInput kbqTagEditInput [(ngModel)]="editInputModel" />
                         @if (editInputModel().length === 0) {
-                            <i kbq-icon-button="kbq-xmark-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                            <i
+                                kbq-icon-button="kbq-xmark-s_16"
+                                kbqTagEditSubmit
+                                [color]="color.Theme"
+                                [attr.aria-label]="t().remove"
+                            ></i>
                         } @else {
-                            <i kbq-icon-button="kbq-check-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                            <i
+                                kbq-icon-button="kbq-check-s_16"
+                                kbqTagEditSubmit
+                                [color]="color.Theme"
+                                [attr.aria-label]="t().save"
+                            ></i>
                         }
                         <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove (click)="afterRemove()"></i>
                     </kbq-tag>
@@ -71,6 +83,7 @@ export class TagInputEditableExample {
 
     private readonly input = viewChild.required(KbqTagInput, { read: ElementRef });
 
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly color = KbqComponentColors;
     protected readonly separators = [COMMA, SPACE, SEMICOLON, ENTER, TAB];
 

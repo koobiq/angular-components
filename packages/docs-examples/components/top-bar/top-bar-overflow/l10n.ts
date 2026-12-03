@@ -7,6 +7,12 @@ export interface ExampleTranslation {
     status: string;
     additionalInformation: string;
     badge: string;
+    search: string;
+    list: string;
+    filter: string;
+    addObject: string;
+    button: string;
+    more: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
@@ -15,13 +21,25 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         description: 'Описание',
         status: 'Статус',
         additionalInformation: 'Дополнительная информация',
-        badge: 'Бейдж'
+        badge: 'Бейдж',
+        search: 'Поиск',
+        list: 'Список',
+        filter: 'Фильтр',
+        addObject: 'Добавить объект',
+        button: 'Кнопка',
+        more: 'Ещё'
     },
     default: {
         page: 'Page',
         description: 'Description',
         status: 'Status',
         additionalInformation: 'Additional Information',
-        badge: 'Badge'
+        badge: 'Badge',
+        search: 'Search',
+        list: 'List',
+        filter: 'Filter',
+        addObject: 'Add object',
+        button: 'Button',
+        more: 'More'
     }
 };

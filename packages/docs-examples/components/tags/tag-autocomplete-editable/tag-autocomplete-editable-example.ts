@@ -13,6 +13,8 @@ import {
     KbqTagsModule
 } from '@koobiq/components/tags';
 import { KbqTitleModule } from '@koobiq/components/title';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const getAutocompleteOptions = () => [
     'BruteForce',
@@ -54,9 +56,19 @@ const getAutocompleteOptions = () => [
                         {{ tag }}
                         <input kbqInput kbqTagEditInput [(ngModel)]="editInputModel" />
                         @if (editInputModel().length === 0) {
-                            <i kbq-icon-button="kbq-xmark-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                            <i
+                                kbq-icon-button="kbq-xmark-s_16"
+                                kbqTagEditSubmit
+                                [color]="color.Theme"
+                                [attr.aria-label]="t().remove"
+                            ></i>
                         } @else {
-                            <i kbq-icon-button="kbq-check-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                            <i
+                                kbq-icon-button="kbq-check-s_16"
+                                kbqTagEditSubmit
+                                [color]="color.Theme"
+                                [attr.aria-label]="t().save"
+                            ></i>
                         }
                         <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove (click)="afterRemove()"></i>
                     </kbq-tag>
@@ -102,6 +114,7 @@ export class TagAutocompleteEditableExample {
 
     private readonly options = getAutocompleteOptions();
 
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly color = KbqComponentColors;
     protected readonly separatorKeysCodes = [ENTER, COMMA];
     protected readonly tags = model(this.options.slice(0, 2));

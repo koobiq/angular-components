@@ -50,6 +50,7 @@ import { TRANSLATIONS } from './l10n';
                     kbq-icon-button="kbq-circle-info_16"
                     kbqTooltip="Tooltip on hover or focus"
                     color="contrast-fade"
+                    [attr.aria-label]="t().tagsInfo"
                     [kbqTooltipArrow]="false"
                     [kbqPlacement]="popupPlacements.Top"
                 ></i>

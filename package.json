@@ -319,6 +319,7 @@
         "unit:all": "vitest run --project angular --project node",
         "unit:components": "vitest run --project angular packages/components/",
         "unit:components-experimental": "vitest run --project angular packages/components-experimental/ --passWithNoTests",
+        "unit:docs-examples": "vitest run --project angular packages/docs-examples/",
         "unit:angular-moment-adapter": "vitest run --project angular packages/angular-moment-adapter/",
         "unit:angular-luxon-adapter": "vitest run --project angular packages/angular-luxon-adapter/",
         "unit:schematics": "vitest run --project node packages/schematics/",
