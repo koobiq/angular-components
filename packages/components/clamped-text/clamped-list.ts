@@ -132,33 +132,42 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit {
         visibleMap: () => this.visibleMap()
     });
 
-    /** Number of items hidden when the list is collapsed. */
-    readonly exceededItemCount = computed(() => {
-        const overflowHidden = this.mode() === 'overflow' ? this.overflow.hiddenItemIDs() : null;
+    /**
+     * Indexes hidden while collapsed. Overflow-based Collapse once measured; otherwise
+     * Count-based Collapse (`collapsedVisibleCount` through the end of `items`). An empty set
+     * means the measurement ran and clamping is not needed; `null` from the controller still
+     * falls back to count.
+     */
+    private readonly hiddenIDs = computed(() => {
+        const measured = this.mode() === 'overflow' ? this.overflow.hiddenItemIDs() : null;
 
-        return overflowHidden ? overflowHidden.size : this.items().length - this.collapsedVisibleCount();
+        if (measured) return measured;
+
+        const hidden = new Set<number>();
+        const from = this.collapsedVisibleCount();
+
+        for (let index = from; index < this.items().length; index++) {
+            hidden.add(index);
+        }
+
+        return hidden;
     });
+
+    /** Number of items hidden when the list is collapsed. */
+    readonly exceededItemCount = computed(() => this.hiddenIDs().size);
 
     /** Whether the number of hidden items meets the threshold to render the toggle trigger. */
     readonly hasToggle = computed(() => this.exceededItemCount() >= this.hiddenThreshold());
 
     /**
      * Whether each item of `items` is visible: all `true` when the list is expanded or the toggle
-     * threshold is not met. In Overflow-based Collapse the measured hidden items win over
-     * `collapsedVisibleCount` once the measurement has run.
+     * threshold is not met. Otherwise the inverse of `hiddenIDs`.
      */
     readonly visibleMap = computed<readonly boolean[]>(() => {
-        const items = this.items();
-        const collapsed = this.isCollapsed() === true;
-        const hasToggle = this.hasToggle();
-        const overflowHidden = this.mode() === 'overflow' ? this.overflow.hiddenItemIDs() : null;
+        const showAll = this.isCollapsed() !== true || !this.hasToggle();
+        const hidden = this.hiddenIDs();
 
-        return items.map((_, index) => {
-            if (!collapsed || !hasToggle) return true;
-            if (overflowHidden) return !overflowHidden.has(index);
-
-            return index < this.collapsedVisibleCount();
-        });
+        return this.items().map((_, index) => showAll || !hidden.has(index));
     });
 
     /** Items currently visible according to `visibleMap`: the full list when expanded, otherwise the count- or geometry-based collapsed subset. */
