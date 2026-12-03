@@ -26,6 +26,7 @@ import { KbqCloseReason } from '@koobiq/components/core';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqOverflowShadowState } from '@koobiq/components/core';
 import * as _koobiq_components_modal from '@koobiq/components/modal';
+import { Location as Location_2 } from '@angular/common';
 import { Observable } from 'rxjs';
 import { OnChanges } from '@angular/core';
 import { OnDestroy } from '@angular/core';
@@ -360,7 +361,7 @@ export class KbqModalTitle {
 // @public
 export class ModalBuilderForService {
     constructor(overlay: Overlay, options: IModalOptionsForService | undefined, injector: Injector,
-    openerDestroyRef?: DestroyRef | null);
+    openerDestroyRef?: DestroyRef | null, location?: Location_2 | null);
     // (undocumented)
     destroyModal(): void;
     // (undocumented)

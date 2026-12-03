@@ -1,6 +1,8 @@
 import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { ENTER, ESCAPE, TAB } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
+import { Location } from '@angular/common';
+import { SpyLocation } from '@angular/common/testing';
 import {
     Component,
     effect,
@@ -69,7 +71,8 @@ describe('KbqModal', () => {
         beforeEach(() => {
             vi.useFakeTimers();
             TestBed.configureTestingModule({
-                imports: [ModalTestModule]
+                imports: [ModalTestModule],
+                providers: [{ provide: Location, useClass: SpyLocation }]
             }).compileComponents();
         });
 
@@ -235,6 +238,32 @@ describe('KbqModal', () => {
             expect(spy).not.toHaveBeenCalled();
             await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
             expect(spy).toHaveBeenCalledWith(result);
+        });
+
+        it('should close and emit afterClose with undefined on navigation', async () => {
+            const spy = vi.fn();
+            const modalRef = modalService.create({ kbqWrapClassName: 'nav-test-modal' });
+            const queryModal = () => overlayContainerElement.querySelector('.nav-test-modal');
+
+            modalRef.afterClose.subscribe(spy);
+
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+            expect(spy).not.toHaveBeenCalled();
+            expect(queryModal()).toBeTruthy();
+
+            (TestBed.inject(Location) as SpyLocation).simulateUrlPop('');
+
+            // Navigation runs the dialog's own close flow, so the overlay goes with the closing
+            // animation and the result arrives with it.
+            expect(modalRef.getInstance().kbqVisible()).toBe(false);
+            expect(spy).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+            expect(queryModal()).toBeNull();
+            expect(spy).toHaveBeenCalledTimes(1);
+            expect(spy).toHaveBeenCalledWith(undefined);
+            expect(modalService.openModals.length).toBe(0);
         });
 
         it('should close all opened modals (include non-service modals)', async () => {
