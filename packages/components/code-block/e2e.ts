@@ -343,7 +343,8 @@ export class E2eCodeBlockScrollbarFlash {
     `,
     styles: `
         .e2e-code-block-shot {
-            padding: var(--kbq-size-m);
+            display: inline-block;
+            padding: var(--kbq-size-3xs);
         }
 
         kbq-code-block {
