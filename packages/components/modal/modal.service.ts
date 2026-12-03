@@ -2,7 +2,7 @@ import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { Location } from '@angular/common';
 import { type ComponentRef, DestroyRef, inject, Injectable, InjectionToken, Injector, isDevMode } from '@angular/core';
-import type { Observable } from 'rxjs';
+import type { Observable, SubscriptionLike } from 'rxjs';
 import { KbqModalComponent } from './modal.component';
 import { type ConfirmType, type IModalOptionsForService, KBQ_MODAL_OPTIONS, type ModalOptions } from './modal.type';
 import { KbqModalControlService } from './modal-control.service';
@@ -21,7 +21,7 @@ export class ModalBuilderForService {
     private modalRef: ComponentRef<KbqModalComponent> | null;
     private overlayRef: OverlayRef;
     private detachFromOpener?: () => void;
-    private locationChanges?: { unsubscribe(): void };
+    private locationChanges?: SubscriptionLike;
 
     constructor(
         private readonly overlay: Overlay,
