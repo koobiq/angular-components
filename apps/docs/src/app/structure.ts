@@ -935,7 +935,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'select',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-11-19')
+                    isUpdated: expiresAt('2026-12-16')
                 },
                 {
                     id: DocsStructureItemId.SearchExpandable,

@@ -41,6 +41,9 @@ import { DEV_OPTIONS } from './mock';
         <select-two-line-option-example />
         <hr />
 
+        <select-custom-option-example />
+        <hr />
+
         <select-paging-error-example />
         <hr />
 
