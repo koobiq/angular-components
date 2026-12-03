@@ -1,6 +1,9 @@
 {
     // Only for the editor: the projects under tools/ leave the specs out, so the editor looks further up, reaches this
     // file and follows its reference to the project that types them.
+    // ts-node searches for a tsconfig starting at the entry file's folder, so a script under tools/ that passes no
+    // `--project` loads this stub: no root options, no `transpileOnly` and the default ES5 lib. Every ts-node script
+    // whose entry lives under tools/ passes `--project ./tsconfig.json` for that reason.
     "files": [],
     "references": [{ "path": "../tsconfig.spec.json" }]
 }
