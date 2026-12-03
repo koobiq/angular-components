@@ -171,6 +171,14 @@
         // rather than by the scrollport, the track's z-index keeps the track above the actionbar and inside the block.
         isolation: isolate;
 
+        // The floating plate stacks over the main scrollport. An outline on main is painted under that plate;
+        // on the host it stays visible around the whole block.
+        &:has(.kbq-code-block__main.cdk-keyboard-focused) {
+            outline-width: var(--kbq-code-block-size-container-border-width-focused);
+            outline-style: solid;
+            outline-offset: -1px;
+        }
+
         .kbq-code-block__header {
             padding: 0;
         }
@@ -214,6 +222,10 @@
         .kbq-code-block__main {
             position: relative;
             isolation: auto;
+
+            &.cdk-keyboard-focused {
+                outline: none;
+            }
 
             .kbq-code-block__code {
                 --kbq-code-block-line-numbers-gap: var(--kbq-code-block-size-no-header-content-content-gap-horizontal);

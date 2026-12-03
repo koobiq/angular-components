@@ -313,6 +313,7 @@
             @include kbq-code-block-style(filled);
         }
 
+        &.kbq-code-block_hide-tabs:has(.kbq-code-block__main.cdk-keyboard-focused),
         .kbq-code-block__main.cdk-keyboard-focused {
             outline-color: var(--kbq-states-line-focus-theme);
         }

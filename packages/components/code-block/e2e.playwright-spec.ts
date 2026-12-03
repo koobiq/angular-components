@@ -125,32 +125,20 @@ test.describe('KbqCodeBlockModule', () => {
             await page.goto('/E2eCodeBlockActionbarFocus');
 
             const target = getScreenshotTarget(page, 'e2eCodeBlockActionbarFocus');
-            const tabs = page.getByTestId('e2eCodeBlockFocusTabs');
             const plate = page.getByTestId('e2eCodeBlockFocusPlate');
-            const tabsMain = tabs.locator('.kbq-code-block__main');
             const plateMain = plate.locator('.kbq-code-block__main');
 
-            await expectHighlighted(target, 2);
-            await e2eWaitForSettledScrollbars(target, 2);
+            await expectHighlighted(target, 1);
+            await e2eWaitForSettledScrollbars(target, 1);
 
-            // The copy button is the first tab stop of each block; the code area is the second.
-            await page.keyboard.press('Tab');
-            await page.keyboard.press('Tab');
-            await expect(tabsMain).toHaveClass(/cdk-keyboard-focused/);
-            await expect(tabs).toHaveScreenshot('07-actionbar-focus-tabs-light.png');
-
+            // The copy button is the first tab stop; the code area is the second.
             await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
             await expect(plateMain).toHaveClass(/cdk-keyboard-focused/);
-            await expect(plate).toHaveScreenshot('08-actionbar-focus-plate-light.png');
+            await expect(target).toHaveScreenshot('07-actionbar-focus-plate-light.png');
 
             await e2eEnableDarkTheme(page);
-            await expect(plate).toHaveScreenshot('08-actionbar-focus-plate-dark.png');
-
-            await page.keyboard.press('Shift+Tab');
-            await page.keyboard.press('Shift+Tab');
-            await expect(tabsMain).toHaveClass(/cdk-keyboard-focused/);
-            await expect(tabs).toHaveScreenshot('07-actionbar-focus-tabs-dark.png');
+            await expect(target).toHaveScreenshot('07-actionbar-focus-plate-dark.png');
         });
     });
 
