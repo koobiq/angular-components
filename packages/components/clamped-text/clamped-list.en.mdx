@@ -16,17 +16,11 @@ A multi-line list with a centered dot as a separator. The label on the text butt
 
 ### Overflow-based collapse
 
-By default, the list collapses by count: `collapsedVisibleCount` items stay visible and the rest is hidden. To collapse by container size, set `mode="overflow"` — the component measures the container and hides the items that do not fit.
+Unlike count-based collapse, the list hides items that do not fit the container. Use this mode when the list area can change width or height.
 
-Overflow-based collapse has its own requirements:
+Give the container a width, or a height for a vertical list: without a bound the component cannot detect overflow. Put the `kbqOverflowItem` directive on every item. Without it, the list collapses by count.
 
-- Iterate the full `items()` signal and register each item by its numeric index: `[kbqOverflowItem]="$index"`. One directive per item, indices from 0 to `items.length - 1`, otherwise the list falls back to count-based collapse.
-- The container must be bounded on the overflow axis (for example, a fixed width) — with vertical orientation, a bounded height. Without a bound there is nothing to overflow.
-- `orientation` sets the measurement axis, `wrap="wrap"` allows the list to take multiple lines.
-- On the server (SSR) there is no geometry, so the count-based fallback with `collapsedVisibleCount` is rendered.
-- `hiddenThreshold` works as usual: if fewer items are hidden than the threshold, nothing is collapsed. `scrollOnCollapse` controls scrolling the list host into view after collapse.
-
-For NgModule-based consumers, import `KbqOverflowItemsModule` along with `KbqClampedTextModule`. Standalone consumers add the two directives used in the example — `KbqOverflowItem` and `KbqOverflowItemsResult` — to the component `imports`.
+The server has no container size, so the first paint uses the count-based fallback. After collapse the component scrolls the list into view by default.
 
 <Example id="clamped-list-overflow" />
 
