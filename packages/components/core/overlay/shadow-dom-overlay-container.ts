@@ -5,8 +5,9 @@ import { ApplicationRef, ElementRef, inject, Injectable, InjectionToken, type Pr
  * Reference to the element used to locate the shadow root that should host the CDK overlay container.
  *
  * It can be the shadow host element itself (the common case — the MFE root element) or any element that already
- * lives inside the shadow tree. Provide it directly, as an `ElementRef`, or as a getter (useful when the element is
- * created after the providers are declared, e.g. resolved lazily at bootstrap).
+ * lives inside the shadow tree. Provide it directly, as an `ElementRef`, or as a getter. The getter is re-evaluated
+ * on every container read, so prefer it when the element is created after the providers are declared (resolved
+ * lazily at bootstrap) or recreated later (a micro-frontend shell remounting its root element).
  */
 export type KbqShadowDomOverlayHost = HTMLElement | ElementRef<HTMLElement> | (() => Element | null | undefined);
 
@@ -31,11 +32,13 @@ const overlayStructuralStylesAttribute = 'data-kbq-overlay-structural-styles';
  * results in unstyled overlays.
  *
  * This container resolves the target shadow root from {@link KBQ_SHADOW_DOM_OVERLAY_HOST} (or the root component when
- * the token is absent) and relocates the overlay container into it. After relocating, it also clones CDK's own
- * structural overlay stylesheet (`position`/`z-index`/backdrop, `.cdk-overlay-container:empty`) into the shadow root,
- * since those `document.head` styles do not cross the shadow boundary. If no shadow root is found — the common case
- * for an app rendered directly in the light DOM — the container is left on `document.body`, so it is safe to provide
- * unconditionally.
+ * the token is absent) and relocates the overlay container into it. The host is re-resolved on every container read,
+ * so when the host element is recreated while the application lives on — a micro-frontend shell remounting its root
+ * element, Angular Elements — the container, with every overlay already attached to it, moves into the new shadow
+ * root on the next read. After relocating, it also clones CDK's own structural overlay stylesheet
+ * (`position`/`z-index`/backdrop, `.cdk-overlay-container:empty`) into the shadow root, since those `document.head`
+ * styles do not cross the shadow boundary. If no shadow root is found — the common case for an app rendered directly
+ * in the light DOM — the container is left on `document.body`, so it is safe to provide unconditionally.
  *
  * Only **open** shadow roots can be resolved: a closed shadow root exposes neither `Element.shadowRoot` nor a
  * `ShadowRoot` from `getRootNode()`, so pass an element that already lives inside the closed tree if you must use one.
@@ -51,26 +54,30 @@ export class KbqShadowDomOverlayContainer extends OverlayContainer {
     private readonly applicationRef = inject(ApplicationRef);
 
     /**
-     * CDK lifecycle hook — overridden to relocate the container into a shadow root.
+     * CDK API — overridden to relocate the container into the shadow root the host resolves to *now*: the host
+     * element can be recreated while the application lives on, and CDK calls `_createContainer` only once.
+     *
+     * @docs-private
+     */
+    override getContainerElement(): HTMLElement {
+        const container = super.getContainerElement();
+
+        this.relocate(container);
+
+        return container;
+    }
+
+    /**
+     * CDK lifecycle hook — overridden to warn once when an explicit host does not resolve to an open shadow root.
      *
      * @docs-private
      */
     protected override _createContainer(): void {
-        // Let CDK create the container (and run its test-environment cleanup). It is appended to `document.body`.
+        // Let CDK create the container (and run its test-environment cleanup). It is appended to `document.body`
+        // and relocated into the shadow root by `getContainerElement()` right after.
         super._createContainer();
 
-        const container = this._containerElement;
-
-        // CDK always assigns the element here; the field is optional only before the first creation.
-        if (!container) return;
-
-        const shadowRoot = this.resolveShadowRoot();
-
-        if (shadowRoot) {
-            // Relocate the container into the shadow root and deliver the structural overlay styles alongside it.
-            shadowRoot.appendChild(container);
-            this.deliverStructuralStyles(shadowRoot);
-        } else if (this.host != null) {
+        if (this.host != null && !this.resolveShadowRoot()) {
             // An explicit host was provided but did not resolve to an open shadow root (wrong element, a closed
             // shadow root, or an element not yet inside a shadow tree). The container stays on `document.body`, so
             // overlays would render unstyled — warn instead of failing silently.
@@ -84,11 +91,31 @@ export class KbqShadowDomOverlayContainer extends OverlayContainer {
     }
 
     /**
+     * Moves the container under the currently resolved shadow root, or back to `document.body` when none resolves.
+     * `appendChild` moves the container with every overlay already attached to it; a container already under the
+     * target is left untouched.
+     */
+    private relocate(container: HTMLElement): void {
+        const shadowRoot = this.resolveShadowRoot();
+        const parent = shadowRoot ?? this._document.body;
+
+        if (container.parentNode === parent) {
+            return;
+        }
+
+        parent.appendChild(container);
+
+        if (shadowRoot) {
+            this.deliverStructuralStyles(shadowRoot);
+        }
+    }
+
+    /**
      * Clones CDK's structural overlay stylesheet into the shadow root.
      *
      * CDK ships the overlay's structural CSS as a `ViewEncapsulation.None` component, so Angular injects it as a
-     * `<style>` in `document.head` synchronously — `OverlayContainer.getContainerElement()` loads it before
-     * `_createContainer()` runs. Those rules do not cross the shadow boundary, so a relocated container would
+     * `<style>` in `document.head` synchronously — `OverlayContainer.getContainerElement()` loads it before the
+     * container is relocated. Those rules do not cross the shadow boundary, so a relocated container would
      * otherwise be unpositioned. Cloning the already-injected stylesheet keeps it version-matched to the installed
      * `@angular/cdk` and is idempotent.
      */
@@ -161,7 +188,8 @@ export class KbqShadowDomOverlayContainer extends OverlayContainer {
  * subclass `KbqShadowDomOverlayContainer`.
  *
  * @param host element (or getter / `ElementRef`) inside the target shadow tree. When omitted, the application root
- * component element is used to resolve the shadow root.
+ * component element is used to resolve the shadow root. A getter is re-evaluated on every container read, so it
+ * follows a host element that is recreated while the application lives on.
  */
 export const kbqShadowDomOverlayProvider = (host?: KbqShadowDomOverlayHost): Provider[] => {
     const providers: Provider[] = [{ provide: OverlayContainer, useClass: KbqShadowDomOverlayContainer }];
