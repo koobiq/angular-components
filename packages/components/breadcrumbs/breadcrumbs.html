@@ -55,8 +55,8 @@
                             [disabled]="disabled() || item.disabled()"
                             [kbqTooltipArrow]="false"
                         >
-                            @if (item.customTemplateRef(); as customTemplateRef) {
-                                <ng-container [ngTemplateOutlet]="customTemplateRef" />
+                            @if (item.dropdownItemTemplate() ?? item.customTemplateRef(); as itemTemplate) {
+                                <ng-container [ngTemplateOutlet]="itemTemplate" />
                             } @else {
                                 {{ item.text() }}
                             }

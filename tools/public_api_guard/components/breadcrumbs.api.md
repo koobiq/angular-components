@@ -39,10 +39,11 @@ export class KbqBreadcrumbItem {
     readonly current: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly customTemplateRef: _angular_core.Signal<TemplateRef<unknown> | undefined>;
     readonly disabled: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly dropdownItemTemplate: _angular_core.InputSignal<TemplateRef<unknown> | undefined>;
     readonly routerLink: RouterLink | null;
     readonly text: _angular_core.InputSignal<string>;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqBreadcrumbItem, "kbq-breadcrumb-item", never, { "text": { "alias": "text"; "required": false; "isSignal": true; }; "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "current": { "alias": "current"; "required": false; "isSignal": true; }; }, {}, ["customTemplateRef"], ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqBreadcrumbItem, "kbq-breadcrumb-item", never, { "text": { "alias": "text"; "required": false; "isSignal": true; }; "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "current": { "alias": "current"; "required": false; "isSignal": true; }; "dropdownItemTemplate": { "alias": "dropdownItemTemplate"; "required": false; "isSignal": true; }; }, {}, ["customTemplateRef"], ["*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqBreadcrumbItem, never>;
 }

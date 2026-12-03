@@ -414,7 +414,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'breadcrumbs',
                     hasApi: true,
                     apiId: 'breadcrumbs',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-17')
                 },
                 {
                     id: DocsStructureItemId.Button,

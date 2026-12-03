@@ -701,6 +701,29 @@ describe(KbqBreadcrumbs.name, () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
+        it('should prefer dropdownItemTemplate over the breadcrumb view in the collapsed-items dropdown', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createComponent(CollapsibleDropdownItemTemplateBreadcrumbs, [provideRouter([])]);
+
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(fixture.nativeElement.querySelector('.custom-breadcrumb')).toBeTruthy();
+
+            fixture.debugElement.query(By.css('.kbq-breadcrumb__expand')).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            const rows = Array.from(document.querySelectorAll<HTMLElement>('[kbq-dropdown-item]'));
+
+            expect(rows.length).toBeGreaterThan(0);
+            expect(rows.some((row) => row.querySelector('.dropdown-breadcrumb'))).toBe(true);
+            expect(rows.some((row) => row.querySelector('.custom-breadcrumb'))).toBe(false);
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
         it('should not register a hidden item a second time when its dropdown copy renders', async () => {
             vi.useFakeTimers();
 
@@ -1024,6 +1047,34 @@ class ColoredBreadcrumbButton {}
     `
 })
 class CollapsibleCustomViewBreadcrumbs {
+    items = ['Home', 'Library', 'Data', 'Docs', 'Articles', 'Current'].map((label) => ({
+        label,
+        url: '/' + label
+    }));
+}
+
+@Component({
+    imports: [
+        KbqBreadcrumbsModule,
+        KbqButtonModule,
+        RouterLink
+    ],
+    template: `
+        <nav kbq-breadcrumbs [max]="4">
+            @for (item of items; track item) {
+                <kbq-breadcrumb-item [text]="item.label" [routerLink]="item.url" [dropdownItemTemplate]="dropdownTpl">
+                    <a *kbqBreadcrumbView class="custom-breadcrumb" kbq-button kbqBreadcrumb [routerLink]="item.url">
+                        {{ item.label }}
+                    </a>
+                    <ng-template #dropdownTpl>
+                        <span class="dropdown-breadcrumb">{{ item.label }} in dropdown</span>
+                    </ng-template>
+                </kbq-breadcrumb-item>
+            }
+        </nav>
+    `
+})
+class CollapsibleDropdownItemTemplateBreadcrumbs {
     items = ['Home', 'Library', 'Data', 'Docs', 'Articles', 'Current'].map((label) => ({
         label,
         url: '/' + label
