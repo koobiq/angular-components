@@ -13,7 +13,7 @@ None. [PR 2460](https://github.com/koobiq/angular-components/pull/2460) (`fix/DS
 
 ## Angular
 
-`KbqBreadcrumbItem.dropdownItemTemplate = input<TemplateRef<unknown> | undefined>()`.
+`KbqBreadcrumbItem.dropdownItemTemplate = input<TemplateRef<void> | undefined>()`.
 
 Resolution in `breadcrumbs.html`:
 

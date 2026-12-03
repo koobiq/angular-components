@@ -39,7 +39,7 @@ export class KbqBreadcrumbItem {
     readonly current: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly customTemplateRef: _angular_core.Signal<TemplateRef<unknown> | undefined>;
     readonly disabled: _angular_core.InputSignalWithTransform<boolean, unknown>;
-    readonly dropdownItemTemplate: _angular_core.InputSignal<TemplateRef<unknown> | undefined>;
+    readonly dropdownItemTemplate: _angular_core.InputSignal<TemplateRef<void> | undefined>;
     readonly routerLink: RouterLink | null;
     readonly text: _angular_core.InputSignal<string>;
     // (undocumented)

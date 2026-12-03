@@ -156,7 +156,7 @@ export class KbqBreadcrumbItem {
      * When unset, the dropdown uses `customTemplateRef`, then `text`.
      * Defaults to `undefined`.
      */
-    readonly dropdownItemTemplate = input<TemplateRef<unknown> | undefined>();
+    readonly dropdownItemTemplate = input<TemplateRef<void> | undefined>();
 
     /**
      * A reference to a custom template provided for the breadcrumb item content.
