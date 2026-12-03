@@ -26,13 +26,13 @@ The hooks run `lint-staged` before each commit (prettier, stylelint and eslint w
 
 ### Build
 
-Libraries are built by the custom `@koobiq/builders:packager` builder around ng-packagr. It replaces the `{{VERSION}}` and `{{NG_VERSION}}` placeholders in the package manifests and in `packages/components/core/version.ts`; `{{NG_VERSION}}` comes from `requiredAngularVersion` in the root `package.json`. Never hardcode a version in those files.
+Libraries are built by the custom `@koobiq/builders:packager` builder around ng-packagr. It replaces `{{VERSION}}` and `{{NG_VERSION}}` in the package manifests (and `{{VERSION}}` in `packages/components/core/version.ts`); `{{NG_VERSION}}` comes from `requiredAngularVersion` in the root `package.json`. Never hardcode a version in those files.
 
 The docs app resolves `@koobiq/*` from `dist/` (see `apps/docs/tsconfig.app.json`), so rebuild the libraries before `docs:build`, and again after changing a component you want to see on the site. `yarn run docs` runs the whole chain in the right order.
 
 `docs:build`, `ssr:build` and the dev-e2e build behind `serve:e2e` fail on any builder warning (`tools/build-strict.mjs`). Fix the cause, or silence an expected warning where it comes from: `allowedCommonJsDependencies` in `angular.json` for the package the warning names, the budgets, `stylePreprocessorOptions.sass.silenceDeprecations`. Angular's extended diagnostics are errors (`extendedDiagnostics.defaultCategory` in `tsconfig.angular.json`); a tsconfig that declares its own `extendedDiagnostics` repeats it.
 
-The Angular CLI cache (`.angular/cache`) is on locally and off in CI; `yarn run clean` empties it. Every published library sets `"incremental": false` in its `tsconfig.lib.json`, or its typings would depend on the cache.
+The Angular CLI cache (`.angular/cache`) is on locally and off in CI; `yarn run clean` empties it. Every published Angular library sets `"incremental": false` in its `tsconfig.lib.json`, or its typings would depend on the cache.
 
 ### Development
 
@@ -40,7 +40,7 @@ The Angular CLI cache (`.angular/cache`) is on locally and off in CI; `yarn run 
 yarn run "dev:<COMPONENT_NAME>" # Start dev server for specific component on http://localhost:3003 (e.g., yarn run dev:button)
 yarn run dev:all                # Every component in one app
 yarn run dev:e2e                # The e2e app on http://localhost:4200 with navigation and source maps
-yarn run serve:e2e              # Build dev-e2e in its production configuration and serve dist/e2e — what Playwright starts (builds once; restart it after a change)
+yarn run serve:e2e              # Build dev-e2e in its production configuration and serve dist/e2e/browser — what Playwright starts (builds once; restart it after a change)
 yarn run ssr:dev                # SSR dev app; `ssr:build` is what CI runs to prove the library renders on the server
 ```
 
@@ -78,16 +78,16 @@ CI runs ESLint and stylelint with `--max-warnings=0`, so a warning fails the bui
 
 Every pull request runs these workflows:
 
-| Workflow                          | What it runs                                                                                                                                                                     |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linters                           | `cspell`, `prettier`, `stylelint --max-warnings=0`, `eslint --max-warnings=0`, `check-peer-deps`, `check-e2e-types`, `check-spec-types`, `check-tokens-data`, `check-docs-pages` |
-| Unit tests                        | `unit:all` (the `angular` and `node` Vitest projects)                                                                                                                            |
-| MCP                               | `build:mcp` on its own (needs no `@koobiq/components` build), `check-mcp-data` and `unit:mcp`                                                                                    |
-| E2E tests                         | `e2e:docker` (component screenshots) and `e2e:docs` (docs smoke)                                                                                                                 |
-| API                               | build the packages, then `check-typings`, `check-api`, `check-public-api-any`, `docs:api-gen`, `check-api-docs`, `check-llms` and `check-skills`                                 |
-| Build                             | build the packages, `check-npm-resolution` (npm rejects peer conflicts that Yarn only warns about), build the docs and `ssr:build`, both fail on a warning                       |
-| Commitlint                        | the PR **title** must be a valid conventional commit — it becomes the squash commit and drives the release-notes label                                                           |
-| License validation, Audit, CodeQL | `validate:license`, `yarn npm audit` (exceptions live in `.yarnrc.yml`, each with a justification), CodeQL                                                                       |
+| Workflow                          | What it runs                                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linters                           | `cspell`, `prettier`, `stylelint --max-warnings=0`, `eslint --max-warnings=0`, `check-peer-deps`, `check-e2e-types`, `check-spec-types`, `check-tokens-data`, `check-examples-l10n`, `check-docs-pages` |
+| Unit tests                        | `unit:all` (the `angular` and `node` Vitest projects)                                                                                                                                                   |
+| MCP                               | `build:mcp` on its own (needs no `@koobiq/components` build), `check-mcp-data` and `unit:mcp`                                                                                                           |
+| E2E tests                         | `e2e:docker` (component screenshots) and `e2e:docs` (docs smoke)                                                                                                                                        |
+| API                               | build the packages, then `check-typings`, `check-api`, `check-public-api-any`, `docs:api-gen`, `check-api-docs`, `check-llms` and `check-skills`                                                        |
+| Build                             | build the packages, `check-npm-resolution` (npm rejects peer conflicts that Yarn only warns about), build the docs and `ssr:build`, both fail on a warning                                              |
+| Commitlint                        | the PR **title** must be a valid conventional commit — it becomes the squash commit and drives the release-notes label                                                                                  |
+| License validation, Audit, CodeQL | `validate:license`, `yarn npm audit` (exceptions live in `.yarnrc.yml`, each with a justification), CodeQL                                                                                              |
 
 A docs preview is deployed to Firebase for pull requests opened from this repository.
 
@@ -112,7 +112,7 @@ The details of each area live in the rule files listed under [Agent Rules](#agen
 - When adding a component, follow the [registration checklist](docs/guides/01-contribution-checklist.md#registering-a-new-component) even if the change only touches configuration or navigation.
 - When changing a published API, follow the [API guard workflow](.claude/rules/api-guard.md).
 
-- Commits and PR titles follow `type(scope): subject` (conventional commits, header at most 120 characters). Scopes are the directory names under `apps/` and `packages/components/` plus `core`, `components`, `experimental`, `schematics`, `cli`, `e2e`, `examples`, `dev`, `deps`, `deps-dev` and the rest of the list in the commitlint config at the repo root. Tracker references go in the subject as `(#DS-1234)`, for example `fix(select): panel scrolling in Safari (#DS-3299)`.
+- Commits and PR titles follow `type(scope): subject` (conventional commits, header at most 120 characters). Scopes are the directory names under `apps/` and `packages/components/` plus `components`, `experimental`, `schematics`, `cli`, `mcp`, `skills`, `e2e`, `examples`, `dev`, `deps`, `deps-dev` and the rest of the list in the commitlint config at the repo root. Tracker references go in the subject as `(#DS-1234)`, for example `fix(select): panel scrolling in Safari (#DS-3299)`.
 - Public symbols are prefixed `Kbq` (classes, enums, interfaces), `kbq` (functions, directive attributes, CSS classes) or `KBQ_` (injection tokens); selectors are `kbq-<name>` or `[kbq-<name>]`.
 - Code comments and commit messages are written in English; user-facing documentation exists in English and Russian.
 - Fill the PR template: summary, list of notable changes, what reviewers should focus on.
@@ -152,7 +152,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 ### TypeScript Best Practices
 
 - `tsconfig.strict.json` holds the type-checking strictness: `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `noUncheckedSideEffectImports` and no unused locals, parameters, unreachable code or labels. The root `tsconfig.json`, and every project that extends it, gets it through `tsconfig.angular.json`, the strictness of the Angular compiler. A Node tool that ts-node has to type-check when it runs extends `tsconfig.strict.json` directly, since ts-node inherits the root's `transpileOnly` along `extends`: `tools/api-extractor`, `tools/api-gen`, `tools/docs-pages`, `tools/llms`, `tools/skills` and the scripts directly under `tools/` use the root config and run unchecked, each passing `--project ./tsconfig.json` because ts-node searches for a tsconfig from the entry file's folder and would otherwise load the editor stub `tools/tsconfig.json`, and `packages/cli` and `packages/mcp` set their own options. Rely on inference where the type is obvious
-- `tsconfig.spec.json` and `tsconfig.playwright-spec.json` turn `noUncheckedIndexedAccess` and `strictPropertyInitialization` off: a spec fails right away on a missing item or field, so both checks would only add `!` all over it. The project configs leave the specs out, and `packages/tsconfig.json`, `apps/tsconfig.json` and `tools/tsconfig.json` lead the editor to those two
+- `tsconfig.spec.json` and `tsconfig.playwright-spec.json` turn `noUncheckedIndexedAccess` and `strictPropertyInitialization` off: a spec fails right away on a missing item or field, so both checks would only add `!` all over it. The project configs leave the specs out, and `packages/tsconfig.json`, `apps/tsconfig.json` (plus `tools/tsconfig.json` for unit specs) lead the editor to those configs
 - An indexed access gives `T | undefined`: take `for...of`, `.entries()`, destructuring with a check, an early return or `?.`. `!` goes only next to the check of the length or index that the compiler does not see, since it is otherwise the same `undefined` at runtime
 - A private field that may stay unset is optional (`?:`), so that the compiler makes every read of it handle `undefined`
 - A field says what it holds: an initializer of its type where "not set yet" behaves like that value, a constructor parameter for data a class is created with, `abstract` for a member a subclass provides, otherwise `T | undefined` with every read handling it. ESLint rejects `!` on a field of the library: the typings would promise a value that is `undefined` until something sets it
