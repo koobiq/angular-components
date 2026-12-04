@@ -52,7 +52,7 @@ describe('KbqToggle', () => {
         ].join('\n');
         const style = document.createElement('style');
 
-        style.dataset.specStylesheet = 'toggle';
+        style.setAttribute('data-spec-stylesheet', 'toggle');
         style.textContent = css;
         document.head.appendChild(style);
     });
