@@ -1668,6 +1668,20 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: false });
     });
 
+    it('forgets a resized width when the saved state is cleared', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        fixture.detectChanges();
+        ref.containerInstance.useWidth(700);
+        sidepanelService.clearSavedState(key);
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(store.getState(key)).toEqual({ opened: false });
+    });
+
     it('claims the key it writes, so it is not reported as orphaned', () => {
         sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key });
 

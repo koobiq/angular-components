@@ -307,6 +307,7 @@ export class KbqSidepanelService implements OnDestroy {
         if (!key) return;
 
         this.stateStore.removeState(key);
+        this.widths.delete(key);
         this.stateSavingRefs.get(key)?.clear();
         this.stateSavingService.notify();
     }
