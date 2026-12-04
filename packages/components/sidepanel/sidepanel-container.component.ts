@@ -18,15 +18,27 @@ import {
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { type Observable, Subject } from 'rxjs';
-import { KBQ_WINDOW, kbqAfterAnimations, kbqAnimationsDisabled } from '@koobiq/components/core';
+import { fromEvent, type Observable, Subject, type Subscription } from 'rxjs';
+import {
+    KBQ_A11Y_LOCALE_CONFIGURATION,
+    KBQ_WINDOW,
+    kbqAfterAnimations,
+    kbqAnimationsDisabled,
+    KbqLocaleOverridesDirective
+} from '@koobiq/components/core';
+import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobiq/components/resizer';
 import {
     type KbqSidepanelAnimationEvent,
     KbqSidepanelAnimationState,
     kbqSidepanelTransformAnimation
 } from './sidepanel-animations';
 import { KbqSidepanelConfig, KbqSidepanelPosition, KbqSidepanelSize } from './sidepanel-config';
-import { kbqSidepanelClampWidth, kbqSidepanelPresetWidth } from './sidepanel-resize';
+import {
+    kbqSidepanelClampWidth,
+    kbqSidepanelKeyboardDelta,
+    kbqSidepanelPresetWidth,
+    kbqSidepanelResizeDirection
+} from './sidepanel-resize';
 
 export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepanel-with-indent');
 
@@ -34,7 +46,8 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
     selector: 'kbq-sidepanel-container',
     imports: [
         CdkPortalOutlet,
-        CdkTrapFocus
+        CdkTrapFocus,
+        KbqResizer
     ],
     templateUrl: './sidepanel-container.component.html',
     styleUrls: ['./sidepanel.scss', './sidepanel-tokens.scss'],
@@ -56,8 +69,16 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
         '[attr.aria-labelledby]': 'ariaLabelledBy',
         '[class.kbq-animations-disabled]': 'animationsDisabled',
         '[style.transform]': 'stateTransform()',
-        '[style.opacity]': 'stateOpacity()'
-    }
+        '[style.opacity]': 'stateOpacity()',
+        '[class.kbq-sidepanel_width-managed]': 'widthManaged()',
+        '[style.width.px]': 'widthManaged() ? width() : null',
+        '[style.min-width.px]': 'widthManaged() ? resolvedMin() : null',
+        '[style.max-width.px]': 'widthManaged() ? resolvedMax() : null'
+    },
+    hostDirectives: [
+        KbqResizable,
+        { directive: KbqLocaleOverridesDirective, inputs: ['kbqLocaleOverrides: localeOverrides'] }
+    ]
 })
 export class KbqSidepanelContainerComponent extends BasePortalOutlet implements OnDestroy {
     private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -65,6 +86,12 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private readonly injector = inject(Injector);
     sidepanelConfig = inject(KbqSidepanelConfig);
     private readonly window = inject(KBQ_WINDOW);
+
+    /** @docs-private */
+    protected readonly a11yLocaleConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
+        'a11y',
+        KBQ_A11Y_LOCALE_CONFIGURATION
+    );
 
     /** The portal outlet inside of this container into which the content will be loaded. */
     readonly portalOutlet = viewChild.required(CdkPortalOutlet);
@@ -85,6 +112,19 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
 
     /** Whether the component has been destroyed. */
     private destroyed?: boolean;
+
+    /** Viewport width the managed bounds follow. A plain `innerWidth` read would leave the computed cached. */
+    private readonly viewportWidth = signal(this.window.innerWidth);
+
+    /** Lower and upper ends of `kbqSidepanelClampWidth` for the current config and viewport. */
+    private readonly widthBounds = computed(() => {
+        const viewport = this.viewportWidth();
+
+        return {
+            min: this.clampWidth(-Number.MAX_VALUE, viewport),
+            max: this.clampWidth(Number.MAX_VALUE, viewport)
+        };
+    });
 
     /** Whether the sidepanel moves without motion. */
     protected readonly animationsDisabled = kbqAnimationsDisabled();
@@ -153,6 +193,23 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     readonly widthManaged = signal(false);
     readonly widthCommit = new Subject<number>();
 
+    /** @docs-private */
+    protected readonly resizeDirection = computed(() => {
+        if (!this.sidepanelConfig.resizable) return null;
+
+        return kbqSidepanelResizeDirection(this.position);
+    });
+
+    /** @docs-private */
+    protected readonly resolvedMin = computed(() => this.widthBounds().min);
+
+    /** @docs-private */
+    protected readonly resolvedMax = computed(() => this.widthBounds().max);
+
+    private readonly viewportResize: Subscription = fromEvent(this.window, 'resize').subscribe(() =>
+        this.onWindowResize()
+    );
+
     /** Whether the panel exposes the clickable indent strip of the sidepanel stacked underneath it. */
     get withIndent(): boolean {
         return this._withIndent();
@@ -202,19 +259,41 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
 
     ngOnDestroy(): void {
         this.destroyed = true;
+        this.viewportResize.unsubscribe();
     }
 
     useWidth(width: number): void {
-        const next = kbqSidepanelClampWidth(
-            width,
-            this.sidepanelConfig.minWidth ?? 400,
-            this.sidepanelConfig.maxWidth ?? 960,
-            this.window.innerWidth
-        );
+        this.commitWidth(width);
+    }
 
-        this.widthManaged.set(true);
-        this.width.set(next);
-        this.widthCommit.next(next);
+    /** @docs-private */
+    protected resizeFromPointer({ width }: KbqResizerSizeChangeEvent): void {
+        this.commitWidth(width);
+    }
+
+    /** @docs-private */
+    protected resizeFromKey(event: KeyboardEvent): void {
+        const directionX = this.resizeDirection()?.[0];
+
+        if (directionX !== -1 && directionX !== 1) return;
+
+        const step = kbqSidepanelKeyboardDelta(event.key, event.shiftKey, directionX);
+
+        if (!step.consume) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        // The preset is only a class until the first resize, so the first key starts from the rendered width.
+        const base = this.widthManaged() ? this.width() : this.elementRef.nativeElement.offsetWidth;
+
+        this.commitWidth(base + step.delta);
+    }
+
+    /** @docs-private */
+    protected resetWidth(event: Event): void {
+        event.preventDefault();
+        this.commitWidth(kbqSidepanelPresetWidth(this.sidepanelConfig.size));
     }
 
     /**
@@ -347,5 +426,30 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
         if (this.portalOutlet().hasAttached()) {
             throw Error('Attempting to attach sidepanel content after content is already attached');
         }
+    }
+
+    private clampWidth(width: number, viewport = this.window.innerWidth): number {
+        return kbqSidepanelClampWidth(
+            width,
+            this.sidepanelConfig.minWidth ?? 400,
+            this.sidepanelConfig.maxWidth ?? 960,
+            viewport
+        );
+    }
+
+    private commitWidth(width: number): void {
+        const next = this.clampWidth(width);
+
+        this.widthManaged.set(true);
+        this.width.set(next);
+        this.widthCommit.next(next);
+    }
+
+    private onWindowResize(): void {
+        this.viewportWidth.set(this.window.innerWidth);
+
+        if (!this.widthManaged()) return;
+
+        this.width.set(this.clampWidth(this.width()));
     }
 }

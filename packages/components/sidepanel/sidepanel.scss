@@ -147,6 +147,35 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
     }
 }
 
+// The size presets cap `max-width`. An inline width cannot grow past that cap, so lift it once the
+// width is managed. The host binding then supplies the resolved upper bound.
+.kbq-sidepanel-container_left.kbq-sidepanel_width-managed,
+.kbq-sidepanel-container_right.kbq-sidepanel_width-managed {
+    &.kbq-sidepanel_small,
+    &.kbq-sidepanel_medium,
+    &.kbq-sidepanel_large {
+        max-width: none;
+    }
+}
+
+.kbq-sidepanel-resizer {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+
+    inline-size: var(--kbq-size-l);
+
+    touch-action: none;
+}
+
+.kbq-sidepanel-container_right .kbq-sidepanel-resizer {
+    inset-inline-start: calc(var(--kbq-size-l) / -2);
+}
+
+.kbq-sidepanel-container_left .kbq-sidepanel-resizer {
+    inset-inline-end: calc(var(--kbq-size-l) / -2);
+}
+
 .kbq-sidepanel-wrapper {
     position: relative;
 

@@ -1750,6 +1750,92 @@ describe('KbqSidepanelService state saving', () => {
     });
 });
 
+describe('resize', () => {
+    let sidepanelService: KbqSidepanelService;
+    let overlayContainer: OverlayContainer;
+    let fixture: ComponentFixture<RootComponent>;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [KbqSidepanelModule, SidepanelTestModule]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(RootComponent);
+        fixture.detectChanges();
+
+        sidepanelService = TestBed.inject(KbqSidepanelService);
+        overlayContainer = TestBed.inject(OverlayContainer);
+    });
+
+    afterEach(() => {
+        overlayContainer.ngOnDestroy();
+    });
+
+    const handle = () => overlayContainer.getContainerElement().querySelector<HTMLElement>('.kbq-sidepanel-resizer');
+
+    it('renders no handle unless the panel is resizable and horizontal', () => {
+        sidepanelService.open(SimpleSidepanelExample, { position: KbqSidepanelPosition.Right });
+        expect(handle()).toBeNull();
+
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Top });
+        expect(handle()).toBeNull();
+    });
+
+    it('places the handle on the inner edge of a right panel', () => {
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Right });
+        expect(handle()?.getAttribute('data-direction')).toBe('-1,0');
+    });
+
+    it('places the handle on the inner edge of a left panel', () => {
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Left });
+        expect(handle()?.getAttribute('data-direction')).toBe('1,0');
+    });
+
+    it('exposes the handle as a vertical separator', () => {
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Right });
+
+        expect(handle()?.getAttribute('role')).toBe('separator');
+        expect(handle()?.getAttribute('aria-orientation')).toBe('vertical');
+        expect(handle()?.getAttribute('tabindex')).toBe('0');
+        expect(handle()?.getAttribute('aria-valuemin')).toBe('400');
+        expect(handle()?.getAttribute('aria-valuemax')).toBe('960');
+        expect(handle()?.getAttribute('aria-valuetext')).toMatch(/px$/);
+    });
+
+    it('grows a right panel when ArrowLeft is pressed and stops at the minimum', () => {
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            resizable: true,
+            position: KbqSidepanelPosition.Right,
+            minWidth: 400,
+            maxWidth: 960
+        });
+        const separator = handle()!;
+
+        Object.defineProperty(separator.parentElement, 'offsetWidth', { configurable: true, value: 640 });
+
+        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        expect(ref.width()).toBe(641);
+
+        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
+        expect(ref.width()).toBe(651);
+
+        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+        expect(ref.width()).toBe(651);
+    });
+
+    it('returns to the size preset on double-click', () => {
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            resizable: true,
+            size: KbqSidepanelSize.Large
+        });
+
+        ref.containerInstance.useWidth(700);
+        handle()?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+        expect(ref.width()).toBe(960);
+    });
+});
+
 @Component({
     imports: [KbqSidepanelModule, KbqButtonModule],
     template: `
