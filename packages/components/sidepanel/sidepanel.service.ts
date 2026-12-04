@@ -122,7 +122,7 @@ export class KbqSidepanelService implements OnDestroy {
     private readonly stateSavingRefs = new Map<string, KbqSidepanelStateSavingRef>();
 
     /** Width last committed for a state-saving key, written together with the opened flag. */
-    private readonly widths = new Map<string, number>();
+    private readonly widthsAtThisLevel = new Map<string, number>();
     private readonly bulkClosedAtThisLevel = new WeakSet<KbqSidepanelRef>();
 
     /** Keeps track of the currently-open sidepanels. */
@@ -143,6 +143,11 @@ export class KbqSidepanelService implements OnDestroy {
      */
     private get bulkClosed(): WeakSet<KbqSidepanelRef> {
         return this.parentSidepanelService ? this.parentSidepanelService.bulkClosed : this.bulkClosedAtThisLevel;
+    }
+
+    // The opener's close writes from the opener's instance, and `clearSavedState` is often the root's.
+    private get widths(): Map<string, number> {
+        return this.parentSidepanelService ? this.parentSidepanelService.widths : this.widthsAtThisLevel;
     }
 
     ngOnDestroy() {
@@ -243,10 +248,16 @@ export class KbqSidepanelService implements OnDestroy {
             if (typeof saved?.width === 'number') {
                 container.useWidth(saved.width);
                 this.rememberWidth(fullConfig.stateSavingKey, container.width());
+            } else {
+                this.widths.delete(fullConfig.stateSavingKey);
             }
+        } else if (fullConfig.stateSavingKey) {
+            this.widths.delete(fullConfig.stateSavingKey);
         }
 
         container.widthCommit.subscribe((width) => {
+            if (!fullConfig.resizable) return;
+
             this.rememberWidth(fullConfig.stateSavingKey, width);
             this.writeState(fullConfig.stateSavingKey, true);
         });
