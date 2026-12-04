@@ -53,6 +53,7 @@ class TestFileUploadContext {
             [for]="for"
             [onlyDirectory]="onlyDirectory"
             [describedBy]="describedBy"
+            [labelledBy]="labelledBy"
             [invalid]="invalid"
             (fileChange)="onFileChange($event)"
         >
@@ -67,6 +68,7 @@ class TestFileLoader {
     for: string | null = null;
     onlyDirectory: boolean | null = null;
     describedBy: string | null = null;
+    labelledBy: string | null = null;
     invalid = false;
     fileChangeEvent: Event | null = null;
 
@@ -401,6 +403,18 @@ describe('KbqFileLoader', () => {
             expect(inputElement.getAttribute('aria-invalid')).toBe('true');
         });
 
+        it('should write labelledBy onto the file input', () => {
+            const fixture = createComponent(TestFileLoader);
+
+            fixture.componentInstance.labelledBy = 'field-label';
+            fixture.detectChanges();
+
+            const inputElement = fixture.debugElement.query(By.directive(KbqFileLoader)).componentInstance.input()
+                .nativeElement as HTMLInputElement;
+
+            expect(inputElement.getAttribute('aria-labelledby')).toBe('field-label');
+        });
+
         it('should omit both attributes by default', () => {
             const fixture = createComponent(TestFileLoader);
 
@@ -410,6 +424,7 @@ describe('KbqFileLoader', () => {
                 .nativeElement as HTMLInputElement;
 
             expect(inputElement.hasAttribute('aria-describedby')).toBe(false);
+            expect(inputElement.hasAttribute('aria-labelledby')).toBe(false);
             expect(inputElement.hasAttribute('aria-invalid')).toBe(false);
         });
     });

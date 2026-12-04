@@ -52,6 +52,7 @@ export class KbqFileUploadContext {
             type="file"
             class="cdk-visually-hidden"
             [attr.aria-describedby]="describedBy()"
+            [attr.aria-labelledby]="labelledBy()"
             [attr.aria-invalid]="invalid() || null"
             [attr.multiple]="innerMultiple() || null"
             [attr.webkitdirectory]="innerOnlyDirectory() || null"
@@ -91,6 +92,9 @@ export class KbqFileLoader {
 
     /** Ids of the elements describing the file input, written to its `aria-describedby`. */
     readonly describedBy = input<string | null>(null);
+
+    /** Id of the element that names the file input, written to its `aria-labelledby`. */
+    readonly labelledBy = input<string | null>(null);
 
     /** Whether the file input holds a value the form rejects, reported through `aria-invalid`. */
     readonly invalid = input(false, { transform: booleanAttribute });
