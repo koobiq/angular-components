@@ -17,7 +17,11 @@
             [attr.aria-expanded]="viewContentRole() ? isEditMode() : null"
             [attr.aria-disabled]="viewContentRole() && disabled() ? true : null"
         >
-            <ng-content select="[kbqInlineEditViewMode]" />
+            @if (viewTemplate(); as view) {
+                <ng-container *ngTemplateOutlet="view.template; context: { $implicit: displayedValue() }" />
+            } @else {
+                <ng-content select="[kbqInlineEditViewMode]" />
+            }
         </div>
 
         @if (hasInteractiveContent() && mode() === 'view' && !disabled()) {
@@ -71,6 +75,7 @@
                 (keydown.shift.tab)="onPanelTab($event, panel, true)"
             >
                 <div
+                    #controlContainer
                     class="kbq-inline-edit__control-container"
                     kbqTrigger="manual"
                     [kbqTooltipColor]="colors.Error"
@@ -79,9 +84,7 @@
                     [kbqTooltipArrow]="false"
                     [kbqPlacement]="tooltipPlacement() ?? placements.TopLeft"
                     [kbqTooltipScrollStrategy]="validationTooltipScrollStrategy"
-                >
-                    <ng-content select="[kbqInlineEditEditMode]" />
-                </div>
+                ></div>
 
                 @if (showActions()) {
                     <div
@@ -117,5 +120,11 @@
                 }
             </div>
         </ng-template>
+    </div>
+
+    <div #editHostHome class="kbq-inline-edit__edit-host-home">
+        <div #editHost class="kbq-inline-edit__edit-host" [hidden]="!isEditMode()">
+            <ng-content select="[kbqInlineEditEditMode]" />
+        </div>
     </div>
 </div>

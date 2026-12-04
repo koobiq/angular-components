@@ -2875,6 +2875,85 @@ describe('KbqInlineEdit', () => {
             expect(edit.displayedValue()).toBe(before);
         });
     });
+
+    describe('view template', () => {
+        it('should render the view template from the displayed value and keep it while the input changes', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(ViewTemplateHost);
+            const fromTemplate = (): string | undefined =>
+                fixture.nativeElement.querySelector('.from-template')?.textContent?.trim();
+
+            expect(fromTemplate()).toBe('Alpha');
+
+            getInlineEditDebugElement(fixture.debugElement).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            fixture.componentInstance.value.set('Draft');
+            fixture.componentInstance.control.setValue('Draft');
+            fixture.detectChanges();
+
+            expect(getInlineEditDebugElement(fixture.debugElement).componentInstance.mode()).toBe('edit');
+            expect(fromTemplate()).toBe('Alpha');
+        });
+
+        it('should keep an element view template projecting its own markup', () => {
+            const fixture = setup(DisplayedValueHost);
+            const projected: HTMLElement | null = getViewContentDebugElement(
+                fixture.debugElement
+            ).nativeElement.querySelector('[kbqInlineEditViewMode]');
+
+            expect(projected?.tagName).toBe('DIV');
+            expect(projected?.textContent?.trim()).toBe('Alpha');
+            expect(fixture.nativeElement.querySelector('.from-template')).toBeNull();
+        });
+    });
+
+    describe('edit host', () => {
+        const open = async (fixture: ComponentFixture<EditHostSpec>): Promise<void> => {
+            getInlineEditDebugElement(fixture.debugElement).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        const cancel = async (fixture: ComponentFixture<EditHostSpec>): Promise<void> => {
+            const overlay = getOverlayElement()!;
+
+            dispatchKeyboardEvent(overlay, 'keydown', ESCAPE, overlay, 'Escape');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        it('should keep the edit host mounted across open and cancel', async () => {
+            vi.useFakeTimers();
+            EditHostProbe.constructions = 0;
+
+            const fixture = setup(EditHostSpec);
+            const inlineEdit = (): HTMLElement => getInlineEditDebugElement(fixture.debugElement).nativeElement;
+            const probe = (): HTMLElement | null => document.querySelector('edit-host-probe');
+
+            expect(inlineEdit().contains(probe())).toBe(true);
+            expect(EditHostProbe.constructions).toBe(1);
+
+            await open(fixture);
+
+            expect(EditHostProbe.constructions).toBe(1);
+            expect(document.querySelector('.kbq-inline-edit__control-container')?.contains(probe())).toBe(true);
+            expect(probe()?.closest('.kbq-inline-edit__edit-host')?.hasAttribute('hidden')).toBe(false);
+
+            await cancel(fixture);
+
+            expect(getOverlayElement()).toBeNull();
+            expect(EditHostProbe.constructions).toBe(1);
+            expect(inlineEdit().contains(probe())).toBe(true);
+            expect(probe()?.closest('.kbq-inline-edit__edit-host')?.hasAttribute('hidden')).toBe(true);
+
+            await open(fixture);
+
+            expect(EditHostProbe.constructions).toBe(1);
+        });
+    });
 });
 
 /** Field bag shared by the hosts below. Not a directive: nothing here needs Angular to see it. */
@@ -3827,3 +3906,48 @@ class DisplayedValueWithoutHandlerHost {
     readonly control = new FormControl('Alpha', { nonNullable: true });
     saveHandler: (() => Observable<unknown>) | undefined = undefined;
 }
+
+@Component({
+    selector: 'view-template-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit [getValueHandler]="read">
+            <ng-template let-value kbqInlineEditViewMode>
+                <span class="from-template">{{ value }}</span>
+            </ng-template>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class ViewTemplateHost {
+    readonly value = signal('Alpha');
+    readonly control = new FormControl('Alpha', { nonNullable: true });
+
+    readonly read = (): string => this.value();
+}
+
+@Component({
+    selector: 'edit-host-probe',
+    template: ''
+})
+class EditHostProbe {
+    static constructions = 0;
+
+    constructor() {
+        EditHostProbe.constructions++;
+    }
+}
+
+@Component({
+    selector: 'edit-host-spec',
+    imports: [KbqInlineEditModule, EditHostProbe],
+    template: `
+        <kbq-inline-edit>
+            <div kbqInlineEditViewMode>View</div>
+            <edit-host-probe kbqInlineEditEditMode />
+        </kbq-inline-edit>
+    `
+})
+class EditHostSpec {}
