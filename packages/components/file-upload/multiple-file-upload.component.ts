@@ -33,7 +33,7 @@ import {
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
-import { KbqHint } from '@koobiq/components/form-field';
+import { KbqError, KbqHint, KbqLabel } from '@koobiq/components/form-field';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
 import { KbqListModule } from '@koobiq/components/list';
 import { KbqProgressSpinnerModule, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
@@ -173,6 +173,12 @@ export class KbqMultipleFileUploadComponent
     /** @docs-private */
     protected readonly hint = contentChildren(KbqHint);
 
+    /** @docs-private */
+    protected readonly error = contentChildren(KbqError);
+
+    /** @docs-private */
+    protected readonly label = contentChild(KbqLabel);
+
     /** Remove controls of the rendered rows, used to keep focus in the list after a deletion. */
     // `read` is load-bearing: `kbq-icon-button` is a component, so a bare `#fileAction` reference
     // would resolve to its instance rather than to the element.
@@ -186,14 +192,6 @@ export class KbqMultipleFileUploadComponent
 
     /** An object used to control the error state of the component. Defaults to the injected `ErrorStateMatcher`. */
     errorStateMatcher: ErrorStateMatcher = this.defaultErrorStateMatcher;
-
-    /** @docs-private */
-    protected readonly describedBy = computed(
-        () =>
-            this.hint()
-                .map((hint) => hint.id())
-                .join(' ') || null
-    );
 
     /** @docs-private */
     protected readonly captionContext = computed<KbqFileUploadCaptionContext>(() => {
@@ -238,7 +236,7 @@ export class KbqMultipleFileUploadComponent
 
     /** @docs-private */
     get hasHint(): boolean {
-        return this.hint().length > 0;
+        return this.hint().length > 0 || (this.invalid && this.error().length > 0);
     }
 
     /**
@@ -328,6 +326,33 @@ export class KbqMultipleFileUploadComponent
 
     ngAfterViewInit() {
         this.stateChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
+    }
+
+    /**
+     * Ids of the projected field error and hints for the file input.
+     *
+     * A method, not a computed: `errorState` is a plain field written in `ngDoCheck`, so a computed
+     * that read it would keep the previous ids.
+     *
+     * @docs-private
+     */
+    protected describedBy(): string | null {
+        const ids = [
+            ...(this.invalid ? this.error().map((item) => item.id()) : []),
+            ...this.hint().map((item) => item.id())
+        ];
+
+        return ids.join(' ') || null;
+    }
+
+    /** Id of the file input the projected label points at. @docs-private */
+    protected fileInputId(): string {
+        return this.fileUploadContext.id() || this.inputId();
+    }
+
+    /** Id of the projected label, or `null` when there is none. @docs-private */
+    protected labelId(): string | null {
+        return this.label() ? `${this.fileInputId()}-label` : null;
     }
 
     /**

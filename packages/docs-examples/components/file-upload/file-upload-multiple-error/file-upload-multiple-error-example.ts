@@ -9,7 +9,10 @@ import {
 } from '@angular/forms';
 import { type ErrorStateMatcher, kbqErrorStateMatcherProvider } from '@koobiq/components/core';
 import { type KbqFileItem, KbqMultipleFileUploadComponent } from '@koobiq/components/file-upload';
+import { KbqError, KbqLabel } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 @Injectable()
 export class CustomErrorStateMatcher implements ErrorStateMatcher {
@@ -25,11 +28,15 @@ export class CustomErrorStateMatcher implements ErrorStateMatcher {
     selector: 'file-upload-multiple-error-example',
     imports: [
         ReactiveFormsModule,
+        KbqError,
+        KbqLabel,
         KbqIconModule,
         KbqMultipleFileUploadComponent
     ],
     template: `
         <kbq-multiple-file-upload inputId="file-upload-multiple-error-overview" [formControl]="fileUpload">
+            <kbq-label>{{ t().label }}</kbq-label>
+            <kbq-error>{{ t().fileRequired }}</kbq-error>
             <ng-template #kbqFileIcon let-file>
                 @if (!file.hasError) {
                     <i kbq-icon="kbq-file-text-o_16"></i>
@@ -45,5 +52,6 @@ export class CustomErrorStateMatcher implements ErrorStateMatcher {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FileUploadMultipleErrorExample {
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly fileUpload = new FormControl<KbqFileItem | null>(null, Validators.required);
 }
