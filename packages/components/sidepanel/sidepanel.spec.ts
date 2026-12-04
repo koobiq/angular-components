@@ -1521,6 +1521,62 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: true });
     });
 
+    it('keeps a saved width off the record until a resize commits one', () => {
+        sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('restores a saved width onto the ref when the panel is resizable', () => {
+        store.setState(key, { opened: true, width: 700 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            resizable: true,
+            size: KbqSidepanelSize.Medium
+        });
+
+        expect(ref.width()).toBe(700);
+        expect(store.getState(key)).toEqual({ opened: true, width: 700 });
+    });
+
+    it('ignores a saved width when the panel is not resizable', () => {
+        store.setState(key, { opened: true, width: 700 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            size: KbqSidepanelSize.Small
+        });
+
+        expect(ref.width()).toBe(400);
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('drops a non-numeric width and still reports the panel as open', () => {
+        store.setState(key, { opened: true, width: 'wide' });
+
+        expect(sidepanelService.wasOpen(key)).toBe(true);
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        expect(ref.width()).toBe(640);
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('clamps a restored width to the bounds of this open', () => {
+        store.setState(key, { opened: false, width: 1200 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            resizable: true,
+            minWidth: 500,
+            maxWidth: 800
+        });
+
+        expect(ref.width()).toBe(800);
+        expect(store.getState(key)).toEqual({ opened: true, width: 800 });
+    });
+
     it('records the sidepanel as closed once it is closed on its own', async () => {
         vi.useFakeTimers();
 

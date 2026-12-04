@@ -19,13 +19,14 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { type Observable, Subject } from 'rxjs';
-import { kbqAfterAnimations, kbqAnimationsDisabled } from '@koobiq/components/core';
+import { KBQ_WINDOW, kbqAfterAnimations, kbqAnimationsDisabled } from '@koobiq/components/core';
 import {
     type KbqSidepanelAnimationEvent,
     KbqSidepanelAnimationState,
     kbqSidepanelTransformAnimation
 } from './sidepanel-animations';
 import { KbqSidepanelConfig, KbqSidepanelPosition, KbqSidepanelSize } from './sidepanel-config';
+import { kbqSidepanelClampWidth, kbqSidepanelPresetWidth } from './sidepanel-resize';
 
 export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepanel-with-indent');
 
@@ -63,6 +64,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private changeDetectorRef = inject(ChangeDetectorRef);
     private readonly injector = inject(Injector);
     sidepanelConfig = inject(KbqSidepanelConfig);
+    private readonly window = inject(KBQ_WINDOW);
 
     /** The portal outlet inside of this container into which the content will be loaded. */
     readonly portalOutlet = viewChild.required(CdkPortalOutlet);
@@ -147,6 +149,9 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
                 return 1;
         }
     });
+    readonly width = signal(kbqSidepanelPresetWidth(this.sidepanelConfig.size));
+    readonly widthManaged = signal(false);
+    readonly widthCommit = new Subject<number>();
 
     /** Whether the panel exposes the clickable indent strip of the sidepanel stacked underneath it. */
     get withIndent(): boolean {
@@ -197,6 +202,19 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
 
     ngOnDestroy(): void {
         this.destroyed = true;
+    }
+
+    useWidth(width: number): void {
+        const next = kbqSidepanelClampWidth(
+            width,
+            this.sidepanelConfig.minWidth ?? 400,
+            this.sidepanelConfig.maxWidth ?? 960,
+            this.window.innerWidth
+        );
+
+        this.widthManaged.set(true);
+        this.width.set(next);
+        this.widthCommit.next(next);
     }
 
     /**

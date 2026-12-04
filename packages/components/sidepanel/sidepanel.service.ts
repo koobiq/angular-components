@@ -25,9 +25,10 @@ import { KbqSidepanelRef } from './sidepanel-ref';
 /** Injection token that can be used to specify default sidepanel options. */
 export const KBQ_SIDEPANEL_DEFAULT_OPTIONS = new InjectionToken<KbqSidepanelConfig>('kbq-sidepanel-default-options');
 
-/** The persisted state of a sidepanel — whether it was open. */
+/** The persisted state of a sidepanel — whether it was open, and the width after a resize. */
 export interface KbqSidepanelState {
     opened: boolean;
+    width?: number;
 }
 
 /**
@@ -38,9 +39,14 @@ export interface KbqSidepanelState {
  * hand-edited entry would decide whether a sidepanel opens.
  */
 const normalizeSidepanelState = (parsed: unknown): KbqSidepanelState | null => {
-    const opened = (parsed as Partial<KbqSidepanelState> | null)?.opened;
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
 
-    return typeof opened === 'boolean' ? { opened } : null;
+    const { opened, width } = parsed as Partial<KbqSidepanelState>;
+
+    if (typeof opened !== 'boolean') return null;
+    if (typeof width !== 'number' || !Number.isFinite(width)) return { opened };
+
+    return { opened, width };
 };
 
 /**
@@ -114,6 +120,9 @@ export class KbqSidepanelService implements OnDestroy {
      * `clearOrphans()` would sweep away exactly what the next visit is meant to restore.
      */
     private readonly stateSavingRefs = new Map<string, KbqSidepanelStateSavingRef>();
+
+    /** Width last committed for a state-saving key, written together with the opened flag. */
+    private readonly widths = new Map<string, number>();
     private readonly bulkClosedAtThisLevel = new WeakSet<KbqSidepanelRef>();
 
     /** Keeps track of the currently-open sidepanels. */
@@ -226,6 +235,20 @@ export class KbqSidepanelService implements OnDestroy {
             if (!this.bulkClosed.has(ref)) {
                 this.writeState(fullConfig.stateSavingKey, false);
             }
+        });
+
+        if (fullConfig.resizable && fullConfig.stateSavingKey && this.stateSavingService.isEnabled()) {
+            const saved = normalizeSidepanelState(this.stateStore.getState(fullConfig.stateSavingKey));
+
+            if (typeof saved?.width === 'number') {
+                container.useWidth(saved.width);
+                this.rememberWidth(fullConfig.stateSavingKey, container.width());
+            }
+        }
+
+        container.widthCommit.subscribe((width) => {
+            this.rememberWidth(fullConfig.stateSavingKey, width);
+            this.writeState(fullConfig.stateSavingKey, true);
         });
 
         this.writeState(fullConfig.stateSavingKey, true);
@@ -413,11 +436,18 @@ export class KbqSidepanelService implements OnDestroy {
         return this.openedSidepanels.some((ref) => ref.config.stateSavingKey === key);
     }
 
+    private rememberWidth(key: string | undefined, width: number): void {
+        if (!key) return;
+
+        this.widths.set(key, width);
+    }
+
     /** Records whether the sidepanel persisting under `key` is open. A sidepanel without a key is not. */
     private writeState(key: string | undefined, opened: boolean): void {
         if (!key || !this.stateSavingService.isEnabled()) return;
 
-        const state: KbqSidepanelState = { opened };
+        const width = this.widths.get(key);
+        const state: KbqSidepanelState = width === undefined ? { opened } : { opened, width };
 
         this.stateStore.setState(key, state);
         this.trackState(key, state);
