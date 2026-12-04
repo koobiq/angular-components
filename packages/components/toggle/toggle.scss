@@ -33,6 +33,9 @@ $toggle-thumb-offset: 8px;
     }
 
     .kbq-toggle-layout {
+        // required for `.cdk-visually-hidden` input to be positioned correctly
+        position: relative;
+
         display: inline-flex;
         flex-direction: row;
         align-items: flex-start;
