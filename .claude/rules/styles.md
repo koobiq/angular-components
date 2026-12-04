@@ -26,4 +26,3 @@ paths:
 - Do not join two elements with a `-1px` margin unless the covering element is opaque: the `--kbq-states-background-*` tokens are translucent, and the overlap doubles the alpha into a visible hairline.
 - To truncate a label next to icons, give the label its own block box (`kbq-truncate-line()`, `min-width: 0`) inside a flex row, with the icons beside it, and put `#kbqTitleContainer` and `#kbqTitleText` on that box so the tooltip measures what actually truncates. An empty label box needs `:empty { display: none }`, or the row's `gap` shifts a lone icon off centre.
 - A CSS transition does not run on an element's first style resolution, so an entrance set before the first render needs keyframes. Every animated rule includes `kbq-animations-off()` (see `components.md`).
-- `kbq-tag` themes only `theme`, `contrast-fade`, `error` and `warning`: `success` and `theme-fade` have no tag theme and render transparent.
