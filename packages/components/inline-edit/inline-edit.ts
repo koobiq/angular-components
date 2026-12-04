@@ -442,6 +442,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** Set while Tab-chaining, where the next inline edit — not this one — has to end up focused. */
     private chainingToNextInlineEdit = false;
 
+    /** Value View Mode renders. Frozen while Edit Mode is open. */
+    readonly displayedValue = signal<unknown>(undefined);
+
     /** @docs-private */
     protected readonly isSaving = computed(() => this.saveStatus() === 'pending' || this.saveStatus() === 'progress');
 
@@ -541,6 +544,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
             onCleanup(() => subscription.unsubscribe());
         });
+
+        // Reading `getValue()` while Edit Mode is open would track the handler signal and publish the draft.
+        effect(() => {
+            if (this.mode() !== 'view' || this.saveStatus() !== 'idle') return;
+
+            this.displayedValue.set(this.getValue());
+        });
     }
 
     /** Manually switch mode. Does nothing while a `saveHandler` request is in flight. */
@@ -587,6 +597,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             if (this.saveStatus() !== 'error') return;
 
             this.setValue(this.lastSavedValue);
+            this.displayedValue.set(this.lastSavedValue);
             this.initialValue = this.lastSavedValue;
             this.saveStatusSource.set('idle');
 
@@ -710,6 +721,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // Client-side validation has passed, so editing is over either way: with a handler the request runs in the
         // background, and view mode reports how it went. Focus goes back with the mode, not with the response,
         // which lands long after the user has moved on.
+        this.displayedValue.set(this.getValue());
         this.toggleMode();
         this.restoreFocus();
 

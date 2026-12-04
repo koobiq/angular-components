@@ -2617,6 +2617,184 @@ describe('KbqInlineEdit', () => {
             expect(modalClosing).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe('displayed value', () => {
+        const viewText = (debugElement: DebugElement): string =>
+            getViewContentDebugElement(debugElement).nativeElement.textContent.trim();
+
+        const inlineEditOf = (fixture: ComponentFixture<DisplayedValueHost>): KbqInlineEdit =>
+            getInlineEditDebugElement(fixture.debugElement).componentInstance;
+
+        const openEditMode = async (fixture: ComponentFixture<DisplayedValueHost>): Promise<void> => {
+            getInlineEditDebugElement(fixture.debugElement).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        const commitWithEnter = async (fixture: ComponentFixture<DisplayedValueHost>): Promise<void> => {
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+        };
+
+        const setBoth = (fixture: ComponentFixture<DisplayedValueHost>, next: string): void => {
+            fixture.componentInstance.value.set(next);
+            fixture.componentInstance.control.setValue(next);
+        };
+
+        it('should show the handler value after setup', () => {
+            const fixture = setup(DisplayedValueHost);
+            const edit = inlineEditOf(fixture);
+
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(viewText(fixture.debugElement)).toBe('Alpha');
+        });
+
+        it('should keep the opened value while edit mode is open', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            setBoth(fixture, 'Draft');
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+        });
+
+        it('should keep the opened value when the commit is invalid', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.control.addValidators(Validators.required);
+            componentInstance.control.updateValueAndValidity();
+            await openEditMode(fixture);
+            setBoth(fixture, '');
+            await commitWithEnter(fixture);
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+        });
+
+        it('should publish the draft in the same check that returns to view mode', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('view');
+            expect(edit.displayedValue()).toBe('Beta');
+        });
+
+        it('should show the committed value while the save has not emitted', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+            await commitWithEnter(fixture);
+
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+            expect(['pending', 'progress']).toContain(edit.saveStatus());
+        });
+
+        it('should keep the rejected value until rollback restores the last saved value', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+            await commitWithEnter(fixture);
+
+            request$.error(new Error('Server error'));
+            fixture.detectChanges();
+
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+            expect(componentInstance.saved).not.toHaveBeenCalled();
+
+            edit.rollback();
+            fixture.detectChanges();
+
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(componentInstance.control.value).toBe('Alpha');
+            expect(componentInstance.saved).not.toHaveBeenCalled();
+        });
+
+        it('should show the opened value when escape cancels the draft', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+
+            await openEditMode(fixture);
+            setBoth(fixture, 'Discard');
+
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ESCAPE, input, 'Escape');
+            fixture.detectChanges();
+
+            expect(viewText(fixture.debugElement)).toBe('Alpha');
+        });
+
+        it('should follow an external write while idle and ignore one after a rejected save', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            setBoth(fixture, 'Outside');
+            fixture.detectChanges();
+
+            expect(edit.displayedValue()).toBe('Outside');
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+            await commitWithEnter(fixture);
+            request$.error(new Error('Server error'));
+            fixture.detectChanges();
+
+            expect(edit.saveStatus()).toBe('error');
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+
+            setBoth(fixture, 'Outside');
+            fixture.detectChanges();
+
+            expect(edit.saveStatus()).toBe('error');
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+        });
+    });
 });
 
 /** Field bag shared by the hosts below. Not a directive: nothing here needs Angular to see it. */
@@ -3516,4 +3694,39 @@ export class TestInlineEditDrivenByEffect {
             this.inlineEdit().commit();
         });
     }
+}
+
+@Component({
+    selector: 'displayed-value-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit
+            #edit="kbqInlineEdit"
+            [getValueHandler]="read"
+            [setValueHandler]="write"
+            [saveHandler]="saveHandler"
+            (saved)="saved()"
+        >
+            <div kbqInlineEditViewMode>{{ edit.displayedValue() }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class DisplayedValueHost {
+    readonly value = signal('Alpha');
+    readonly control = new FormControl('Alpha', { nonNullable: true });
+    saveHandler: (() => Observable<unknown>) | undefined = undefined;
+    readonly saved = vi.fn();
+
+    readonly read = () => this.value();
+
+    /** `rollback()` and `cancel()` restore through `setValue`, which only reaches this signal via the handler. */
+    readonly write = (next: unknown): void => {
+        const text = typeof next === 'string' ? next : '';
+
+        this.value.set(text);
+        this.control.setValue(text);
+    };
 }
