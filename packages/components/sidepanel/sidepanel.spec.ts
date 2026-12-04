@@ -1810,8 +1810,15 @@ describe('resize', () => {
             maxWidth: 960
         });
         const separator = handle()!;
+        const commits: number[] = [];
 
+        ref.containerInstance.widthCommit.subscribe((width) => commits.push(width));
         Object.defineProperty(separator.parentElement, 'offsetWidth', { configurable: true, value: 640 });
+
+        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+
+        expect(ref.containerInstance.widthManaged()).toBe(false);
+        expect(commits).toEqual([]);
 
         separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
         expect(ref.width()).toBe(641);

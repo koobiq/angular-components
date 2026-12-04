@@ -284,6 +284,8 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
         event.preventDefault();
         event.stopPropagation();
 
+        if (step.delta === 0) return;
+
         // The preset is only a class until the first resize, so the first key starts from the rendered width.
         const base = this.widthManaged() ? this.width() : this.elementRef.nativeElement.offsetWidth;
 
