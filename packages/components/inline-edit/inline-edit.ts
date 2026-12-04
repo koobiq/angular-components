@@ -546,8 +546,12 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         });
 
         // Reading `getValue()` while Edit Mode is open would track the handler signal and publish the draft.
+        // Without a handler, `getValue()` reads fields that live in the overlay and are gone in view mode,
+        // so it would replace the value `save()` and `rollback()` just wrote with `undefined`.
         effect(() => {
             if (this.mode() !== 'view' || this.saveStatus() !== 'idle') return;
+
+            if (!this.getValueHandler()) return;
 
             this.displayedValue.set(this.getValue());
         });
