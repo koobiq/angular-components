@@ -1,3 +1,5 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { Component, type DebugElement, effect, signal, type Type, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
@@ -11,6 +13,7 @@ import {
     Validators
 } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { compile } from 'sass';
 import { KBQ_CHECKBOX_CLICK_ACTION } from '@koobiq/components/checkbox';
 import {
     dispatchFakeEvent,
@@ -22,6 +25,9 @@ import {
 import { KbqError, KbqFormFieldModule, KbqHint } from '@koobiq/components/form-field';
 import { type KbqToggleClickAction, KbqToggleComponent, KbqToggleModule } from './index';
 
+const toggleDir = dirname(fileURLToPath(import.meta.url));
+const componentsRoot = resolve(toggleDir, '..');
+
 const createComponent = <T>(component: Type<T>, providers: any[] = []): ComponentFixture<T> => {
     TestBed.configureTestingModule({ imports: [component], providers }).compileComponents();
     const fixture = TestBed.createComponent<T>(component);
@@ -32,6 +38,25 @@ const createComponent = <T>(component: Type<T>, providers: any[] = []): Componen
 };
 
 describe('KbqToggle', () => {
+    beforeAll(() => {
+        if (document.head.querySelector('[data-spec-stylesheet="toggle"]')) {
+            return;
+        }
+
+        const css = [
+            compile(resolve(toggleDir, 'toggle-tokens.scss'), {
+                loadPaths: [componentsRoot],
+                style: 'expanded'
+            }).css,
+            compile(resolve(toggleDir, 'toggle.scss'), { loadPaths: [componentsRoot], style: 'expanded' }).css
+        ].join('\n');
+        const style = document.createElement('style');
+
+        style.dataset.specStylesheet = 'toggle';
+        style.textContent = css;
+        document.head.appendChild(style);
+    });
+
     it('should bind checked in both directions and emit once per user change', () => {
         const fixture = createComponent(ToggleWithTwoWayChecked);
 
@@ -70,6 +95,10 @@ describe('KbqToggle', () => {
             testComponent = fixture.debugElement.componentInstance;
             inputElement = <HTMLInputElement>toggleNativeElement.querySelector('input');
             labelElement = <HTMLLabelElement>toggleNativeElement.querySelector('label');
+        });
+
+        it('should position the layout as the containing block for the visually-hidden input', () => {
+            expect(getComputedStyle(labelElement).position).toBe('relative');
         });
 
         it('should keep a click on a one-way binding until the bound value changes', () => {
