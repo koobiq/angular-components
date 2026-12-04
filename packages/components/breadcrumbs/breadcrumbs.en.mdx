@@ -18,13 +18,13 @@ Breadcrumbs come in several sizes to offer more flexibility for adapting to diff
 
 Two directives shape what a trail renders. `kbqBreadcrumbView` replaces the content of a single item, and `kbqBreadcrumbsSeparator` replaces the separator of the whole trail.
 
-A hidden item in the collapsed-items dropdown uses `dropdownItemTemplate` when it is set. Otherwise the dropdown reuses `kbqBreadcrumbView`, then `text`. The template is the row content inside `kbq-dropdown-item`, not a replacement of the item itself.
+You can give a hidden item in the collapsed-items dropdown its own look. The template fills the row, it does not replace it.
 
 ## Number of Visible Items
 
 `max` caps how many items the trail shows at once; the rest collapse into a dropdown behind an expand button. The button takes one of the slots, so `[max]="4"` renders three items plus the button. `[max]="null"` removes the cap and leaves the collapsing to the available width alone.
 
-Give every `kbq-breadcrumb-item` a `routerLink`: the dropdown rebuilds the collapsed rows from `routerLink` plus `dropdownItemTemplate`, `kbqBreadcrumbView` or `text`, so an item without a destination becomes a row that leads nowhere.
+Give every `kbq-breadcrumb-item` a `routerLink`: the dropdown rebuilds the collapsed rows, so an item without a destination becomes a row that leads nowhere.
 
 ## Disabled State
 
