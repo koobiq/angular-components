@@ -15,13 +15,13 @@
     }
 
     &.kbq-code-block_hide-tabs {
-        .kbq-code-block__actionbar {
+        .kbq-code-block__actionbar::before {
             background: var(--kbq-#{$base}-actionbar-plate-background);
+        }
 
-            .kbq-code-block__actionbar__button-stack {
-                background: var(--kbq-#{$base}-actionbar-background);
-                border-color: var(--kbq-#{$base}-actionbar-border-color);
-            }
+        .kbq-code-block__actionbar .kbq-code-block__actionbar__button-stack {
+            background: var(--kbq-#{$base}-actionbar-background);
+            border-color: var(--kbq-#{$base}-actionbar-border-color);
         }
     }
 
@@ -313,6 +313,7 @@
             @include kbq-code-block-style(filled);
         }
 
+        &.kbq-code-block_hide-tabs:has(.kbq-code-block__main.cdk-keyboard-focused),
         .kbq-code-block__main.cdk-keyboard-focused {
             outline-color: var(--kbq-states-line-focus-theme);
         }
