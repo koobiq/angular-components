@@ -185,6 +185,16 @@
     }
 }
 
+// Parked outside the row until the overlay adopts it, so closing the panel does not destroy the editor.
+.kbq-inline-edit__edit-host-home {
+    display: contents;
+}
+
+// The control container supplies the edit chrome.
+.kbq-inline-edit__edit-host {
+    padding: 0;
+}
+
 .kbq-inline-edit__panel {
     width: 100%;
 

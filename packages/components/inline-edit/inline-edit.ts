@@ -9,7 +9,7 @@ import {
     ScrollDispatcher,
     type ScrollStrategy
 } from '@angular/cdk/overlay';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -33,7 +33,7 @@ import {
     output,
     PendingTasks,
     signal,
-    type TemplateRef,
+    TemplateRef,
     untracked,
     viewChild,
     ViewEncapsulation
@@ -182,6 +182,15 @@ export class KbqInlineEditMenu {
     protected readonly dropdownTrigger = inject(KbqDropdownTrigger, { optional: true });
 }
 
+/** View Mode template. `$implicit` is the value View Mode renders. */
+@Directive({
+    selector: 'ng-template[kbqInlineEditViewMode]'
+})
+export class KbqInlineEditViewMode {
+    /** Template rendered in View Mode. */
+    readonly template = inject(TemplateRef<unknown>);
+}
+
 /**
  * Customizable component that enables edit-in-place logic for specified control and it's view.
  * This component is projecting edit/view mode templates and adds keyboard/pointer handlers.
@@ -191,6 +200,7 @@ export class KbqInlineEditMenu {
     selector: 'kbq-inline-edit',
     imports: [
         CdkConnectedOverlay,
+        NgTemplateOutlet,
         KbqButtonModule,
         KbqIcon,
         KbqTooltipTrigger,
@@ -347,6 +357,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected readonly menu = contentChild(KbqInlineEditMenu);
 
     /** @docs-private */
+    protected readonly viewTemplate = contentChild(KbqInlineEditViewMode);
+
+    /** @docs-private */
     protected readonly label = contentChild(KbqLabel);
 
     /** @docs-private */
@@ -369,6 +382,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** @docs-private */
     protected readonly overlayDir = viewChild.required(CdkConnectedOverlay);
+    private readonly editHost = viewChild<ElementRef<HTMLElement>>('editHost');
+    private readonly editHostHome = viewChild<ElementRef<HTMLElement>>('editHostHome');
+    private readonly controlContainer = viewChild<ElementRef<HTMLElement>>('controlContainer');
 
     private readonly saveStatusSource = signal<KbqInlineEditSaveStatus>('idle');
 
@@ -546,8 +562,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         });
 
         // Reading `getValue()` while Edit Mode is open would track the handler signal and publish the draft.
-        // Without a handler, `getValue()` reads fields that live in the overlay and are gone in view mode,
-        // so it would replace the value `save()` and `rollback()` just wrote with `undefined`.
+        // Without a handler, `displayedValue` changes only in `save()` and `rollback()`.
         effect(() => {
             if (this.mode() !== 'view' || this.saveStatus() !== 'idle') return;
 
@@ -631,6 +646,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         this.overlayLayers.adopt(this.overlayDir().overlayRef, this.elementRef.nativeElement);
 
         this.setOverlayWidth();
+        this.attachEditHost();
 
         // Hides the validation tooltip once the controls accept their values. Ended with the session by hand: an
         // effect otherwise lives as long as its injector, and the tooltip only as long as the panel.
@@ -658,6 +674,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             .subscribe(() => {
                 validationTooltipWatcher.destroy();
                 this.validationTooltipScrollHandle?.cancel();
+                this.detachEditHost();
             });
 
         this.watchTabOutsideThePanel();
@@ -1297,6 +1314,38 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         if (ngControl instanceof AbstractControl) return ngControl;
 
         return ngControl instanceof NgControl ? ngControl.control : null;
+    }
+
+    /** Moves the always-mounted editor into the panel. The view query can still be empty on attach. */
+    private attachEditHost(): void {
+        const editHost = this.editHost()?.nativeElement;
+        const container = this.editHostContainer();
+
+        if (!editHost || !container) return;
+
+        container.appendChild(editHost);
+    }
+
+    /** Puts the editor back when the overlay detaches, including when that view has already been destroyed. */
+    private detachEditHost(): void {
+        if (this.destroyRef.destroyed) return;
+
+        const home = this.editHostHome()?.nativeElement;
+        const editHost = this.editHost()?.nativeElement;
+
+        if (!home || !editHost) return;
+
+        home.appendChild(editHost);
+    }
+
+    private editHostContainer(): HTMLElement | null {
+        const queried = this.controlContainer()?.nativeElement;
+
+        if (queried?.isConnected) return queried;
+
+        return this.overlayDir().overlayRef.overlayElement.querySelector<HTMLElement>(
+            '.kbq-inline-edit__control-container'
+        );
     }
 
     private setOverlayWidth(): void {
