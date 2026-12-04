@@ -36,3 +36,4 @@ Vitest setup (`vitest.config.mts`, `tools/vitest/`) that shapes how specs are wr
 - Stub geometry as a getter that returns 0 unless the element is connected: static numbers let broken measurement code pass.
 - With `HttpTestingController`, a request that an rxjs `timeout` cancelled still sits in the open list: take it with `expectOne()` before `verify()` and check `request.cancelled`.
 - In docs app specs, `@koobiq/docs-examples` and `@koobiq/docs-examples/loader` resolve to the stubs in `apps/docs/src/testing/` (root `tsconfig.json` paths), so no real example loads. A spec that needs one remaps the path.
+- Under jsdom 30, `getComputedStyle` returns initial values instead of `''` (`overflow: visible`, `height: auto`), and specs load no component stylesheets, so a spec sets the inline styles the code checks. Focus is refused inside a `display: none` subtree, every closed `[popover]` included: a Popover API stub must also display the shown element.
