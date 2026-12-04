@@ -20,7 +20,11 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <nav kbq-breadcrumbs>
             @for (breadcrumb of breadcrumbs(); track breadcrumb) {
-                <kbq-breadcrumb-item [routerLink]="breadcrumb.url" [text]="breadcrumb.label">
+                <kbq-breadcrumb-item
+                    [routerLink]="breadcrumb.url"
+                    [text]="breadcrumb.label"
+                    [dropdownItemTemplate]="dropdownItem"
+                >
                     <a
                         *kbqBreadcrumbView
                         tabindex="-1"
@@ -35,6 +39,10 @@ import { TRANSLATIONS } from './l10n';
                         {{ breadcrumb.label }}
                         <i kbq-icon="kbq-file-code-o_16"></i>
                     </a>
+                    <ng-template #dropdownItem>
+                        {{ breadcrumb.label }}
+                        <i kbq-icon="kbq-file-code-o_16"></i>
+                    </ng-template>
                 </kbq-breadcrumb-item>
             }
         </nav>
