@@ -9,9 +9,11 @@ import {
     forwardRef,
     inject,
     InjectionToken,
+    Injector,
     input,
     model,
     numberAttribute,
+    type OnInit,
     output,
     type Provider,
     signal,
@@ -24,6 +26,7 @@ import {
     type ControlValueAccessor,
     FormControl,
     NG_VALUE_ACCESSOR,
+    NgControl,
     ReactiveFormsModule,
     TouchedChangeEvent
 } from '@angular/forms';
@@ -81,6 +84,7 @@ export const kbqInlineEditLocaleConfigurationProvider = (
     template: `
         <kbq-inline-edit
             [getValueHandler]="readValue"
+            [setValueHandler]="restoreValue"
             [showActions]="showActions()"
             [disabled]="isDisabled()"
             [saveHandler]="saveHandler()"
@@ -125,8 +129,9 @@ export const kbqInlineEditLocaleConfigurationProvider = (
         { directive: KbqLocaleOverridesDirective, inputs: ['kbqLocaleOverrides: localeOverrides'] }
     ]
 })
-export class KbqInlineEditInput implements ControlValueAccessor {
+export class KbqInlineEditInput implements ControlValueAccessor, OnInit {
     private readonly destroyRef = inject(DestroyRef);
+    private readonly injector = inject(Injector);
     private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
         'inlineEdit',
         KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
@@ -245,10 +250,27 @@ export class KbqInlineEditInput implements ControlValueAccessor {
             .subscribe(() => this.onTouched());
     }
 
+    ngOnInit(): void {
+        // Not in the constructor: `NG_VALUE_ACCESSOR` is this class, so `NgControl` is not ready yet.
+        this.copyOuterValidators();
+    }
+
+    /**
+     * Writes a value `cancel()` or `rollback()` restored. Emits, and does not set `writing`, so
+     * `valueChanges` updates the mirror and `registerOnChange` writes it back to the parent.
+     *
+     * @docs-private
+     */
+    protected readonly restoreValue = (value: unknown): void => {
+        this.control.setValue(typeof value === 'string' ? value : '', { emitEvent: true });
+    };
+
     private onTouched: () => void = () => {};
 
     /** @docs-private */
     writeValue(value: string | null): void {
+        // A validator added on the parent after `ngOnInit` and before this write would otherwise be missed.
+        this.copyOuterValidators();
         this.writing = true;
         this.control.setValue(value ?? '', { emitEvent: true });
         this.writing = false;
@@ -277,5 +299,16 @@ export class KbqInlineEditInput implements ControlValueAccessor {
         } else {
             this.control.enable({ emitEvent: false });
         }
+    }
+
+    /** The primitive's invalid check reads the inner control, so it has to carry the parent's validators. */
+    private copyOuterValidators(): void {
+        const outer = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
+
+        if (!outer) return;
+
+        this.control.setValidators(outer.validator);
+        this.control.setAsyncValidators(outer.asyncValidator);
+        this.control.updateValueAndValidity({ emitEvent: false });
     }
 }

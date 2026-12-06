@@ -1,8 +1,9 @@
-import { ENTER } from '@angular/cdk/keycodes';
+import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
 import { Component, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { Subject } from 'rxjs';
 import { dispatchKeyboardEvent, KBQ_LOCALE_ID, kbqLocaleServiceProvider, typeInElement } from '@koobiq/components/core';
 import { KbqInlineEdit, KbqInlineEditViewMode } from '../inline-edit';
 import { KbqInlineEditInput } from './inline-edit-input';
@@ -109,6 +110,64 @@ describe('KbqInlineEditInput', () => {
         expect(document.querySelector('.kbq-inline-edit__action-buttons')).toBeNull();
     });
 
+    it('should restore the opened value when escape cancels the draft', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(ValueHost);
+        const input = await openEditMode(fixture);
+
+        typeInElement('Portugal', input);
+        fixture.detectChanges();
+
+        dispatchKeyboardEvent(input, 'keydown', ESCAPE, input, 'Escape');
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(viewText(fixture)).toBe('Spain');
+        expect(fixture.componentInstance.control.value).toBe('Spain');
+    });
+
+    it('should restore the opened value when rollback follows a failed save', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(SaveHandlerHost);
+        const input = await openEditMode(fixture);
+
+        typeInElement('Portugal', input);
+        dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        fixture.componentInstance.request$.error(new Error('Server error'));
+        fixture.detectChanges();
+
+        const edit = fixture.debugElement.query(By.directive(KbqInlineEdit)).componentInstance as KbqInlineEdit;
+
+        edit.rollback();
+        fixture.detectChanges();
+
+        expect(viewText(fixture)).toBe('Spain');
+        expect(fixture.componentInstance.control.value).toBe('Spain');
+    });
+
+    it('should stay in edit mode when a required control is cleared', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(RequiredHost);
+        const input = await openEditMode(fixture);
+
+        typeInElement('', input);
+        fixture.detectChanges();
+
+        dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const edit = fixture.debugElement.query(By.directive(KbqInlineEdit)).componentInstance as KbqInlineEdit;
+
+        expect(edit.mode()).toBe('edit');
+    });
+
     it('should replace the default view with a projected template', () => {
         const fixture = setup(CustomViewHost);
 
@@ -163,4 +222,29 @@ class ValueHost {
 })
 class CustomViewHost {
     readonly control = new FormControl('Spain', { nonNullable: true });
+}
+
+@Component({
+    selector: 'save-handler-inline-edit-input-host',
+    imports: [ReactiveFormsModule, KbqInlineEditInput],
+    template: `
+        <kbq-inline-edit-input [formControl]="control" [saveHandler]="saveHandler" />
+    `
+})
+class SaveHandlerHost {
+    readonly control = new FormControl('Spain', { nonNullable: true });
+    readonly request$ = new Subject<void>();
+
+    readonly saveHandler = () => this.request$;
+}
+
+@Component({
+    selector: 'required-inline-edit-input-host',
+    imports: [ReactiveFormsModule, KbqInlineEditInput],
+    template: `
+        <kbq-inline-edit-input [formControl]="control" />
+    `
+})
+class RequiredHost {
+    readonly control = new FormControl('Spain', { nonNullable: true, validators: Validators.required });
 }
