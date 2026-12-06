@@ -280,5 +280,8 @@ export const ruRULocaleData = {
         repeat: 'Повторить',
         loadingMore: 'Загрузка уведомлений',
         unread: 'Не прочитано'
+    },
+    inlineEdit: {
+        empty: 'Не заполнено'
     }
 } satisfies KbqLocaleStringsData;

@@ -268,5 +268,8 @@ export const esLALocaleData = {
         repeat: 'Repetir',
         loadingMore: 'Cargando más notificaciones',
         unread: 'No leído'
+    },
+    inlineEdit: {
+        empty: 'Sin completar'
     }
 } satisfies KbqLocaleStringsData;

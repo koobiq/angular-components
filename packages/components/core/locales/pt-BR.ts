@@ -268,5 +268,8 @@ export const ptBRLocaleData = {
         repeat: 'Repetir',
         loadingMore: 'Carregando mais notificações',
         unread: 'Não lida'
+    },
+    inlineEdit: {
+        empty: 'Não preenchido'
     }
 } satisfies KbqLocaleStringsData;
