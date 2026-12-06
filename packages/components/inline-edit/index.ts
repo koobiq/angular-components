@@ -1,2 +1,3 @@
 export * from './inline-edit';
 export * from './module';
+export * from './presets/inline-edit-input';

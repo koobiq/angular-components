@@ -228,6 +228,13 @@
     }
 }
 
+// One line in view mode. The row already pads itself; this class only truncates.
+.kbq-inline-edit-input__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 @keyframes kbq-inline-edit-action-buttons-enter {
     from {
         opacity: 0;

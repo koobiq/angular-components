@@ -1,11 +1,13 @@
 import { NgModule } from '@angular/core';
 import { KbqInlineEdit, KbqInlineEditMenu, KbqInlineEditPlaceholder, KbqInlineEditViewMode } from './inline-edit';
+import { KbqInlineEditInput } from './presets/inline-edit-input';
 
 const COMPONENTS = [
     KbqInlineEdit,
     KbqInlineEditPlaceholder,
     KbqInlineEditMenu,
-    KbqInlineEditViewMode
+    KbqInlineEditViewMode,
+    KbqInlineEditInput
 ];
 
 @NgModule({
