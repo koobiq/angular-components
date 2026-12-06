@@ -235,6 +235,12 @@
     white-space: nowrap;
 }
 
+// Line breaks stay visible. A long token wraps instead of widening the row.
+.kbq-inline-edit-textarea__text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 @keyframes kbq-inline-edit-action-buttons-enter {
     from {
         opacity: 0;
