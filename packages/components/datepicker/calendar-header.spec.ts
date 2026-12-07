@@ -109,6 +109,76 @@ describe('KbqCalendarHeader', () => {
         );
     });
 
+    describe('month options', () => {
+        const enabledMonths = (fixture: ComponentFixture<KbqCalendarHeader<DateTime>>): number[] => {
+            return fixture.componentInstance.monthNames.filter((month) => !month.disabled).map((month) => month.value);
+        };
+
+        it('should disable months outside min and max when they fall in the same year', () => {
+            const fixture = TestBed.createComponent(KbqCalendarHeader<DateTime>);
+
+            fixture.componentRef.setInput('minDate', adapter.createDate(2024, 2, 10));
+            fixture.componentRef.setInput('maxDate', adapter.createDate(2024, 7, 20));
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2024, 4, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([2, 3, 4, 5, 6, 7]);
+        });
+
+        it('should keep each bound when min and max fall in different years', () => {
+            const fixture = TestBed.createComponent(KbqCalendarHeader<DateTime>);
+
+            fixture.componentRef.setInput('minDate', adapter.createDate(2023, 2, 10));
+            fixture.componentRef.setInput('maxDate', adapter.createDate(2025, 7, 20));
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2024, 4, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2023, 5, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2025, 5, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+        });
+
+        it('should disable every month when the active year falls outside the bounds', () => {
+            const fixture = TestBed.createComponent(KbqCalendarHeader<DateTime>);
+
+            fixture.componentRef.setInput('minDate', adapter.createDate(2024, 2, 10));
+            fixture.componentRef.setInput('maxDate', adapter.createDate(2024, 7, 20));
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2023, 4, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([]);
+
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2025, 4, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([]);
+        });
+
+        it('should re-enable months past the max when the max date binding is lifted', () => {
+            const fixture = TestBed.createComponent(KbqCalendarHeader<DateTime>);
+
+            fixture.componentRef.setInput('minDate', adapter.createDate(2024, 2, 10));
+            fixture.componentRef.setInput('maxDate', adapter.createDate(2024, 7, 20));
+            fixture.componentRef.setInput('activeDate', adapter.createDate(2024, 4, 1));
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([2, 3, 4, 5, 6, 7]);
+
+            fixture.componentRef.setInput('maxDate', null);
+            fixture.detectChanges();
+
+            expect(enabledMonths(fixture)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        });
+    });
+
     describe('without a DateAdapter', () => {
         it('should say which provider is missing', () => {
             TestBed.resetTestingModule();

@@ -1662,6 +1662,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "clamped-list-dotted-example.ts",
     "importPath": "components/clamped-text"
   },
+  "clamped-list-overflow": {
+    "packagePath": "components/clamped-text/clamped-list-overflow",
+    "title": "Clamped-list with overflow-based collapse",
+    "componentName": "ClampedListOverflowExample",
+    "files": [
+      "clamped-list-overflow-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "clamped-list-overflow-example",
+    "primaryFile": "clamped-list-overflow-example.ts",
+    "importPath": "components/clamped-text"
+  },
   "clamped-list-overview": {
     "packagePath": "components/clamped-text/clamped-list-overview",
     "title": "Clamped-list vertical",
@@ -6463,6 +6478,18 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "select-custom-matcher-example.ts",
     "importPath": "components/select"
   },
+  "select-custom-option": {
+    "packagePath": "components/select/select-custom-option",
+    "title": "Select custom option",
+    "componentName": "SelectCustomOptionExample",
+    "files": [
+      "select-custom-option-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "select-custom-option-example",
+    "primaryFile": "select-custom-option-example.ts",
+    "importPath": "components/select"
+  },
   "select-custom-tag-content": {
     "packagePath": "components/select/select-custom-tag-content",
     "title": "select-custom-tag-content",
@@ -7881,7 +7908,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-autocomplete-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-autocomplete-editable-example",
     "primaryFile": "tag-autocomplete-editable-example.ts",
     "importPath": "components/tags"
@@ -7993,7 +8023,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-editable-with-validation-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-editable-with-validation-example",
     "primaryFile": "tag-editable-with-validation-example.ts",
     "importPath": "components/tags"
@@ -8005,7 +8038,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-editable-example",
     "primaryFile": "tag-editable-example.ts",
     "importPath": "components/tags"
@@ -8053,7 +8089,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-input-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-input-editable-example",
     "primaryFile": "tag-input-editable-example.ts",
     "importPath": "components/tags"
@@ -8117,7 +8156,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-draggable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-draggable-example",
     "primaryFile": "tag-list-draggable-example.ts",
     "importPath": "components/tags"
@@ -8129,7 +8171,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-editable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-editable-example",
     "primaryFile": "tag-list-editable-example.ts",
     "importPath": "components/tags"
@@ -8141,7 +8186,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-overview-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-overview-example",
     "primaryFile": "tag-list-overview-example.ts",
     "importPath": "components/tags"
@@ -8153,7 +8201,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-list-removable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-list-removable-example",
     "primaryFile": "tag-list-removable-example.ts",
     "importPath": "components/tags"
@@ -8189,7 +8240,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-removable-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-removable-example",
     "primaryFile": "tag-removable-example.ts",
     "importPath": "components/tags"
@@ -9206,7 +9260,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tree-select-custom-matcher-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tree-select-custom-matcher-example",
     "primaryFile": "tree-select-custom-matcher-example.ts",
     "importPath": "components/tree-select"
@@ -10173,6 +10230,7 @@ export type LiveExampleId =
   | 'checkbox-validation'
   | 'pseudo-checkbox'
   | 'clamped-list-dotted'
+  | 'clamped-list-overflow'
   | 'clamped-list-overview'
   | 'clamped-list'
   | 'clamped-text-external-state'
@@ -10506,6 +10564,7 @@ export type LiveExampleId =
   | 'select-auto-hide-scroll-strategy'
   | 'select-cleaner-with-disabled'
   | 'select-custom-matcher'
+  | 'select-custom-option'
   | 'select-custom-tag-content'
   | 'select-custom-trigger'
   | 'select-disabled'

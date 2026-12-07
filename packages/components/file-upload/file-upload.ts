@@ -85,6 +85,44 @@ export type KbqFileUploadCaptionContext = {
     browseLinkFolder?: string;
 };
 
+/**
+ * Builds the caption of a dropzone from a locale config.
+ *
+ * `fileCaption` is the File-mode string to split on `{{ browseLink }}`; Mixed and Folder ignore it.
+ *
+ * @internal
+ */
+export function kbqFileUploadCaptionContext(
+    config: KbqFileUploadLocaleConfiguration['single'],
+    allowed: KbqFileUploadAllowedTypeValues,
+    fileCaption: string
+): KbqFileUploadCaptionContext {
+    switch (allowed) {
+        case KbqFileUploadAllowedType.Mixed: {
+            const [before = '', after = ''] = config.captionTextWithFolder.split('{{ browseLink }}');
+            const [captionTextSeparator] = after.split('{{ browseLinkFolderMixed }}');
+
+            return {
+                captionText: before,
+                browseLink: config.browseLink,
+                captionTextSeparator,
+                browseLinkFolder: config.browseLinkFolderMixed
+            };
+        }
+        case KbqFileUploadAllowedType.Folder: {
+            const [before = ''] = config.captionTextOnlyFolder.split('{{ browseLinkFolder }}');
+
+            return { captionText: before, browseLinkFolder: config.browseLinkFolder };
+        }
+        case KbqFileUploadAllowedType.File:
+        default: {
+            const [before = ''] = fileCaption.split('{{ browseLink }}');
+
+            return { captionText: before, browseLink: config.browseLink };
+        }
+    }
+}
+
 /** @docs-private */
 export abstract class KbqFileUploadBase {
     /** @docs-private */

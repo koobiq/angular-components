@@ -1,7 +1,8 @@
-import { Overlay, OverlayConfig, type OverlayRef } from '@angular/cdk/overlay';
+import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
+import { Location } from '@angular/common';
 import { type ComponentRef, DestroyRef, inject, Injectable, InjectionToken, Injector, isDevMode } from '@angular/core';
-import type { Observable } from 'rxjs';
+import type { Observable, SubscriptionLike } from 'rxjs';
 import { KbqModalComponent } from './modal.component';
 import { type ConfirmType, type IModalOptionsForService, KBQ_MODAL_OPTIONS, type ModalOptions } from './modal.type';
 import { KbqModalControlService } from './modal-control.service';
@@ -20,23 +21,29 @@ export class ModalBuilderForService {
     private modalRef: ComponentRef<KbqModalComponent> | null;
     private overlayRef: OverlayRef;
     private detachFromOpener?: () => void;
+    private locationChanges?: SubscriptionLike;
 
     constructor(
         private readonly overlay: Overlay,
         readonly options: IModalOptionsForService = {},
         private readonly injector: Injector,
         /** Lifetime of the caller. The dialog is destroyed with it. */
-        openerDestroyRef: DestroyRef | null = null
+        openerDestroyRef: DestroyRef | null = null,
+        location: Location | null = null
     ) {
-        // Second line of defence behind the `DestroyRef` below: a router navigation disposes the
-        // overlay even when the dialog was opened from a longer-lived injector.
-        this.overlayRef = this.overlay.create(new OverlayConfig({ disposeOnNavigation: true }));
+        this.overlayRef = this.overlay.create();
         this.modalRef = this.createModal();
         this.mirrorEmitters(options);
 
         // Nobody owns the builder, so without this the dialog outlives whatever opened it: it stays
         // painted over the next view, `afterClose` never emits, and the body scroll lock is kept.
         this.detachFromOpener = openerDestroyRef?.onDestroy(() => this.destroyModal());
+
+        // The same backstop for a dialog opened from a longer-lived injector, but through the
+        // dialog's own close flow: an overlay disposed on navigation (`disposeOnNavigation`) would
+        // destroy the dialog before `afterClose` could emit. `Location` notifies on history
+        // navigation only, which is exactly what `disposeOnNavigation` listened to.
+        this.locationChanges = location?.subscribe(() => this.modalRef?.instance.destroy());
 
         this.modalRef.instance.open();
         this.modalRef.instance.kbqAfterClose.subscribe(() => this.destroyModal());
@@ -50,6 +57,8 @@ export class ModalBuilderForService {
         if (this.modalRef) {
             this.detachFromOpener?.();
             this.detachFromOpener = undefined;
+            this.locationChanges?.unsubscribe();
+            this.locationChanges = undefined;
             this.overlayRef.dispose();
             this.modalRef = null;
         }
@@ -96,6 +105,7 @@ export class ModalBuilderForService {
 export class KbqModalService {
     private readonly overlay = inject(Overlay);
     private readonly modalControl = inject(KbqModalControlService);
+    private readonly location = inject(Location);
     private injector = inject(Injector);
 
     // Track of the current close modals (we assume invisible is close this time)
@@ -132,7 +142,13 @@ export class KbqModalService {
         // `DestroyRef` of its own, and nothing ever destroys that.
         const openerDestroyRef = parentInjector.get(DestroyRef, null);
 
-        return new ModalBuilderForService(this.overlay, options, injector, openerDestroyRef).getInstance()!;
+        return new ModalBuilderForService(
+            this.overlay,
+            options,
+            injector,
+            openerDestroyRef,
+            this.location
+        ).getInstance()!;
     }
 
     confirm<C, R = unknown>(

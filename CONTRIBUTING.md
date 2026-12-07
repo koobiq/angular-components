@@ -19,7 +19,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Co
 - Enable the git hooks: `npx husky`. Before each commit they format, lint and spell-check the staged files and validate the commit message.
 - Start a dev app for one component: `yarn run dev:<component>`, for example `yarn run dev:button`.
 
-The package layout, the structure of a component and the full list of commands are described in [AGENTS.md](AGENTS.md). The other contributor guides are listed in [docs/guides](docs/guides/00-contributing.md).
+Available commands are listed in [`package.json`](package.json). See the [contributor guides](docs/guides/00-contributing.md) for testing, linting and release workflows.
 
 ## Making a change
 

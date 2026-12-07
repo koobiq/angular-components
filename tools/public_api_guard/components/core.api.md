@@ -2803,6 +2803,9 @@ export type KbqActionsPanelLocaleConfiguration = {
 };
 
 // @public
+export function kbqAdaptControlDate<D>(adapter: DateAdapter<D>, value: D | null): D | null;
+
+// @public
 export function kbqAfterAnimations(element: () => Element | null | undefined, callback: () => void, injector: Injector): {
     destroy(): void;
 };
@@ -4574,6 +4577,7 @@ export const kbqSetSelectionRange: (element: HTMLInputElement, start: number, en
 // @public
 export class KbqShadowDomOverlayContainer extends OverlayContainer {
     protected _createContainer(): void;
+    getContainerElement(): HTMLElement;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqShadowDomOverlayContainer, never>;
     // (undocumented)

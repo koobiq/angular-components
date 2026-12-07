@@ -33,7 +33,9 @@ const external = [
     'punycode',
     // vscode
     'vscode',
-    'chalk',
+    // chalk 6 is ESM-only. Leaving it external makes `require('chalk')` return
+    // `{ default }`, so `const { red } = chalk` is undefined and every error
+    // path throws TypeError instead of printing the CLI message.
     'conventional-changelog',
     'conventional-changelog-core',
     'conventional-changelog-angular'

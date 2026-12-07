@@ -5,17 +5,20 @@ export interface ExampleTranslation {
     filter: string;
     share: string;
     dashboards: string;
+    more: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         filter: 'Фильтр',
         share: 'Поделиться',
-        dashboards: 'Дашборды'
+        dashboards: 'Дашборды',
+        more: 'Ещё'
     },
     default: {
         filter: 'Filter',
         share: 'Share',
-        dashboards: 'Dashboards'
+        dashboards: 'Dashboards',
+        more: 'More'
     }
 };

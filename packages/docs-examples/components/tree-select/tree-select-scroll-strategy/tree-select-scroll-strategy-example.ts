@@ -20,7 +20,7 @@ import { KbqNativeScrollbar } from '@koobiq/components/scrollbar';
 import { FlatTreeControl, KbqTreeFlatDataSource, KbqTreeFlattener, KbqTreeModule } from '@koobiq/components/tree';
 import { KbqTreeSelect, KbqTreeSelectModule } from '@koobiq/components/tree-select';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { buildFileTree, DATA_OBJECT, FileFlatNode, type FileNode } from '../tree-select-data';
+import { buildFileTree, DATA_OBJECT, type FileFlatNode, type FileNode } from '../tree-select-data';
 import { TRANSLATIONS } from './l10n';
 
 /**
@@ -125,16 +125,15 @@ export class TreeSelectScrollStrategyExample implements AfterViewInit {
         return nodeData.expandable;
     }
 
-    private readonly transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private readonly transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            disabled: false
+        };
     };
 
     private readonly getLevel = (node: FileFlatNode) => {

@@ -233,17 +233,15 @@ export class TreeSelectDeletedNodesExample {
         return false;
     }
 
-    private transformer = (node: FileNode, level: number, parent: FileFlatNode | null) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.id = node.id;
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: FileFlatNode | null): FileFlatNode => {
+        return {
+            id: node.id,
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => node.level;

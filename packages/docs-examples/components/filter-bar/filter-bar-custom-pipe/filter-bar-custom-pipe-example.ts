@@ -3,6 +3,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    forwardRef,
     type OnInit,
     viewChild,
     ViewEncapsulation
@@ -88,7 +89,7 @@ import { injectLocalizedPeriods } from '../localized-periods';
     providers: [
         {
             provide: KbqBasePipe,
-            useExisting: this
+            useExisting: forwardRef(() => ColorPipeComponent)
         }
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,

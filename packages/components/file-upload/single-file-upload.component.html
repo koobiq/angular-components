@@ -10,7 +10,15 @@
         <div class="kbq-file-dropzone">
             <i kbq-icon="kbq-arrow-up-from-bracket_16" class="kbq-file-upload__dropzone-icon"></i>
             <span class="kbq-file-upload__dropzone-caption">
-                <ng-container *ngTemplateOutlet="captionText; context: captionContext()" />
+                <kbq-file-upload-caption
+                    [context]="captionContext()"
+                    [accept]="acceptedFiles"
+                    [disabled]="disabled"
+                    [describedBy]="describedBy()"
+                    [invalid]="invalid"
+                    [inputId]="fileUploadContext.id() || inputId()"
+                    (fileChange)="onFileSelectedViaClick($event)"
+                />
             </span>
         </div>
     } @else {
@@ -54,50 +62,3 @@
 
 <!-- Announces additions and removals: nothing else in the component reaches assistive tech (WCAG 4.1.3). -->
 <div class="cdk-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
-
-<ng-template
-    #captionText
-    let-captionText="captionText"
-    let-browseLink="browseLink"
-    let-captionTextSeparator="captionTextSeparator"
-    let-browseLinkFolder="browseLinkFolder"
->
-    @if (captionText) {
-        {{ captionText }}
-    }
-    @if (browseLink) {
-        <label
-            kbqFileLoader
-            cdkMonitorSubtreeFocus
-            [onlyDirectory]="null"
-            [accept]="acceptedFiles"
-            [disabled]="disabled"
-            [describedBy]="describedBy()"
-            [invalid]="invalid"
-            [for]="fileUploadContext.id() || inputId()"
-            (fileChange)="onFileSelectedViaClick($event)"
-        >
-            <span class="kbq-file-upload__browse-link" kbqLink size="normal" [disabled]="disabled" [tabIndex]="-1">
-                {{ browseLink }}
-            </span>
-        </label>
-    }
-    @if (captionTextSeparator) {
-        {{ captionTextSeparator }}
-    }
-    @if (browseLinkFolder) {
-        <label
-            kbqFileLoader
-            cdkMonitorSubtreeFocus
-            [onlyDirectory]="true"
-            [disabled]="disabled"
-            [describedBy]="describedBy()"
-            [invalid]="invalid"
-            (fileChange)="onFileSelectedViaClick($event)"
-        >
-            <span class="kbq-file-upload__browse-link" kbqLink size="normal" [disabled]="disabled" [tabIndex]="-1">
-                {{ browseLinkFolder }}
-            </span>
-        </label>
-    }
-</ng-template>

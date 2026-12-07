@@ -13,7 +13,6 @@ export class FileNode {
 /** Flat node with expandable and level information */
 export class FileFlatNode {
     name = '';
-    description = '';
     level = 0;
     expandable = false;
     parent: any;
@@ -151,15 +150,13 @@ export class TreeToggleOnClickExample {
         return nodeData.expandable;
     }
 
-    private transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => {

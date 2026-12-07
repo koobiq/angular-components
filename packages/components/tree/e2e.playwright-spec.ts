@@ -111,3 +111,43 @@ test.describe('KbqTreeModule', () => {
         });
     });
 });
+
+const expectCodeCollapseToRestoreFocus = async (page: Page) => {
+    await page.goto('/E2eTreeCodeCollapse');
+
+    const keycodes = page.getByTestId('keycodes');
+
+    await keycodes.focus();
+    await expect(keycodes).toBeFocused();
+
+    await page.getByTestId('collapseCdk').click();
+
+    await expect(page.getByTestId('e2eTreeCodeCollapseTree')).toBeFocused();
+
+    await page.keyboard.press('ArrowLeft');
+};
+
+test.describe('E2eTreeCodeCollapse', () => {
+    test('restores keyboard focus in Chromium', async ({ page }) => {
+        await expectCodeCollapseToRestoreFocus(page);
+
+        await expect(page.getByTestId('cdk')).toBeFocused();
+    });
+
+    for (const browserName of ['firefox', 'webkit'] as const) {
+        test(`restores keyboard focus in ${browserName}`, async ({ baseURL, playwright }) => {
+            // Clear the Chrome project's font-rendering switch: Linux WebKit rejects it while starting.
+            const browser = await playwright[browserName].launch({ args: [] });
+
+            try {
+                const page = await browser.newPage({ baseURL });
+
+                await expectCodeCollapseToRestoreFocus(page);
+
+                await expect(page.getByTestId('cdk')).toBeFocused();
+            } finally {
+                await browser.close();
+            }
+        });
+    }
+});

@@ -64,6 +64,7 @@ import { TRANSLATIONS } from './l10n';
                         kbqOverflowItem="1"
                         kbq-button
                         [kbqTooltip]="t().share"
+                        [attr.aria-label]="t().share"
                         [kbqStyle]="KbqButtonStyles.Filled"
                         [color]="KbqComponentColors.ContrastFade"
                         [kbqTooltipDisabled]="isDesktop()"
@@ -71,7 +72,7 @@ import { TRANSLATIONS } from './l10n';
                         [kbqTooltipArrow]="false"
                     >
                         @if (isDesktop()) {
-                            Share
+                            {{ t().share }}
                         } @else {
                             <i kbq-icon="kbq-arrow-up-from-rectangle_16"></i>
                         }
@@ -81,7 +82,7 @@ import { TRANSLATIONS } from './l10n';
                         <button
                             kbq-button
                             type="button"
-                            aria-label="More"
+                            [attr.aria-label]="t().more"
                             [kbqStyle]="KbqButtonStyles.Transparent"
                             [color]="KbqComponentColors.Contrast"
                             [kbqDropdownTriggerFor]="appDropdown"

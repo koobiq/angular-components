@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, model } from '@angular/core';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { type KbqTagEvent, type KbqTagListDroppedEvent, KbqTagsModule } from '@koobiq/components/tags';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Tag ${i}` }));
 
@@ -20,7 +22,14 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Tag ${i}` }
                     <i kbqTagRemove kbq-icon-button="kbq-xmark-s_16"></i>
                 </kbq-tag>
             } @empty {
-                <i kbq-icon-button="kbq-arrow-rotate-left_16" [color]="colors.ContrastFade" (click)="restart()"></i>
+                <i
+                    kbq-icon-button="kbq-arrow-rotate-left_16"
+                    [color]="colors.ContrastFade"
+                    [attr.aria-label]="t().restore"
+                    (click)="restart()"
+                    (keydown.enter)="restart()"
+                    (keydown.space)="$event.preventDefault(); restart()"
+                ></i>
             }
         </kbq-tag-list>
     `,
@@ -39,6 +48,7 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Tag ${i}` }
 export class TagListOverviewExample {
     protected readonly tags = model(getTags());
 
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly colors = KbqComponentColors;
 
     protected removed(event: KbqTagEvent): void {
