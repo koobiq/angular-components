@@ -739,20 +739,53 @@ test.describe('KbqFilterBarModule', () => {
     });
 
     test.describe('E2eFilterBarResetHeight', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eFilterBarResetHeight');
+        const getBar = (page: Page) => page.getByTestId('e2eFilterBarResetHeightBar');
+        /** Select-backed controls in template order: select, multi-select, tree, multi-tree, pipe-add. */
+        const triggerHosts = [
+            '.kbq-pipe__select',
+            '.kbq-pipe__multiselect',
+            '.kbq-pipe__tree-select',
+            '.kbq-pipe__multi-tree-select',
+            '.kbq-pipe-add'
+        ];
+
+        const expectTriggersAre32px = async (bar: Locator) => {
+            for (const host of triggerHosts) {
+                await expect(bar.locator(host).locator('.kbq-select__trigger')).toHaveCSS('height', '32px');
+            }
+        };
+
+        test('sizes every select trigger to 32px', async ({ page }) => {
+            await page.goto('/E2eFilterBarResetHeight');
+
+            const bar = getBar(page);
+
+            await expect(bar.locator('.kbq-select__trigger')).toHaveCount(triggerHosts.length);
+            await expectTriggersAre32px(bar);
+        });
+
         test('does not grow when the reset button appears', async ({ page }) => {
             await page.goto('/E2eFilterBarResetHeight');
 
-            const withoutReset = page.getByTestId('e2eFilterBarWithoutReset');
-            const withReset = page.getByTestId('e2eFilterBarWithReset');
+            const host = getComponent(page);
+            const bar = getBar(page);
 
-            await expect(withReset.locator('.kbq-filter-reset')).toBeVisible();
-            await expect(withoutReset.locator('.kbq-filter-reset')).toHaveCount(0);
+            await expect(host.locator('.kbq-filter-reset')).toHaveCount(0);
+            await expectTriggersAre32px(bar);
 
-            const withoutBox = (await withoutReset.boundingBox())!;
-            const withBox = (await withReset.boundingBox())!;
+            const heightBefore = (await bar.boundingBox())!.height;
 
-            expect(withBox.height).toBe(withoutBox.height);
-            expect(withoutBox.height).toBe(32);
+            expect(heightBefore).toBe(32);
+
+            await host.getByTestId('e2eShowReset').click();
+            await expect(host.locator('.kbq-filter-reset')).toBeVisible();
+
+            const heightAfter = (await bar.boundingBox())!.height;
+
+            expect(heightAfter).toBe(heightBefore);
+            expect(heightAfter).toBe(32);
+            await expectTriggersAre32px(bar);
         });
     });
 });

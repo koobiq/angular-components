@@ -4,6 +4,7 @@ import {
     Component,
     computed,
     inject,
+    signal,
     type TemplateRef,
     viewChild
 } from '@angular/core';
@@ -2080,31 +2081,33 @@ export class E2eFilterBarSelectAllCounter {
 }
 
 /**
- * A bar of select pipes without `kbq-filter-reset` next to the same bar with the reset. Select
- * triggers are sized to the 30px form-field inner box; the reset is a 32px button. The two bars
- * must share a height (#DS-5926).
+ * One bar of every select-backed pipe plus `kbq-pipe-add`, with `kbq-filter-reset` mounted on
+ * demand. `--kbq-form-field-size-height` is declared only on `.kbq-form-field`, so it is set on
+ * this host: otherwise `_select.scss`'s 30px inner-box calc is invalid and the trigger stays
+ * `auto`, which hides the jump the reset's 32px button would cause (#DS-5926).
  */
 @Component({
     selector: 'e2e-filter-bar-reset-height',
     imports: [KbqFilterBarModule],
     template: `
-        <kbq-filter-bar data-testid="e2eFilterBarWithoutReset" [pipeTemplates]="pipeTemplates" [filter]="filter">
-            @for (pipe of filter.pipes; track pipe) {
-                <ng-container *kbqPipe="pipe" />
-            }
-
-            <kbq-pipe-add />
-        </kbq-filter-bar>
-
-        <kbq-filter-bar data-testid="e2eFilterBarWithReset" [pipeTemplates]="pipeTemplates" [filter]="filter">
+        <kbq-filter-bar data-testid="e2eFilterBarResetHeightBar" [pipeTemplates]="pipeTemplates" [filter]="filter">
             @for (pipe of filter.pipes; track pipe) {
                 <ng-container *kbqPipe="pipe" />
             }
 
             <kbq-pipe-add />
 
-            <kbq-filter-reset />
+            @if (showReset()) {
+                <kbq-filter-reset />
+            }
         </kbq-filter-bar>
+
+        <button type="button" data-testid="e2eShowReset" (click)="showReset.set(true)">Show reset</button>
+    `,
+    styles: `
+        :host {
+            --kbq-form-field-size-height: var(--kbq-size-3xl);
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
@@ -2112,6 +2115,8 @@ export class E2eFilterBarSelectAllCounter {
     }
 })
 export class E2eFilterBarResetHeight {
+    /** Starts hidden so the spec can mount `kbq-filter-reset` on an already-measured bar. */
+    protected readonly showReset = signal(false);
     readonly filter: KbqFilter = {
         name: 'Filter',
         readonly: false,
@@ -2127,6 +2132,33 @@ export class E2eFilterBarResetHeight {
                 cleanable: false,
                 removable: false,
                 disabled: false
+            },
+            {
+                name: 'MultiSelect',
+                id: 'E2EMultiSelectResetHeight',
+                value: null,
+                type: KbqPipeTypes.MultiSelect,
+                cleanable: false,
+                removable: false,
+                disabled: false
+            },
+            {
+                name: 'TreeSelect',
+                id: 'E2ETreeSelectResetHeight',
+                value: null,
+                type: KbqPipeTypes.TreeSelect,
+                cleanable: false,
+                removable: false,
+                disabled: false
+            },
+            {
+                name: 'MultiTreeSelect',
+                id: 'E2EMultiTreeSelectResetHeight',
+                value: null,
+                type: KbqPipeTypes.MultiTreeSelect,
+                cleanable: false,
+                removable: false,
+                disabled: false
             }
         ]
     };
@@ -2136,6 +2168,33 @@ export class E2eFilterBarResetHeight {
             id: 'E2ESelectResetHeight',
             type: KbqPipeTypes.Select,
             values: [{ name: 'Option 1', id: '1' }],
+            cleanable: false,
+            removable: false,
+            disabled: false
+        },
+        {
+            name: 'MultiSelect',
+            id: 'E2EMultiSelectResetHeight',
+            type: KbqPipeTypes.MultiSelect,
+            values: [{ name: 'Option 1', id: '1' }],
+            cleanable: false,
+            removable: false,
+            disabled: false
+        },
+        {
+            name: 'TreeSelect',
+            id: 'E2ETreeSelectResetHeight',
+            type: KbqPipeTypes.TreeSelect,
+            values: kbqBuildTree(DEV_DATA_OBJECT, 0),
+            cleanable: false,
+            removable: false,
+            disabled: false
+        },
+        {
+            name: 'MultiTreeSelect',
+            id: 'E2EMultiTreeSelectResetHeight',
+            type: KbqPipeTypes.MultiTreeSelect,
+            values: kbqBuildTree(DEV_DATA_OBJECT, 0),
             cleanable: false,
             removable: false,
             disabled: false

@@ -10,10 +10,13 @@
     max-width: var(--kbq-filter-bar-pipe-max-width, 320px);
     max-height: 32px;
 
-    // Select/tree-select size the trigger to the form-field inner box (height minus borders = 30px).
-    // Pipes project a `kbq-button` matcher, which is `--kbq-size-3xl` (32px). The 30px height has the
-    // same specificity as a 3-class override, so it wins or loses by stylesheet order; when it wins,
-    // the 32px reset button stretches the bar (#DS-5926).
+    // Select/tree-select size the trigger to the form-field inner box (height minus borders = 30px)
+    // whenever `--kbq-form-field-size-height` is inherited — on `:root` (legacy tokens, a consumer
+    // override) or under a `.kbq-form-field` ancestor. The token is declared only on `.kbq-form-field`
+    // in current design-tokens, so a pipe outside a form-field otherwise leaves the calc invalid and
+    // the trigger at `auto`. Pipes project a `kbq-button` matcher, which is `--kbq-size-3xl` (32px).
+    // The 30px height has the same specificity as a 3-class override, so it wins or loses by
+    // stylesheet order; when it wins, the 32px reset button stretches the bar (#DS-5926).
     .kbq-select .kbq-select__trigger:not(.kbq-select__trigger_multiline),
     .kbq-select .kbq-select__trigger.kbq-select__trigger_empty,
     .kbq-tree-select .kbq-select__trigger:not(.kbq-select__trigger_multiline),
