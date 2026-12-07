@@ -18,6 +18,12 @@ test.describe('KbqToggleModule', () => {
             await expect(getScreenshotTarget(getComponent(page))).toHaveScreenshot('01-dark.png');
         });
 
+        test('should position the layout as the containing block for the visually-hidden input', async ({ page }) => {
+            await page.goto('/E2eToggleStateAndStyle');
+
+            await expect(getFirstToggle(getComponent(page)).locator('label')).toHaveCSS('position', 'relative');
+        });
+
         test('should have correct size', async ({ page }) => {
             await page.goto('/E2eToggleStateAndStyle');
 
