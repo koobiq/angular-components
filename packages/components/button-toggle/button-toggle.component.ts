@@ -790,7 +790,7 @@ export class KbqButtonToggle implements OnChanges, OnInit, AfterContentInit, Aft
         // The label box belongs to the template rather than to the projected content, so it is
         // flattened out: an icon marked with `kbqButtonPrefix`/`kbqButtonSuffix` sits beside the box
         // and a legacy one inside it, and both have to be counted the same way. Same shape as
-        // `KbqButtonCssStyler`, which flattens `.kbq-button-text` for the same reason.
+        // `KbqButton`, which flattens `.kbq-button-text` for the same reason.
         const nodes = getContentNodes(wrapper).flatMap((node) => (node === label ? getContentNodes(node) : [node]));
 
         this._iconType.set(iconElements.length ? (nodes.length === iconElements.length ? '-icon' : '-icon-text') : '');
@@ -887,7 +887,7 @@ export class KbqButtonToggle implements OnChanges, OnInit, AfterContentInit, Aft
     /**
      * `KbqIcon` renders a decorative glyph, so an icon-only toggle carries no text. Without an
      * `aria-label`/`aria-labelledby` its button has no accessible name at all (AXE `button-name`).
-     * `KbqButtonCssStyler` cannot warn about it here: a toggle projects its icons through its own
+     * `KbqButton` cannot warn about it here: a toggle projects its icons through its own
      * wrapper, so the button's own content query never sees them.
      *
      * A `title` on the host is deliberately not accepted as a name: the host is not the element the

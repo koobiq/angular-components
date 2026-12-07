@@ -26,7 +26,7 @@
     }
 
     // A cell holding a button keeps the row at the button's own height instead of stacking the cell
-    // padding on top of it. `KbqButtonCssStyler` binds one of these two classes on every `kbq-button`.
+    // padding on top of it. `KbqButton` binds one of these two classes on every `kbq-button`.
     // `tfoot` gets the same treatment as `tbody`, matching the color/typography parity it has elsewhere.
     & > :is(tbody, tfoot) > tr > :is(td, th):has(.kbq-button, .kbq-button-icon) {
         padding-block: var(--kbq-size-xxs);

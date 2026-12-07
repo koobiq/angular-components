@@ -1,7 +1,7 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { KbqAlert, KbqAlertCloseButton } from '@koobiq/components/alert';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -16,7 +16,6 @@ import { TRANSLATIONS } from './l10n';
         KbqAlert,
         KbqAlertCloseButton,
         KbqButton,
-        KbqButtonCssStyler,
         KbqIcon,
         KbqIconButton
     ],

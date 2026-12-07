@@ -22,7 +22,6 @@ import * as i3 from '@koobiq/components/icon';
 import { IFocusableOption } from '@koobiq/components/core';
 import { InjectionToken } from '@angular/core';
 import { KbqButton } from '@koobiq/components/button';
-import { KbqButtonCssStyler } from '@koobiq/components/button';
 import { KbqDeepPartial } from '@koobiq/components/core';
 import { KbqFormField } from '@koobiq/components/form-field';
 import { KbqIcon } from '@koobiq/components/icon';
@@ -293,7 +292,7 @@ export type KbqNavbarOrientation = 'horizontal' | 'vertical';
 export class KbqNavbarRectangleElement implements KbqOverflowFitItem {
     constructor();
     readonly alwaysVisible: i0.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
-    readonly button: Signal<KbqButtonCssStyler | undefined>;
+    readonly button: Signal<KbqButton | undefined>;
     get collapsed(): boolean;
     set collapsed(value: boolean);
     readonly collapsedState: Signal<boolean>;

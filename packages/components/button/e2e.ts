@@ -345,7 +345,7 @@ export class E2eButtonGroup {
 
         <!-- the same nesting, but with no text alongside it — the shape KbqButtonToggle projects.
              No selector can match this without also matching the case above, so the label box is
-             told by KbqButtonCssStyler rather than by CSS. -->
+             told by KbqButton rather than by CSS. -->
         <div class="narrow">
             <button
                 kbq-button
@@ -512,7 +512,7 @@ export class E2eButtonStress {
                 this.items.set(Array.from({ length: count }, (_, index) => index));
 
                 // Fires after Angular has created the buttons and run the synchronous styling
-                // (KbqButtonCssStyler effect) for this batch.
+                // (KbqButton effect) for this batch.
                 afterNextRender(
                     () => {
                         this.rendered.set(count);

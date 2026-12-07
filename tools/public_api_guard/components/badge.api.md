@@ -10,12 +10,13 @@ import * as i2 from '@angular/cdk/platform';
 
 // @public
 export class KbqBadge {
+    constructor();
     readonly badgeColor: i0.InputSignalWithTransform<string, string | null | undefined>;
     protected readonly badgeColorClass: i0.Signal<string>;
     readonly compact: i0.InputSignalWithTransform<boolean, unknown>;
     readonly outline: i0.InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqBadge, "kbq-badge", never, { "compact": { "alias": "compact"; "required": false; "isSignal": true; }; "outline": { "alias": "outline"; "required": false; "isSignal": true; }; "badgeColor": { "alias": "badgeColor"; "required": false; "isSignal": true; }; }, {}, never, ["*"], true, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqBadge, "kbq-badge", never, { "compact": { "alias": "compact"; "required": false; "isSignal": true; }; "outline": { "alias": "outline"; "required": false; "isSignal": true; }; "badgeColor": { "alias": "badgeColor"; "required": false; "isSignal": true; }; }, {}, ["icons"], ["*"], true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqBadge, never>;
 }
@@ -54,15 +55,6 @@ export enum KbqBadgeColors {
     Warning = "warning"
 }
 
-// @public
-export class KbqBadgeCssStyler {
-    constructor();
-    // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqBadgeCssStyler, "kbq-badge", never, {}, {}, ["icons"], never, true, never>;
-    // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqBadgeCssStyler, never>;
-}
-
 // @public (undocumented)
 export class KbqBadgeModule {
     // (undocumented)
@@ -70,7 +62,7 @@ export class KbqBadgeModule {
     // (undocumented)
     static ɵinj: i0.ɵɵInjectorDeclaration<KbqBadgeModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqBadgeModule, never, [typeof i1.A11yModule, typeof i2.PlatformModule, typeof KbqBadge, typeof KbqBadgeCaption, typeof KbqBadgeCssStyler], [typeof KbqBadge, typeof KbqBadgeCaption, typeof KbqBadgeCssStyler]>;
+    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqBadgeModule, never, [typeof i1.A11yModule, typeof i2.PlatformModule, typeof KbqBadge, typeof KbqBadgeCaption], [typeof KbqBadge, typeof KbqBadgeCaption]>;
 }
 
 // (No @packageDocumentation comment for this package)

@@ -191,8 +191,6 @@ export class KbqVerticalNavbar extends KbqFocusableComponent implements AfterCon
 
         if (!elements.length) return;
 
-        this.buttonIconsRefresh = setTimeout(() =>
-            elements.forEach((item) => item.button()?.updateClassModifierForIcons())
-        );
+        this.buttonIconsRefresh = setTimeout(() => elements.forEach((item) => item.button()?.projectContentChanged()));
     }
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { KbqBadge } from '@koobiq/components/badge';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import { KbqEmptyState } from '@koobiq/components/empty-state';
 import {
     type KbqFile,
@@ -23,7 +23,6 @@ import { KbqIcon, KbqIconItem } from '@koobiq/components/icon';
         KbqFileUploadContext,
         KbqFileLoader,
         KbqButton,
-        KbqButtonCssStyler,
         KbqFileList,
         KbqIcon,
         KbqBadge,

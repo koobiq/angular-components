@@ -4,7 +4,6 @@ import { KbqBreadcrumbItem, KbqBreadcrumbs } from '@koobiq/components/breadcrumb
 import {
     KbqButton,
     type KbqButtonColor,
-    KbqButtonCssStyler,
     KbqButtonDropdownTrigger,
     type KbqButtonStyleInput,
     KbqButtonStyles
@@ -41,7 +40,6 @@ const ACTIONS: TopBarAction[] = [
         KbqTopBarContainer,
         KbqTopBarSpacer,
         KbqButton,
-        KbqButtonCssStyler,
         KbqButtonDropdownTrigger,
         KbqDropdownModule,
         KbqIcon,
@@ -119,7 +117,6 @@ export class TopBarActionsRow {
         KbqTopBar,
         KbqTopBarSpacer,
         KbqButton,
-        KbqButtonCssStyler,
         KbqDecimalPipe,
         KbqButtonDropdownTrigger,
         KbqDropdownModule,
@@ -319,7 +316,6 @@ export class E2eTopBarStates {
         KbqTopBarContainer,
         KbqTopBarSpacer,
         KbqButton,
-        KbqButtonCssStyler,
         KbqButtonDropdownTrigger,
         KbqDropdownModule,
         KbqTopBarTitle

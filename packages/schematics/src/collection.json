@@ -99,6 +99,11 @@
             "factory": "./migrations/mandatory-peer-dependencies/index",
             "schema": "./migrations/mandatory-peer-dependencies/schema.json"
         },
+        "button-badge-stylers": {
+            "description": "Removes redundant KbqButtonCssStyler and KbqBadgeCssStyler imports when the corresponding component is already present in the same Angular imports or exports array. Reports other uses for manual migration.",
+            "factory": "./migrations/button-badge-stylers/index",
+            "schema": "./migrations/button-badge-stylers/schema.json"
+        },
         "button-toggle-signals-and-aria": {
             "description": "Migrates consumers of the v21.0.0 button-toggle review. Rewrites programmatic reads of the now-signal group inputs (vertical, multiple) to calls on receivers typed KbqButtonToggleGroup, including reads through a #ref=\"kbqButtonToggleGroup\" template reference variable (external and inline templates). Reports — without rewriting — assignments to those inputs (an input() has no .set(), so the binding has to take over), the members that were removed or narrowed (mcButton, icons, the now-protected buttonToggleGroup, the read-only type/iconType, the typed selected), and every icon-only <kbq-button-toggle> left without an accessible name, which now also logs a dev-mode warning. Notes the changes no call site can point at: role=\"radiogroup\"/\"radio\"+aria-checked in single selection and role=\"group\"+aria-pressed with multiple, one tab stop instead of N, arrow keys moving focus and selection together, and disabled on a standalone toggle finally returning a boolean.",
             "factory": "./migrations/button-toggle-signals-and-aria/index",

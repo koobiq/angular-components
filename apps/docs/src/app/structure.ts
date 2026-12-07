@@ -308,7 +308,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: '',
                     isGuide: true,
                     hasApi: false,
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2026-12-21')
                 }
             ]
         }

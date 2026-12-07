@@ -19,7 +19,6 @@ import {
     buttonRightIconClassName,
     KbqButton,
     type KbqButtonColor,
-    KbqButtonCssStyler,
     KbqButtonGroupRoot,
     KbqButtonModule,
     type KbqButtonStyleInput,
@@ -722,7 +721,7 @@ describe('Button with icon', () => {
 
         fixture.detectChanges();
 
-        const hostElement = fixture.debugElement.query(By.directive(KbqButtonCssStyler)).nativeElement;
+        const hostElement = fixture.debugElement.query(By.directive(KbqButton)).nativeElement;
 
         expect(hostElement.classList.contains('kbq-button')).toBeTruthy();
         expect(hostElement.classList.contains('kbq-button-icon')).toBeFalsy();
@@ -783,12 +782,28 @@ describe('Button with icon', () => {
         expect(fixture.debugElement.query(By.css(`.${buttonRightIconClassName}`))).toBeFalsy();
     });
 
+    it('should initialize icon styles even when the content-change callback is overridden', () => {
+        const callback = vi.spyOn(KbqButton.prototype, 'projectContentChanged').mockImplementation(() => {});
+
+        try {
+            const fixture = TestBed.createComponent(KbqButtonLabelledIconTestApp);
+
+            fixture.detectChanges();
+
+            const host = fixture.debugElement.query(By.directive(KbqButton)).nativeElement as HTMLElement;
+
+            expect(host.classList.contains('kbq-button-icon')).toBe(true);
+        } finally {
+            callback.mockRestore();
+        }
+    });
+
     it('should toggle host button class type on icon removal/reveal', async () => {
         // The fixture is an unnamed icon-only button on purpose: the accessible-name warning test uses it.
         vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         const fixture = TestBed.createComponent(KbqButtonIconNgIfCaseTestApp);
-        const debugElement = fixture.debugElement.query(By.directive(KbqButtonCssStyler));
+        const debugElement = fixture.debugElement.query(By.directive(KbqButton));
 
         fixture.detectChanges();
 
@@ -806,7 +821,7 @@ describe('Button with icon', () => {
 
     it('should toggle the left icon class on icon removal/reveal', async () => {
         const fixture = TestBed.createComponent(KbqButtonTextIconLeftNgIfCaseTestApp);
-        const debugElement = fixture.debugElement.query(By.directive(KbqButtonCssStyler));
+        const debugElement = fixture.debugElement.query(By.directive(KbqButton));
 
         fixture.detectChanges();
 
@@ -822,7 +837,7 @@ describe('Button with icon', () => {
 
     it('should toggle the right icon class on icon removal/reveal', async () => {
         const fixture = TestBed.createComponent(KbqButtonTextIconRightNgIfCaseTestApp);
-        const debugElement = fixture.debugElement.query(By.directive(KbqButtonCssStyler));
+        const debugElement = fixture.debugElement.query(By.directive(KbqButton));
 
         fixture.detectChanges();
 
@@ -836,15 +851,13 @@ describe('Button with icon', () => {
         expect(debugElement.nativeElement.classList.contains(buttonRightIconClassName)).toBeFalsy();
     });
 
-    it('should switch to kbq-button-icon via the effect when an icon is revealed while the content observer is disabled', async () => {
+    it('should style a standalone button when its first icon appears', async () => {
         // The fixture is an unnamed icon-only button on purpose: the accessible-name warning test uses it.
         vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         const fixture = TestBed.createComponent(KbqButtonIconNgIfCaseTestApp);
-        const debugElement = fixture.debugElement.query(By.directive(KbqButtonCssStyler));
+        const debugElement = fixture.debugElement.query(By.directive(KbqButton));
 
-        // start with no icon: cdkObserveContent is disabled (styler.icons() is empty), so the
-        // styler's effect() — not the MutationObserver — is the only thing that can recompute
         fixture.componentInstance.visible = false;
         fixture.detectChanges();
 
@@ -862,7 +875,7 @@ describe('Button with icon', () => {
 
     it('should detect an icon-only button when whitespace is preserved', () => {
         const fixture = TestBed.createComponent(KbqButtonPreserveWhitespacesTestApp);
-        const debugElement = fixture.debugElement.query(By.directive(KbqButtonCssStyler));
+        const debugElement = fixture.debugElement.query(By.directive(KbqButton));
 
         fixture.detectChanges();
 
@@ -916,7 +929,7 @@ describe('Button with explicit prefix/suffix slots', () => {
         fixture.detectChanges();
 
         const icon = fixture.debugElement.query(By.css('#left-icon')).nativeElement;
-        const host = fixture.debugElement.query(By.directive(KbqButtonCssStyler)).nativeElement;
+        const host = fixture.debugElement.query(By.directive(KbqButton)).nativeElement;
 
         // the leading slot moves the icon to the front, so the styler marks it left, not right
         expect(icon.classList.contains(leftIconClassName)).toBeTruthy();
@@ -936,7 +949,7 @@ describe('Button with explicit prefix/suffix slots', () => {
         fixture.detectChanges();
 
         const icon = fixture.debugElement.query(By.css('#right-icon')).nativeElement;
-        const host = fixture.debugElement.query(By.directive(KbqButtonCssStyler)).nativeElement;
+        const host = fixture.debugElement.query(By.directive(KbqButton)).nativeElement;
 
         expect(icon.classList.contains(rightIconClassName)).toBeTruthy();
         expect(icon.classList.contains(leftIconClassName)).toBeFalsy();
@@ -956,7 +969,7 @@ describe('Button with explicit prefix/suffix slots', () => {
         expect(fixture.debugElement.query(By.css(`#right-icon.${rightIconClassName}`))).not.toBeNull();
         expect(fixture.debugElement.query(By.css(`#right-icon.${leftIconClassName}`))).toBeNull();
 
-        const host = fixture.debugElement.query(By.directive(KbqButtonCssStyler)).nativeElement;
+        const host = fixture.debugElement.query(By.directive(KbqButton)).nativeElement;
 
         expect(host.classList.contains(buttonLeftIconClassName)).toBeTruthy();
         expect(host.classList.contains(buttonRightIconClassName)).toBeTruthy();
@@ -968,7 +981,7 @@ describe('Button with explicit prefix/suffix slots', () => {
 
         fixture.detectChanges();
 
-        const host = fixture.debugElement.query(By.directive(KbqButtonCssStyler)).nativeElement;
+        const host = fixture.debugElement.query(By.directive(KbqButton)).nativeElement;
 
         expect(host.classList.contains('kbq-button-icon')).toBeTruthy();
         expect(host.classList.contains('kbq-button')).toBeFalsy();
@@ -1115,26 +1128,6 @@ describe('Button without a label', () => {
         fixture.detectChanges();
 
         expect(hasNoLabelClass(fixture)).toBe(false);
-    });
-});
-
-describe('KbqButtonCssStyler without KbqButton', () => {
-    beforeEach(() => {
-        TestBed.configureTestingModule({
-            imports: [StylerOnlyTestApp]
-        }).compileComponents();
-    });
-
-    it('should warn in dev mode when there is no .kbq-button-wrapper (styler used without KbqButton)', () => {
-        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-        const fixture = TestBed.createComponent(StylerOnlyTestApp);
-
-        fixture.detectChanges();
-
-        expect(warnSpy).toHaveBeenCalledWith('KbqButtonCssStyler should be imported together with KbqButton.');
-
-        warnSpy.mockRestore();
     });
 });
 
@@ -1613,7 +1606,7 @@ class KbqButtonTextIconCaseTestApp {}
 
 @Component({
     selector: 'button-text-icon-left-if-case',
-    imports: [KbqButtonModule, KbqIconModule],
+    imports: [KbqButton, KbqIconModule],
     template: `
         <button kbq-button type="button">
             @if (visible) {
@@ -1703,7 +1696,7 @@ class KbqButtonTwoIconsCaseTestApp {}
 class KbqButtonThreeIconsCaseTestApp {}
 
 @Component({
-    imports: [KbqButtonModule, KbqIconModule],
+    imports: [KbqButton, KbqIconModule],
     template: `
         <button kbq-button type="button">
             @if (visible) {
@@ -1918,15 +1911,6 @@ class KbqButtonTwoIconsSlotTestApp {}
     `
 })
 class KbqButtonNonIconSlotsTestApp {}
-
-@Component({
-    // KbqButton is intentionally NOT imported, so the host has no .kbq-button-wrapper
-    imports: [KbqButtonCssStyler],
-    template: `
-        <div kbq-button></div>
-    `
-})
-class StylerOnlyTestApp {}
 
 @Component({
     imports: [KbqButtonModule],

@@ -31,7 +31,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import {
     type IFocusableOption,
     KBQ_WINDOW,
@@ -499,7 +499,7 @@ export class KbqNavbarRectangleElement implements KbqOverflowFitItem {
     });
 
     /** @docs-private */
-    readonly button = contentChild(KbqButtonCssStyler);
+    readonly button = contentChild(KbqButton);
 
     private readonly _orientation = signal<KbqNavbarOrientation>('vertical');
     private readonly hiddenState = signal(false);

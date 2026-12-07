@@ -130,7 +130,7 @@ describe(KbqBadge.name, () => {
 
         beforeEach(() => {
             TestBed.configureTestingModule({
-                imports: [KbqBadgeModule, KbqIconModule, AsyncIconTestApp]
+                imports: [AsyncIconTestApp]
             });
 
             fixture = TestBed.createComponent(AsyncIconTestApp);
@@ -209,7 +209,7 @@ class StaticAttributesTestApp {}
 
 @Component({
     selector: 'async-icon-test-app',
-    imports: [KbqBadgeModule, KbqIconModule],
+    imports: [KbqBadge, KbqIconModule],
     template: `
         <kbq-badge>
             Normal

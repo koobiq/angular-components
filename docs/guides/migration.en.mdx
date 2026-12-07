@@ -42,6 +42,7 @@ New versions include improvements but also contain **breaking changes**; they mu
 - **21.1.0**: the content panel container becomes focusable.
 - **21.1.0**: the types of fields and getters that can be empty say so, and the events and `KbqFormFieldControl` got constructors and abstract members.
 - **21.2.0**: the keycode constants in `core` are deprecated re-exports of `@angular/cdk/keycodes` — import them from the CDK; the re-export is removed in 22.0.0.
+- **21.3.0**: standalone button and badge imports.
 
 ### Upgrade to 18.5.3
 
@@ -3630,6 +3631,18 @@ It moves the keycode bindings of every `import` / `export ... from` `@koobiq/com
 statement from `@angular/cdk/keycodes`, leaves the other bindings on `core`, and running it twice
 changes nothing. `hasModifierKey` and the koobiq-only key helpers (`isVerticalMovement`,
 `isSelectAll` and the rest) intentionally stay importable from `core`.
+
+### Standalone button and badge imports (21.3.0)
+
+{/* migration-step-components(button, badge, navbar) */}
+
+Import `KbqButton` from `@koobiq/components/button` for `[kbq-button]` and `KbqBadge` from `@koobiq/components/badge` for `<kbq-badge>`. Each component now applies its own host and icon classes. Templates and consumers of `KbqButtonModule` and `KbqBadgeModule` need no changes.
+
+`ng update` removes `KbqButtonCssStyler` and `KbqBadgeCssStyler` from paired imports and exports. For reported uses, remove the styling directive from shared arrays and re-exports, import the component wherever the directive was used alone, and query or inject the component directly. `KbqNavbarRectangleElement.button()` now returns the projected button. To refresh its icon classes, call `projectContentChanged()`. Subclasses of `KbqButton` that called `this.styler.updateClassModifierForIcons()` can call `super.projectContentChanged()`.
+
+```bash
+ng g @koobiq/components:button-badge-stylers --project "<your project>"
+```
 
 ### After the migration
 

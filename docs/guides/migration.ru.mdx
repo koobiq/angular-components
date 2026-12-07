@@ -42,6 +42,7 @@
 - **21.1.0**: контейнер контент-панели стал фокусируемым.
 - **21.1.0**: типы полей и геттеров, которые бывают пустыми, говорят об этом, а события и `KbqFormFieldControl` получили конструкторы и абстрактные члены.
 - **21.2.0**: константы клавиш в `core` — устаревший реэкспорт из `@angular/cdk/keycodes`; импортируйте их из CDK, реэкспорт будет удалён в 22.0.0.
+- **21.3.0**: standalone-импорты кнопки и бейджа.
 
 ### Обновление до 18.5.3
 
@@ -3634,6 +3635,18 @@ ng g @koobiq/components:keycodes-import-path --project "<your project>"
 ```
 
 Он переносит привязки констант клавиш из каждого `import` / `export ... from` `@koobiq/components/core` в оператор из `@angular/cdk/keycodes`, оставляет остальные привязки на `core`, а повторный запуск ничего не портит. `hasModifierKey` и собственные функции для работы с клавишами (`isVerticalMovement`, `isSelectAll` и остальные) остаются импортируемыми из `core` намеренно.
+
+### Standalone-импорты кнопки и бейджа (21.3.0)
+
+{/* migration-step-components(button, badge, navbar) */}
+
+Для `[kbq-button]` импортируйте `KbqButton` из `@koobiq/components/button`, для `<kbq-badge>` — `KbqBadge` из `@koobiq/components/badge`. Каждый компонент сам назначает классы хосту и иконкам. Шаблоны и код, использующий `KbqButtonModule` и `KbqBadgeModule`, менять не требуется.
+
+`ng update` удаляет `KbqButtonCssStyler` и `KbqBadgeCssStyler` из парных импортов и экспортов. Для остальных случаев миграция выводит предупреждение. Удалите директиву из общих массивов и реэкспортов. Там, где импортировалась только директива, импортируйте компонент. В запросах и DI обращайтесь к самому компоненту. Теперь `KbqNavbarRectangleElement.button()` возвращает вложенную кнопку. Чтобы пересчитать классы её иконок, вызовите `projectContentChanged()`. В подклассах `KbqButton` замените вызов `this.styler.updateClassModifierForIcons()` на `super.projectContentChanged()`.
+
+```bash
+ng g @koobiq/components:button-badge-stylers --project "<your project>"
+```
 
 ### После миграции
 

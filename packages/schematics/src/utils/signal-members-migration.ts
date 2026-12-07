@@ -225,7 +225,7 @@ export function collectBindings(sourceFile: ts.SourceFile): Binding[] {
 }
 
 /** The declaration `name` binds to at `pos`: the innermost enclosing scope that declares it. */
-function resolveBinding(bindings: Binding[], name: string, pos: number): ts.Node | undefined {
+export function resolveBinding(bindings: Binding[], name: string, pos: number): ts.Node | undefined {
     let best: Binding | undefined;
     let bestWidth = Number.POSITIVE_INFINITY;
 
