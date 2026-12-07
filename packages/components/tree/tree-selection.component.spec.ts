@@ -960,6 +960,32 @@ describe('KbqTreeSelection', () => {
                 expect(component.modelValue).toBe('');
             });
 
+            it('should leave the branch untouched on SPACE when its toggle is projected', async () => {
+                vi.useFakeTimers();
+
+                component.tree().keyManager.setActiveItem(1);
+
+                dispatchKeyboardEvent(getNodeByText(treeElement, 'src'), 'keydown', SPACE);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(getNodes(treeElement).length).toBe(3);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should leave the branch untouched on ENTER when its toggle is projected', async () => {
+                vi.useFakeTimers();
+
+                component.tree().keyManager.setActiveItem(1);
+
+                dispatchKeyboardEvent(getNodeByText(treeElement, 'src'), 'keydown', ENTER);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(getNodes(treeElement).length).toBe(3);
+                expect(component.modelValue).toBe('');
+            });
+
             it('should not select non-selectable parent on click after expand', async () => {
                 vi.useFakeTimers();
 
@@ -1029,6 +1055,241 @@ describe('KbqTreeSelection', () => {
 
                 expect(component.tree().keyManager.activeItemIndex).toBe(2);
                 expect(component.modelValue).toBe('docs');
+            });
+        });
+
+        describe('toggle on the option row', () => {
+            let fixture: ComponentFixture<TreeWithRowToggleApp>;
+            let component: TreeWithRowToggleApp;
+
+            const labels = (): string[] => getNodes(treeElement).map((node) => node.textContent!.trim());
+
+            const pressKeyOn = async (name: string, keyCode: number): Promise<void> => {
+                dispatchKeyboardEvent(getNodeByText(treeElement, name), 'keydown', keyCode);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+            };
+
+            beforeEach(() => {
+                configureKbqTreeTestingModule();
+                fixture = TestBed.createComponent(TreeWithRowToggleApp);
+
+                component = fixture.componentInstance;
+                treeElement = fixture.nativeElement.querySelector('kbq-tree-selection');
+
+                fixture.detectChanges();
+            });
+
+            it('should expand a non-selectable branch on a click on its row', async () => {
+                vi.useFakeTimers();
+
+                dispatchEvent(getNodeByText(treeElement, 'src'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'README', 'tests']);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should collapse the branch again on a second click', async () => {
+                vi.useFakeTimers();
+
+                dispatchEvent(getNodeByText(treeElement, 'src'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                dispatchEvent(getNodeByText(treeElement, 'src'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(labels()).toEqual(['docs', 'src', 'tests']);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should toggle a branch nested several levels deep', async () => {
+                vi.useFakeTimers();
+
+                dispatchEvent(getNodeByText(treeElement, 'src'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                dispatchEvent(getNodeByText(treeElement, 'cdk'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'a11y', 'keycodes', 'README', 'tests']);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should expand and collapse the branch with SPACE, without selecting it', async () => {
+                vi.useFakeTimers();
+
+                component.tree().keyManager.setActiveItem(1);
+
+                await pressKeyOn('src', SPACE);
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'README', 'tests']);
+                expect(component.modelValue).toBe('');
+
+                await pressKeyOn('src', SPACE);
+
+                expect(labels()).toEqual(['docs', 'src', 'tests']);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should expand the branch with ENTER', async () => {
+                vi.useFakeTimers();
+
+                component.tree().keyManager.setActiveItem(1);
+
+                await pressKeyOn('src', ENTER);
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'README', 'tests']);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should expand the whole subtree with SPACE and ENTER when recursive, like a click', async () => {
+                vi.useFakeTimers();
+
+                component.recursive = true;
+                fixture.detectChanges();
+
+                dispatchEvent(getNodeByText(treeElement, 'src'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'a11y', 'keycodes', 'README', 'tests']);
+
+                dispatchEvent(getNodeByText(treeElement, 'src'), createMouseEvent('click'));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(labels()).toEqual(['docs', 'src', 'tests']);
+
+                component.tree().keyManager.setActiveItem(1);
+
+                await pressKeyOn('src', SPACE);
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'a11y', 'keycodes', 'README', 'tests']);
+
+                await pressKeyOn('src', SPACE);
+
+                expect(labels()).toEqual(['docs', 'src', 'tests']);
+
+                await pressKeyOn('src', ENTER);
+
+                expect(labels()).toEqual(['docs', 'src', 'cdk', 'a11y', 'keycodes', 'README', 'tests']);
+                expect(component.modelValue).toBe('');
+            });
+
+            it('should keep selecting a selectable leaf with SPACE', async () => {
+                vi.useFakeTimers();
+
+                component.tree().keyManager.setActiveItem(0);
+
+                await pressKeyOn('docs', SPACE);
+
+                expect(labels()).toEqual(['docs', 'src', 'tests']);
+                expect(component.modelValue).toBe('docs');
+            });
+
+            it('should treat the toggle applied to the row as the option toggle', async () => {
+                vi.useFakeTimers();
+
+                const option = (): KbqTreeOption =>
+                    component.tree().renderedOptions.find((item) => item.viewValue === 'src')!;
+
+                expect(option().isExpandable).toBe(true);
+
+                // A filter disables every toggle, the one on the row included.
+                component.treeControl.applyFilter('a11y');
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                expect(option().isExpandable).toBe(false);
+            });
+
+            it('should not toggle the branch while a filter disables its toggle', async () => {
+                vi.useFakeTimers();
+
+                component.treeControl.applyFilter('a11y');
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                expect(labels()).toEqual(['src', 'cdk', 'a11y']);
+
+                component.tree().keyManager.setActiveItem(0);
+
+                await pressKeyOn('src', SPACE);
+
+                expect(labels()).toEqual(['src', 'cdk', 'a11y']);
+            });
+        });
+
+        describe('tri-state checkbox with a row toggle', () => {
+            const optionFor = (tree: KbqTreeSelection, value: string): KbqTreeOption =>
+                tree.renderedOptions.find((option) => option.value === value)!;
+
+            const settle = async (fixture: ComponentFixture<any>): Promise<void> => {
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+            };
+
+            it('should drop the rolled-up state during a filter, as a projected toggle does', async () => {
+                vi.useFakeTimers();
+
+                const rowFixture = TestBed.createComponent(TreeWithRowToggleThirdStateCheckbox);
+
+                rowFixture.detectChanges();
+
+                const rowTree = rowFixture.componentInstance.tree();
+                const rowElement: HTMLElement = rowFixture.nativeElement.querySelector('kbq-tree-selection');
+
+                for (const name of ['src', 'cdk']) {
+                    dispatchEvent(getNodeByText(rowElement, name), createMouseEvent('click'));
+                    await settle(rowFixture);
+                }
+
+                dispatchEvent(getNodeByText(rowElement, 'a11y'), createMouseEvent('click'));
+                await settle(rowFixture);
+
+                expect(optionFor(rowTree, 'src').checkboxState).toBe('indeterminate');
+
+                rowTree.treeControl.applyFilter('a11y');
+                await vi.advanceTimersByTimeAsync(0);
+                await settle(rowFixture);
+
+                const rowState = optionFor(rowTree, 'src').checkboxState;
+
+                const projectedFixture = TestBed.createComponent(TreeWithProjectedNonSelectableThirdStateCheckbox);
+
+                projectedFixture.detectChanges();
+
+                const projectedTree = projectedFixture.componentInstance.tree();
+                const projectedElement: HTMLElement =
+                    projectedFixture.nativeElement.querySelector('kbq-tree-selection');
+
+                for (const name of ['src', 'cdk']) {
+                    (
+                        getNodeByText(projectedElement, name).querySelector('kbq-tree-node-toggle') as HTMLElement
+                    ).click();
+                    await settle(projectedFixture);
+                }
+
+                dispatchEvent(getNodeByText(projectedElement, 'a11y'), createMouseEvent('click'));
+                await settle(projectedFixture);
+
+                expect(optionFor(projectedTree, 'src').checkboxState).toBe('indeterminate');
+
+                projectedTree.treeControl.applyFilter('a11y');
+                await vi.advanceTimersByTimeAsync(0);
+                await settle(projectedFixture);
+
+                // `syncCheckboxState` skips the roll-up while `isExpandable` is false, and a filter disables every
+                // toggle. The row toggle takes the path a projected `<kbq-tree-node-toggle>` has always taken, and
+                // this pins that alignment rather than diverging from it.
+                expect(rowState).not.toBe('indeterminate');
+                expect(rowState).toBe(optionFor(projectedTree, 'src').checkboxState);
             });
         });
 
@@ -4674,6 +4935,104 @@ class KbqTreeAppNonSelectableParents extends TreeParams {
     readonly tree = viewChild.required(KbqTreeSelection);
 
     modelValue: any = '';
+
+    constructor() {
+        super();
+
+        this.dataSource.data = this.treeData = buildFileTree(DEEP_DATA_OBJECT, 0);
+    }
+}
+
+@Component({
+    imports: [
+        KbqTreeModule,
+        FormsModule
+    ],
+    template: `
+        <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl" [(ngModel)]="modelValue">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                {{ node.name }}
+            </kbq-tree-option>
+
+            <kbq-tree-option
+                *kbqTreeNodeDef="let node; when: hasChild"
+                kbqTreeNodePadding
+                kbqTreeNodeToggle
+                [kbqTreeNodeToggleRecursive]="recursive"
+                [selectable]="false"
+            >
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `
+})
+class TreeWithRowToggleApp extends TreeParams {
+    readonly tree = viewChild.required(KbqTreeSelection);
+
+    modelValue: any = '';
+    recursive = false;
+
+    constructor() {
+        super();
+
+        this.dataSource.data = this.treeData = buildFileTree(DEEP_DATA_OBJECT, 0);
+    }
+}
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection multiple="checkbox" [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [checkboxThirdState]="true">
+                {{ node.name }}
+            </kbq-tree-option>
+
+            <kbq-tree-option
+                *kbqTreeNodeDef="let node; when: hasChild"
+                kbqTreeNodePadding
+                kbqTreeNodeToggle
+                [selectable]="false"
+                [checkboxThirdState]="true"
+            >
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `
+})
+class TreeWithRowToggleThirdStateCheckbox extends TreeParams {
+    readonly tree = viewChild.required(KbqTreeSelection);
+
+    constructor() {
+        super();
+
+        this.dataSource.data = this.treeData = buildFileTree(DEEP_DATA_OBJECT, 0);
+    }
+}
+
+/** The same tree with the toggle projected, which is how the tri-state roll-up was driven before the row toggle. */
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection multiple="checkbox" [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [checkboxThirdState]="true">
+                {{ node.name }}
+            </kbq-tree-option>
+
+            <kbq-tree-option
+                *kbqTreeNodeDef="let node; when: hasChild"
+                kbqTreeNodePadding
+                [selectable]="false"
+                [checkboxThirdState]="true"
+            >
+                <kbq-tree-node-toggle />
+
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `
+})
+class TreeWithProjectedNonSelectableThirdStateCheckbox extends TreeParams {
+    readonly tree = viewChild.required(KbqTreeSelection);
 
     constructor() {
         super();

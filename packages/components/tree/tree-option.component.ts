@@ -1,6 +1,7 @@
 import type { FocusOrigin } from '@angular/cdk/a11y';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import type { SelectionModel } from '@angular/cdk/collections';
+import { ENTER, SPACE } from '@angular/cdk/keycodes';
 import { _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
 import {
     type AfterContentInit,
@@ -17,6 +18,7 @@ import {
     EventEmitter,
     inject,
     InjectionToken,
+    Injector,
     input,
     linkedSignal,
     NgZone,
@@ -152,6 +154,7 @@ export class KbqTreeOption<T = any>
 {
     private changeDetectorRef = inject(ChangeDetectorRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
+    private readonly injector = inject(Injector);
     private readonly destroyRef = inject(DestroyRef);
     private readonly ngZone = inject(NgZone);
     private readonly renderer = inject(Renderer2);
@@ -187,6 +190,13 @@ export class KbqTreeOption<T = any>
     private readonly tooltipTriggerQuery = contentChild(KbqTooltipTrigger);
     private readonly dropdownTriggerQuery = contentChild(KbqDropdownTrigger);
 
+    /**
+     * Toggle applied to the option itself, which turns the whole row — padding included — into one.
+     * A content query sees only projected toggles, so this one is resolved through the element's own injector.
+     * Set in `ngOnInit`: the toggle injects `KbqTreeNode`, which this option provides, so asking for it while
+     * the option is still being created reads as a dependency cycle.
+     */
+    private hostToggle: KbqTreeNodeToggleBaseDirective<T> | null = null;
     private _value: any;
 
     preventBlur: boolean = false;
@@ -348,7 +358,7 @@ export class KbqTreeOption<T = any>
     }
 
     get toggleElement(): KbqTreeNodeToggleBaseDirective<T> | undefined {
-        return this.toggleElementComponent() || this.toggleElementDirective();
+        return this.toggleElementComponent() || this.toggleElementDirective() || this.hostToggle || undefined;
     }
 
     get isToggleInDefaultPlace(): boolean {
@@ -409,6 +419,12 @@ export class KbqTreeOption<T = any>
     }
 
     ngOnInit(): void {
+        // Resolved here, not through `inject` in a field: see `hostToggle`.
+        this.hostToggle = this.injector.get(
+            KbqTreeNodeToggleDirective,
+            null
+        ) as KbqTreeNodeToggleBaseDirective<T> | null;
+
         // Selected from its first check: the tree's sweep reaches a new row a macrotask later, and a row it marked
         // would render unselected first and then report a selection nobody made.
         const { data } = this;
@@ -654,6 +670,14 @@ export class KbqTreeOption<T = any>
 
     onKeydown(event: KeyboardEvent) {
         kbqFocusOptionActionOnTab(event, this.actionButton());
+
+        // A row that carries its own toggle acts on SPACE and ENTER the way a click does: the key goes to the
+        // toggle instead of the tree, which is left with its selection behavior. A row with a projected toggle
+        // keeps its keys to the tree — for a non-selectable row that means doing nothing, as before.
+        if (this.hostToggle && !this.selectable() && [SPACE, ENTER].includes(event.keyCode)) {
+            event.preventDefault();
+            this.hostToggle.toggle(event);
+        }
     }
 
     selectViaInteraction($event?: KeyboardEvent | MouseEvent): void {
