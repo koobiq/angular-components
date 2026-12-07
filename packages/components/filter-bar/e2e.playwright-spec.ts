@@ -737,4 +737,22 @@ test.describe('KbqFilterBarModule', () => {
             await expect(locator).toHaveScreenshot('10-hint-dark.png');
         });
     });
+
+    test.describe('E2eFilterBarResetHeight', () => {
+        test('does not grow when the reset button appears', async ({ page }) => {
+            await page.goto('/E2eFilterBarResetHeight');
+
+            const withoutReset = page.getByTestId('e2eFilterBarWithoutReset');
+            const withReset = page.getByTestId('e2eFilterBarWithReset');
+
+            await expect(withReset.locator('.kbq-filter-reset')).toBeVisible();
+            await expect(withoutReset.locator('.kbq-filter-reset')).toHaveCount(0);
+
+            const withoutBox = (await withoutReset.boundingBox())!;
+            const withBox = (await withReset.boundingBox())!;
+
+            expect(withBox.height).toBe(withoutBox.height);
+            expect(withoutBox.height).toBe(32);
+        });
+    });
 });

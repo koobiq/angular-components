@@ -2078,3 +2078,67 @@ export class E2eFilterBarSelectAllCounter {
         }
     ];
 }
+
+/**
+ * A bar of select pipes without `kbq-filter-reset` next to the same bar with the reset. Select
+ * triggers are sized to the 30px form-field inner box; the reset is a 32px button. The two bars
+ * must share a height (#DS-5926).
+ */
+@Component({
+    selector: 'e2e-filter-bar-reset-height',
+    imports: [KbqFilterBarModule],
+    template: `
+        <kbq-filter-bar data-testid="e2eFilterBarWithoutReset" [pipeTemplates]="pipeTemplates" [filter]="filter">
+            @for (pipe of filter.pipes; track pipe) {
+                <ng-container *kbqPipe="pipe" />
+            }
+
+            <kbq-pipe-add />
+        </kbq-filter-bar>
+
+        <kbq-filter-bar data-testid="e2eFilterBarWithReset" [pipeTemplates]="pipeTemplates" [filter]="filter">
+            @for (pipe of filter.pipes; track pipe) {
+                <ng-container *kbqPipe="pipe" />
+            }
+
+            <kbq-pipe-add />
+
+            <kbq-filter-reset />
+        </kbq-filter-bar>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eFilterBarResetHeight'
+    }
+})
+export class E2eFilterBarResetHeight {
+    readonly filter: KbqFilter = {
+        name: 'Filter',
+        readonly: false,
+        disabled: false,
+        changed: true,
+        saved: false,
+        pipes: [
+            {
+                name: 'Select',
+                id: 'E2ESelectResetHeight',
+                value: { name: 'Option 1', id: '1' },
+                type: KbqPipeTypes.Select,
+                cleanable: false,
+                removable: false,
+                disabled: false
+            }
+        ]
+    };
+    readonly pipeTemplates: KbqPipeTemplate[] = [
+        {
+            name: 'Select',
+            id: 'E2ESelectResetHeight',
+            type: KbqPipeTypes.Select,
+            values: [{ name: 'Option 1', id: '1' }],
+            cleanable: false,
+            removable: false,
+            disabled: false
+        }
+    ];
+}
