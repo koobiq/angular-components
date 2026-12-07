@@ -331,3 +331,32 @@ export class E2eCodeBlockScrollbarFlash {
         content: 'ng add @koobiq/components'
     };
 }
+
+@Component({
+    selector: 'e2e-code-block-actionbar-focus',
+    imports: [KbqCodeBlock],
+    template: `
+        <!-- Padding keeps the 1px keyboard outline inside the shot when it sits on the block's edge -->
+        <div class="e2e-code-block-shot" data-testid="e2eScreenshotTarget">
+            <kbq-code-block alwaysShowActionbar hideTabs data-testid="e2eCodeBlockFocusPlate" [files]="[importsFile]" />
+        </div>
+    `,
+    styles: `
+        .e2e-code-block-shot {
+            display: inline-block;
+            padding: var(--kbq-size-3xs);
+        }
+
+        kbq-code-block {
+            width: 250px;
+        }
+    `,
+    providers: [kbqCodeBlockLocaleConfigurationProvider(enUSLocaleData.codeBlock), HIGHLIGHT_JS_CONFIG],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eCodeBlockActionbarFocus'
+    }
+})
+export class E2eCodeBlockActionbarFocus {
+    protected readonly importsFile = importsFile;
+}
