@@ -29,4 +29,29 @@ test.describe('KbqTimepickerModule', () => {
             await expect(input).toHaveValue(/^\d{1,2}:\d{1,2}$/);
         });
     });
+
+    test.describe('E2eTimepickerReadonly', () => {
+        test('readonly', async ({ page }) => {
+            await page.goto('/E2eTimepickerReadonly');
+
+            const input = page.getByTestId('e2eTimepickerReadonlyInput');
+
+            // Typing must not change the value of a readonly field.
+            await input.click();
+            await page.keyboard.type('2359');
+            await expect(input).toHaveValue('14:30');
+
+            // The click above focused the input: blur it so the shot shows the unfocused readonly state.
+            await input.evaluate((element: HTMLInputElement) => element.blur());
+
+            // The pointer rests over the input after the click: park it off the scenario before the shot.
+            await page.mouse.move(page.viewportSize()!.width - 1, page.viewportSize()!.height - 1);
+
+            const component = page.getByTestId('e2eTimepickerReadonly');
+
+            await expect(component).toHaveScreenshot('02-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(component).toHaveScreenshot('02-dark.png');
+        });
+    });
 });

@@ -533,7 +533,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'datepicker',
                     hasApi: true,
                     apiId: 'datepicker',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2026-12-22')
                 },
                 {
                     id: DocsStructureItemId.Datetime,
@@ -1095,7 +1096,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'timepicker',
                     hasApi: true,
                     apiId: 'timepicker',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2026-12-22')
                 },
 
                 {

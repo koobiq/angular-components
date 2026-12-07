@@ -62,6 +62,37 @@ test.describe('KbqDatepickerModule', () => {
         });
     });
 
+    test.describe('E2eDatepickerReadonly', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eDatepickerReadonly');
+
+        test('readonly', async ({ page }) => {
+            await page.goto('/E2eDatepickerReadonly');
+
+            const input = page.getByTestId('e2eDatepickerReadonlyInput');
+
+            // Typing and the toggle must not change the value or open the calendar.
+            await input.click();
+            await page.keyboard.type('11122024');
+            await expect(input).toHaveValue('09.11.2025');
+
+            await page.getByTestId('e2eDatepickerReadonlyToggle').click();
+            await expect(page.locator('.kbq-datepicker__content')).toHaveCount(0);
+            await expect(input).toHaveValue('09.11.2025');
+
+            // The click above focused the input: blur it so the shot shows the unfocused readonly state.
+            await input.evaluate((element: HTMLInputElement) => element.blur());
+
+            // The pointer rests over the toggle after the click: park it off the scenario before the shot.
+            await page.mouse.move(page.viewportSize()!.width - 1, page.viewportSize()!.height - 1);
+
+            const screenshotTarget = getComponent(page).getByTestId('e2eScreenshotTarget');
+
+            await expect(screenshotTarget).toHaveScreenshot('02-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(screenshotTarget).toHaveScreenshot('02-dark.png');
+        });
+    });
+
     test.describe('a value wider than the field', () => {
         const readState = (input: Locator) =>
             input.evaluate((element: HTMLInputElement) => ({
