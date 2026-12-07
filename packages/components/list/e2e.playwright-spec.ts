@@ -717,4 +717,71 @@ test.describe('KbqListModule', () => {
             await page.mouse.up();
         });
     });
+
+    test.describe('E2eListNavigation', () => {
+        const transparent = 'rgba(0, 0, 0, 0)';
+
+        test.beforeEach(async ({ page }) => {
+            await page.goto('/E2eListNavigation');
+            // Park the pointer away from (0,0) so the first row is not hovered at rest.
+            const viewport = page.viewportSize()!;
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+        });
+
+        test('highlights link and button items on hover and selected state', async ({ page }) => {
+            const link = page.getByTestId('linkNormal');
+            const selectedLink = page.getByTestId('linkSelected');
+            const button = page.getByTestId('buttonNormal');
+
+            await expect(link).toHaveCSS('text-decoration-line', 'none');
+            await expect(link).toHaveCSS('background-color', transparent);
+            await expect(selectedLink).not.toHaveCSS('background-color', transparent);
+
+            await link.hover();
+            await expect(link).not.toHaveCSS('background-color', transparent);
+
+            await button.hover();
+            await expect(button).not.toHaveCSS('background-color', transparent);
+
+            const listBox = (await page.getByTestId('e2eNavList').boundingBox())!;
+            const buttonBox = (await button.boundingBox())!;
+
+            expect(Math.round(buttonBox.width)).toBe(Math.round(listBox.width));
+        });
+
+        test('shows keyboard focus outline on Tab but not on mouse click', async ({ page }) => {
+            const link = page.getByTestId('linkNormal');
+            const button = page.getByTestId('buttonNormal');
+
+            await button.click();
+            await expect(button).not.toHaveClass(/cdk-keyboard-focused/);
+            await expect(button).toHaveCSS('border-top-color', transparent);
+
+            await page.keyboard.press('Tab');
+            // Focus moved away; press Shift+Tab or reload to Tab straight onto linkNormal.
+            await page.goto('/E2eListNavigation');
+            await page.keyboard.press('Tab');
+
+            await expect(link).toBeFocused();
+            await expect(link).toHaveClass(/cdk-keyboard-focused/);
+            await expect(link).not.toHaveCSS('border-top-color', transparent);
+        });
+
+        test('does not highlight disabled or plain static items on hover', async ({ page }) => {
+            const disabledLink = page.getByTestId('linkDisabled');
+            const disabledButton = page.getByTestId('buttonDisabled');
+            const plainItem = page.getByTestId('plainItem');
+
+            await disabledLink.hover();
+            await expect(disabledLink).toHaveCSS('background-color', transparent);
+
+            // eslint-disable-next-line playwright/no-force-option -- hovering a disabled button is the point; actionability checks would refuse it
+            await disabledButton.hover({ force: true });
+            await expect(disabledButton).toHaveCSS('background-color', transparent);
+
+            await plainItem.hover();
+            await expect(plainItem).toHaveCSS('background-color', transparent);
+        });
+    });
 });

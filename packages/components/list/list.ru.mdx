@@ -108,6 +108,25 @@
 
 <Example id="list-action-button" />
 
+### Навигация и действия
+
+Для навигации используйте `kbq-list` с `<a kbq-list-item>`, а для действий вроде открытия модального окна — `<button kbq-list-item>`. Оба варианта поддерживают состояния наведения, нажатия, фокуса с клавиатуры и отключения, а класс `.kbq-selected` подсвечивает активный пункт (например, через `routerLinkActive="kbq-selected"`). Обычный `<kbq-list-item>` остаётся неинтерактивным.
+
+{/* prettier-ignore */}
+```html
+<nav aria-label="Разделы">
+    <kbq-list>
+        <a kbq-list-item routerLink="/overview" routerLinkActive="kbq-selected" ariaCurrentWhenActive="page">
+            Обзор
+        </a>
+        <a kbq-list-item routerLink="/settings" routerLinkActive="kbq-selected" ariaCurrentWhenActive="page">
+            Настройки
+        </a>
+        <button kbq-list-item type="button" (click)="openDialog()">Открыть окно</button>
+    </kbq-list>
+</nav>
+```
+
 ### Виртуальная прокрутка
 
 <Example id="list-virtual-scroll" />

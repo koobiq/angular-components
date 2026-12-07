@@ -66,6 +66,7 @@ export type KbqListDragPreview = 'text' | 'full';
 
 // @public
 export class KbqListItem {
+    constructor();
     // (undocumented)
     getHostElement(): HTMLElement;
     // (undocumented)
@@ -73,7 +74,7 @@ export class KbqListItem {
     // (undocumented)
     protected handleFocus(): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqListItem, "kbq-list-item, a[kbq-list-item]", never, {}, {}, never, ["[kbq-list-icon]", "[kbq-line]", "*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqListItem, "kbq-list-item, a[kbq-list-item], button[kbq-list-item]", never, {}, {}, never, ["[kbq-list-icon]", "[kbq-line]", "*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqListItem, never>;
 }

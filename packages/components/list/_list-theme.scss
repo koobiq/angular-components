@@ -8,6 +8,7 @@
 @mixin -kbq-list-item($state-name) {
     --kbq-option-background: var(--kbq-list-#{$state-name}-container-background, transparent);
 
+    color: var(--kbq-list-#{$state-name}-text-color, var(--kbq-list-default-text-color));
     background: var(--kbq-list-#{$state-name}-container-background, transparent);
 
     .kbq-list-text {
@@ -94,6 +95,57 @@
             --kbq-option-background: var(--kbq-list-multiple-states-selected-container-background);
 
             background: var(--kbq-list-multiple-states-selected-container-background);
+        }
+    }
+
+    .kbq-list-item {
+        @include -kbq-list-item(default);
+
+        &.kbq-selected:not(.kbq-disabled, :disabled) {
+            @include -kbq-list-item(states-selected);
+        }
+
+        &.kbq-disabled,
+        &:disabled {
+            @include -kbq-list-item(states-disabled);
+        }
+
+        &.kbq-selected.kbq-disabled,
+        &.kbq-selected:disabled {
+            --kbq-option-background: var(--kbq-list-states-selected-container-background);
+
+            background: var(--kbq-list-states-selected-container-background);
+        }
+
+        &.cdk-keyboard-focused:not(.kbq-disabled, :disabled) {
+            border-color: var(--kbq-list-states-focused-focus-outline-color);
+        }
+    }
+
+    // Interactive rows only: plain `<kbq-list-item>` is used as a static container (e.g. in `kbq-file-upload`),
+    // where hover/active highlights on the row itself would clash with the inner row's own states.
+    a.kbq-list-item,
+    button.kbq-list-item {
+        &.kbq-hovered:not(.kbq-disabled, :disabled),
+        &:hover:not(.kbq-disabled, :disabled) {
+            @include -kbq-list-item(states-hover);
+        }
+
+        &.kbq-active:not(.kbq-disabled, :disabled),
+        &:active:not(.kbq-disabled, :disabled) {
+            @include -kbq-list-item-active(states-active);
+        }
+
+        &.kbq-selected:not(.kbq-disabled, :disabled) {
+            &.kbq-hovered,
+            &:hover {
+                @include -kbq-list-item(states-selected-hover);
+            }
+
+            &.kbq-active,
+            &:active {
+                @include -kbq-list-item-active(states-selected-active);
+            }
         }
     }
 

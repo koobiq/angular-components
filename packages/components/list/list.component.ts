@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, ViewEncapsulation } from '@angular/core';
+import { FocusMonitor } from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, ViewEncapsulation } from '@angular/core';
 
 /**
  * A plain, non-selectable list container.
@@ -17,9 +18,15 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, ViewEncapsulati
 })
 export class KbqList {}
 
-/** A single row of a `kbq-list`. Non-selectable — see `kbq-list-option` for the selectable variant. */
+/**
+ * A single row of a `kbq-list`.
+ *
+ * Use `<a kbq-list-item>` for navigation links and `<button kbq-list-item>` for interactive actions;
+ * plain `<kbq-list-item>` is non-interactive. For a selectable listbox use `kbq-list-option` inside
+ * `kbq-list-selection`.
+ */
 @Component({
-    selector: 'kbq-list-item, a[kbq-list-item]',
+    selector: 'kbq-list-item, a[kbq-list-item], button[kbq-list-item]',
     templateUrl: './list-item.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
@@ -31,7 +38,14 @@ export class KbqList {}
     preserveWhitespaces: false
 })
 export class KbqListItem {
-    private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly focusMonitor = inject(FocusMonitor);
+    private readonly destroyRef = inject(DestroyRef);
+
+    constructor() {
+        void this.focusMonitor.monitor(this.elementRef);
+        this.destroyRef.onDestroy(() => this.focusMonitor.stopMonitoring(this.elementRef));
+    }
 
     getHostElement(): HTMLElement {
         return this.elementRef.nativeElement;

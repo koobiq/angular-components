@@ -587,3 +587,26 @@ export class E2eListSelectAllStates {
     protected fullySelected = ['Option 1', 'Option 2', 'Option 4'];
     protected disabledSelected = ['Option 1'];
 }
+
+/** Interactive link and button list items next to a plain static item inside `kbq-list`. */
+@Component({
+    selector: 'e2e-list-navigation',
+    imports: [KbqListModule],
+    template: `
+        <div style="width: 300px">
+            <kbq-list data-testid="e2eNavList">
+                <a kbq-list-item data-testid="linkNormal" href="#normal">Link normal</a>
+                <a kbq-list-item class="kbq-selected" data-testid="linkSelected" href="#selected">Link selected</a>
+                <a kbq-list-item class="kbq-disabled" data-testid="linkDisabled" href="#disabled">Link disabled</a>
+                <button kbq-list-item data-testid="buttonNormal" type="button">Button normal</button>
+                <button kbq-list-item disabled data-testid="buttonDisabled" type="button">Button disabled</button>
+                <kbq-list-item data-testid="plainItem">Plain item</kbq-list-item>
+            </kbq-list>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eListNavigation'
+    }
+})
+export class E2eListNavigation {}
