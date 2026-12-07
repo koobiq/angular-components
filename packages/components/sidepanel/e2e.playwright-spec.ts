@@ -110,6 +110,20 @@ test.describe('KbqSidepanel', () => {
             await expect.poll(() => e2eHasOverflowShadow(page.locator('.kbq-sidepanel-header'))).toBeTruthy();
             await expect.poll(() => e2eHasOverflowShadow(page.locator('.kbq-sidepanel-footer'))).toBeTruthy();
         });
+
+        test('should stack header and footer above the isolated scrolling body', async ({ page }) => {
+            await page.setViewportSize({ width: 640, height: 300 });
+            await page.goto('/E2eSidepanelStateAndStyle');
+            await page.getByTestId('e2eSidepanelMedium').click();
+            await expect(page.locator('.kbq-sidepanel-container')).toBeVisible();
+
+            await expect(page.locator('.kbq-sidepanel-header')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-sidepanel-header')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-sidepanel-footer')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-sidepanel-footer')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-sidepanel-body')).toHaveCSS('isolation', 'isolate');
+            await expect(page.locator('.kbq-sidepanel-body')).toHaveCSS('z-index', 'auto');
+        });
     });
 
     test.describe('E2eSidepanelComponentPortal', () => {
