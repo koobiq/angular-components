@@ -985,6 +985,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/skeleton').then((m) => m.SkeletonTypographyExample);
         case 'slider-alignment':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderAlignmentExample);
+        case 'slider-color-commit':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderColorCommitExample);
         case 'slider-commit':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderCommitExample);
         case 'slider-custom':

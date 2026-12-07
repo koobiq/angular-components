@@ -20,7 +20,7 @@ import { TRANSLATIONS } from './l10n';
             <kbq-form-field>
                 <kbq-label>{{ t().window }}</kbq-label>
                 <kbq-slider showTooltip formControlName="analysisWindow" [min]="1" [max]="90" />
-                <kbq-hint>{{ t().hint }}</kbq-hint>
+                <kbq-hint compact>{{ t().hint }}</kbq-hint>
                 <kbq-error>{{ t().error }}</kbq-error>
             </kbq-form-field>
             <button color="contrast" kbq-button type="submit">{{ t().save }}</button>
@@ -40,6 +40,10 @@ import { TRANSLATIONS } from './l10n';
             justify-content: center;
             min-height: 96px;
             font-variant-numeric: tabular-nums;
+        }
+        kbq-form-field {
+            --kbq-form-field-label-margin-bottom: 0;
+            --kbq-form-field-hint-size-margin-top: 0;
         }
         button {
             align-self: start;

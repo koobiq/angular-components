@@ -10,27 +10,32 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqSlider, KbqFormFieldModule],
     template: `
         <kbq-form-field>
-            <kbq-label>{{ t().limit }}</kbq-label>
+            <kbq-label>
+                <span>{{ t().limit }}</span>
+                <output aria-hidden="true">{{ limit() }}</output>
+            </kbq-label>
             <kbq-slider [max]="1000" [step]="10" [(value)]="limit" />
-            <kbq-hint>{{ t().hint }}</kbq-hint>
+            <kbq-hint compact>{{ t().hint }}</kbq-hint>
         </kbq-form-field>
-        <output aria-hidden="true">{{ limit() }}</output>
     `,
     styles: `
         :host {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            gap: 0;
+            display: block;
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
             font-variant-numeric: tabular-nums;
         }
-        output {
-            position: absolute;
-            top: 0;
-            inset-inline-end: 0;
+        kbq-form-field {
+            --kbq-form-field-label-margin-bottom: 0;
+            --kbq-form-field-hint-size-margin-top: 0;
+        }
+        kbq-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: var(--kbq-size-s);
+            width: 100%;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

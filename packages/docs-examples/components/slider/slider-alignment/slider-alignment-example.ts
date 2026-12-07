@@ -20,12 +20,24 @@ import { TRANSLATIONS } from './l10n';
     `,
     styles: `
         :host {
+            --example-side-padding: 14px;
+
+            position: relative;
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
-            padding-inline: 14px;
+            padding-inline: var(--example-side-padding);
             min-height: 96px;
             font-variant-numeric: tabular-nums;
+        }
+        :host(:hover)::after,
+        :host(:focus-within)::after {
+            content: '';
+            position: absolute;
+            inset-block: 0;
+            inset-inline: var(--example-side-padding);
+            border-inline: 1px solid var(--kbq-line-error);
+            pointer-events: none;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

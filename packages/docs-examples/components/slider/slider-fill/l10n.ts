@@ -2,6 +2,7 @@ import type { Translations } from '@koobiq/docs-examples/i18n';
 
 export interface ExampleTranslation {
     threshold: string;
+    salaryFrom: string;
     quietHours: string;
     balance: string;
     left: string;
@@ -12,7 +13,8 @@ export interface ExampleTranslation {
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     default: {
-        threshold: 'Минимальная зарплата',
+        threshold: 'Зарплата',
+        salaryFrom: 'от',
         quietHours: 'Не беспокоить',
         balance: 'Баланс звука',
         left: 'Слева',
@@ -21,7 +23,8 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         bounds: ['Конец тихих часов', 'Начало тихих часов']
     },
     'en-US': {
-        threshold: 'Minimum salary',
+        threshold: 'Salary',
+        salaryFrom: 'from',
         quietHours: 'Do not disturb',
         balance: 'Audio balance',
         left: 'Left',

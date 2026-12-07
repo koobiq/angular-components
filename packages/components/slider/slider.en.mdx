@@ -39,13 +39,15 @@ The scale allows up to 60 minutes, while `Validators.max(45)` limits the timeout
 
 `marks` adds marks and optional captions. Marks do not change the step. With `step=null`, only mark values are selectable; without marks, only `min` is available. Clicking a caption selects its value; the caption itself does not receive focus.
 
+The room temperature example marks specific values without labeling them. The brightness scale shows labeled marks at regular intervals.
+
 <Example id="slider-marks" />
 
 Categorical values can use numeric indexes with text labels and `displayWith`. For a non-linear numeric scale, `scale` supplies mutually inverse monotonic `toPosition` and `toValue` functions: a position is a fraction from 0 to 1. Step and thumb separation always use value units.
 
 ### Range
 
-A range value is a pair `[start, end]`. Each thumb has an individual accessible name through `thumbAriaLabels`. Clicking the track moves the nearest thumb. `minDistance` defines the minimum separation in value units; excessive separation is limited to the available scale.
+A range value is a pair `[start, end]`. Clicking the track moves the nearest thumb.
 
 `thumbCollisionBehavior` controls how thumbs interact:
 
@@ -57,7 +59,9 @@ A range value is a pair `[start, end]`. Each thumb has an individual accessible 
 
 #### Minimum distance
 
-In this example, `minDistance` keeps the bounds at least 10 apart with every `thumbCollisionBehavior` strategy. Drag the lower thumb past the upper thumb to compare the strategies.
+Set `minDistance` in scale units to keep the selected range at least that wide. For example, a delay range can have a minimum width of 10 ms. If the scale is shorter than the specified distance, the slider limits it to the length of the scale.
+
+When the thumbs reach that separation, `thumbCollisionBehavior` determines how they move. Drag the lower thumb past the upper thumb to compare the strategies in the example.
 
 <Example id="slider-distance" />
 
@@ -69,15 +73,23 @@ In this example, `minDistance` keeps the bounds at least 10 apart with every `th
 
 ### Range fill
 
-The default fill extends from the start of the scale to the value, or between the bounds of a pair. `fill="end"` highlights values above a threshold; `fill="outside"` highlights values outside a selected range. `fill="none"` hides the fill.
+`fill` determines which part of the track is highlighted. For settings with a reference point, such as audio balance, `fill="origin"` highlights the part between `fillOrigin` and the selected value.
 
 <Example id="slider-fill" />
 
-`fill="origin"` fills from `fillOrigin` to the value. The default origin is 0, suitable for audio balance or another parameter with positive and negative values.
+| `fill`    | Description                                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------------- |
+| `start`   | Fills from the start of the scale to the selected value. For a range, fills between the thumbs. This is the default. |
+| `end`     | Fills from the selected value to the end of the scale.                                                               |
+| `outside` | Fills outside the selected range. For a single value, behaves like `end`.                                            |
+| `origin`  | Fills from `fillOrigin` to the selected value. The default origin is 0.                                              |
+| `none`    | Hides the fill.                                                                                                      |
+
+For ranges, `start`, `end` and `origin` all fill between the thumbs.
 
 ### Form field
 
-The component supports `[(value)]`, reactive forms and `[(ngModel)]`. A `kbq-form-field` wrapper associates labels, hints and errors with the thumbs. For ranges, `thumbAriaLabels` identifies the purpose of each bound.
+The component supports `[(value)]`, reactive forms and `[(ngModel)]`. A `kbq-form-field` wrapper associates labels, hints and errors with the thumbs.
 
 For Angular Forms, use a `nonNullable` control initialized with a number or a pair. Writing `null` displays the lower bound of the scale or the full range. The form retains `null` until the user changes the value.
 
@@ -87,23 +99,25 @@ For Angular Forms, use a `nonNullable` control initialized with a number or a pa
 
 `valueChange` reports the live value. `valueCommit` contains `value` and `source`: `pointer`, `keyboard` or `input`. It fires only when the value changed, after pointer release, key release or the end of numeric editing. Holding a key produces one completion event. Use `valueCommit` for expensive external updates while the thumb continues to move immediately.
 
-**Esc**, pointer cancellation and lost capture restore the value from the start of the gesture without `valueCommit`. Moving focus away completes a keyboard change and hides the tooltip. Programmatic writes and Angular form resets do not emit `valueCommit`.
+Pointer cancellation and lost capture restore the value from the start of the gesture without `valueCommit`. Moving focus away completes a keyboard change and hides the tooltip. Programmatic writes and Angular form resets do not emit `valueCommit`.
 
 Set `name` to include the current value in the submitted form data. Ranges use `name[0]` and `name[1]`.
 
-Dragging updates the zoom, map color and caption together. Completing the change redraws the tiles at the selected zoom level.
+In the example, the number updates immediately and the color changes when the interaction ends.
 
-<Example id="slider-commit" />
+<Example id="slider-color-commit" />
 
 ### Value tooltip
 
-`showTooltip` shows the value immediately on focus and after a short delay on hover. The tooltip stays visible after dragging until focus leaves the slider or you press Esc. Use `showTooltipOnFocus` to show it only on focus. Vertical sliders show it beside the thumb. Use `displayWith` to format the value.
+`showTooltip` shows the value immediately on focus and after a short delay on hover. The tooltip stays visible after dragging until focus leaves the slider. Use `showTooltipOnFocus` to show it only on focus. Use `displayWith` to format the value.
 
 <Example id="slider-tooltip" />
 
 ### Thumb alignment
 
 The default `thumbAlignment="contain"` keeps thumbs inside the control. `thumbAlignment="center"` centres each thumb on the selected point, requiring extra space outside the scale endpoints.
+
+Red lines mark the ends of the scale on hover or focus.
 
 <Example id="slider-alignment" />
 
@@ -112,6 +126,12 @@ The default `thumbAlignment="contain"` keeps thumbs inside the control. `thumbAl
 Boundary labels and the current value can be placed beside the scale. `aria-labelledby` or `aria-label` supplies the accessible name. For values with units, `displayWith` also formats the value text exposed to screen readers.
 
 <Example id="slider-labels" />
+
+### Reversed scale
+
+`reversed` changes the direction in which values increase along the scale. The arrow keys along the scale also reverse direction. Home, End, PgUp and PgDn keep their numeric meaning.
+
+<Example id="slider-keyboard" />
 
 ### Slider and input
 
@@ -133,7 +153,7 @@ Use `kbq-label` inside `kbq-form-field`. Clicking the label focuses the thumb or
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | <span class="docs-hot-key-button">Tab</span>                                                  | Moves focus to the next range thumb or the next focusable element         |
 | <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>   | Moves focus to the previous range thumb or the previous focusable element |
-| <span class="docs-hot-key-button">Esc</span>                                                  | Cancels the current change and hides the tooltip                          |
+| <span class="docs-hot-key-button">Esc</span>                                                  | Cancels the current change without `valueCommit` and hides the tooltip    |
 | <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>        | Increases the value by one step                                           |
 | <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>        | Decreases the value by one step                                           |
 | <span class="docs-hot-key-button">Home</span>                                                 | Selects the lowest available value                                        |
@@ -141,6 +161,4 @@ Use `kbq-label` inside `kbq-form-field`. Clicking the label focuses the thumb or
 | <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span>  | Changes the value by `largeStepMultiplier` steps, 10 by default           |
 | <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">arrow</span> | Changes the value by `largeStepMultiplier` steps                          |
 
-`reversed` reverses the arrow keys along the scale. Home, End, PgUp and PgDn keep their numeric meaning. With `step=null`, arrows move between marks. Standard text editing commands in the numeric field are preserved.
-
-<Example id="slider-keyboard" />
+With `step=null`, arrows move between marks. Standard text editing commands in the numeric field are preserved.

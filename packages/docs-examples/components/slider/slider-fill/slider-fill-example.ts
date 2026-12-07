@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import type { DateTime } from 'luxon';
 import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
-import { DateAdapter } from '@koobiq/components/core';
+import { DateAdapter, KbqDecimalPipe } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -10,12 +10,12 @@ import { TRANSLATIONS } from './l10n';
 /** @title Slider fill */
 @Component({
     selector: 'slider-fill-example',
-    imports: [KbqFormFieldModule, KbqSlider, LuxonDateModule],
+    imports: [KbqFormFieldModule, KbqSlider, LuxonDateModule, KbqDecimalPipe],
     template: `
         <kbq-form-field>
             <kbq-label class="example-heading">
                 <span>{{ t().threshold }}</span>
-                <output aria-hidden="true">{{ salarySlider.value() }}</output>
+                <output aria-hidden="true">{{ t().salaryFrom }}&nbsp;{{ salarySlider.value() | kbqNumber }}</output>
             </kbq-label>
             <kbq-slider #salarySlider="kbqSlider" fill="end" [max]="200000" [step]="5000" [value]="75000" />
         </kbq-form-field>

@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { SliderAlignmentExample } from './slider-alignment/slider-alignment-example';
+import { SliderColorCommitExample } from './slider-color-commit/slider-color-commit-example';
 import { SliderCommitExample } from './slider-commit/slider-commit-example';
 import { SliderCustomExample } from './slider-custom/slider-custom-example';
 import { SliderDistanceExample } from './slider-distance/slider-distance-example';
@@ -19,6 +20,7 @@ import { SliderVerticalExample } from './slider-vertical/slider-vertical-example
 
 export {
     SliderAlignmentExample,
+    SliderColorCommitExample,
     SliderCommitExample,
     SliderCustomExample,
     SliderDistanceExample,
@@ -51,6 +53,7 @@ const EXAMPLES = [
     SliderLabelsExample,
     SliderFormsExample,
     SliderInputExample,
+    SliderColorCommitExample,
     SliderCommitExample,
     SliderKeyboardExample,
     SliderCustomExample

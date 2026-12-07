@@ -8,8 +8,6 @@ import { TRANSLATIONS } from './l10n';
     selector: 'slider-states-example',
     imports: [KbqSlider],
     template: `
-        <span>{{ t().normal }}</span>
-        <kbq-slider showTooltip [value]="30" [aria-label]="t().normal" />
         <span>{{ t().disabled }}</span>
         <kbq-slider showTooltip disabled [value]="30" [aria-label]="t().disabled" />
         <span>{{ t().readonly }}</span>

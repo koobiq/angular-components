@@ -7331,6 +7331,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "slider-alignment-example.ts",
     "importPath": "components/slider"
   },
+  "slider-color-commit": {
+    "packagePath": "components/slider/slider-color-commit",
+    "title": "Update the color on commit",
+    "componentName": "SliderColorCommitExample",
+    "files": [
+      "slider-color-commit-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-color-commit-example",
+    "primaryFile": "slider-color-commit-example.ts",
+    "importPath": "components/slider"
+  },
   "slider-commit": {
     "packagePath": "components/slider/slider-commit",
     "title": "Preview a map zoom and redraw its tiles on commit",
@@ -10821,6 +10836,7 @@ export type LiveExampleId =
   | 'skeleton-tree'
   | 'skeleton-typography'
   | 'slider-alignment'
+  | 'slider-color-commit'
   | 'slider-commit'
   | 'slider-custom'
   | 'slider-distance'

@@ -24,6 +24,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <slider-vertical-example />
         <h2>Fill</h2>
         <slider-fill-example />
+        <h2>Commit a color change</h2>
+        <slider-color-commit-example />
         <h2>Map zoom</h2>
         <slider-commit-example />
         <h2>Tooltip</h2>

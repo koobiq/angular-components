@@ -8,15 +8,12 @@ import { TRANSLATIONS } from './l10n';
     selector: 'slider-overview-example',
     imports: [KbqSlider],
     template: `
-        <kbq-slider showTooltip [value]="0" [aria-label]="t().value" />
         <kbq-slider showTooltip [value]="30" [aria-label]="t().value" />
-        <kbq-slider showTooltip [value]="100" [aria-label]="t().value" />
     `,
     styles: `
         :host {
             display: flex;
             flex-direction: column;
-            gap: 10px;
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
