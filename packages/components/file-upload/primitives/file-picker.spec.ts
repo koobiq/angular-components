@@ -54,6 +54,7 @@ class TestFileUploadContext {
             [onlyDirectory]="onlyDirectory"
             [describedBy]="describedBy"
             [labelledBy]="labelledBy"
+            [required]="required"
             [invalid]="invalid"
             (fileChange)="onFileChange($event)"
         >
@@ -69,6 +70,7 @@ class TestFileLoader {
     onlyDirectory: boolean | null = null;
     describedBy: string | null = null;
     labelledBy: string | null = null;
+    required = false;
     invalid = false;
     fileChangeEvent: Event | null = null;
 
@@ -415,7 +417,19 @@ describe('KbqFileLoader', () => {
             expect(inputElement.getAttribute('aria-labelledby')).toBe('field-label');
         });
 
-        it('should omit both attributes by default', () => {
+        it('should write required onto the file input', () => {
+            const fixture = createComponent(TestFileLoader);
+
+            fixture.componentInstance.required = true;
+            fixture.detectChanges();
+
+            const inputElement = fixture.debugElement.query(By.directive(KbqFileLoader)).componentInstance.input()
+                .nativeElement as HTMLInputElement;
+
+            expect(inputElement.getAttribute('aria-required')).toBe('true');
+        });
+
+        it('should omit the description attributes by default', () => {
             const fixture = createComponent(TestFileLoader);
 
             fixture.detectChanges();
@@ -425,6 +439,7 @@ describe('KbqFileLoader', () => {
 
             expect(inputElement.hasAttribute('aria-describedby')).toBe(false);
             expect(inputElement.hasAttribute('aria-labelledby')).toBe(false);
+            expect(inputElement.hasAttribute('aria-required')).toBe(false);
             expect(inputElement.hasAttribute('aria-invalid')).toBe(false);
         });
     });

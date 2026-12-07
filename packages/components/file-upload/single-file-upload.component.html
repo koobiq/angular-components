@@ -1,5 +1,10 @@
 @if (label()) {
-    <label class="kbq-file-upload__label" [id]="labelId()" [attr.for]="fileInputId()">
+    <label
+        class="kbq-file-upload__label"
+        [class.kbq-file-upload__label_required]="hasRequiredMarker()"
+        [id]="labelId()"
+        [attr.for]="fileInputId()"
+    >
         <ng-content select="kbq-label" />
     </label>
 }
@@ -22,6 +27,7 @@
                     [disabled]="disabled"
                     [describedBy]="describedBy()"
                     [labelledBy]="labelId()"
+                    [required]="isRequired()"
                     [invalid]="invalid"
                     [inputId]="fileUploadContext.id() || inputId()"
                     (fileChange)="onFileSelectedViaClick($event)"

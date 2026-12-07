@@ -2,6 +2,7 @@ import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import {
     type AfterViewInit,
+    booleanAttribute,
     ChangeDetectionStrategy,
     Component,
     computed,
@@ -33,7 +34,7 @@ import {
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
-import { KbqError, KbqHint, KbqLabel } from '@koobiq/components/form-field';
+import { KBQ_FORM_FIELD_DEFAULT_OPTIONS, KbqError, KbqHint, KbqLabel } from '@koobiq/components/form-field';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
 import { KbqListModule } from '@koobiq/components/list';
 import { KbqProgressSpinnerModule, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
@@ -98,6 +99,7 @@ export class KbqMultipleFileUploadComponent
 {
     private readonly focusMonitor = inject(FocusMonitor);
     private readonly platformId = inject(PLATFORM_ID);
+    private readonly formFieldDefaults = inject(KBQ_FORM_FIELD_DEFAULT_OPTIONS, { optional: true });
 
     /**
      * A value responsible for progress spinner type.
@@ -134,6 +136,15 @@ export class KbqMultipleFileUploadComponent
 
     /** @docs-private */
     readonly errorStateMatcherInput = input<ErrorStateMatcher | undefined>(undefined, { alias: 'errorStateMatcher' });
+
+    /**
+     * Whether the label of a required upload ends with the `*` marker.
+     * Same switch as on `kbq-form-field`, including `KBQ_FORM_FIELD_DEFAULT_OPTIONS`. Defaults to `false`.
+     */
+    readonly showRequiredMarker = input<boolean, boolean | string | null | undefined>(
+        !!this.formFieldDefaults?.showRequiredMarker,
+        { transform: booleanAttribute }
+    );
 
     /** @docs-private */
     readonly filesInput = input<KbqFileItem[] | undefined>(undefined, { alias: 'files' });
@@ -189,6 +200,23 @@ export class KbqMultipleFileUploadComponent
 
     /** @docs-private */
     protected readonly fileLoader = computed<KbqFileLoader | undefined>(() => this.caption()?.fileLoader());
+
+    /**
+     * Ids of the projected field error and hints for the file input.
+     *
+     * Reads `describedByInvalid` rather than `errorState`: that field is written in `ngDoCheck`,
+     * and a computed would keep the previous ids.
+     *
+     * @docs-private
+     */
+    protected readonly describedBy = computed(() => {
+        const ids = [
+            ...(this.describedByInvalid() ? this.error().map((item) => item.id()) : []),
+            ...this.hint().map((item) => item.id())
+        ];
+
+        return ids.join(' ') || null;
+    });
 
     /** An object used to control the error state of the component. Defaults to the injected `ErrorStateMatcher`. */
     errorStateMatcher: ErrorStateMatcher = this.defaultErrorStateMatcher;
@@ -322,27 +350,12 @@ export class KbqMultipleFileUploadComponent
             // that whatever logic is in here has to be super lean or we risk destroying the performance.
             this.updateErrorState();
         }
+
+        this.syncFieldState(this.invalid);
     }
 
     ngAfterViewInit() {
         this.stateChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
-    }
-
-    /**
-     * Ids of the projected field error and hints for the file input.
-     *
-     * A method, not a computed: `errorState` is a plain field written in `ngDoCheck`, so a computed
-     * that read it would keep the previous ids.
-     *
-     * @docs-private
-     */
-    protected describedBy(): string | null {
-        const ids = [
-            ...(this.invalid ? this.error().map((item) => item.id()) : []),
-            ...this.hint().map((item) => item.id())
-        ];
-
-        return ids.join(' ') || null;
     }
 
     /** Id of the file input the projected label points at. @docs-private */

@@ -1,4 +1,4 @@
-﻿import { DELETE, TAB } from '@angular/cdk/keycodes';
+import { DELETE, TAB } from '@angular/cdk/keycodes';
 import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -39,7 +39,7 @@ import {
     type KbqPartialLocaleData,
     ruRULocaleData
 } from '@koobiq/components/core';
-import { KbqFormFieldModule } from '@koobiq/components/form-field';
+import { kbqFormFieldDefaultOptionsProvider, KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqProgressSpinner } from '@koobiq/components/progress-spinner';
 import {
     type KbqDropzoneData,
@@ -441,6 +441,32 @@ describe(KbqMultipleFileUploadComponent.name, () => {
             expect(label.htmlFor).toBe(input.id);
             expect(label.id).toBe(`${input.id}-label`);
             expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+        });
+
+        it('should mark a required upload and show the marker when asked', () => {
+            const requiredFixture = TestBed.createComponent(MultipleFileUploadWithRequiredLabel);
+
+            requiredFixture.componentInstance.showRequiredMarker = true;
+            requiredFixture.detectChanges();
+            requiredFixture.detectChanges();
+
+            const input: HTMLInputElement = requiredFixture.componentInstance.fileUpload().input!.nativeElement;
+            const label: HTMLLabelElement = requiredFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(input.getAttribute('aria-required')).toBe('true');
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(true);
+
+            requiredFixture.componentInstance.showRequiredMarker = false;
+            requiredFixture.detectChanges();
+
+            expect(input.getAttribute('aria-required')).toBe('true');
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(false);
+
+            requiredFixture.componentInstance.control.clearValidators();
+            requiredFixture.componentInstance.control.updateValueAndValidity();
+            requiredFixture.detectChanges();
+
+            expect(input.hasAttribute('aria-required')).toBe(false);
         });
 
         it('should mark the file input invalid while the control is in an error state', () => {
@@ -1470,6 +1496,42 @@ describe(KbqSingleFileUploadComponent.name, () => {
             expect(label.htmlFor).toBe(input.id);
             expect(label.id).toBe(`${input.id}-label`);
             expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+        });
+
+        it('should mark an upload with Validators.required and show the marker when asked', () => {
+            const requiredFixture = TestBed.createComponent(SingleFileUploadWithRequiredLabel);
+
+            requiredFixture.detectChanges();
+            requiredFixture.detectChanges();
+
+            const upload = requiredFixture.componentInstance.fileUpload();
+            const input: HTMLInputElement = upload.input!.nativeElement;
+            const label: HTMLLabelElement = requiredFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(upload.showRequiredMarker).toBeInstanceOf(Function);
+            expect(upload.showRequiredMarker()).toBe(false);
+            expect(input.hasAttribute('aria-required')).toBe(false);
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(false);
+
+            requiredFixture.componentInstance.control.addValidators(Validators.required);
+            requiredFixture.componentInstance.control.updateValueAndValidity();
+            requiredFixture.componentInstance.showRequiredMarker = true;
+            requiredFixture.detectChanges();
+
+            expect(upload.showRequiredMarker()).toBe(true);
+            expect(input.getAttribute('aria-required')).toBe('true');
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(true);
+        });
+
+        it('should take the required marker from KBQ_FORM_FIELD_DEFAULT_OPTIONS', () => {
+            const requiredFixture = TestBed.createComponent(SingleFileUploadWithDefaultRequiredMarker);
+
+            requiredFixture.detectChanges();
+            requiredFixture.detectChanges();
+
+            const label: HTMLLabelElement = requiredFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(true);
         });
 
         it('should mark the file input invalid while the control is in an error state', () => {
@@ -2993,6 +3055,54 @@ class MultipleFileUploadWithLabel {
 })
 class SingleFileUploadWithLabel {
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+}
+
+@Component({
+    selector: 'single-file-upload-with-required-label',
+    imports: [KbqFileUploadModule, KbqFormFieldModule, ReactiveFormsModule],
+    template: `
+        <kbq-single-file-upload #fileUpload [formControl]="control" [showRequiredMarker]="showRequiredMarker">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `
+})
+class SingleFileUploadWithRequiredLabel {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    readonly control = new FormControl<KbqFileItem | null>(null);
+    showRequiredMarker = false;
+}
+
+@Component({
+    selector: 'single-file-upload-with-default-required-marker',
+    imports: [KbqFileUploadModule, KbqFormFieldModule, ReactiveFormsModule],
+    template: `
+        <kbq-single-file-upload #fileUpload [formControl]="control">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `,
+    providers: [kbqFormFieldDefaultOptionsProvider({ showRequiredMarker: true })]
+})
+class SingleFileUploadWithDefaultRequiredMarker {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    readonly control = new FormControl<KbqFileItem | null>(null, { validators: [Validators.required] });
+}
+
+@Component({
+    selector: 'multiple-file-upload-with-required-label',
+    imports: [KbqFileUploadModule, KbqFormFieldModule, ReactiveFormsModule],
+    template: `
+        <kbq-multiple-file-upload #fileUpload [formControl]="control" [showRequiredMarker]="showRequiredMarker">
+            <kbq-label>Attachments</kbq-label>
+        </kbq-multiple-file-upload>
+    `
+})
+class MultipleFileUploadWithRequiredLabel {
+    readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
+    readonly control = new FormControl<KbqFileItem[] | null>(null, { validators: [Validators.required] });
+    showRequiredMarker = false;
 }
 
 @Component({

@@ -53,6 +53,7 @@ export class KbqFileUploadContext {
             class="cdk-visually-hidden"
             [attr.aria-describedby]="describedBy()"
             [attr.aria-labelledby]="labelledBy()"
+            [attr.aria-required]="required() || null"
             [attr.aria-invalid]="invalid() || null"
             [attr.multiple]="innerMultiple() || null"
             [attr.webkitdirectory]="innerOnlyDirectory() || null"
@@ -98,6 +99,9 @@ export class KbqFileLoader {
 
     /** Whether the file input holds a value the form rejects, reported through `aria-invalid`. */
     readonly invalid = input(false, { transform: booleanAttribute });
+
+    /** Whether the file input is required, reported through `aria-required`. Defaults to `false`. */
+    readonly required = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
     /** Event fires when file selected in file-picker. */
     readonly fileChange = output<Event>();

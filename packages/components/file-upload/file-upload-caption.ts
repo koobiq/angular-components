@@ -38,6 +38,7 @@ import { KbqFileLoader } from './primitives';
                 [disabled]="disabled()"
                 [describedBy]="describedBy()"
                 [labelledBy]="labelledBy()"
+                [required]="required()"
                 [invalid]="invalid()"
                 [for]="inputId()"
                 [multiple]="multiple() || null"
@@ -65,6 +66,7 @@ import { KbqFileLoader } from './primitives';
                 [disabled]="disabled()"
                 [describedBy]="describedBy()"
                 [labelledBy]="current.browseLink ? null : labelledBy()"
+                [required]="required()"
                 [invalid]="invalid()"
                 [for]="current.browseLink ? null : inputId()"
                 (fileChange)="fileChange.emit($event)"
@@ -106,6 +108,9 @@ export class KbqFileUploadCaption {
 
     /** `aria-labelledby` of the file input the field label names. */
     readonly labelledBy = input<string | null>(null);
+
+    /** Whether the file inputs are required. Defaults to `false`. */
+    readonly required = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
     /** Whether the file inputs are invalid. Defaults to `false`. */
     readonly invalid = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });

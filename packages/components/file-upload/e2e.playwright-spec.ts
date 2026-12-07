@@ -164,6 +164,21 @@ test.describe('KbqFileUploadModule', () => {
         });
     });
 
+    test.describe('E2eFileUploadField', () => {
+        test('label, hint and error', async ({ page }) => {
+            await page.goto('/E2eFileUploadField');
+
+            const screenshotTarget = page.getByTestId('e2eFileUploadField').getByTestId('e2eScreenshotTarget');
+
+            await expect(screenshotTarget.locator('kbq-label')).toHaveCount(4);
+            await expect(screenshotTarget.locator('kbq-error')).toHaveCount(2);
+            await expect(screenshotTarget.locator('.kbq-file-upload__label_required')).toHaveCount(4);
+            await expect(screenshotTarget).toHaveScreenshot('08-field-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(screenshotTarget).toHaveScreenshot('08-field-dark.png');
+        });
+    });
+
     test.describe('E2eFileUploadScrollbarFlash', () => {
         const getTrack = (page: Page, testId: string) =>
             page.getByTestId(testId).locator('.kbq-file-upload__list-viewport > kbq-scrollbar-track');
