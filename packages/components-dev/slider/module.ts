@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { SliderExamplesModule } from 'packages/docs-examples/components/slider';
 import { DevThemeToggle } from '../theme-toggle';
+import { DevInputSliderVariants } from './input-slider-variants';
 
 @Component({
     selector: 'dev-examples',
-    imports: [SliderExamplesModule],
+    imports: [SliderExamplesModule, DevInputSliderVariants],
     template: `
         <h2>Overview</h2>
         <slider-overview-example />
@@ -42,6 +43,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <slider-forms-example />
         <h2>Input slider</h2>
         <slider-input-example />
+        <h2 id="input-slider-variants">Варианты Input Slider</h2>
+        <dev-input-slider-variants />
         <h2>Reversed scale</h2>
         <slider-keyboard-example />
         <h2>Custom styles</h2>

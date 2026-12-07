@@ -12,8 +12,6 @@ A slider selects a numeric value or range. It suits approximate adjustments with
 
 `marks` adds marks and optional captions. Marks do not change the step. With `step=null`, only mark values are selectable; without marks, only `min` is available. Clicking a caption selects its value; the caption itself does not receive focus.
 
-The room temperature example marks specific values without labeling them. The brightness scale has labels every 25% and a 1% step. The example uses `scale` to make each mark slightly easier to land on while dragging.
-
 <Example id="slider-marks" />
 
 Categorical values can use numeric indexes with text labels and `displayWith`. For a non-linear numeric scale, `scale` supplies mutually inverse monotonic `toPosition` and `toValue` functions: a position is a fraction from 0 to 1. Step and thumb separation always use value units.
@@ -78,23 +76,17 @@ For Angular Forms, use a `nonNullable` control initialized with a number or a pa
 
 <Example id="slider-forms" />
 
-### Committing a change
-
-`valueChange` reports the live value. `valueCommit` contains `value` and `source`: `pointer`, `keyboard` or `input`. It fires only when the value changed, after pointer release, key release or the end of numeric editing. Holding a key produces one completion event. Use `valueCommit` for expensive external updates while the thumb continues to move immediately.
-
-Pointer cancellation and lost capture restore the value from the start of the gesture without `valueCommit`. Moving focus away completes a keyboard change and hides the tooltip. Programmatic writes and Angular form resets do not emit `valueCommit`.
-
-Set `name` to include the current value in the submitted form data. Ranges use `name[0]` and `name[1]`.
-
-In the example, the number updates immediately and the color changes when the interaction ends.
-
-<Example id="slider-color-commit" />
-
 ### Value tooltip
 
 `showTooltip` shows the value immediately on focus and after a short delay on hover. The tooltip stays visible after dragging until focus leaves the slider. Use `showTooltipOnFocus` to show it only on focus. Use `displayWith` to format the value.
 
 <Example id="slider-tooltip" />
+
+### Label and selected value
+
+You can show the current value and its unit next to the label.
+
+<Example id="slider-labels" />
 
 ### Thumb alignment
 
@@ -103,12 +95,6 @@ The default `thumbAlignment="contain"` keeps thumbs inside the control. `thumbAl
 Red lines mark the ends of the scale on hover or focus.
 
 <Example id="slider-alignment" />
-
-### Label and selected value
-
-You can show the current value and its unit next to the label.
-
-<Example id="slider-labels" />
 
 ### Reversed scale
 
@@ -131,6 +117,18 @@ Intermediate text, including an empty field, is preserved during editing. On <kb
 `vertical` displays a vertical scale. Values increase from bottom to top.
 
 <Example id="slider-vertical" />
+
+### Committing a change
+
+`valueChange` reports the live value. `valueCommit` contains `value` and `source`: `pointer`, `keyboard` or `input`. It fires only when the value changed, after pointer release, key release or the end of numeric editing. Holding a key produces one completion event. Use `valueCommit` for expensive external updates while the thumb continues to move immediately.
+
+Pointer cancellation and lost capture restore the value from the start of the gesture without `valueCommit`. Moving focus away completes a keyboard change and hides the tooltip. Programmatic writes and Angular form resets do not emit `valueCommit`.
+
+Set `name` to include the current value in the submitted form data. Ranges use `name[0]` and `name[1]`.
+
+In the example, the number updates immediately and the color changes when the interaction ends.
+
+<Example id="slider-color-commit" />
 
 ### Application defaults
 
