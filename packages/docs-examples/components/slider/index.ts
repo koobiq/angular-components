@@ -13,8 +13,10 @@ import { SliderLabelsExample } from './slider-labels/slider-labels-example';
 import { SliderMarksExample } from './slider-marks/slider-marks-example';
 import { SliderOverviewExample } from './slider-overview/slider-overview-example';
 import { SliderRangeExample } from './slider-range/slider-range-example';
+import { SliderRangeOverviewExample } from './slider-range-overview/slider-range-overview-example';
 import { SliderSettingsExample } from './slider-settings/slider-settings-example';
 import { SliderStatesExample } from './slider-states/slider-states-example';
+import { SliderStepExample } from './slider-step/slider-step-example';
 import { SliderTooltipExample } from './slider-tooltip/slider-tooltip-example';
 import { SliderVerticalExample } from './slider-vertical/slider-vertical-example';
 
@@ -33,17 +35,21 @@ export {
     SliderMarksExample,
     SliderOverviewExample,
     SliderRangeExample,
+    SliderRangeOverviewExample,
     SliderSettingsExample,
     SliderStatesExample,
+    SliderStepExample,
     SliderTooltipExample,
     SliderVerticalExample
 };
 const EXAMPLES = [
     SliderOverviewExample,
     SliderSettingsExample,
+    SliderStepExample,
     SliderStatesExample,
     SliderInvalidExample,
     SliderMarksExample,
+    SliderRangeOverviewExample,
     SliderRangeExample,
     SliderDistanceExample,
     SliderVerticalExample,

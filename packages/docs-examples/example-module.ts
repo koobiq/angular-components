@@ -7453,7 +7453,7 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
   },
   "slider-keyboard": {
     "packagePath": "components/slider/slider-keyboard",
-    "title": "Slider keyboard interaction",
+    "title": "Reversed slider",
     "componentName": "SliderKeyboardExample",
     "files": [
       "slider-keyboard-example.ts"
@@ -7511,6 +7511,18 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "slider-overview-example.ts",
     "importPath": "components/slider"
   },
+  "slider-range-overview": {
+    "packagePath": "components/slider/slider-range-overview",
+    "title": "Select a range",
+    "componentName": "SliderRangeOverviewExample",
+    "files": [
+      "slider-range-overview-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "slider-range-overview-example",
+    "primaryFile": "slider-range-overview-example.ts",
+    "importPath": "components/slider"
+  },
   "slider-range": {
     "packagePath": "components/slider/slider-range",
     "title": "Range collision strategies",
@@ -7554,6 +7566,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "slider-states-example",
     "primaryFile": "slider-states-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-step": {
+    "packagePath": "components/slider/slider-step",
+    "title": "Slider step and bounds",
+    "componentName": "SliderStepExample",
+    "files": [
+      "slider-step-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-step-example",
+    "primaryFile": "slider-step-example.ts",
     "importPath": "components/slider"
   },
   "slider-tooltip": {
@@ -10848,9 +10875,11 @@ export type LiveExampleId =
   | 'slider-labels'
   | 'slider-marks'
   | 'slider-overview'
+  | 'slider-range-overview'
   | 'slider-range'
   | 'slider-settings'
   | 'slider-states'
+  | 'slider-step'
   | 'slider-tooltip'
   | 'slider-vertical'
   | 'split-button-content'

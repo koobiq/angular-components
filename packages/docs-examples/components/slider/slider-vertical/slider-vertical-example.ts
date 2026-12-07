@@ -14,7 +14,14 @@ import { TRANSLATIONS } from './l10n';
                     <kbq-slider showTooltip vertical [value]="level" [aria-label]="t().channel + ' ' + ($index + 1)" />
                 }
             </div>
-            <kbq-slider showTooltip vertical [value]="[25, 75]" [marks]="marks" [thumbAriaLabels]="t().bounds" />
+            <kbq-slider
+                showTooltip
+                vertical
+                thumbAlignment="center"
+                [value]="[25, 75]"
+                [marks]="marks"
+                [thumbAriaLabels]="t().bounds"
+            />
         </div>
     `,
     styles: `
@@ -47,6 +54,6 @@ import { TRANSLATIONS } from './l10n';
 })
 export class SliderVerticalExample {
     protected readonly levels = [40, 90, 60, 30, 85, 60, 15];
-    protected readonly marks = [10, 50, 90].map((value) => ({ value, label: String(value) }));
+    protected readonly marks = [0, 50, 100].map((value) => ({ value, label: String(value) }));
     protected readonly t = injectTranslation(TRANSLATIONS);
 }

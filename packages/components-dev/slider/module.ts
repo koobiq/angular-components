@@ -10,6 +10,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <slider-overview-example />
         <h2>Scan settings</h2>
         <slider-settings-example />
+        <h2>Step and bounds</h2>
+        <slider-step-example />
         <h2>States</h2>
         <slider-states-example />
         <h2>Invalid</h2>
@@ -17,6 +19,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <h2>Marks</h2>
         <slider-marks-example />
         <h2>Range</h2>
+        <slider-range-overview-example />
+        <h2>Thumb collision behavior</h2>
         <slider-range-example />
         <h2>Minimum distance</h2>
         <slider-distance-example />
@@ -38,7 +42,7 @@ import { DevThemeToggle } from '../theme-toggle';
         <slider-forms-example />
         <h2>Input slider</h2>
         <slider-input-example />
-        <h2>Keyboard interaction</h2>
+        <h2>Reversed scale</h2>
         <slider-keyboard-example />
         <h2>Custom styles</h2>
         <slider-custom-example />

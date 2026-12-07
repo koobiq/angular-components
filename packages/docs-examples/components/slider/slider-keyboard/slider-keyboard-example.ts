@@ -1,31 +1,18 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
-/** @title Slider keyboard interaction */
+/** @title Reversed slider */
 @Component({
     selector: 'slider-keyboard-example',
-    imports: [KbqFormFieldModule, KbqSlider],
+    imports: [KbqSlider],
     template: `
-        <kbq-form-field>
-            <kbq-label>{{ t().regular }}</kbq-label>
-            <kbq-slider showTooltip [value]="[25, 65]" [marks]="marks" [thumbAriaLabels]="t().bounds" />
-        </kbq-form-field>
-        <kbq-form-field>
-            <kbq-label>{{ t().reversed }}</kbq-label>
-            <kbq-slider reversed showTooltip [value]="[25, 65]" [marks]="marks" [thumbAriaLabels]="t().bounds" />
-        </kbq-form-field>
-        <kbq-form-field>
-            <kbq-label>{{ t().discrete }}</kbq-label>
-            <kbq-slider showTooltip [value]="50" [step]="null" [marks]="marks" />
-        </kbq-form-field>
+        <kbq-slider reversed showTooltip [value]="65" [marks]="marks" [aria-label]="t().reversed" />
     `,
     styles: `
         :host {
-            display: grid;
-            gap: var(--kbq-size-l);
+            display: block;
             width: min(100%, 320px);
             margin: auto;
         }

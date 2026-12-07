@@ -1009,12 +1009,16 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderMarksExample);
         case 'slider-overview':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderOverviewExample);
+        case 'slider-range-overview':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeOverviewExample);
         case 'slider-range':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeExample);
         case 'slider-settings':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderSettingsExample);
         case 'slider-states':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderStatesExample);
+        case 'slider-step':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderStepExample);
         case 'slider-tooltip':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderTooltipExample);
         case 'slider-vertical':

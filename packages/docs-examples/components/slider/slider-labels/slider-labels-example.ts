@@ -12,9 +12,9 @@ import { TRANSLATIONS } from './l10n';
         <kbq-form-field>
             <kbq-label>
                 <span>{{ t().limit }}</span>
-                <output aria-hidden="true">{{ limit() }}</output>
+                <output aria-hidden="true">{{ formatLimit(limit()) }}</output>
             </kbq-label>
-            <kbq-slider [max]="1000" [step]="10" [(value)]="limit" />
+            <kbq-slider [max]="1000" [step]="10" [displayWith]="formatLimit" [(value)]="limit" />
             <kbq-hint compact>{{ t().hint }}</kbq-hint>
         </kbq-form-field>
     `,
@@ -37,10 +37,15 @@ import { TRANSLATIONS } from './l10n';
             gap: var(--kbq-size-s);
             width: 100%;
         }
+        output {
+            text-align: end;
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SliderLabelsExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly limit = signal(700);
+
+    protected readonly formatLimit = (value: number): string => `${value}\u00a0${this.t().unit}`;
 }
