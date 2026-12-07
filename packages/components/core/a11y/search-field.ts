@@ -24,10 +24,9 @@ const TEXT_FIELD_TYPES = new Set(['text', 'search', 'email', 'tel', 'url']);
 /**
  * Describes a search field projected into a popup to assistive technology, after every render.
  *
- * The field keeps DOM focus while the arrow keys move a highlight through the popup, so the highlighted item reaches
- * a screen reader through `aria-activedescendant` or a live announcement across shadow roots. A field with no name of its own gets `fallbackLabel`: it
- * usually shows nothing but a magnifying glass. The attributes are written to the DOM because the field belongs to
- * the consumer's template, where the component that renders the popup has no bindings.
+ * The field keeps focus while the arrow keys move the highlight. Screen readers follow the active descendant
+ * within a DOM tree and a live announcement across shadow roots. A field without a name gets `fallbackLabel`.
+ * The field belongs to the consumer's template, so the popup writes these attributes directly.
  *
  * @param host Element that holds the field, such as the `kbq-form-field` of the search.
  * @param popup Popup the field filters. Without one only the name of the field is kept.
@@ -68,20 +67,22 @@ export function kbqSyncSearchFieldA11y(
 
             const { comboboxPopupRole } = description;
 
-            if (comboboxPopupRole) {
-                setAttribute(field, 'role', 'combobox');
-                // The field is rendered only inside the open popup.
-                setAttribute(field, 'aria-expanded', 'true');
-                setAttribute(field, 'aria-haspopup', comboboxPopupRole);
-            }
-
-            setAttribute(field, 'aria-autocomplete', 'list');
             const root = field.getRootNode();
             const panel = description.popup();
+            const controls = getId(panel?.getRootNode() === root ? panel : null, idGenerator);
             const active = description.activeDescendant();
             const sameTree = active?.getRootNode() === root;
 
-            setAttribute(field, 'aria-controls', getId(panel?.getRootNode() === root ? panel : null, idGenerator));
+            if (comboboxPopupRole) {
+                // An expanded combobox needs an addressable popup. Across roots the native search
+                // field keeps its caret and the live announcement carries the highlighted option.
+                setAttribute(field, 'role', controls ? 'combobox' : null);
+                setAttribute(field, 'aria-expanded', controls ? 'true' : null);
+                setAttribute(field, 'aria-haspopup', controls ? comboboxPopupRole : null);
+            }
+
+            setAttribute(field, 'aria-autocomplete', 'list');
+            setAttribute(field, 'aria-controls', controls);
             setAttribute(field, 'aria-activedescendant', getId(sameTree ? active : null, idGenerator));
 
             // ID references stop at a shadow boundary. Announce a new highlight only for the

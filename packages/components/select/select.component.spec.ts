@@ -27,7 +27,8 @@ import {
     type TemplateRef,
     type Type,
     viewChild,
-    viewChildren
+    viewChildren,
+    ViewEncapsulation
 } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import {
@@ -10126,6 +10127,29 @@ describe('KbqSelect', () => {
 
             // The search field keeps the caret and points at the option the arrow keys highlight.
             describe('with a search field', () => {
+                it('should reference the overlay listbox when the select is declared inside a shadow root', async () => {
+                    TestBed.overrideComponent(SelectWithSearch, {
+                        set: { encapsulation: ViewEncapsulation.ShadowDom }
+                    });
+                    configureKbqSelectTestingModule([SelectWithSearch]);
+                    const fixture = TestBed.createComponent(SelectWithSearch);
+
+                    fixture.detectChanges();
+                    expect(fixture.nativeElement.shadowRoot.querySelector('kbq-select')).toBeTruthy();
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    const input = overlayContainerElement.querySelector('input')!;
+                    const listbox = overlayContainerElement.querySelector('[role="listbox"]')!;
+
+                    expect(input.getAttribute('role')).toBe('combobox');
+                    expect(input.getRootNode()).toBe(listbox.getRootNode());
+                    expect(document.getElementById(input.getAttribute('aria-controls')!)).toBe(listbox);
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                }, 15_000);
+
                 it('should have no violations while an option is highlighted', async () => {
                     configureKbqSelectTestingModule([SelectWithSearch]);
 

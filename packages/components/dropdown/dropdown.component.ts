@@ -3,7 +3,7 @@ import type { Direction } from '@angular/cdk/bidi';
 import { DOWN_ARROW, ENTER, ESCAPE, LEFT_ARROW, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
 import { MutationObserverFactory } from '@angular/cdk/observers';
 import { normalizePassiveListenerOptions, Platform } from '@angular/cdk/platform';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
     type AfterContentInit,
     afterEveryRender,
@@ -20,6 +20,7 @@ import {
     Directive,
     effect,
     ElementRef,
+    type EmbeddedViewRef,
     inject,
     Injector,
     input,
@@ -117,7 +118,7 @@ export class KbqDropdownGroupHeader {}
 
 @Component({
     selector: 'kbq-dropdown',
-    imports: [KbqScrollbarViewport],
+    imports: [KbqScrollbarViewport, NgTemplateOutlet],
     templateUrl: './dropdown.html',
     /* Component inherits styles from `list`, so `list` variables are imported as the single source of truth. */
     styleUrls: ['./dropdown.scss', './dropdown-tokens.scss'],
@@ -240,7 +241,9 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     readonly closed = output<DropdownCloseReason>();
 
     /** @docs-private */
-    readonly templateRef = viewChild.required(TemplateRef);
+    readonly templateRef = viewChild.required('panelTemplate', { read: TemplateRef });
+    private readonly projectedContent = viewChild<TemplateRef<unknown>>('projectedContent');
+    private readonly footerContent = viewChild<TemplateRef<unknown>>('footerContent');
     private readonly scrollbarViewport = viewChild(KbqScrollbarViewport);
 
     /** Element of the open panel, the one that scrolls. */
@@ -258,6 +261,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
      */
     readonly lazyContent = contentChild(KbqDropdownContent);
 
+    private projectionViews?: EmbeddedViewRef<unknown>[];
     private readonly registeredItems = new Map<Element, KbqDropdownItem>();
     private readonly membershipVersion = signal(0);
     private readonly orderVersion = signal(0);
@@ -268,17 +272,17 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         return Array.from(this.registeredItems.values()).filter((item) => !projected.has(item));
     });
 
-    // A detached embedded view is still registered until it is destroyed. Walking the mounted
-    // panel finds only rendered items, including the contents of shadow hosts at their visual position.
+    // A single traversal gives the composed order across slots and shadow roots, where
+    // compareDocumentPosition treats nodes as disconnected. Registration alone also includes detached views.
     private readonly renderedContent = computed(() => {
         const panel = this.panelElement()?.nativeElement;
         const children = this.childViewItems();
 
-        if (!panel || !children.length || !this.platform.isBrowser) return;
+        if (!children.length || !this.platform.isBrowser) return;
 
         this.orderVersion();
         const items: KbqDropdownItem[] = [];
-        const roots = new Set<HTMLElement | ShadowRoot>([panel]);
+        const roots = new Set<HTMLElement | ShadowRoot>();
         const visit = (element: Element) => {
             const item = this.registeredItems.get(element);
 
@@ -296,7 +300,26 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
             for (const child of descendants) visit(child);
         };
 
-        visit(panel);
+        if (panel) {
+            roots.add(panel);
+            visit(panel);
+        } else {
+            // Before the portal mounts, projected nodes need not share a DOM ancestor. Angular
+            // exposes their declaration order and attached embedded views through rootNodes.
+            const content = this.projectedContent();
+            const footer = this.footerContent();
+
+            if (content && footer) {
+                this.projectionViews ??= [content.createEmbeddedView({}), footer.createEmbeddedView({})];
+
+                for (const view of this.projectionViews) {
+                    for (const root of view.rootNodes) {
+                        if (root instanceof Element) visit(root);
+                        if (root instanceof HTMLElement) roots.add(root);
+                    }
+                }
+            }
+        }
 
         return { items, roots };
     });
@@ -309,6 +332,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
 
     /** Whether a trigger has the panel attached, see `setOpened`. */
     private opened = false;
+    private managesFocus = false;
     private openedRender?: AfterRenderRef;
 
     /** Items borrowed from the parent panel, see `adoptItems`. Used only while this panel has none of its own. */
@@ -440,7 +464,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
             // A flip while the panel is open leaves focus wherever the previous mode put it: on an item
             // the new manager will not track, or on an input that is being destroyed. Hand it over the
             // same way opening does, deferred so the write lands outside this change detection pass.
-            if (this.opened) {
+            if (this.opened && this.managesFocus) {
                 this.applyInitialFocusAfterRender(this.focusOrigin);
             }
         });
@@ -572,6 +596,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     }
 
     ngOnDestroy() {
+        this.projectionViews?.forEach((view) => view.destroy());
         this.directDescendantItems.destroy();
         this.tabSubscription.unsubscribe();
         this.deactivateSafeArea();
@@ -734,13 +759,13 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
                 const activeElement = this.keyManager?.activeItem?.getHostElement();
 
                 // The consumer can detach the active view before Angular refreshes the item list.
-                if (this.inSearchMode() && activeElement?.isConnected) {
+                if (this.inSearchMode() && activeElement) {
                     event.preventDefault();
                     // The click can close the dropdown synchronously, unregistering the overlay from the
                     // CDK keyboard dispatcher before this keydown reaches `body` — where it would be
                     // handed to whichever overlay was opened earlier.
                     event.stopPropagation();
-                    activeElement.click();
+                    if (activeElement.isConnected) activeElement.click();
                 }
 
                 return;
@@ -773,8 +798,8 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
      * @param origin Action from which the focus originated. Used to set the correct styling.
      */
     focusFirstItem(origin: FocusOrigin = 'program'): void {
-        // Untracked: called from a consumer's `effect()`, the state read on the way — the content and search field
-        // queries, the `disabled` of the items — would make the effect run again whenever it changes.
+        this.managesFocus = true;
+        // Consumers can request focus from an effect. Keep the current items and search state out of its dependencies.
         untracked(() => {
             // When the content is rendered lazily, it takes a bit before the items are inside the DOM.
             if (this.lazyContent()) {
@@ -812,6 +837,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         }
 
         this.syncAttachedFields();
+        if (this.keyManager && this.keyManagerInstalledForSearch() !== this.inSearchMode()) this.initKeyManager();
         const search = this.search();
 
         if (search) {
@@ -894,8 +920,18 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         this.opened = opened;
         this.openedRender?.destroy();
 
-        if (!opened) return;
+        this.updateFieldTracking();
 
+        if (!opened) {
+            this.managesFocus = false;
+            this.initialFocusRef?.destroy();
+            this.hasAttachedField.set(false);
+            this.search.set(undefined);
+
+            return;
+        }
+
+        this.syncAttachedFields();
         this.openedRender = afterNextRender(
             () => {
                 // Focus moves to the first item before the panel has rendered, which can throw the browser off
@@ -1009,17 +1045,23 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         field.inOverlay.set(true);
         this.formFields.add(field);
 
-        // Detaching a view keeps its directives alive. Check connectivity after renders only
-        // while this panel has registered fields, including while a cached field is detached.
-        this.fieldRender ??= afterEveryRender(() => this.syncAttachedFields(), { injector: this.injector });
+        this.updateFieldTracking();
 
         return () => {
             this.formFields.delete(field);
-            if (this.formFields.size) return;
+            this.updateFieldTracking();
+            if (this.opened) this.syncAttachedFields();
+        };
+    }
+
+    private updateFieldTracking(): void {
+        if (this.opened && this.formFields.size) {
+            // A detached embedded view keeps its directives alive, including its registered fields.
+            this.fieldRender ??= afterEveryRender(() => this.syncAttachedFields(), { injector: this.injector });
+        } else {
             this.fieldRender?.destroy();
             this.fieldRender = undefined;
-            this.syncAttachedFields();
-        };
+        }
     }
 
     private syncAttachedFields(): void {

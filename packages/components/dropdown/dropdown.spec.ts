@@ -3302,6 +3302,72 @@ describe('KbqDropdown', () => {
             }
         });
 
+        it('should navigate a child item added while the panel is open', async () => {
+            const fixture = await open('child');
+            const host = fixture.componentInstance;
+
+            expect(press(fixture, DOWN_ARROW)).toBe('B');
+            host.labels.set(['B', 'New', 'C']);
+            await fixture.whenStable();
+            expect(
+                host
+                    .panel()
+                    .items()
+                    .map((item) => item.getLabel())
+            ).toEqual(['B', 'New', 'C']);
+            expect(press(fixture, DOWN_ARROW)).toBe('New');
+        });
+
+        it.each([false, true])('should honor autofocus %s once per opening of an eager search', async (autoFocus) => {
+            const fixture = createComponent(EagerChildItemsDropdown);
+            const host = fixture.componentInstance;
+
+            host.search = 'child';
+            host.autoFocus = autoFocus;
+            fixture.detectChanges();
+            const trigger = fixture.nativeElement.querySelector('button');
+            const focus = vi.spyOn(KbqDropdownSearch.prototype, 'focus');
+
+            trigger.focus();
+
+            try {
+                for (let count = 1; count <= 2; count++) {
+                    host.trigger().open();
+                    await fixture.whenStable();
+                    expect(document.activeElement).toBe(
+                        autoFocus ? overlayContainerElement.querySelector('input') : trigger
+                    );
+                    expect(focus).toHaveBeenCalledTimes(autoFocus ? count : 0);
+                    host.trigger().close();
+                    await fixture.whenStable();
+                }
+            } finally {
+                focus.mockRestore();
+            }
+        });
+
+        it('should keep eager items in projected order before, during and after opening', async () => {
+            const fixture = createComponent(EagerChildItemsDropdown);
+            const host = fixture.componentInstance;
+
+            host.footer = true;
+            fixture.detectChanges();
+            const labels = () =>
+                host
+                    .trigger()
+                    .dropdown()
+                    .items()
+                    .map((item) => item.getLabel());
+
+            expect(labels()).toEqual(['B', 'C', 'D', 'Footer']);
+            host.trigger().open();
+            await fixture.whenStable();
+            expect(labels()).toEqual(['B', 'C', 'D', 'Footer']);
+            host.trigger().close();
+            await fixture.whenStable();
+            expect(labels()).toEqual(['B', 'C', 'D', 'Footer']);
+        });
+
         it('should preserve the order of projected entries from nested menus in the public list', async () => {
             const fixture = createComponent(EagerChildItemsDropdown);
             const host = fixture.componentInstance;
@@ -3422,8 +3488,18 @@ describe('KbqDropdown', () => {
             expect(cached.getHostElement().classList).toContain('kbq-dropdown-item_active');
 
             host.container().detach();
-            dispatchKeyboardEvent(field, 'keydown', ENTER);
-            expect(host.chosen).toBe('');
+            const documentKeydown = vi.fn();
+
+            document.addEventListener('keydown', documentKeydown);
+
+            try {
+                dispatchKeyboardEvent(field, 'keydown', ENTER);
+                expect(documentKeydown).not.toHaveBeenCalled();
+                expect(host.chosen).toBe('');
+            } finally {
+                document.removeEventListener('keydown', documentKeydown);
+            }
+
             fixture.detectChanges();
             await fixture.whenStable();
             expect(labels()).toEqual(['A', 'D']);
@@ -3441,6 +3517,12 @@ describe('KbqDropdown', () => {
             dispatchKeyboardEvent(field, 'keydown', UP_ARROW);
             dispatchKeyboardEvent(field, 'keydown', ENTER);
             expect(host.chosen).toBe('B');
+            host.container().detach();
+            await fixture.whenStable();
+            host.trigger().close();
+            await fixture.whenStable();
+            expect(labels()).toEqual(['A', 'D']);
+            view.destroy();
         });
 
         it(
@@ -5069,14 +5151,17 @@ class ChildItemsDropdown {
 @Component({
     imports: [ChildDropdownItems, KbqDropdownModule],
     template: `
-        <button [kbqDropdownTriggerFor]="dropdown">Open</button>
+        <button [kbqDropdownTriggerFor]="dropdown" [kbqDropdownTriggerAutoFocus]="autoFocus">Open</button>
         <kbq-dropdown #dropdown="kbqDropdown">
             @if (nested) {
                 <button kbq-dropdown-item>A</button>
                 <kbq-dropdown><button kbq-dropdown-item>Nested</button></kbq-dropdown>
             }
-            <child-dropdown-items search="panel" [labels]="['B', 'C']" />
+            <child-dropdown-items [search]="search" [labels]="['B', 'C']" />
             <button kbq-dropdown-item>D</button>
+            @if (footer) {
+                <div kbqDropdownFooter><child-dropdown-items search="panel" [labels]="['Footer']" /></div>
+            }
         </kbq-dropdown>
     `
 })
@@ -5084,6 +5169,9 @@ class EagerChildItemsDropdown {
     readonly trigger = viewChild.required(KbqDropdownTrigger);
 
     nested = false;
+    footer = false;
+    autoFocus = true;
+    search: 'child' | 'panel' = 'panel';
 }
 
 @Component({

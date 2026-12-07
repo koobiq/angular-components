@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { kbqInjectNativeElement } from '../utils';
@@ -251,6 +252,52 @@ describe('kbqSyncSearchFieldA11y', () => {
 
             expect(item.isConnected).toBe(false);
             expect(getField().hasAttribute('aria-activedescendant')).toBe(false);
+        });
+
+        it('should announce a cross-root option only for the focused field and restore the combobox on return', () => {
+            render();
+            const field = getField();
+            const popup = getPopup();
+            const shadowHost = document.createElement('div');
+
+            fixture.nativeElement.appendChild(shadowHost);
+            const shadow = shadowHost.attachShadow({ mode: 'open' });
+            const label = document.createElement('span');
+
+            label.id = 'external-name';
+            label.textContent = 'Referenced name';
+            const item = getItem(0);
+
+            item.setAttribute('aria-labelledby', label.id);
+            item.setAttribute('aria-label', 'Explicit name');
+            shadow.append(label, popup);
+            host.popup.set({ comboboxPopupRole: 'listbox', popup: () => popup, activeDescendant: () => item });
+            const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+
+            render();
+
+            expect(field.hasAttribute('role')).toBe(false);
+            expect(field.hasAttribute('aria-expanded')).toBe(false);
+            expect(field.hasAttribute('aria-controls')).toBe(false);
+            expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+            expect(announce).not.toHaveBeenCalled();
+            field.focus();
+            render();
+            render();
+            expect(announce).toHaveBeenCalledExactlyOnceWith('Referenced name');
+
+            field.blur();
+            render();
+            item.removeAttribute('aria-labelledby');
+            field.focus();
+            render();
+            expect(announce).toHaveBeenLastCalledWith('Explicit name');
+
+            fixture.nativeElement.appendChild(popup);
+            render();
+            expect(field.getAttribute('role')).toBe('combobox');
+            expect(field.getAttribute('aria-controls')).toBe(popup.id);
+            expect(field.getAttribute('aria-activedescendant')).toBe(item.id);
         });
 
         it('should drop aria-controls once the popup has closed', () => {
