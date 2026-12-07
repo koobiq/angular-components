@@ -35,6 +35,7 @@ jobs:
       - uses: ./.github/workflows/actions/build-packages
       - uses: ./.github/workflows/actions/build-docs
       - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
+        id: deploy
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_KOOBIQ }}'
@@ -47,3 +48,6 @@ jobs:
         if: ${{ failure() }}
         with:
           message: 🚨 Failed to [redeploy](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) documentation preview.
+      - uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
+        with:
+          message: ✅ Redeployed the [documentation preview](${{ steps.deploy.outputs.details_url }}).
