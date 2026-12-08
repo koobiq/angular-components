@@ -1601,6 +1601,31 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: false, width: 710 });
     });
 
+    it('completes width commits when the container is destroyed', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+        const container = ref.containerInstance;
+        let completed = false;
+
+        container.widthCommit.subscribe({
+            complete: () => {
+                completed = true;
+            }
+        });
+
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(completed).toBe(true);
+        expect(store.getState(key)).toEqual({ opened: false });
+
+        store.setState(key, { opened: false, width: 500 });
+        container.widthCommit.next(999);
+
+        expect(store.getState(key)).toEqual({ opened: false, width: 500 });
+    });
+
     it('stores a double-click reset without waiting', () => {
         vi.useFakeTimers();
         store.setState(key, { opened: true, width: 700 });

@@ -277,6 +277,8 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
             this.pendingWidth = undefined;
         }
 
+        this.widthCommit.complete();
+
         this.destroyed = true;
         this.viewportResize.unsubscribe();
         this.widthWritesSubscription.unsubscribe();
