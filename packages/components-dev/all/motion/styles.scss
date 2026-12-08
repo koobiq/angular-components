@@ -53,6 +53,26 @@ dev-motion-app {
     justify-content: space-between;
 }
 
+.dev-motion-easing-audit {
+    inline-size: 100%;
+    overflow-wrap: anywhere;
+}
+
+.dev-motion-easing-examples > summary {
+    cursor: pointer;
+}
+
+.dev-motion-easing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: var(--kbq-size-m);
+    margin-block-start: var(--kbq-size-m);
+}
+
+.dev-motion-easing-track {
+    inline-size: min(100%, 160px);
+}
+
 .dev-motion-comparison {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

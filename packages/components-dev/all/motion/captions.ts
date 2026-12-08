@@ -17,8 +17,7 @@ const toastExit = 'Закрытие со сдвигом вправо и подъ
 const actionsPanelOffset = 'translateY(calc(100% + var(--kbq-size-l)))';
 const actionsPanelProperties = 'translateY(3px), scaleY(0.97), opacity';
 const actionsPanelEasing = 'cubic-bezier(0.4, 0, 0.2, 1)';
-const overlayProperties =
-    'translateY(-3px) для панели снизу или translateY(3px) для панели сверху, scale(0.96), opacity';
+const overlayProperties = 'translateY(-3px), scale(0.96), opacity';
 const overlayEnterDuration = '100ms (quick) для transform, 120ms (micro) для opacity';
 const instantMenu = [{ title: 'Открытие меню' }, { title: 'Закрытие меню' }];
 const instantPanel = [{ title: 'Открытие панели' }, { title: 'Закрытие панели' }];

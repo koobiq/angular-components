@@ -9,6 +9,162 @@
         <kbq-code-block filled softWrap alwaysShowActionbar [files]="motionTokenFiles" />
     </section>
 
+    <section class="dev-motion-card" aria-labelledby="dev-motion-easings-title">
+        <h2 class="kbq-title" id="dev-motion-easings-title">Тайминг-функции без ссылки на общие токены</h2>
+        <table kbq-table border disableHover class="dev-motion-easing-audit" aria-labelledby="dev-motion-easings-title">
+            <thead>
+                <tr>
+                    <th scope="col">Компонент</th>
+                    <th scope="col">Эффект</th>
+                    <th scope="col">Текущий тайминг</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row">Dropdown, Datepicker</th>
+                    <td>Закрытие выпадающей панели</td>
+                    <td>
+                        <code>--kbq-connected-overlay-exit-easing</code>
+                        <br />
+                        <code>cubic-bezier(0.23, 1, 0.32, 1)</code>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Popover, Popover Confirm</th>
+                    <td>Появление и закрытие панели</td>
+                    <td>
+                        <code>--kbq-popover-transition-easing</code>
+                        <br />
+                        <code>cubic-bezier(0.23, 1, 0.32, 1)</code>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Modal</th>
+                    <td>Появление и снятие затемнения</td>
+                    <td>
+                        <code>linear</code>
+                        (совпадает с
+                        <code>--kbq-easing-linear</code>
+                        )
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Progress Bar</th>
+                    <td>Движение полосы при неизвестном прогрессе</td>
+                    <td>
+                        <code>timing.$ease-in-out-quad</code>
+                        →
+                        <code>cubic-bezier(0.455, 0.03, 0.515, 0.955)</code>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Progress Bar</th>
+                    <td>Пульсация при уменьшенном движении</td>
+                    <td><code>ease-in-out</code></td>
+                </tr>
+                <tr>
+                    <th scope="row">Progress Spinner</th>
+                    <td>Вращение при неизвестном прогрессе</td>
+                    <td>
+                        <code>timing.$ease-in-out-quad</code>
+                        →
+                        <code>cubic-bezier(0.455, 0.03, 0.515, 0.955)</code>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Skeleton</th>
+                    <td>Волна слева направо</td>
+                    <td><code>ease-in</code></td>
+                </tr>
+                <tr>
+                    <th scope="row">Button, Button Toggle, Dropdown, Filter Bar, Inline Edit, Modal, Toggle</th>
+                    <td>
+                        Движение полос загрузки вправо через общий стиль
+                        <code>.kbq-progress</code>
+                    </td>
+                    <td>
+                        <code>linear</code>
+                        (совпадает с
+                        <code>--kbq-easing-linear</code>
+                        )
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Navbar</th>
+                    <td>
+                        Мгновенное переключение
+                        <code>visibility</code>
+                        после задержки при сворачивании
+                    </td>
+                    <td>
+                        <code>linear</code>
+                        в переходе длительностью 0 мс
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Form Field</th>
+                    <td>Удержание фона полей с автозаполнением</td>
+                    <td>
+                        <code>ease</code>
+                        по умолчанию в браузере
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <details class="dev-motion-easing-examples">
+            <summary>Примеры анимаций</summary>
+            <div class="dev-motion-easing-grid">
+                <div class="dev-motion-sample">
+                    <h3 class="kbq-subheading">Datepicker</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <kbq-form-field class="dev-motion-select">
+                            <input aria-label="Дата" [kbqDatepicker]="auditDatepicker" />
+                            <kbq-datepicker-toggle-icon kbqSuffix [for]="auditDatepicker" />
+                            <kbq-datepicker #auditDatepicker />
+                        </kbq-form-field>
+                    </div>
+                </div>
+                <div class="dev-motion-sample">
+                    <h3 class="kbq-subheading">Popover Confirm</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button kbq-button kbqPopoverConfirm type="button" kbqPopoverConfirmText="Удалить черновик?">
+                            Удалить черновик
+                        </button>
+                    </div>
+                </div>
+                <div class="dev-motion-sample">
+                    <h3 class="kbq-subheading">Progress Bar</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <kbq-progress-bar
+                            class="dev-motion-easing-track"
+                            aria-label="Ход загрузки"
+                            mode="indeterminate"
+                        />
+                    </div>
+                </div>
+                <div class="dev-motion-sample">
+                    <h3 class="kbq-subheading">Progress Spinner</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <kbq-progress-spinner aria-label="Идёт загрузка" mode="indeterminate" />
+                    </div>
+                </div>
+                <div class="dev-motion-sample">
+                    <h3 class="kbq-subheading">Skeleton</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <kbq-skeleton class="dev-motion-easing-track" />
+                    </div>
+                </div>
+                <div class="dev-motion-sample">
+                    <h3 class="kbq-subheading">Button</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button kbq-button class="kbq-progress" type="button" disabled>Загрузка</button>
+                    </div>
+                </div>
+            </div>
+        </details>
+    </section>
+
     <section class="dev-motion-card" aria-labelledby="dev-motion-toggle-title">
         <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
         <div class="dev-motion-comparison">
