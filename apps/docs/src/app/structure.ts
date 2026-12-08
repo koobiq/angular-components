@@ -994,6 +994,7 @@ const structure: DocsStructure = makeStructure({
                     id: DocsStructureItemId.Slider,
                     name: { ru: 'Slider', en: 'Slider' },
                     path: 'packages/components/slider',
+                    svgPreview: 'slider',
                     hasApi: true,
                     apiId: 'slider',
                     hasExamples: true,
