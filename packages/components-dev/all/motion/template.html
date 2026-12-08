@@ -402,35 +402,50 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-overlay-examples-title">
-        <h2 class="kbq-title" id="dev-motion-overlay-examples-title">Datepicker и Popover Confirm</h2>
+    <section class="dev-motion-card" aria-labelledby="dev-motion-datepicker-title">
+        <h2 class="kbq-title" id="dev-motion-datepicker-title">Datepicker</h2>
         <div class="dev-motion-comparison">
-            <div class="dev-motion-sample">
-                <h3 class="kbq-subheading">Datepicker</h3>
-                <div class="dev-motion-stage dev-motion-stage_interactive">
-                    <kbq-form-field class="dev-motion-select">
-                        <input aria-label="Дата" [kbqDatepicker]="datepicker" />
-                        <kbq-datepicker-toggle-icon kbqSuffix [for]="datepicker" />
-                        <kbq-datepicker #datepicker />
-                    </kbq-form-field>
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <kbq-form-field class="dev-motion-select">
+                            <input [attr.aria-label]="`Дата — ${version.label}`" [kbqDatepicker]="datepicker" />
+                            <kbq-datepicker-toggle-icon kbqSuffix [for]="datepicker" />
+                            <kbq-datepicker
+                                #datepicker
+                                [panelClass]="version.name === 'before' ? 'dev-motion-datepicker_before' : ''"
+                            />
+                        </kbq-form-field>
+                    </div>
+                    <dev-motion-captions [captions]="captions.datepicker[version.name]" />
                 </div>
-                <dev-motion-captions [captions]="datepickerCaptions" />
-            </div>
-            <div class="dev-motion-sample">
-                <h3 class="kbq-subheading">Popover Confirm</h3>
-                <div class="dev-motion-stage dev-motion-stage_interactive">
-                    <button
-                        kbq-button
-                        kbqPopoverConfirm
-                        type="button"
-                        kbqPopoverConfirmText="Удалить черновик?"
-                        kbqPopoverPlacement="bottom"
-                    >
-                        Удалить черновик
-                    </button>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-popover-confirm-title">
+        <h2 class="kbq-title" id="dev-motion-popover-confirm-title">Popover Confirm</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
+                        <button
+                            kbq-button
+                            kbqPopoverConfirm
+                            type="button"
+                            kbqPopoverConfirmText="Удалить черновик?"
+                            kbqPopoverPlacement="bottom"
+                            [attr.aria-label]="`Удалить черновик — ${version.label}`"
+                            [kbqPopoverClass]="version.name === 'before' ? 'dev-motion-popover_before' : undefined"
+                        >
+                            Удалить черновик
+                        </button>
+                    </div>
+                    <dev-motion-captions [captions]="captions.popover[version.name]" />
                 </div>
-                <dev-motion-captions [captions]="captions.popover.after" />
-            </div>
+            }
         </div>
     </section>
 

@@ -36,7 +36,7 @@ const contentNarrow = 'Сужение основной области';
 const contentWiden = 'Восстановление ширины основной области';
 const contentPanelExit = 'Закрытие панели со сдвигом вправо';
 
-export const devMotionFieldOverlayCaptions = [
+const fieldOverlayCaptions = [
     animate('Появление со сдвигом вниз под полем или вверх над ним', overlayProperties, overlayEnterDuration, 'Enter'),
     animate('Закрытие со сдвигом вверх под полем или вниз над ним', overlayProperties, '50ms (minimal)', 'Exit')
 ];
@@ -92,7 +92,19 @@ export const devMotionCaptions = {
     },
     select: {
         before: instantPanel,
-        after: devMotionFieldOverlayCaptions
+        after: fieldOverlayCaptions
+    },
+    datepicker: {
+        before: [
+            animate(
+                'Появление содержимого календаря',
+                'opacity',
+                '120ms, задержка 100ms',
+                'cubic-bezier(0.55, 0, 0.55, 0.2)'
+            ),
+            animate('Затухание календаря', 'opacity', '100ms', 'linear')
+        ],
+        after: fieldOverlayCaptions
     },
     popover: {
         before: [
