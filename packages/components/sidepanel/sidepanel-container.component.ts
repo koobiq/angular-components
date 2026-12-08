@@ -279,6 +279,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
 
         this.destroyed = true;
         this.viewportResize.unsubscribe();
+        this.widthWritesSubscription.unsubscribe();
     }
 
     useWidth(width: number): void {
