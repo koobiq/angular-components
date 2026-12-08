@@ -47,16 +47,22 @@
     >
         <span #kbqTitleText class="kbq-pipe__name">{{ pipeName }}</span>
 
-        @if (select.selected?.length === 1) {
+        <!--
+            One selected node shows its name. With a counting mode, from the pipe or its template, a node
+            that counts as 0 (a single locked node) shows nothing. Omitting the mode keeps the legacy label.
+        -->
+        @let selectedCount = numberOfSelectedLeaves;
+        @if (select.selected?.length === 1 && (!(data.selectionCount ?? templateSelectionCount) || selectedCount > 0)) {
             <span #kbqTitleText class="kbq-pipe__value" [class.kbq-pipe__value_empty]="!displayValue">
                 {{ displayValue }}
             </span>
         } @else if (
             select.selected?.length > 1 &&
+            selectedCount > 0 &&
             (!selectedAllEqualsSelectedNothing || (selectedAllEqualsSelectedNothing && !allOptionsSelected))
         ) {
             <kbq-badge badgeColor="contrast" [compact]="true">
-                {{ numberOfSelectedLeaves }}
+                {{ selectedCount }}
             </kbq-badge>
         }
     </button>

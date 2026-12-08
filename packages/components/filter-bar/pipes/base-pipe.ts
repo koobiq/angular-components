@@ -19,6 +19,7 @@ import {
     KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION,
     KBQ_FILTER_BAR_HOST,
     type KbqPipeData,
+    type KbqPipeSelectionCount,
     type KbqPipeTemplate,
     type KbqPipeType,
     type KbqSelectValue
@@ -125,6 +126,13 @@ export abstract class KbqBasePipe<V> implements AfterViewInit {
      * `pipe.noOptions` string.
      */
     protected noOptionsText?: string;
+
+    /**
+     * Counting mode forwarded from the pipe template. Only consumed by `multi-tree-select`; other pipe
+     * types ignore it. The pipe's own `selectionCount` wins when it is set. `undefined` counts every
+     * selected node.
+     */
+    protected templateSelectionCount?: KbqPipeSelectionCount;
 
     /**
      * Whether the current platform is a Mac.
@@ -276,8 +284,9 @@ export abstract class KbqBasePipe<V> implements AfterViewInit {
         // Sync the comparator whenever a matching template is present, independently of `values`, so a
         // template that sets/updates/removes `compareWith` (or omits `values`) is never left with a stale
         // comparator. Absent `compareWith` resets to the pipe's default id-based `compareByValue`.
-        // `valueTemplate`, `lockedValues`, `panelMaxHeight`, `multilineOptions` and `noOptionsText` are synced
-        // on the same terms, and for the same reason.
+        // `valueTemplate`, `lockedValues`, `panelMaxHeight`, `multilineOptions`, `noOptionsText` and
+        // `templateSelectionCount` are synced on the same terms, and for the same reason. The pipe data is
+        // left untouched, so a later template update can still change the mode.
         if (template) {
             this.valueTemplate = template.valueTemplate;
             this.optionCompareWith = template.compareWith;
@@ -285,6 +294,7 @@ export abstract class KbqBasePipe<V> implements AfterViewInit {
             this.panelMaxHeight = template.panelMaxHeight;
             this.multilineOptions = template.multilineOptions;
             this.noOptionsText = template.noOptionsText;
+            this.templateSelectionCount = template.selectionCount;
         }
     };
 

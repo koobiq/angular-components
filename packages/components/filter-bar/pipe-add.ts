@@ -122,7 +122,12 @@ export class KbqPipeAdd {
                 changed: true,
                 pipes: [
                     ...current.pipes,
-                    Object.assign({}, option.value, { values: undefined, valueTemplate: undefined, openOnAdd: true })
+                    Object.assign({}, option.value, {
+                        values: undefined,
+                        valueTemplate: undefined,
+                        selectionCount: undefined,
+                        openOnAdd: true
+                    })
                 ]
             });
 

@@ -10,14 +10,27 @@ import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqSelectNoOptions } from '@koobiq/components/select';
 import { KbqTitleModule } from '@koobiq/components/title';
-import { KbqTreeModule, kbqTreeSelectAllValue, KbqTreeSelection } from '@koobiq/components/tree';
+import { defaultCompareValues, KbqTreeModule, kbqTreeSelectAllValue, KbqTreeSelection } from '@koobiq/components/tree';
 import { KbqTreeSelectModule } from '@koobiq/components/tree-select';
-import type { KbqPipeTemplate, KbqSelectValue, KbqTreeSelectFlatNode, KbqTreeSelectNode } from '../filter-bar.types';
+import type {
+    KbqPipeSelectionCount,
+    KbqPipeTemplate,
+    KbqSelectValue,
+    KbqTreeSelectFlatNode,
+    KbqTreeSelectNode
+} from '../filter-bar.types';
 import { getId, KbqBasePipe } from './base-pipe';
 import { KbqMultiSelectPipeState } from './multi-select-pipe-state';
 import { KbqPipeButton } from './pipe-button';
 import { KbqPipeState } from './pipe-state';
 import { KbqTreeSelectPipeBase } from './tree-select-pipe-base';
+
+/** One bottom-up step of the `'branches'` count. */
+interface BranchSelectionTally {
+    count: number;
+    enabledLeaves: number;
+    selectedEnabledLeaves: number;
+}
 
 /** Context available to a custom `multi-tree-select` value template. */
 export interface KbqMultiTreeSelectValueTemplateContext<T extends KbqTreeSelectNode = KbqTreeSelectNode> {
@@ -98,7 +111,17 @@ export class KbqPipeMultiTreeSelectComponent extends KbqTreeSelectPipeBase<KbqSe
     protected get displayValue(): string {
         const selected = this.select()?.selected as KbqTreeSelectFlatNode[] | undefined;
 
-        return selected?.length === 1 ? this.treeControl.getViewValue(selected[0]!) : '';
+        if (selected?.length !== 1) return '';
+
+        // A counting mode that contributes nothing also clears the overflow tooltip.
+        if (this.selectionCountMode && this.numberOfSelectedLeaves === 0) return '';
+
+        return this.treeControl.getViewValue(selected[0]!);
+    }
+
+    /** Pipe value wins. Otherwise the mode last copied from the matching pipe template. */
+    private get selectionCountMode(): KbqPipeSelectionCount | undefined {
+        return this.data.selectionCount ?? this.templateSelectionCount;
     }
 
     get selectAllCheckboxState(): KbqPseudoCheckboxState {
@@ -132,10 +155,39 @@ export class KbqPipeMultiTreeSelectComponent extends KbqTreeSelectPipeBase<KbqSe
         ).length;
     }
 
+    /**
+     * Number the trigger badge shows for the current selection.
+     *
+     * With no `selectionCount`, every selected node counts except the "Select all" row. `'leaves'` counts
+     * selected leaves. `'branches'` counts a fully selected branch as one and, otherwise, the selected
+     * leaves under it. Disabled nodes are excluded from both modes. Reading the count does not change the
+     * selection.
+     *
+     * @docs-private
+     */
     get numberOfSelectedLeaves(): number {
-        return (
-            this.select().selectionModel?.selected.filter(({ value }) => value !== kbqTreeSelectAllValue).length ?? 0
-        );
+        const selected = this.selectedCountNodes();
+
+        if (!selected.length) return 0;
+
+        const mode = this.selectionCountMode;
+
+        if (mode === 'leaves') {
+            return this.countEnabledLeaves(selected);
+        }
+
+        if (mode === 'branches') {
+            const nodes = this.treeControl.dataNodes;
+
+            // The tree has not been built yet: leaves are the only nodes that can be told apart.
+            if (!nodes?.length) {
+                return this.countEnabledLeaves(selected);
+            }
+
+            return this.countBranches(nodes, selected).count;
+        }
+
+        return selected.length;
     }
 
     /** true if all options selected */
@@ -427,6 +479,112 @@ export class KbqPipeMultiTreeSelectComponent extends KbqTreeSelectPipeBase<KbqSe
         if (missing.length) {
             selectionModel.select(...missing);
         }
+    }
+
+    /** Selected nodes, without the "Select all" row. */
+    private selectedCountNodes(): KbqTreeSelectFlatNode[] {
+        return this.select().selectionModel?.selected.filter((node) => node.value !== kbqTreeSelectAllValue) ?? [];
+    }
+
+    /** Selected leaves the user can toggle. A branch is not a leaf, and a disabled node never counts. */
+    private countEnabledLeaves(selected: readonly KbqTreeSelectFlatNode[]): number {
+        return selected.filter((node) => !node.expandable && !this.treeControl.isDisabled(node)).length;
+    }
+
+    /**
+     * `'branches'` tally of the whole tree, in one bottom-up pass.
+     *
+     * A branch stands in for its subtree once every enabled leaf under it is selected, whether or not the
+     * branch node itself is in the selection. A disabled node adds nothing. Its descendants are still
+     * visited, so a disabled parent does not drop the enabled nodes under it. An expandable node with no
+     * descendants is an empty branch and counts as nothing.
+     */
+    private countBranches(
+        nodes: readonly KbqTreeSelectFlatNode[],
+        selected: readonly KbqTreeSelectFlatNode[]
+    ): BranchSelectionTally {
+        const isSelected = this.selectedLookup(selected);
+        const pending: Array<BranchSelectionTally & { level: number }> = [];
+
+        for (let index = nodes.length - 1; index >= 0; index--) {
+            const node = nodes[index]!;
+            const children = this.takeChildTallies(pending, node.level);
+
+            if (node.value === kbqTreeSelectAllValue) continue;
+
+            pending.push({ level: node.level, ...this.tallyNode(node, children, isSelected) });
+        }
+
+        return pending.reduce(
+            (sum, item) => ({
+                count: sum.count + item.count,
+                enabledLeaves: sum.enabledLeaves + item.enabledLeaves,
+                selectedEnabledLeaves: sum.selectedEnabledLeaves + item.selectedEnabledLeaves
+            }),
+            { count: 0, enabledLeaves: 0, selectedEnabledLeaves: 0 }
+        );
+    }
+
+    /** Pops the tallies of the nodes already visited under `level`. */
+    private takeChildTallies(
+        pending: Array<BranchSelectionTally & { level: number }>,
+        level: number
+    ): BranchSelectionTally {
+        const tally: BranchSelectionTally = { count: 0, enabledLeaves: 0, selectedEnabledLeaves: 0 };
+
+        while (pending.length > 0 && pending[pending.length - 1]!.level > level) {
+            const child = pending.pop()!;
+
+            tally.count += child.count;
+            tally.enabledLeaves += child.enabledLeaves;
+            tally.selectedEnabledLeaves += child.selectedEnabledLeaves;
+        }
+
+        return tally;
+    }
+
+    /**
+     * `'branches'` tally of one node from the tally of its children.
+     * An empty branch (`expandable` with no children) contributes nothing, same as `'leaves'`.
+     */
+    private tallyNode(
+        node: KbqTreeSelectFlatNode,
+        children: BranchSelectionTally,
+        isSelected: (candidate: KbqTreeSelectFlatNode) => boolean
+    ): BranchSelectionTally {
+        if (this.treeControl.isDisabled(node)) return children;
+
+        if (!node.expandable) {
+            const selectedLeaf = isSelected(node) ? 1 : 0;
+
+            return { count: selectedLeaf, enabledLeaves: 1, selectedEnabledLeaves: selectedLeaf };
+        }
+
+        if (children.enabledLeaves > 0 && children.selectedEnabledLeaves === children.enabledLeaves) {
+            return {
+                count: 1,
+                enabledLeaves: children.enabledLeaves,
+                selectedEnabledLeaves: children.selectedEnabledLeaves
+            };
+        }
+
+        return children;
+    }
+
+    /**
+     * Identity first: the selection model holds the current flat nodes once the tree has synced them.
+     * Default equality uses a set; a custom `compareValues` keeps the linear check.
+     */
+    private selectedLookup(selected: readonly KbqTreeSelectFlatNode[]): (node: KbqTreeSelectFlatNode) => boolean {
+        if (this.treeControl.compareValues !== defaultCompareValues) {
+            return (node) =>
+                selected.some((item) => item === node || this.treeControl.compareValues(item.value, node.value));
+        }
+
+        const nodes = new Set<KbqTreeSelectFlatNode>(selected);
+        const values = new Set<unknown>(selected.map((item) => item.value));
+
+        return (node) => nodes.has(node) || values.has(node.value);
     }
 
     private toggleParents(parent: KbqTreeSelectFlatNode | undefined) {
