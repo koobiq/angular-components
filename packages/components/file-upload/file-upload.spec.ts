@@ -1550,6 +1550,52 @@ describe(KbqSingleFileUploadComponent.name, () => {
             expect(document.getElementById(input.id)).toBe(input);
         });
 
+        it('should point the projected label at the file input when the multiple host has an id', () => {
+            const labelFixture = TestBed.createComponent(MultipleFileUploadWithHostId);
+
+            labelFixture.detectChanges();
+            labelFixture.detectChanges();
+
+            const host: HTMLElement = labelFixture.nativeElement.querySelector('kbq-multiple-file-upload');
+            const input: HTMLInputElement = labelFixture.componentInstance.fileUpload().input!.nativeElement;
+            const label: HTMLLabelElement = labelFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(host.id).toBe('attachments');
+            expect(input.id).not.toBe(host.id);
+            expect(label.htmlFor).toBe(input.id);
+            expect(document.getElementById(input.id)).toBe(input);
+        });
+
+        it('should keep the file input id distinct when host id and inputId match', () => {
+            const labelFixture = TestBed.createComponent(SingleFileUploadWithCollidingIds);
+
+            labelFixture.detectChanges();
+            labelFixture.detectChanges();
+
+            const host: HTMLElement = labelFixture.nativeElement.querySelector('kbq-single-file-upload');
+            const input: HTMLInputElement = labelFixture.componentInstance.fileUpload().input!.nativeElement;
+
+            expect(input.id).toBe('attachments-file');
+            expect(host.id).toBe('attachments');
+            expect(document.getElementById(input.id)).toBe(input);
+        });
+
+        it('should give every browse input an id other than the host id in mixed mode', () => {
+            const mixedFixture = TestBed.createComponent(SingleFileUploadMixedWithHostId);
+
+            mixedFixture.detectChanges();
+            mixedFixture.detectChanges();
+
+            const host: HTMLElement = mixedFixture.nativeElement.querySelector('kbq-single-file-upload');
+            const inputs = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="file"]'));
+
+            expect(inputs.length).toBe(2);
+            inputs.forEach((input) => {
+                expect(input.id).not.toBe(host.id);
+                expect(document.getElementById(input.id)).toBe(input);
+            });
+        });
+
         it('should treat ngModel with the required attribute like Validators.required', () => {
             const requiredFixture = TestBed.createComponent(SingleFileUploadWithNgModelRequired);
 
@@ -3119,6 +3165,45 @@ class SingleFileUploadWithLabel {
     `
 })
 class SingleFileUploadWithHostId {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+}
+
+@Component({
+    selector: 'multiple-file-upload-with-host-id',
+    imports: [KbqFileUploadModule, KbqFormFieldModule],
+    template: `
+        <kbq-multiple-file-upload #fileUpload id="attachments">
+            <kbq-label>Attachments</kbq-label>
+        </kbq-multiple-file-upload>
+    `
+})
+class MultipleFileUploadWithHostId {
+    readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+}
+
+@Component({
+    selector: 'single-file-upload-with-colliding-ids',
+    imports: [KbqFileUploadModule, KbqFormFieldModule],
+    template: `
+        <kbq-single-file-upload #fileUpload id="attachments" inputId="attachments">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `
+})
+class SingleFileUploadWithCollidingIds {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+}
+
+@Component({
+    selector: 'single-file-upload-mixed-with-host-id',
+    imports: [KbqFileUploadModule, KbqFormFieldModule],
+    template: `
+        <kbq-single-file-upload #fileUpload id="attachments" allowed="mixed">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `
+})
+class SingleFileUploadMixedWithHostId {
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
 }
 

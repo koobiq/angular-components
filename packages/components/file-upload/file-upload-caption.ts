@@ -70,7 +70,7 @@ import { KbqFileLoader } from './primitives';
                 [labelledBy]="browseFolderLabelledBy()"
                 [required]="required()"
                 [invalid]="invalid()"
-                [for]="current.browseLink ? null : inputId()"
+                [for]="current.browseLink ? folderFileInputId() : inputId()"
                 (fileChange)="fileChange.emit($event)"
             >
                 <span
@@ -126,6 +126,13 @@ export class KbqFileUploadCaption {
 
     /** File loader of the browse-file link, or of the folder link when that is the only one. */
     readonly fileLoader = viewChild(KbqFileLoader);
+
+    /** Id of the folder browse input when the file link is also shown. @docs-private */
+    protected readonly folderFileInputId = computed(() => {
+        const id = this.inputId();
+
+        return id ? `${id}-folder` : null;
+    });
 
     /** @docs-private */
     protected readonly browseFileLinkId = computed(() => {

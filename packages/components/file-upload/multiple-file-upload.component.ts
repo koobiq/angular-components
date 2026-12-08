@@ -360,7 +360,10 @@ export class KbqMultipleFileUploadComponent
 
     /** Id of the file input the projected label points at. @docs-private */
     protected fileInputId(): string {
-        return this.inputId();
+        const id = this.inputId();
+        const hostId = this.fileUploadContext.id();
+
+        return hostId && id === hostId ? `${id}-file` : id;
     }
 
     /** Id of the projected label, or `null` when there is none. @docs-private */

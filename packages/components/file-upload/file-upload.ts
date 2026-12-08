@@ -297,12 +297,8 @@ export abstract class KbqFileUploadBase {
             this.updateErrorState();
         }
 
-        this.#mirrorFormFieldSignals(required, this.errorState);
-    }
-
-    #mirrorFormFieldSignals(required: boolean, errorState: boolean): void {
         this.requiredByAttribute.set(required);
-        this.describedByInvalid.set(errorState);
+        this.describedByInvalid.set(this.errorState);
         this.requiredByValidator.set(!!this.ngControl?.control?.hasValidator(Validators.required));
     }
 
