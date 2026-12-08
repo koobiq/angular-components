@@ -21,7 +21,7 @@
     @include animation.kbq-animations-off();
 
     opacity: 0;
-    transition: opacity var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-exit);
+    transition: opacity var(--kbq-scrollbar-transition-duration) var(--kbq-easing-exit);
 }
 
 .kbq-scrollbar-viewport:hover > .kbq-scrollbar-track_hover,
@@ -29,5 +29,5 @@
     @include animation.kbq-animations-off();
 
     opacity: 1;
-    transition: opacity var(--kbq-scrollbar-transition-duration) var(--kbq-animation-easing-enter);
+    transition: opacity var(--kbq-scrollbar-transition-duration) var(--kbq-easing-enter);
 }

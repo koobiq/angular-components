@@ -46,7 +46,7 @@ Create a source-backed inventory of animation use across Koobiq Angular and Reac
 - Use the requested duration guidance as candidate buckets: Micro (100–150 ms), Transition (150–200 ms), and Press (100 ms). Where the ranges overlap at 150 ms, classify by interaction purpose and flag ambiguous cases instead of silently choosing a bucket.
 - Compare current behavior with the proposed curves: Standard `cubic-bezier(.2, 0, .38, .9)`, Enter `cubic-bezier(0, 0, .38, .9)`, and Exit `cubic-bezier(.2, 0, 1, .9)`. Record the current curve verbatim and propose a mapping only when the motion purpose supports it.
 - Derive candidate delay tokens from repeated CSS delays and trigger delays found in source, keeping those two delay types semantically separate. Do not invent a shared value where the audit shows no useful repetition.
-- Use the provisional naming families `--kbq-animation-duration-*`, `--kbq-animation-delay-*`, and `--kbq-animation-easing-*` in the report; the audit will determine which semantic variants and values are warranted.
+- Use the provisional naming families `--kbq-duration-*`, `--kbq-delay-*`, and `--kbq-easing-*` in the report; the audit will determine which semantic variants and values are warranted.
 - Keep repeating loading animations, consumer-configurable durations, special platform workarounds, and other cases that do not fit these buckets visible as exceptions.
 - Include counts by framework, component, exact duration, delay kind/value, timing function, and named keyframe. The report will state how each count is defined.
 - Provide source links with repository-relative paths and line numbers where available. React links point to the sibling `react-components` repository.

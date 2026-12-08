@@ -27,7 +27,7 @@ $kbq-datepicker-non-touch-calendar-height: 270px;
 
     @media (prefers-reduced-motion: reduce) {
         transform: none;
-        transition: opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter);
+        transition: opacity var(--kbq-duration-micro) var(--kbq-easing-enter);
 
         :where(.kbq-connected-overlay_entering) > & {
             opacity: 0;
@@ -36,8 +36,8 @@ $kbq-datepicker-non-touch-calendar-height: 270px;
         &:where(.kbq-connected-overlay_closing),
         :where(.kbq-connected-overlay_closing) > & {
             opacity: 0;
-            transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-connected-overlay-exit-easing);
-            animation: kbq-connected-overlay-hide 0s var(--kbq-animation-delay-overlay-exit) forwards;
+            transition: opacity var(--kbq-duration-minimal) var(--kbq-connected-overlay-exit-easing);
+            animation: kbq-connected-overlay-hide 0s var(--kbq-delay-overlay-exit) forwards;
         }
 
         :where(.kbq-connected-overlay_no-motion) > &,

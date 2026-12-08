@@ -20,7 +20,7 @@ function readQuickDuration(
     element: HTMLElement,
     styles: CSSStyleDeclaration | undefined
 ): number {
-    const value = styles?.getPropertyValue('--kbq-animation-duration-quick').trim();
+    const value = styles?.getPropertyValue('--kbq-duration-quick').trim();
 
     if (!value) return DEFAULT_DURATION;
 
@@ -46,7 +46,7 @@ function readQuickDuration(
 }
 
 function readStandardEasing(element: HTMLElement, styles: CSSStyleDeclaration | undefined): string {
-    const easing = styles?.getPropertyValue('--kbq-animation-easing-standard').trim();
+    const easing = styles?.getPropertyValue('--kbq-easing-standard').trim();
     const KeyframeEffect = element.ownerDocument.defaultView?.KeyframeEffect;
 
     if (!easing || !KeyframeEffect) return DEFAULT_EASING;

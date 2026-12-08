@@ -41,15 +41,15 @@
 
 **Interfaces:**
 
-- Consumes: the existing Core CSS properties `--kbq-animation-duration-quick`, `--kbq-animation-duration-reveal`, `--kbq-animation-duration-transition`, `--kbq-animation-easing-standard`, `--kbq-animation-easing-enter`, and `--kbq-animation-easing-exit`.
+- Consumes: the existing Core CSS properties `--kbq-duration-quick`, `--kbq-duration-reveal`, `--kbq-duration-transition`, `--kbq-easing-standard`, `--kbq-easing-enter`, and `--kbq-easing-exit`.
 - Produces: standalone `DevMotionApp` loaded lazily at `/motion`; route registration automatically adds `motion` to `devAppNames` and the sidebar.
 
 - [x] **Step 1: Register the lazy route.** Add `{ path: 'motion', loadComponent: () => import('./motion/module').then((m) => m.DevMotionApp) }` to `devAppRoutes`; keep the route file limited to router imports and dynamic imports.
 - [x] **Step 2: Create the standalone page component.** In `module.ts`, define `DevMotionApp` with `ChangeDetectionStrategy.OnPush` and signal state for Toggle and Actions Panel. Track Toast phases separately for old and new samples so each can finish its own keyframe animation; a phase control starts both samples together, and each sample returns to its resting phase when its keyframe animation ends.
 - [x] **Step 3: Build the paired demos and labels.** In `template.html`, render “Было” and “Стало” columns for each card, plus controls that trigger both sides simultaneously and the effect’s duration/easing/keyframe labels. Show the values as follows:
-    - Toggle: old `100ms ease`; new `--kbq-animation-duration-quick` (100 ms) and `--kbq-animation-easing-standard`.
-    - Toast enter: old `150ms ease-out`, `kbq-toast-enter`; Toast exit: old `300ms ease-in`, `kbq-toast-leave`. Provide separate enter and exit controls that start both sides together. For both, new `--kbq-animation-duration-reveal` (150 ms), with `--kbq-animation-easing-enter` or `--kbq-animation-easing-exit` by phase.
-    - Actions Panel: old enter `125ms` and exit `150ms`, both `cubic-bezier(0.4, 0, 0.2, 1)`; new `--kbq-animation-duration-transition` (200 ms), with Enter on open and Exit on close. Keep the panel’s enter keyframe effect based on the recorded `kbq-actions-panel-enter` source animation.
+    - Toggle: old `100ms ease`; new `--kbq-duration-quick` (100 ms) and `--kbq-easing-standard`.
+    - Toast enter: old `150ms ease-out`, `kbq-toast-enter`; Toast exit: old `300ms ease-in`, `kbq-toast-leave`. Provide separate enter and exit controls that start both sides together. For both, new `--kbq-duration-reveal` (150 ms), with `--kbq-easing-enter` or `--kbq-easing-exit` by phase.
+    - Actions Panel: old enter `125ms` and exit `150ms`, both `cubic-bezier(0.4, 0, 0.2, 1)`; new `--kbq-duration-transition` (200 ms), with Enter on open and Exit on close. Keep the panel’s enter keyframe effect based on the recorded `kbq-actions-panel-enter` source animation.
 - [x] **Step 4: Style the two versions.** In `styles.scss`, scope the old literal timings to the “Было” samples and reference Core CSS properties in the “Стало” samples. Match the same visual endpoints and layout on both sides, keep captions readable, stack the comparison columns when the viewport is narrow, and reduce animation and transition durations to `1ms` under `prefers-reduced-motion: reduce` so Toast cleanup events still run.
 - [x] **Step 5: Verify through the dev app.** Run `yarn run dev:all`, open `http://localhost:3003/motion`, and manually verify the route, sidebar entry, all three paired effects, repeatability, displayed values, narrow layout, and reduced-motion behavior. Do not add or run automated tests for this dev-only page.
 

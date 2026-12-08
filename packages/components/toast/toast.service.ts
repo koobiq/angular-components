@@ -67,8 +67,6 @@ let templateId = 0;
 /** `ParentNode.moveBefore()`, which TypeScript does not declare yet. */
 type StatePreservingParent = ParentNode & { moveBefore?(node: Node, child: Node | null): void };
 
-type MotionProgress = { target: Element | null; name: string; time: CSSNumberish | null };
-
 const cssMotionsIn = (element: Element): (CSSAnimation | CSSTransition)[] =>
     (element.getAnimations?.({ subtree: true }) ?? []).filter(
         (animation): animation is CSSAnimation | CSSTransition =>
@@ -89,7 +87,8 @@ const moveAfter = (node: Element, reference: ChildNode): void => {
         return;
     }
 
-    const progress: MotionProgress[] = cssMotionsIn(node).map((animation) => ({
+    const progress = cssMotionsIn(node).map((animation) => ({
+        animation,
         target: targetOf(animation),
         name: nameOf(animation),
         time: animation.currentTime
@@ -97,7 +96,9 @@ const moveAfter = (node: Element, reference: ChildNode): void => {
 
     reference.after(node);
 
-    for (const animation of cssMotionsIn(node)) {
+    const restarted = cssMotionsIn(node);
+
+    for (const animation of restarted) {
         const reached = progress.find(
             ({ target, name }) => target === targetOf(animation) && name === nameOf(animation)
         );
@@ -106,6 +107,18 @@ const moveAfter = (node: Element, reference: ChildNode): void => {
             if (reached.time !== null) animation.currentTime = reached.time;
         } else if (animation.effect?.getComputedTiming().endTime !== Infinity) {
             animation.finish();
+        }
+    }
+
+    for (const { animation, target, name, time } of progress) {
+        if (
+            'transitionProperty' in animation &&
+            animation.playState === 'idle' &&
+            time !== null &&
+            !restarted.some((motion) => targetOf(motion) === target && nameOf(motion) === name)
+        ) {
+            animation.play();
+            animation.currentTime = time;
         }
     }
 };

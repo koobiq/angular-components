@@ -84,13 +84,13 @@ type ExampleAction = {
 
         :host ::ng-deep .ag-body-viewport {
             padding-bottom: 0;
-            transition: padding-bottom var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
+            transition: padding-bottom var(--kbq-duration-quick) var(--kbq-easing-exit);
         }
 
         :host(.example-grid_actions-panel-opened) ::ng-deep .ag-body-viewport {
             /* see ACTIONS_PANEL_HEIGHT */
             padding-bottom: 72px;
-            transition: padding-bottom var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
+            transition: padding-bottom var(--kbq-duration-reveal) var(--kbq-easing-enter);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

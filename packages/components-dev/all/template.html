@@ -1,27 +1,38 @@
 <div class="dev-all-shell">
-    <aside class="dev-all-sidebar">
-        <dev-theme-toggle />
-        <dev-locale-selector />
+    @if (!isMotionPage()) {
+        <aside class="dev-all-sidebar">
+            <dev-theme-toggle label="Тёмная тема" lang="ru" />
 
-        <kbq-form-field>
-            <i kbq-icon="kbq-magnifying-glass_16" kbqPrefix></i>
-            <input kbqInput type="text" placeholder="Search component" [(ngModel)]="searchQuery" />
-            <kbq-cleaner />
-        </kbq-form-field>
+            <kbq-form-field>
+                <i kbq-icon="kbq-magnifying-glass_16" kbqPrefix></i>
+                <input kbqInput type="text" placeholder="Search component" [(ngModel)]="searchQuery" />
+                <kbq-cleaner />
+            </kbq-form-field>
 
-        <nav class="dev-all-nav">
-            @for (name of filteredAppNames(); track name) {
-                <a
-                    class="dev-all-nav__link"
-                    routerLinkActive="dev-all-nav__link_active"
-                    [routerLink]="['/', name]"
-                    [innerHTML]="name | kbqHighlightBold: searchQuery()"
-                ></a>
-            } @empty {
-                <div class="dev-all-nav__empty">Nothing found</div>
-            }
-        </nav>
-    </aside>
+            <kbq-scrollbar class="dev-all-nav-scroll" kbqScrollbarMode="hover">
+                <nav aria-label="Components">
+                    <kbq-list>
+                        @for (app of filteredApps(); track app.path) {
+                            <a
+                                kbq-list-item
+                                class="dev-all-nav__link"
+                                routerLinkActive
+                                ariaCurrentWhenActive="page"
+                                [routerLink]="['/', app.path]"
+                            >
+                                <span
+                                    kbq-line
+                                    [innerHTML]="app.label | kbqHighlightBold: normalizedSearchQuery()"
+                                ></span>
+                            </a>
+                        } @empty {
+                            <div class="dev-all-nav__empty">Nothing found</div>
+                        }
+                    </kbq-list>
+                </nav>
+            </kbq-scrollbar>
+        </aside>
+    }
 
     <!-- Overlays with reposition/close scroll strategies need the scroll container registered. -->
     <main class="dev-all-content" cdkScrollable>

@@ -531,38 +531,37 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
             );
         }
 
-        if (!this.popupRef) {
-            this.createPopup(datepickerInput);
-        }
-
-        const reopeningDuringExit = this.overlayExit.cancel();
+        const popup = this.popupRef;
         const instance = this.popupComponentRef?.instance;
 
-        if (instance?.animationState === 'void') {
-            if (reopeningDuringExit) {
+        if (popup && instance?.animationState === 'void') {
+            const config = popup.getConfig();
+            const sameBackdrop =
+                config.hasBackdrop === this.hasBackdrop && config.backdropClass === this.backdropClass();
+
+            if (sameBackdrop && this.overlayExit.cancel()) {
                 instance.animationState = 'enter';
-            } else {
-                this.destroyOverlay();
-                this.createPopup(datepickerInput);
+                instance.calendar().activeDate = this.startAt ?? this.dateAdapter.today();
+                popup.updatePosition();
+
+                return;
             }
+
+            this.overlayExit.finish();
+            this.destroyOverlay();
         }
+
+        if (!this.popupRef) this.createPopup(datepickerInput);
 
         const overlay = this.popupRef!;
 
-        if (overlay.hasAttached()) {
-            if (reopeningDuringExit) {
-                overlay.updatePosition();
-                this.prepareEnterMotion(overlay, true);
-            }
-
-            return;
-        }
+        if (overlay.hasAttached()) return;
 
         this.prepareEnterMotion(overlay);
         this.popupComponentRef = overlay.attach(this.calendarPortal);
     }
 
-    private prepareEnterMotion(overlay: OverlayRef, reopeningDuringExit = false): void {
+    private prepareEnterMotion(overlay: OverlayRef): void {
         if (!this.platform.isBrowser) return;
 
         const run = ++this.enterMotionRun;
@@ -571,8 +570,6 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
         const enterActiveClass = 'kbq-connected-overlay_enter-active';
 
         pane.classList.remove(enteringClass, enterActiveClass);
-
-        if (reopeningDuringExit) return;
 
         overlay.addPanelClass(enteringClass);
 

@@ -6,11 +6,6 @@
     @include squircle.kbq-squircle(var(--kbq-size-xs));
     @include animation.kbq-animations-off();
 
-    @starting-style {
-        opacity: 0;
-        transform: var(--kbq-app-switcher-enter-transform);
-    }
-
     --kbq-app-switcher-enter-transform: translateY(-3px) scale(0.96);
 
     position: relative;
@@ -33,8 +28,8 @@
     transform: translateY(0) scale(1);
     transform-origin: top left;
     transition:
-        transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter),
-        opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter);
+        transform var(--kbq-duration-quick) var(--kbq-easing-enter),
+        opacity var(--kbq-duration-micro) var(--kbq-easing-enter);
 
     &.kbq-app-switcher_placement-bottom {
         transform-origin: top center;
@@ -90,6 +85,13 @@
 
     &.kbq-app-switcher_placement-left-bottom {
         transform-origin: right bottom;
+    }
+}
+
+@starting-style {
+    .kbq-app-switcher {
+        opacity: 0;
+        transform: var(--kbq-app-switcher-enter-transform);
     }
 }
 

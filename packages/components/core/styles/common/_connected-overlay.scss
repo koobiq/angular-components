@@ -85,8 +85,8 @@
     transform-origin: top center;
     animation: var(
         --kbq-connected-overlay-enter-animation,
-        kbq-connected-overlay-enter-transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter),
-        kbq-connected-overlay-enter-opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter)
+        kbq-connected-overlay-enter-transform var(--kbq-duration-quick) var(--kbq-easing-enter),
+        kbq-connected-overlay-enter-opacity var(--kbq-duration-micro) var(--kbq-easing-enter)
     );
 
     .kbq-connected-overlay_above & {
@@ -98,8 +98,8 @@
     :where(.kbq-connected-overlay_closing) > & {
         animation: var(
             --kbq-connected-overlay-exit-animation,
-            kbq-connected-overlay-exit var(--kbq-animation-duration-minimal) var(--kbq-animation-easing-exit) forwards,
-            kbq-connected-overlay-hide 0s var(--kbq-animation-delay-overlay-exit) forwards
+            kbq-connected-overlay-exit var(--kbq-duration-minimal) var(--kbq-easing-exit) forwards,
+            kbq-connected-overlay-hide 0s var(--kbq-delay-overlay-exit) forwards
         );
     }
 }
@@ -114,8 +114,8 @@
     transform: translateY(0) scale(1);
     transform-origin: top center;
     transition:
-        transform var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter),
-        opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-enter);
+        transform var(--kbq-duration-quick) var(--kbq-easing-enter),
+        opacity var(--kbq-duration-micro) var(--kbq-easing-enter);
 
     .kbq-connected-overlay_above & {
         --kbq-connected-overlay-offset-y: 3px;
@@ -137,9 +137,9 @@
         opacity: 0;
         transform: translateY(var(--kbq-connected-overlay-offset-y)) scale(0.96);
         transition:
-            transform var(--kbq-animation-duration-minimal) var(--kbq-connected-overlay-exit-easing),
-            opacity var(--kbq-animation-duration-minimal) var(--kbq-connected-overlay-exit-easing);
-        animation: kbq-connected-overlay-hide 0s var(--kbq-animation-delay-overlay-exit) forwards;
+            transform var(--kbq-duration-minimal) var(--kbq-connected-overlay-exit-easing),
+            opacity var(--kbq-duration-minimal) var(--kbq-connected-overlay-exit-easing);
+        animation: kbq-connected-overlay-hide 0s var(--kbq-delay-overlay-exit) forwards;
     }
 
     :where(.kbq-connected-overlay_no-motion) > & {

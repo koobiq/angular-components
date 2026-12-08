@@ -1,36 +1,35 @@
 <div class="dev-motion">
-    <h1 class="kbq-headline">Сравнение анимаций</h1>
+    <header class="dev-motion__header">
+        <h1 class="kbq-headline">Сравнение анимаций</h1>
+        <dev-theme-toggle label="Тёмная тема" />
+    </header>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-tokens-title">
+        <h2 class="kbq-title" id="dev-motion-tokens-title">Переменные анимаций</h2>
+        <kbq-code-block filled softWrap alwaysShowActionbar [files]="motionTokenFiles" />
+    </section>
 
     <section class="dev-motion-card" aria-labelledby="dev-motion-toggle-title">
-        <header class="dev-motion-card__header">
-            <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
-            <button kbq-button type="button" [attr.aria-pressed]="toggleOn()" (click)="toggleOn.set(!toggleOn())">
-                Переключить Toggle
-            </button>
-        </header>
+        <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage" aria-hidden="true">
-                        <div class="dev-motion-toggle" [class.dev-motion-toggle_on]="toggleOn()">
-                            <div class="dev-motion-toggle__thumb"></div>
-                        </div>
+                    <div class="dev-motion-stage">
+                        <button
+                            class="dev-motion-toggle"
+                            type="button"
+                            role="switch"
+                            [attr.aria-label]="`Toggle — ${version.label}`"
+                            [attr.aria-checked]="toggleOn()"
+                            (click)="toggleOn.set(!toggleOn())"
+                        >
+                            <span class="dev-motion-toggle__track" aria-hidden="true">
+                                <span class="dev-motion-toggle__thumb"></span>
+                            </span>
+                        </button>
                     </div>
-                    <div class="dev-motion-caption">
-                        @if (version.name === 'before') {
-                            <code>100ms ease</code>
-                        } @else {
-                            <div>
-                                <code>--kbq-animation-duration-quick</code>
-                                (100 мс)
-                            </div>
-                            <div>
-                                <code>--kbq-animation-easing-standard {{ easingCurves().standard }}</code>
-                            </div>
-                        }
-                        <div><code>transition: transform</code></div>
-                    </div>
+                    <dev-motion-captions [captions]="captions.toggle[version.name]" />
                 </div>
             }
         </div>
@@ -38,10 +37,6 @@
 
     <section class="dev-motion-card" aria-labelledby="dev-motion-tooltip-title">
         <h2 class="kbq-title" id="dev-motion-tooltip-title">Tooltip</h2>
-        <p class="dev-motion-caption">
-            Наведите на кнопку, чтобы сравнить появление. Tab открывает подсказку при клавиатурном фокусе. В группе
-            новая подсказка сменяет предыдущую.
-        </p>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 @let tooltipClass = version.name === 'before' ? 'dev-motion-tooltip_before' : undefined;
@@ -49,11 +44,10 @@
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_inline">
                         <div class="dev-motion-tooltip-actions">
-                            <span>Одиночная подсказка</span>
                             <button
                                 kbq-button
                                 type="button"
-                                kbqTooltip="История хранится 30 дней."
+                                kbqTooltip="История хранится 30 дней"
                                 [kbqEnterDelay]="0"
                                 [kbqTooltipClass]="tooltipClass"
                             >
@@ -75,22 +69,7 @@
                             }
                         </div>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Появление · прозрачность и масштаб</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                <div><code>200ms cubic-bezier(0, 0, 0.2, 1)</code></div>
-                                <code>kbq-tooltip-enter</code>
-                            } @else {
-                                <div>
-                                    <code>150ms (Reveal) {{ easingCurves().enter }} (Enter)</code>
-                                </div>
-                                <code>transition: opacity, transform</code>
-                            }
-                        </dd>
-                        <dt>Скрытие</dt>
-                        <dd>Без анимации.</dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.tooltip[version.name]" />
                 </div>
             }
         </div>
@@ -104,41 +83,17 @@
             </div>
         </header>
         <p class="dev-motion-caption">
-            Нажмите кнопку несколько раз. Стопки появятся у левого и правого края экрана. Закрывайте уведомления по
-            одному крестиком, чтобы увидеть, как остальные сдвигаются.
+            Нажмите кнопку несколько раз, чтобы заполнить обе стопки. Тосты закрываются парами по таймеру или по клику
+            на крестик. Уведомления ниже сдвигаются вверх.
         </p>
         <div class="dev-motion-comparison">
             <div devMotionToastBefore class="dev-motion-sample dev-motion-sample_before">
                 <h3 class="kbq-subheading">Было · левый край</h3>
-                <dl class="dev-motion-caption">
-                    <dt>Появление</dt>
-                    <dd>
-                        <code>150ms ease-out</code>
-                        , keyframes
-                    </dd>
-                    <dt>Закрытие</dt>
-                    <dd>
-                        <code>300ms ease-in</code>
-                        , keyframes
-                    </dd>
-                </dl>
+                <dev-motion-captions [captions]="captions.toast.before" />
             </div>
             <div devMotionToastAfter class="dev-motion-sample dev-motion-sample_after">
                 <h3 class="kbq-subheading">Стало · правый край</h3>
-                <dl class="dev-motion-caption">
-                    <dt>Появление</dt>
-                    <dd>
-                        <code>--kbq-animation-duration-reveal</code>
-                        (150 мс) ·
-                        <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
-                    </dd>
-                    <dt>Закрытие и сдвиг стопки</dt>
-                    <dd>
-                        <code>--kbq-animation-duration-reveal</code>
-                        (150 мс) ·
-                        <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
-                    </dd>
-                </dl>
+                <dev-motion-captions [captions]="captions.toast.after" />
             </div>
         </div>
     </section>
@@ -146,26 +101,15 @@
     <section class="dev-motion-card" aria-labelledby="dev-motion-panel-title">
         <header class="dev-motion-card__header">
             <h2 class="kbq-title" id="dev-motion-panel-title">Actions Panel</h2>
-            <div class="dev-motion-card__controls">
-                <button
-                    kbq-button
-                    type="button"
-                    [attr.aria-pressed]="actionsOpen()"
-                    (click)="actionsOpen.set(!actionsOpen())"
-                >
-                    Переключить Actions Panel
-                </button>
-                <button
-                    kbq-button
-                    type="button"
-                    [attr.aria-pressed]="actionsPanelContainerNarrow()"
-                    (click)="toggleActionsPanelContainerWidth()"
-                >
-                    {{ actionsPanelContainerNarrow() ? 'Расширить контейнер' : 'Сузить контейнер' }}
-                </button>
-            </div>
+            <button
+                kbq-button
+                type="button"
+                [attr.aria-pressed]="actionsOpen()"
+                (click)="actionsOpen.set(!actionsOpen())"
+            >
+                Переключить Actions Panel
+            </button>
         </header>
-        <p class="dev-motion-caption">При нехватке ширины действия перемещаются в меню «Ещё».</p>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -175,7 +119,6 @@
                         class="dev-motion-stage dev-motion-stage_panel"
                         [attr.aria-hidden]="actionsOpen() ? null : 'true'"
                         [attr.inert]="actionsOpen() ? null : ''"
-                        [style.max-width.px]="actionsPanelContainerNarrow() ? 280 : 420"
                     >
                         <div class="dev-motion-panel" [class.dev-motion-panel_open]="actionsOpen()">
                             <div
@@ -232,46 +175,7 @@
                             </button>
                         </div>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Открытие</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                <div><code>125ms cubic-bezier(0.4, 0, 0.2, 1)</code></div>
-                            } @else {
-                                <div>
-                                    <code>--kbq-animation-duration-reveal</code>
-                                    (150 мс)
-                                </div>
-                                <div>
-                                    <code>--kbq-animation-easing-enter {{ easingCurves().enter }}</code>
-                                </div>
-                            }
-                            @if (version.name === 'before') {
-                                <code>translateY(calc(100% + var(--kbq-size-l)))</code>
-                            } @else {
-                                <code>translateY(3px) scaleY(0.97) + opacity</code>
-                            }
-                        </dd>
-                        <dt>Закрытие</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                <div><code>150ms cubic-bezier(0.4, 0, 0.2, 1)</code></div>
-                            } @else {
-                                <div>
-                                    <code>--kbq-animation-duration-quick</code>
-                                    (100 мс)
-                                </div>
-                                <div>
-                                    <code>--kbq-animation-easing-exit {{ easingCurves().exit }}</code>
-                                </div>
-                            }
-                            @if (version.name === 'before') {
-                                <code>transition: transform</code>
-                            } @else {
-                                <code>translateY(3px) scaleY(0.97) + opacity</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.actionsPanel[version.name]" />
                 </div>
             }
         </div>
@@ -279,9 +183,10 @@
 
     <section class="dev-motion-card" aria-labelledby="dev-motion-dropdown-title">
         <h2 class="kbq-title" id="dev-motion-dropdown-title">Dropdown</h2>
-        <p class="dev-motion-caption">Мышь показывает переход; Enter, Space, Escape и Tab меняют состояние сразу.</p>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
+                @let dropdownClass =
+                    version.name === 'before' ? 'dev-motion-dropdown_before kbq-animations-disabled' : '';
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
@@ -293,36 +198,26 @@
                         >
                             Открыть меню
                         </button>
-                        <kbq-dropdown
-                            #menu="kbqDropdown"
-                            [class]="
-                                version.name === 'before' ? 'dev-motion-dropdown_before kbq-animations-disabled' : ''
-                            "
-                        >
+                        <kbq-dropdown #menu="kbqDropdown" [class]="dropdownClass">
                             <button kbq-dropdown-item type="button">Переименовать</button>
                             <button kbq-dropdown-item type="button">Копировать</button>
+                            <button kbq-dropdown-item type="button" [kbqDropdownTriggerFor]="exportMenu">
+                                Экспортировать
+                            </button>
+                            <button kbq-dropdown-item type="button" [kbqDropdownTriggerFor]="moveMenu">
+                                Переместить
+                            </button>
+                        </kbq-dropdown>
+                        <kbq-dropdown #exportMenu="kbqDropdown" [class]="dropdownClass">
+                            <button kbq-dropdown-item type="button">PDF</button>
+                            <button kbq-dropdown-item type="button">CSV</button>
+                        </kbq-dropdown>
+                        <kbq-dropdown #moveMenu="kbqDropdown" [class]="dropdownClass">
+                            <button kbq-dropdown-item type="button">В архив</button>
+                            <button kbq-dropdown-item type="button">В другую папку</button>
                         </kbq-dropdown>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Открытие панели</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                Без анимации.
-                            } @else {
-                                <div><code>100 мс Quick · 120 мс Micro</code></div>
-                                <code>{{ easingCurves().enter }} (Enter)</code>
-                            }
-                        </dd>
-                        <dt>Закрытие панели</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                Без анимации.
-                            } @else {
-                                <div><code>50 мс Minimal · смещение, масштаб и прозрачность</code></div>
-                                <code>cubic-bezier(0.23, 1, 0.32, 1) (strong ease-out)</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.dropdown[version.name]" />
                 </div>
             }
         </div>
@@ -347,26 +242,7 @@
                             </kbq-select>
                         </kbq-form-field>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Открытие панели</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                Без анимации.
-                            } @else {
-                                <div><code>100 мс Quick · 120 мс Micro</code></div>
-                                <code>{{ easingCurves().enter }} (Enter)</code>
-                            }
-                        </dd>
-                        <dt>Закрытие панели</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                Без анимации.
-                            } @else {
-                                <div><code>50 мс Minimal · смещение, масштаб и прозрачность</code></div>
-                                <code>{{ easingCurves().exit }} (Exit)</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.select[version.name]" />
                 </div>
             }
         </div>
@@ -374,7 +250,6 @@
 
     <section class="dev-motion-card" aria-labelledby="dev-motion-popover-title">
         <h2 class="kbq-title" id="dev-motion-popover-title">Popover</h2>
-        <p class="dev-motion-caption">Мышь показывает переход; Enter, Space и Escape меняют состояние сразу.</p>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -401,25 +276,7 @@
                             Пригласить
                         </button>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Открытие · прозрачность, сдвиг и масштаб</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                <code>120ms cubic-bezier(0, 0, 0.2, 1)</code>
-                            } @else {
-                                <code>150ms (Reveal) cubic-bezier(0.23, 1, 0.32, 1)</code>
-                            }
-                            <div><code>3px к триггеру · scale(.97)</code></div>
-                        </dd>
-                        <dt>Закрытие</dt>
-                        <dd>
-                            @if (version.name === 'before') {
-                                Без анимации.
-                            } @else {
-                                <code>150ms (Reveal) cubic-bezier(0.23, 1, 0.32, 1)</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.popover[version.name]" />
                 </div>
             }
         </div>
@@ -429,7 +286,6 @@
         <h2 class="kbq-title" id="dev-motion-modal-title">Modal</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
-                @let before = version.name === 'before';
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
@@ -443,52 +299,7 @@
                             Открыть Modal
                         </button>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Открытие окна · прозрачность и {{ before ? 'сдвиг' : 'сдвиг на 8 px' }}</dt>
-                        <dd>
-                            @if (before) {
-                                <div><code>300ms cubic-bezier(0.075, 0.82, 0.165, 1)</code></div>
-                            } @else {
-                                <div>
-                                    <code>100ms (Quick) {{ easingCurves().enter }} (Enter)</code>
-                                </div>
-                            }
-                            <code>{{ before ? 'mcZoomIn' : 'CSS transition' }}</code>
-                        </dd>
-                        <dt>Закрытие окна · прозрачность и {{ before ? 'сдвиг' : 'сдвиг на 8 px' }}</dt>
-                        <dd>
-                            @if (before) {
-                                <div><code>300ms cubic-bezier(0.785, 0.135, 0.15, 0.86)</code></div>
-                            } @else {
-                                <div>
-                                    <code>100ms (Quick) {{ easingCurves().exit }} (Exit)</code>
-                                </div>
-                            }
-                            <code>{{ before ? 'mcZoomOut' : 'CSS transition' }}</code>
-                        </dd>
-                        <dt>Появление затемнения</dt>
-                        <dd>
-                            @if (before) {
-                                <div><code>300ms ease-out</code></div>
-                            } @else {
-                                <div>
-                                    <code>100ms (Quick) linear</code>
-                                </div>
-                            }
-                            <code>mcFadeIn</code>
-                        </dd>
-                        <dt>Снятие затемнения</dt>
-                        <dd>
-                            @if (before) {
-                                <div><code>300ms ease-out</code></div>
-                            } @else {
-                                <div>
-                                    <code>100ms (Quick) linear</code>
-                                </div>
-                            }
-                            <code>mcFadeOut</code>
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.modal[version.name]" />
                 </div>
             }
         </div>
@@ -498,7 +309,6 @@
         <h2 class="kbq-title" id="dev-motion-accordion-title">Accordion</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
-                @let before = version.name === 'before';
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_inline">
@@ -510,50 +320,8 @@
                                 </kbq-accordion-content>
                             </kbq-accordion-item>
                         </kbq-accordion>
-                        <div>Последнее обновление сегодня</div>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Поворот стрелки при раскрытии и сворачивании</dt>
-                        <dd>
-                            @if (before) {
-                                <code>300ms ease-out</code>
-                            } @else {
-                                <code>120ms (Micro) {{ easingCurves().standard }} (Standard)</code>
-                            }
-                        </dd>
-                        <dt>Раскрытие секции · измеренная высота</dt>
-                        <dd>
-                            @if (before) {
-                                <code>300ms ease-out</code>
-                            } @else {
-                                <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
-                            }
-                        </dd>
-                        <dt>Появление содержимого · opacity</dt>
-                        <dd>
-                            @if (before) {
-                                <code>Без перехода</code>
-                            } @else {
-                                <code>200ms (Transition) {{ easingCurves().enter }} (Enter)</code>
-                            }
-                        </dd>
-                        <dt>Сворачивание секции · высота до нуля</dt>
-                        <dd>
-                            @if (before) {
-                                <code>300ms ease-out</code>
-                            } @else {
-                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
-                            }
-                        </dd>
-                        <dt>Исчезновение содержимого · opacity</dt>
-                        <dd>
-                            @if (before) {
-                                <code>Без перехода</code>
-                            } @else {
-                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.accordion[version.name]" />
                 </div>
             }
         </div>
@@ -563,33 +331,41 @@
         <h2 class="kbq-title" id="dev-motion-tabs-title">Tabs underlined</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
-                @let before = version.name === 'before';
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage dev-motion-stage_inline">
-                        <kbq-tab-group underlined animationDuration="0ms" [(selectedIndex)]="selectedTab">
-                            <kbq-tab label="Обзор">12 задач</kbq-tab>
-                            <kbq-tab label="Подробности">3 задачи на проверке</kbq-tab>
+                    <div class="dev-motion-stage dev-motion-stage_inline dev-motion-stage_tabs">
+                        <kbq-tab-group underlined transparent animationDuration="0ms" [(selectedIndex)]="selectedTab">
+                            <kbq-tab label="Обзор">
+                                <p class="dev-motion-tab-content">
+                                    В проекте 12 задач, из них девять уже выполнены, а три находятся на проверке.
+                                    Команда собрала материалы для демонстрации, обновила примеры и записала результаты
+                                    тестирования. Завершённые задачи уже вошли в сборку. В обзоре проекта собраны ссылки
+                                    на макеты, рабочую сборку и результаты проверки, чтобы участники могли подготовиться
+                                    к демонстрации. Перед встречей команда сверит последовательность сценариев и
+                                    проверит, что примеры открываются с нужными настройками. После встречи участники
+                                    добавят замечания к задачам и договорятся о сроках доработки. Если результаты
+                                    проверки изменятся, ответственный обновит статусы и укажет дату следующей встречи.
+                                    История проекта сохранит итоги обсуждения и ссылки на материалы, которые команда
+                                    использовала для подготовки. Записи доступны всем участникам проекта.
+                                </p>
+                            </kbq-tab>
+                            <kbq-tab label="Подробности">
+                                <p class="dev-motion-tab-content">
+                                    На проверке три задачи. Первая касается оформления отчёта. Ревьюер сверяет названия
+                                    разделов с исходным планом и проверяет, что ссылки ведут к нужным материалам. Во
+                                    второй задаче команда проверяет примеры в светлой и тёмной темах. Для каждого
+                                    примера нужно открыть страницу, повторить сценарий и записать результат в карточку
+                                    задачи. Третья задача связана с демонстрацией. Ответственный проверяет порядок
+                                    показа и готовит заметки для выступающего. Когда все проверки завершатся, участники
+                                    снимут замечания или вернут задачи в работу с описанием того, что требуется
+                                    исправить. По итогам проверки в каждой карточке останутся итоговый статус, ссылка на
+                                    сборку и записи о найденных расхождениях. Результаты обсудят на итоговой встрече.
+                                    После неё участники согласуют дату следующего показа рабочей сборки.
+                                </p>
+                            </kbq-tab>
                         </kbq-tab-group>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Индикатор активной вкладки · положение и ширина</dt>
-                        <dd>
-                            @if (before) {
-                                <code>200ms ease-in-out</code>
-                            } @else {
-                                <code>200ms (Transition) {{ easingCurves().standard }} (Standard)</code>
-                            }
-                        </dd>
-                        <dt>Подчёркивание неактивной вкладки при наведении · цвет фона</dt>
-                        <dd>
-                            @if (before) {
-                                <code>200ms ease-in-out</code>
-                            } @else {
-                                <code>120ms (Micro) {{ easingCurves().standard }} (Standard)</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.tabs[version.name]" />
                 </div>
             }
         </div>
@@ -599,8 +375,6 @@
         <h2 class="kbq-title" id="dev-motion-sidepanel-title">SidePanel</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
-                @let before = version.name === 'before';
-                @let beforeTiming = '300ms cubic-bezier(0.455, 0.03, 0.515, 0.955)';
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
@@ -614,37 +388,7 @@
                             Открыть SidePanel
                         </button>
                     </div>
-                    <dl class="dev-motion-caption">
-                        <dt>Открытие · сдвиг и прозрачность</dt>
-                        <dd>
-                            @if (before) {
-                                <div>
-                                    <code>{{ beforeTiming }}</code>
-                                </div>
-                            } @else {
-                                <div>
-                                    <code>200ms (Transition) cubic-bezier(0.23, 1, 0.32, 1)</code>
-                                </div>
-                            }
-                            <code>kbq-sidepanel-enter</code>
-                        </dd>
-                        <dt>Наслоение · сдвиг и масштаб нижней панели</dt>
-                        <dd>
-                            @if (before) {
-                                <code>{{ beforeTiming }}</code>
-                            } @else {
-                                <code>200ms (Transition) cubic-bezier(0.23, 1, 0.32, 1)</code>
-                            }
-                        </dd>
-                        <dt>Закрытие · сдвиг верхней панели</dt>
-                        <dd>
-                            @if (before) {
-                                <code>{{ beforeTiming }}</code>
-                            } @else {
-                                <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
-                            }
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.sidepanel[version.name]" />
                 </div>
             }
         </div>
@@ -665,15 +409,16 @@
         </header>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
-                @let before = version.name === 'before';
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
                     <h3 class="kbq-subheading">{{ version.label }}</h3>
                     <kbq-content-panel-container
+                        #panelSize="devMotionContentPanelSize"
+                        devMotionContentPanelSize
                         class="dev-motion-content-panel"
-                        width="144"
-                        minWidth="144"
-                        maxWidth="144"
                         disableResizer
+                        [width]="panelSize.width()"
+                        [minWidth]="panelSize.width()"
+                        [maxWidth]="panelSize.width()"
                         [opened]="contentPanelOpened()"
                         (openedChange)="contentPanelOpened.set($event); contentPanelToggle.focus()"
                     >
@@ -688,46 +433,7 @@
                             <kbq-content-panel-body>12 задач</kbq-content-panel-body>
                         </kbq-content-panel>
                     </kbq-content-panel-container>
-                    <dl class="dev-motion-caption">
-                        <dt>Сужение основной области</dt>
-                        <dd>
-                            @if (before) {
-                                <code>125ms cubic-bezier(0, 0, 0.2, 1)</code>
-                            } @else {
-                                <code>Без анимации</code>
-                            }
-                        </dd>
-                        <dt>Появление панели справа</dt>
-                        <dd>
-                            @if (before) {
-                                <div><code>150ms cubic-bezier(0, 0, 0.2, 1)</code></div>
-                            } @else {
-                                <div>
-                                    <code>200ms (Transition) cubic-bezier(0.23, 1, 0.32, 1)</code>
-                                </div>
-                            }
-                            <code>opacity + transform</code>
-                        </dd>
-                        <dt>Восстановление ширины основной области</dt>
-                        <dd>
-                            @if (before) {
-                                <code>150ms cubic-bezier(0.4, 0, 1, 1)</code>
-                            } @else {
-                                <code>Без анимации</code>
-                            }
-                        </dd>
-                        <dt>Закрытие панели со сдвигом вправо</dt>
-                        <dd>
-                            @if (before) {
-                                <div><code>125ms cubic-bezier(0.4, 0, 1, 1)</code></div>
-                            } @else {
-                                <div>
-                                    <code>200ms (Transition) {{ easingCurves().exit }} (Exit)</code>
-                                </div>
-                            }
-                            <code>opacity + transform</code>
-                        </dd>
-                    </dl>
+                    <dev-motion-captions [captions]="captions.contentPanel[version.name]" />
                 </div>
             }
         </div>

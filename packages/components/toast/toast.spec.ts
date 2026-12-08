@@ -850,6 +850,34 @@ describe('KbqToastService', () => {
             overlayRef.dispose();
         });
 
+        it('resumes an exit transition that the move cancelled without restarting', () => {
+            const toast = showRendered();
+            const overlayRef = openOverlay();
+            const host = toastHost();
+            const transition = {
+                transitionProperty: 'opacity',
+                effect: { target: hostOf(toast) },
+                currentTime: 70,
+                playState: 'running',
+                play: vi.fn()
+            };
+
+            host.getAnimations = () => {
+                if (host.nextSibling) return [transition as unknown as CSSTransition];
+
+                transition.currentTime = 0;
+                transition.playState = 'idle';
+
+                return [];
+            };
+
+            showRendered();
+
+            expect(transition.play).toHaveBeenCalledTimes(1);
+            expect(transition.currentTime).toBe(70);
+            overlayRef.dispose();
+        });
+
         it('removes a leaving toast once the exit animation a move of the stack started over has ended', async () => {
             const toast = showRendered();
             const element = hostOf(toast);

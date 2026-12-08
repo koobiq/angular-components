@@ -30,7 +30,7 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
 .kbq-sidepanel-container {
     @include common.kbq-animations-off(false);
 
-    --kbq-sidepanel-motion-easing: cubic-bezier(0.23, 1, 0.32, 1);
+    --kbq-sidepanel-motion-easing: var(--kbq-easing-enter);
     --kbq-sidepanel-enter-transform: var(--kbq-sidepanel-transform-in);
 
     position: fixed;
@@ -44,12 +44,12 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
 
     // The state of the container sets its `transform` and `opacity`, see `KbqSidepanelContainerComponent`.
     transition:
-        transform var(--kbq-animation-duration-transition) var(--kbq-sidepanel-motion-easing),
-        opacity var(--kbq-animation-duration-transition) var(--kbq-sidepanel-motion-easing);
-    animation: kbq-sidepanel-enter var(--kbq-animation-duration-transition) var(--kbq-sidepanel-motion-easing);
+        transform var(--kbq-duration-transition) var(--kbq-sidepanel-motion-easing),
+        opacity var(--kbq-duration-transition) var(--kbq-sidepanel-motion-easing);
+    animation: kbq-sidepanel-enter var(--kbq-duration-transition) var(--kbq-sidepanel-motion-easing);
 
     &.kbq-sidepanel-container_exiting {
-        transition-timing-function: var(--kbq-animation-easing-exit);
+        transition-timing-function: var(--kbq-easing-exit);
     }
 
     /* stylelint-disable-next-line selector-class-pattern -- a layout utility that consumers put into the sidepanel body */
@@ -218,7 +218,7 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
     padding: var(--kbq-sidepanel-size-header-padding-vertical) var(--kbq-sidepanel-size-header-padding-right)
         var(--kbq-sidepanel-size-header-padding-vertical) var(--kbq-sidepanel-size-header-padding-left);
 
-    transition: box-shadow var(--kbq-animation-duration-quick) var(--kbq-animation-easing-standard);
+    transition: box-shadow var(--kbq-duration-quick) var(--kbq-easing-standard);
 
     .kbq-sidepanel-close {
         margin-left: var(--kbq-sidepanel-size-close-button-margin-left);
@@ -258,7 +258,7 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
     padding: var(--kbq-sidepanel-size-footer-padding-top) var(--kbq-sidepanel-size-footer-padding-horizontal)
         var(--kbq-sidepanel-size-footer-padding-bottom);
 
-    transition: box-shadow var(--kbq-animation-duration-quick) var(--kbq-animation-easing-standard);
+    transition: box-shadow var(--kbq-duration-quick) var(--kbq-easing-standard);
 
     .kbq-sidepanel-actions {
         display: flex;
@@ -281,14 +281,14 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
     .kbq-sidepanel-container:not(.kbq-animations-disabled) {
         --kbq-sidepanel-enter-transform: none;
 
-        transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-sidepanel-motion-easing);
-        animation: kbq-sidepanel-enter var(--kbq-animation-duration-minimal) var(--kbq-sidepanel-motion-easing);
+        transition: opacity var(--kbq-duration-minimal) var(--kbq-sidepanel-motion-easing);
+        animation: kbq-sidepanel-enter var(--kbq-duration-minimal) var(--kbq-sidepanel-motion-easing);
     }
 
     .kbq-sidepanel-container.kbq-sidepanel-container_exiting:not(.kbq-animations-disabled) {
         opacity: 0;
         transform: none !important;
-        transition-timing-function: var(--kbq-animation-easing-exit);
+        transition-timing-function: var(--kbq-easing-exit);
         animation: none;
     }
 }

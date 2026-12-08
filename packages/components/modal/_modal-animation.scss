@@ -1,4 +1,4 @@
-$animation-duration-base: var(--kbq-animation-duration-quick);
+$animation-duration-base: var(--kbq-duration-quick);
 
 @mixin -motion-common($duration: $animation-duration-base) {
     animation-duration: $duration;
@@ -31,7 +31,7 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
 }
 
 @mixin transition-motion($className, $duration: $animation-duration-base) {
-    .#{$className}-enter,
+    .#{$className}-enter-active,
     .#{$className}-leave {
         transition:
             opacity $duration,
@@ -41,7 +41,7 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
     .#{$className}-enter {
         opacity: 0;
         transform: translateY(8px);
-        transition-timing-function: var(--kbq-animation-easing-enter);
+        transition-timing-function: var(--kbq-easing-enter);
     }
 
     .#{$className}-enter-active {
@@ -52,7 +52,7 @@ $animation-duration-base: var(--kbq-animation-duration-quick);
     .#{$className}-leave {
         opacity: 1;
         transform: translateY(0);
-        transition-timing-function: var(--kbq-animation-easing-exit);
+        transition-timing-function: var(--kbq-easing-exit);
     }
 
     .#{$className}-leave-active {

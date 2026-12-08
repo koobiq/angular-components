@@ -765,6 +765,29 @@ describe('KbqDropdown', () => {
         }).toThrow(/must pass in an kbq-dropdown instance/);
     });
 
+    it('should attach the newly bound panel when reopened during exit', () => {
+        const fixture = createComponent(DynamicPanelDropdown);
+
+        fixture.detectChanges();
+        const trigger = fixture.componentInstance.trigger();
+
+        trigger.open();
+        fixture.detectChanges();
+
+        const panel = overlayContainerElement.querySelector(PANEL_SELECTOR)!;
+
+        Object.defineProperty(panel, 'getAnimations', { value: () => [{ finished: Promise.resolve() }] });
+        trigger.close();
+        expect(panel.isConnected).toBe(true);
+
+        fixture.componentInstance.panel = fixture.componentInstance.second();
+        fixture.detectChanges();
+        trigger.open();
+        fixture.detectChanges();
+
+        expect(overlayContainerElement.querySelector(ITEM_SELECTOR)?.textContent?.trim()).toBe('Two');
+    });
+
     it('should be able to swap out a dropdown after the first time it is opened', async () => {
         vi.useFakeTimers();
 

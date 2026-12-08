@@ -154,7 +154,7 @@ export class KbqCalendar<D> implements AfterContentInit, OnDestroy, OnChanges {
 
     set activeDate(value: D | null) {
         this._activeDate = this.adapter.clampDate(value || this.getActiveDateDefault(), this.minDate, this.maxDate);
-
+        this.changeDetectorRef.markForCheck();
         this.stateChanges.next();
     }
 

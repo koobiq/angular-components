@@ -34,8 +34,8 @@ import { TRANSLATIONS } from './l10n';
             display: block;
 
             --example-padding: var(--kbq-size-l);
-            --example-overlay-transition-duration: var(--kbq-animation-duration-transition);
-            --example-overlay-transition-easing: var(--kbq-animation-easing-standard);
+            --example-overlay-transition-duration: var(--kbq-duration-transition);
+            --example-overlay-transition-easing: var(--kbq-easing-standard);
         }
 
         .example__grid {

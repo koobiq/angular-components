@@ -1,6 +1,6 @@
 @use './scrollbar-component-theme';
 
-$scrollbar-transition: var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
+$scrollbar-transition: var(--kbq-duration-micro) var(--kbq-easing-standard);
 
 .kbq-scrollbar-component {
     $scrollbar-size-thumb-width: var(--kbq-scrollbar-size-thumb-width);
@@ -137,8 +137,7 @@ $scrollbar-transition: var(--kbq-animation-duration-micro) var(--kbq-animation-e
 }
 
 .os-size-observer-appear {
-    animation: os-size-observer-appear-animation var(--kbq-animation-duration-compatibility)
-        var(--kbq-animation-easing-standard) forwards;
+    animation: os-size-observer-appear-animation var(--kbq-duration-compatibility) var(--kbq-easing-standard) forwards;
 }
 
 .os-size-observer-listener {

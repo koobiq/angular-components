@@ -18,10 +18,10 @@
 
         transform: translateX(-8px);
         transition:
-            max-width var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-standard),
-            opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
-            transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
-            visibility 0s linear var(--kbq-animation-duration-transition);
+            max-width var(--kbq-duration-reveal) var(--kbq-easing-standard),
+            opacity var(--kbq-duration-reveal) var(--kbq-easing-exit),
+            transform var(--kbq-duration-reveal) var(--kbq-easing-exit),
+            visibility 0s linear var(--kbq-duration-transition);
     }
 
     // Pinned to the right edge, in the column of the dropdown chevron.
@@ -70,10 +70,8 @@
 
             transform: translateX(0);
             transition-timing-function:
-                var(--kbq-animation-easing-standard), var(--kbq-animation-easing-enter),
-                var(--kbq-animation-easing-enter), linear;
-            transition-delay:
-                0ms, var(--kbq-animation-delay-content-reveal), var(--kbq-animation-delay-content-reveal), 0ms;
+                var(--kbq-easing-standard), var(--kbq-easing-enter), var(--kbq-easing-enter), linear;
+            transition-delay: 0ms, var(--kbq-delay-content-reveal), var(--kbq-delay-content-reveal), 0ms;
         }
 
         // The shared `.kbq-navbar-item .kbq-badge` rule takes the badge out of flow for the icon-corner
@@ -104,8 +102,8 @@
             margin-left: calc(-1 * var(--kbq-size-s));
             opacity: 0;
             transition:
-                opacity var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard),
-                margin-left var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
+                opacity var(--kbq-duration-micro) var(--kbq-easing-standard),
+                margin-left var(--kbq-duration-micro) var(--kbq-easing-standard);
         }
 
         &.kbq-navbar-bento:hover,

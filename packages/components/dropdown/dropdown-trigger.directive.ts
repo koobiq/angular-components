@@ -436,20 +436,26 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.check();
         this.cancelEnterMotion();
 
+        const dropdown = this.dropdown();
+        const overlayRef = this.createOverlay();
+        const overlayConfig = overlayRef.getConfig();
+        const hasBackdrop = !!dropdown.hasBackdrop?.() && !this.isNested();
+        const backdropClass = dropdown.backdropClass?.() || 'cdk-overlay-transparent-backdrop';
+        const canReusePanel =
+            this.portal?.templateRef === dropdown.templateRef() &&
+            overlayConfig.hasBackdrop === hasBackdrop &&
+            overlayConfig.backdropClass === backdropClass;
+
+        if (!canReusePanel) this.overlayExit.finish();
         const reopeningDuringExit = this.overlayExit.cancel();
 
-        for (const trigger of panelBindings.get(this.dropdown())?.triggers ?? [this]) {
+        for (const trigger of panelBindings.get(dropdown)?.triggers ?? []) {
             trigger.overlayExit.finish();
         }
 
-        const overlayRef = this.createOverlay();
-        const overlayConfig = overlayRef.getConfig();
-
         this.setPosition(overlayConfig.positionStrategy as FlexibleConnectedPositionStrategy);
-
-        overlayConfig.hasBackdrop = this.dropdown().hasBackdrop?.()
-            ? !this.isNested()
-            : !!this.dropdown().hasBackdrop?.();
+        overlayConfig.hasBackdrop = hasBackdrop;
+        overlayConfig.backdropClass = backdropClass;
 
         // The overlay is created once and reused, so the trigger has to be re-measured on every open
         // to keep up with layout changes between them.
