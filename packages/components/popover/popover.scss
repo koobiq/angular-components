@@ -20,7 +20,8 @@ $z-index-above-content: 2;
     @include squircle.kbq-squircle(var(--kbq-popover-size-container-border-radius));
     @include animation.kbq-animations-off(false);
 
-    --kbq-popover-transition-easing: cubic-bezier(0.23, 1, 0.32, 1);
+    --kbq-popover-state-easing: var(--kbq-easing-exit);
+    --kbq-popover-transition-easing: var(--kbq-popover-state-easing);
     --kbq-popover-motion-offset-x: 0px;
     --kbq-popover-motion-offset-y: 3px;
 
@@ -83,6 +84,8 @@ $z-index-above-content: 2;
     }
 
     &.kbq-popover_visible {
+        --kbq-popover-state-easing: var(--kbq-easing-enter);
+
         opacity: 1;
         transform: none;
     }

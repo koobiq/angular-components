@@ -22,7 +22,6 @@ const overlayEnterDuration = '100ms (quick) для transform, 120ms (micro) дл
 const instantMenu = [{ title: 'Открытие меню' }, { title: 'Закрытие меню' }];
 const instantPanel = [{ title: 'Открытие панели' }, { title: 'Закрытие панели' }];
 const popoverProperties = 'translate(0px, -3px), scale(0.97), opacity';
-const popoverEasing = '--kbq-popover-transition-easing';
 const backdropEnter = 'Появление затемнения';
 const backdropExit = 'Снятие затемнения';
 const accordionRotation = 'Поворот стрелки при раскрытии и сворачивании';
@@ -36,6 +35,11 @@ const sidepanelBeforeEasing = 'cubic-bezier(0.455, 0.03, 0.515, 0.955)';
 const contentNarrow = 'Сужение основной области';
 const contentWiden = 'Восстановление ширины основной области';
 const contentPanelExit = 'Закрытие панели со сдвигом вправо';
+
+export const devMotionFieldOverlayCaptions = [
+    animate('Появление со сдвигом вниз под полем или вверх над ним', overlayProperties, overlayEnterDuration, 'Enter'),
+    animate('Закрытие со сдвигом вверх под полем или вниз над ним', overlayProperties, '50ms (minimal)', 'Exit')
+];
 
 export const devMotionCaptions = {
     toggle: {
@@ -82,21 +86,13 @@ export const devMotionCaptions = {
                 'Закрытие со сдвигом вверх под кнопкой или вниз над ней',
                 overlayProperties,
                 '50ms (minimal)',
-                '--kbq-connected-overlay-exit-easing'
+                'Exit'
             )
         ]
     },
     select: {
         before: instantPanel,
-        after: [
-            animate(
-                'Появление со сдвигом вниз под полем или вверх над ним',
-                overlayProperties,
-                overlayEnterDuration,
-                'Enter'
-            ),
-            animate('Закрытие со сдвигом вверх под полем или вниз над ним', overlayProperties, '50ms (minimal)', 'Exit')
-        ]
+        after: devMotionFieldOverlayCaptions
     },
     popover: {
         before: [
@@ -104,8 +100,8 @@ export const devMotionCaptions = {
             { title: 'Закрытие' }
         ],
         after: [
-            animate('Появление со сдвигом вниз под кнопкой', popoverProperties, '150ms (reveal)', popoverEasing),
-            animate('Закрытие со сдвигом вверх под кнопкой', popoverProperties, '150ms (reveal)', popoverEasing)
+            animate('Появление со сдвигом вниз под кнопкой', popoverProperties, '150ms (reveal)', 'Enter'),
+            animate('Закрытие со сдвигом вверх под кнопкой', popoverProperties, '150ms (reveal)', 'Exit')
         ]
     },
     modal: {

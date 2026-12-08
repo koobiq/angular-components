@@ -50,7 +50,7 @@ import {
 import { KbqToolTipModule, KbqTooltipRegistry } from '@koobiq/components/tooltip';
 import { SizeS } from '@koobiq/design-tokens';
 import { DevThemeToggle } from '../../theme-toggle';
-import { DevMotionCaptions, devMotionCaptions } from './captions';
+import { DevMotionCaptions, devMotionCaptions, devMotionFieldOverlayCaptions } from './captions';
 
 type MotionVersion = { name: 'before' | 'after'; label: string };
 const counterpartStackPauseId = -1;
@@ -198,6 +198,7 @@ export class DevMotionApp {
     private nextToastPair = 0;
 
     protected readonly captions = devMotionCaptions;
+    protected readonly datepickerCaptions = devMotionFieldOverlayCaptions;
     protected readonly motionTokenFiles: KbqCodeBlockFile[] = [
         {
             language: 'css',
