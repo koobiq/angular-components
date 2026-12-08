@@ -1616,6 +1616,18 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: true, width: 640 });
     });
 
+    it('keeps the preset width when reset follows a drag still in debounce', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        ref.containerInstance.resizeFromPointer({ width: 700, height: 0 });
+        ref.containerInstance.resetWidth(new MouseEvent('dblclick'));
+
+        await vi.advanceTimersByTimeAsync(300);
+        expect(store.getState(key)).toEqual({ opened: true, width: 640 });
+    });
+
     it('records the sidepanel as closed once it is closed on its own', async () => {
         vi.useFakeTimers();
 

@@ -199,6 +199,10 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private readonly widthWritesSubscription = this.widthWrites
         .pipe(debounceTime(300), takeUntilDestroyed())
         .subscribe((width) => {
+            if (this.pendingWidth === undefined) {
+                return;
+            }
+
             this.pendingWidth = undefined;
             this.widthCommit.next(width);
         });
