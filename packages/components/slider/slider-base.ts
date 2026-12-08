@@ -197,7 +197,9 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
 
     /** Current form value, including an empty selection. @docs-private */
     protected get formValue(): KbqSliderValue | null {
-        return this.empty() ? null : this.value();
+        if (this.parentControl instanceof KbqSliderBase) return this.parentControl.formValue;
+
+        return this.empty() ? null : this.current();
     }
 
     constructor() {
@@ -276,9 +278,17 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
 
     /** Restores the form value without committing the cancelled interaction. @docs-private */
     protected restoreSelection(value: KbqSliderValue | null): void {
-        if (value !== null) this.changeValue(value);
-        else if (this.parentControl instanceof KbqSliderBase) this.parentControl.restoreEmptySelection();
-        else this.restoreEmptySelection();
+        if (this.parentControl instanceof KbqSliderBase) {
+            if (value !== null) this.current.set(value);
+            this.parentControl.restoreFormValue(value);
+        } else this.restoreFormValue(value);
+    }
+
+    private restoreFormValue(value: KbqSliderValue | null): void {
+        const current = this.formValue;
+
+        if (value === null) this.restoreEmptySelection();
+        else if (current === null || !sliderEqual(current, value)) this.updateSelection(value);
     }
 
     private restoreEmptySelection(): void {
@@ -291,14 +301,16 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     protected changeValue(value: KbqSliderValue, confirmEmpty = false): void {
         value = sliderNormalize(value, this.settings());
 
-        if (!sliderEqual(this.value(), value) || (confirmEmpty && this.empty())) {
-            this.formValueMissing.set(false);
-            this.current.set(value);
-            const selection = this.value();
+        if (!sliderEqual(this.value(), value) || (confirmEmpty && this.empty())) this.updateSelection(value);
+    }
 
-            this.onChange(selection);
-            this.valueChange.emit(selection);
-        }
+    private updateSelection(value: KbqSliderValue): void {
+        this.formValueMissing.set(false);
+        this.current.set(value);
+        const selection = this.value();
+
+        this.onChange(value);
+        this.valueChange.emit(selection);
     }
 
     /** Confirms the displayed selection, including the first choice in an empty form control. @docs-private */
@@ -306,7 +318,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         const value = this.value();
 
         if (this.empty()) this.changeValue(value, true);
-        else if (start !== null && sliderEqual(start, value)) return false;
+        else if (start !== null && sliderEqual(sliderNormalize(start, this.settings()), value)) return false;
 
         this.valueCommit.emit({ value, source });
 

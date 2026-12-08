@@ -657,6 +657,44 @@ describe('KbqSlider', () => {
     });
 
     describe('forms', () => {
+        it.each(['slider', 'input-slider'])(
+            'restores the original off-step form value after cancelling a %s edit',
+            async (kind) => {
+                @Component({
+                    imports: [KbqSlider, KbqInputSlider, ReactiveFormsModule],
+                    template: `
+                        @if (withEditor) {
+                            <kbq-input-slider [formControl]="control" [step]="10" (valueCommit)="commit($event)" />
+                        } @else {
+                            <kbq-slider [formControl]="control" [step]="10" (valueCommit)="commit($event)" />
+                        }
+                    `
+                })
+                class OffStepForm {
+                    readonly withEditor = kind === 'input-slider';
+                    readonly control = new FormControl(35, { nonNullable: true });
+                    readonly commit = vi.fn();
+                }
+
+                const fixture = TestBed.createComponent(OffStepForm);
+                const { control, commit } = fixture.componentInstance;
+
+                await fixture.whenStable();
+                const thumb: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+
+                expect(thumb.value).toBe('40');
+                thumb.focus();
+                dispatchKeyboardEvent(thumb, 'keydown', LEFT_ARROW);
+                expect(control.value).toBe(30);
+                dispatchKeyboardEvent(thumb, 'keydown', ESCAPE);
+                dispatchKeyboardEvent(thumb, 'keyup', LEFT_ARROW);
+                expect(control.value).toBe(35);
+                expect(commit).not.toHaveBeenCalled();
+                await fixture.whenStable();
+                expect(thumb.value).toBe('40');
+            }
+        );
+
         it.each([
             ['slider', 'input[type=range]'],
             ['input-slider', 'input[type=range]'],

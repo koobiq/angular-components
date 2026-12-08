@@ -190,6 +190,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private keyboardTooltipIndex: number | null = null;
     private tooltipShowTimer?: ReturnType<typeof setTimeout>;
     private tooltipHideTimer?: ReturnType<typeof setTimeout>;
+    private tooltipHover?: { index: number; unlisten: () => void };
     private markAnimation?: SliderMarkAnimation;
 
     /** @docs-private */
@@ -291,6 +292,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private disposeInteraction(): void {
         this.finishMarkAnimation();
         this.clearTooltip();
+        this.tooltipHover?.unlisten();
         this.pointer = null;
     }
 
@@ -365,13 +367,24 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         this.clearTooltip();
         const thumb = target.closest<HTMLElement>('[data-thumb-index]');
         const next = this.valueAt(event);
-        const index = thumb ? Number(thumb.dataset['thumbIndex']) : this.nearest(next);
+        let index = thumb ? Number(thumb.dataset['thumbIndex']) : this.nearest(next);
 
         event.preventDefault();
         this.activeIndex.set(index);
         const origin = event.pointerType === 'touch' ? 'touch' : 'mouse';
 
         this.focusThumb(index, origin, { preventScroll: true });
+
+        if (!thumb) {
+            // Focusing the thumb can commit a pending numeric edit in the enclosing input slider.
+            const nearest = this.nearest(next);
+
+            if (nearest !== index) {
+                index = nearest;
+                this.activeIndex.set(index);
+                this.focusThumb(index, origin, { preventScroll: true });
+            }
+        }
 
         if (this.readonly()) {
             if (thumb && origin === 'mouse') this.revealTooltip(index, 'hover');
@@ -698,6 +711,36 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         }, HOVER_TOOLTIP_HANDOFF_DELAY);
     }
 
+    protected onTooltipVisibility(index: number, visible: boolean): void {
+        if (!visible) {
+            if (this.tooltipHover?.index === index) {
+                this.tooltipHover.unlisten();
+                this.tooltipHover = undefined;
+            }
+
+            if (this.tooltipIndex() === index) this.clearTooltip();
+
+            return;
+        }
+
+        const pane = this.tooltips()[index]?.overlayRef?.overlayElement;
+
+        if (!pane || this.tooltipIndex() !== index) return;
+        this.tooltipHover?.unlisten();
+        const unlistenEnter = this.renderer.listen(pane, 'pointerenter', () => {
+            if (this.tooltipOrigin === 'hover' && this.tooltipIndex() === index) clearTimeout(this.tooltipHideTimer);
+        });
+        const unlistenLeave = this.renderer.listen(pane, 'pointerleave', () => this.leave(index));
+
+        this.tooltipHover = {
+            index,
+            unlisten: () => {
+                unlistenEnter();
+                unlistenLeave();
+            }
+        };
+    }
+
     protected finishMarkAnimation(): void {
         const motion = this.markAnimation;
 
@@ -713,6 +756,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     protected selectMark(value: number): void {
         if (this.disabled() || this.readonly() || this.pointer) return;
 
+        this.finishKeyboard();
         const start = this.value();
         const next = sliderMove(start, this.nearest(value), value, this.settings(), this.thumbCollisionBehavior());
 

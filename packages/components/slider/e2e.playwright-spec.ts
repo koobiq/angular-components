@@ -71,6 +71,40 @@ test.describe('Slider interactions', () => {
         await expect(page.locator('.kbq-slider__tooltip')).toBeVisible();
     });
 
+    test('keeps the tooltip visible while the pointer is over it', async ({ page }) => {
+        const thumb = page.getByTestId('single').getByRole('slider');
+        const tooltip = page.locator('.kbq-slider__tooltip');
+
+        await thumb.hover();
+        await expect(tooltip).toBeVisible();
+        await page.clock.install();
+        const box = (await tooltip.boundingBox())!;
+
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.clock.runFor(200);
+        await expect(tooltip).toBeVisible();
+        await page.mouse.move(1100, 700);
+        await expect(tooltip).toBeHidden();
+    });
+
+    test('dismisses the hovered tooltip before its modal when focus is elsewhere', async ({ page }) => {
+        await page.getByRole('button', { name: 'Open slider dialog' }).click();
+        const dialog = page.getByRole('dialog');
+        const field = dialog.getByRole('textbox', { name: 'Other field' });
+        const thumb = page.getByTestId('modal-slider').getByRole('slider');
+        const tooltip = page.locator('.kbq-slider__tooltip');
+
+        await field.focus();
+        await thumb.hover();
+        await expect(tooltip).toBeVisible();
+        await page.keyboard.press(keyName[ESCAPE]);
+        await expect(tooltip).toBeHidden();
+        await expect(dialog).toBeVisible();
+        await expect(field).toBeFocused();
+        await page.keyboard.press(keyName[ESCAPE]);
+        await expect(dialog).toBeHidden();
+    });
+
     test('disables pointer transitions before Tab focuses the thumb', async ({ page }) => {
         const slider = page.getByTestId('coincident');
 
@@ -231,6 +265,55 @@ test.describe('Slider interactions', () => {
         await expect(slider.getByRole('slider')).toHaveAttribute('aria-valuenow', '70');
         await slider.getByRole('slider').press(keyName[LEFT_ARROW]);
         await expect(slider.getByRole('slider')).toHaveAttribute('aria-valuenow', '15');
+    });
+
+    test('finishes the keyboard change before committing a click on a mark', async ({ page }) => {
+        const slider = page.getByTestId('marks');
+        const thumb = slider.getByRole('slider');
+        const commits = page.getByTestId('commits');
+
+        await thumb.focus();
+        await page.keyboard.down(keyName[LEFT_ARROW]);
+        await expect(thumb).toHaveValue('0');
+        await slider.getByText('70', { exact: true }).click();
+        await expect(thumb).toHaveValue('70');
+        await expect(commits).toHaveText('2');
+        await page.keyboard.press(keyName[ESCAPE]);
+        await page.keyboard.up(keyName[LEFT_ARROW]);
+        await expect(thumb).toHaveValue('70');
+        await expect(commits).toHaveText('2');
+    });
+
+    test('applies a track click to the range just committed by the numeric editor', async ({ page }) => {
+        const slider = page.getByTestId('hybrid-swap');
+        const thumbs = slider.getByRole('slider');
+        const track = slider.locator('.kbq-slider__surface');
+
+        await slider.getByRole('spinbutton').first().fill('90');
+        await track.click({ position: { x: 1, y: 17 } });
+        await expect(thumbs.first()).toHaveValue('0');
+        await expect(thumbs.last()).toHaveValue('90');
+    });
+
+    test('continues a thumb drag after the numeric editor commits a crossing value', async ({ page }) => {
+        const slider = page.getByTestId('hybrid-swap');
+        const thumbs = slider.getByRole('slider');
+        const lower = thumbs.first();
+
+        await slider.getByRole('spinbutton').first().fill('90');
+        await lower.scrollIntoViewIfNeeded();
+        const box = (await lower.boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await expect(lower).toHaveValue('80');
+        await expect(slider.locator('kbq-slider')).toHaveClass(/kbq-slider_dragging/);
+        await page.mouse.move(x - 30, y);
+        await page.mouse.up();
+        await expect(lower).not.toHaveValue('80');
+        await expect(thumbs.last()).toHaveValue('90');
     });
 
     test('opens a coincident range towards the clicked side', async ({ page }) => {

@@ -149,7 +149,14 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
                 ? sliderMove(start.value, index, typed, this.settings(), this.thumbCollisionBehavior())
                 : null;
 
-        if (result) this.changeValue(result.value);
+        if (result) {
+            this.changeValue(result.value);
+
+            // Moving focus to a thumb ends the draft inside pointerdown, before the value binding renders.
+            const slider = this.slider();
+
+            if (slider && !sliderEqual(slider.value(), this.value())) slider.writeValue(this.value());
+        }
 
         this.editStart = null;
         this.editingIndex = null;

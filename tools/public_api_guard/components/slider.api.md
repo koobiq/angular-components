@@ -117,6 +117,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     // (undocumented)
     protected onThumbFocus(index: number): void;
     // (undocumented)
+    protected onTooltipVisibility(index: number, visible: boolean): void;
+    // (undocumented)
     protected position(value: number): number;
     readonly reversed: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     readonly scale: _angular_core.InputSignal<KbqSliderScale | undefined>;

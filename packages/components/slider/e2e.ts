@@ -1,7 +1,8 @@
 import { Dir, type Direction } from '@angular/cdk/bidi';
-import { ChangeDetectionStrategy, Component, signal, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, type TemplateRef, ViewEncapsulation } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqModalService } from '@koobiq/components/modal';
 import { KbqInputSlider } from './input-slider';
 import { KbqSlider } from './slider';
 import type { KbqSliderCommit, KbqSliderFill, KbqSliderThumbCollisionBehavior, KbqSliderValue } from './slider.types';
@@ -174,7 +175,14 @@ class ShadowSlider {}
             <button type="button" (click)="direction.set('rtl')">RTL</button>
             <kbq-slider data-testid="readonly" readonly aria-label="Read only" [value]="30" />
             <kbq-slider data-testid="disabled" disabled aria-label="Disabled" [value]="30" />
-            <kbq-slider data-testid="marks" aria-label="Marks" [step]="null" [marks]="marks" [value]="15" />
+            <kbq-slider
+                data-testid="marks"
+                aria-label="Marks"
+                [step]="null"
+                [marks]="marks"
+                [value]="15"
+                (valueCommit)="commits.update(addCommit($event))"
+            />
             <kbq-slider data-testid="reactive" aria-label="Reactive" [formControl]="control" />
             <button type="button" (click)="control.reset()">Reset</button>
             <kbq-input-slider data-testid="hybrid" aria-label="Hybrid" [value]="70" />
@@ -206,12 +214,20 @@ class ShadowSlider {}
                 <kbq-slider data-testid="range-tooltip" showTooltip [value]="[25, 75]" />
             </kbq-form-field>
             <e2e-shadow-slider />
+            <kbq-input-slider data-testid="hybrid-swap" thumbCollisionBehavior="swap" [value]="[20, 80]" />
+            <button type="button" (click)="openSliderDialog(sliderDialog)">Open slider dialog</button>
+            <ng-template #sliderDialog>
+                <input aria-label="Other field" />
+                <kbq-slider data-testid="modal-slider" showTooltip [value]="30" />
+            </ng-template>
         </main>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { 'data-testid': 'e2eSliderInteraction' }
 })
 export class E2eSliderInteraction {
+    private readonly modal = inject(KbqModalService);
+
     protected readonly direction = signal<Direction>('ltr');
     protected readonly value = signal(30);
     protected readonly commits = signal<KbqSliderCommit[]>([]);
@@ -227,5 +243,9 @@ export class E2eSliderInteraction {
 
     protected addCommit(event: KbqSliderCommit): (commits: KbqSliderCommit[]) => KbqSliderCommit[] {
         return (commits) => [...commits, event];
+    }
+
+    protected openSliderDialog(content: TemplateRef<object>): void {
+        this.modal.create({ kbqTitle: 'Slider dialog', kbqContent: content });
     }
 }

@@ -76,17 +76,19 @@
                 <span
                     class="kbq-slider__thumb-shape"
                     aria-hidden="true"
-                    kbqTrigger="manual"
+                    kbqTrigger="hover"
                     kbqTooltipClass="kbq-slider__tooltip"
                     [class.kbq-animations-disabled]="animationsDisabled"
                     [kbqTooltip]="displayWith()(value)"
                     [kbqPlacement]="vertical() ? 'left' : 'top'"
                     [kbqTooltipArrow]="false"
+                    [kbqTooltipSingleInstance]="false"
                     [kbqTooltipOffset]="4"
                     [kbqTooltipScrollStrategy]="tooltipScrollStrategy"
                     [kbqEnterDelay]="0"
                     [kbqLeaveDelay]="0"
                     [kbqVisible]="showTooltip() && tooltipIndex() === $index"
+                    (kbqVisibleChange)="onTooltipVisibility($index, $event)"
                 ></span>
             </span>
         }
