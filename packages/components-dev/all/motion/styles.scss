@@ -455,6 +455,36 @@ dev-motion-app {
     --kbq-sidepanel-size-small-width: min(400px, calc(100vw - var(--kbq-size-l)));
 }
 
+.kbq-datepicker__content:has(> .dev-motion-datepicker_before) {
+    transform: none;
+    transition: none;
+    animation: none;
+
+    &:not(.kbq-datepicker__content_leave) {
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:not(.kbq-animations-disabled) > .dev-motion-datepicker_before {
+            animation: dev-motion-datepicker-fade 120ms 100ms cubic-bezier(0.55, 0, 0.55, 0.2) backwards;
+        }
+
+        &.kbq-datepicker__content_leave:not(.kbq-animations-disabled) {
+            animation: dev-motion-datepicker-fade 100ms linear reverse forwards;
+        }
+    }
+}
+
+@keyframes dev-motion-datepicker-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .dev-motion-dropdown_before {
         --kbq-connected-overlay-enter-animation: none;
@@ -582,6 +612,10 @@ dev-motion-app {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .kbq-popover.dev-motion-popover_before {
+        --kbq-duration-minimal: 0ms;
+    }
+
     dev-motion-app .dev-motion-sample .kbq-tab-label_underlined {
         --kbq-duration-micro: 0ms;
     }
