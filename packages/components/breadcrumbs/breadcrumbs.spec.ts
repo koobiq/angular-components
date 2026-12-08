@@ -705,6 +705,7 @@ describe(KbqBreadcrumbs.name, () => {
             vi.useFakeTimers();
 
             const fixture = createComponent(CollapsibleDropdownItemTemplateBreadcrumbs, [provideRouter([])]);
+            const { componentInstance } = fixture;
 
             fixture.detectChanges();
             await vi.advanceTimersByTimeAsync(0);
@@ -715,11 +716,24 @@ describe(KbqBreadcrumbs.name, () => {
             fixture.detectChanges();
             await vi.advanceTimersByTimeAsync(0);
 
+            const hiddenIds = new Set(
+                fixture.debugElement
+                    .queryAll(By.directive(KbqOverflowItem))
+                    .map((debugElementItem) => debugElementItem.injector.get(KbqOverflowItem))
+                    .filter((item) => item.hidden())
+                    .map((item) => item.id())
+            );
+            const expectedDropdownLabels = componentInstance.items
+                .map((item, index) => ({ label: item.label, index }))
+                .filter(({ index }) => hiddenIds.has(index))
+                .map(({ label }) => `${label} in dropdown`);
+
             const rows = Array.from(document.querySelectorAll<HTMLElement>('[kbq-dropdown-item]'));
 
-            expect(rows.length).toBeGreaterThan(0);
-            expect(rows.some((row) => row.querySelector('.dropdown-breadcrumb'))).toBe(true);
-            expect(rows.some((row) => row.querySelector('.custom-breadcrumb'))).toBe(false);
+            expect(rows.map((row) => row.querySelector('.dropdown-breadcrumb')?.textContent?.trim())).toEqual(
+                expectedDropdownLabels
+            );
+            rows.forEach((row) => expect(row.querySelector('.custom-breadcrumb')).toBeNull());
 
             await vi.runOnlyPendingTimersAsync();
         });
