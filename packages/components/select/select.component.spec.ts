@@ -2774,6 +2774,32 @@ class SelectWithFooter {
     footer: FooterContent = 'action';
 }
 
+@Component({
+    selector: 'select-with-search-and-footer',
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        KbqInputModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select>
+                <kbq-form-field kbqSelectSearch>
+                    <input kbqInput aria-label="Search" [formControl]="searchControl" />
+                </kbq-form-field>
+                <kbq-option value="steak">Steak</kbq-option>
+                <kbq-select-footer>Add</kbq-select-footer>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class SelectWithSearchAndFooter {
+    readonly select = viewChild.required(KbqSelect);
+
+    readonly searchControl = new UntypedFormControl();
+}
+
 describe('KbqSelect', () => {
     let overlayContainer: OverlayContainer;
     let overlayContainerElement: HTMLElement;
@@ -10915,6 +10941,269 @@ describe('KbqSelect', () => {
             // width it had before that, so a second pass over one open measures a narrower pane. In RTL the
             // pane's x is `documentWidth - (x + paneWidth)`, so that measurement moves the panel.
             expect(setOverlayPosition).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('viewport cap', () => {
+        /** Opens a select whose trigger leaves less than the 256px seed cap below it. */
+        const openWithTightRoom = async () => {
+            TestBed.configureTestingModule({ imports: [StandaloneSelect] });
+
+            const fixture = TestBed.createComponent(StandaloneSelect);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+            const origin = select.trigger()!.nativeElement;
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            // jsdom reports `clientWidth` 0. CDK then narrows the viewport to a negative width, the fit
+            // check stops meaning anything, and the fallback can settle on `above` — whose room does not
+            // grow when the viewport gets taller.
+            const clientWidth = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280);
+            const clientHeight = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(320);
+            const rect = vi.spyOn(origin, 'getBoundingClientRect').mockReturnValue({
+                top: 40,
+                bottom: 80,
+                left: 0,
+                right: 120,
+                width: 120,
+                height: 40,
+                x: 0,
+                y: 40,
+                toJSON: () => ({})
+            } as DOMRect);
+            // A zero pane height is "not laid out" and skips the cap. Short enough to fit below the
+            // trigger inside the 320px viewport, so the overlay settles on the side whose room grows.
+            const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
+            const paneRect = vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue({
+                top: 80,
+                bottom: 180,
+                left: 0,
+                right: 180,
+                width: 180,
+                height: 100,
+                x: 0,
+                y: 80,
+                toJSON: () => ({})
+            } as DOMRect);
+
+            return {
+                select,
+                clientHeight,
+                restore: () => {
+                    clientWidth.mockRestore();
+                    clientHeight.mockRestore();
+                    rect.mockRestore();
+                    paneRect.mockRestore();
+                }
+            };
+        };
+
+        it('should not read the option list after the panel has closed', async () => {
+            TestBed.configureTestingModule({ imports: [StandaloneSelect] });
+
+            const fixture = TestBed.createComponent(StandaloneSelect);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
+
+            pane.style.maxHeight = '120px';
+            select.close();
+
+            // Still capped until detach. Clearing it while the pane is under the pointer grows the list
+            // and the option that slides under the cursor gets committed.
+            expect(pane.style.maxHeight).toBe('120px');
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            // Cleared once the pane has detached. CDK's detach does not remove an inline max-height.
+            expect(pane.style.maxHeight).toBe('');
+
+            expect(() => (select as unknown as { setOverlayPosition(): void }).setOverlayPosition()).not.toThrow();
+        });
+
+        it('should cap the pane, leave the list token alone, and release the cap when the room grows', async () => {
+            const { select, clientHeight, restore } = await openWithTightRoom();
+
+            try {
+                (select as unknown as { setOverlayPosition(): void }).setOverlayPosition();
+
+                const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
+                const content = document.querySelector<HTMLElement>('.kbq-select__content')!;
+                const capped = parseFloat(pane.style.maxHeight);
+
+                // Inline on the pane, never on the list: the list's max-height is the stylesheet token.
+                expect(pane.classList.contains('kbq-connected-overlay_below')).toBe(true);
+                expect(capped).toBeGreaterThan(0);
+                expect(capped).toBeLessThan(256);
+                expect(content.style.maxHeight).toBe('');
+
+                clientHeight.mockReturnValue(900);
+                (select as unknown as { setOverlayPosition(): void }).setOverlayPosition();
+
+                expect(pane.style.maxHeight).toBe('');
+                expect(content.style.maxHeight).toBe('');
+            } finally {
+                restore();
+            }
+        });
+
+        it('should not cap the pane while it overlaps the trigger', async () => {
+            const { select, restore } = await openWithTightRoom();
+
+            try {
+                const overlayRef = (
+                    select as unknown as {
+                        overlayDir: { overlayRef: { updatePosition(): void; overlayElement: HTMLElement } };
+                    }
+                ).overlayDir.overlayRef;
+                const updatePosition = overlayRef.updatePosition.bind(overlayRef);
+
+                vi.spyOn(overlayRef, 'updatePosition').mockImplementation(() => {
+                    updatePosition();
+                    overlayRef.overlayElement.classList.add('kbq-connected-overlay_overlap');
+                });
+
+                (select as unknown as { setOverlayPosition(): void }).setOverlayPosition();
+
+                expect(overlayRef.overlayElement.style.maxHeight).toBe('');
+            } finally {
+                restore();
+            }
+        });
+
+        it('should not cap a virtualized list', async () => {
+            const { select, restore } = await openWithTightRoom();
+
+            try {
+                select.withVirtualScroll = true;
+                (select as unknown as { setOverlayPosition(): void }).setOverlayPosition();
+
+                expect(document.querySelector<HTMLElement>('.cdk-overlay-pane')!.style.maxHeight).toBe('');
+            } finally {
+                restore();
+            }
+        });
+
+        it('should not read the option list before the overlay has attached', async () => {
+            TestBed.configureTestingModule({ imports: [StandaloneSelect] });
+
+            const fixture = TestBed.createComponent(StandaloneSelect);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const probed = select as unknown as {
+                overlayDir: { overlayRef: { hasAttached(): boolean; overlayElement: HTMLElement } };
+                optionsContainer(): unknown;
+                measurePanelChrome(): boolean;
+                applyPaneViewportCap(): void;
+            };
+
+            vi.spyOn(probed.overlayDir.overlayRef, 'hasAttached').mockReturnValue(false);
+
+            const optionsContainer = vi.spyOn(probed, 'optionsContainer').mockImplementation(() => {
+                throw new Error('NG0951');
+            });
+            const pane = probed.overlayDir.overlayRef.overlayElement;
+
+            pane.style.maxHeight = '80px';
+
+            expect(probed.measurePanelChrome()).toBe(false);
+            probed.applyPaneViewportCap();
+
+            expect(pane.style.maxHeight).toBe('');
+            expect(optionsContainer).not.toHaveBeenCalled();
+        });
+
+        it('should count a search field and a footer in the panel chrome', async () => {
+            TestBed.configureTestingModule({ imports: [SelectWithSearchAndFooter] });
+
+            const fixture = TestBed.createComponent(SelectWithSearchAndFooter);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const measured = select as unknown as {
+                measurePanelChrome(): boolean;
+                panelChromeHeight: number;
+            };
+            const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
+            const search = document.querySelector<HTMLElement>('.kbq-select__search-container');
+            const footer = document.querySelector<HTMLElement>('.kbq-select__footer');
+            const box = (height: number): DOMRect =>
+                ({
+                    top: 0,
+                    bottom: height,
+                    left: 0,
+                    right: 160,
+                    width: 160,
+                    height,
+                    x: 0,
+                    y: 0,
+                    toJSON: () => ({})
+                }) as DOMRect;
+
+            expect(search).toBeTruthy();
+            expect(footer).toBeTruthy();
+
+            vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(box(200));
+            expect(measured.measurePanelChrome()).toBe(true);
+
+            const withoutSiblings = measured.panelChromeHeight;
+
+            vi.spyOn(search!, 'getBoundingClientRect').mockReturnValue(box(40));
+            vi.spyOn(footer!, 'getBoundingClientRect').mockReturnValue(box(32));
+            expect(measured.measurePanelChrome()).toBe(true);
+            expect(measured.panelChromeHeight - withoutSiblings).toBe(72);
+        });
+
+        it('should refit a single-line panel when the window is resized', async () => {
+            TestBed.configureTestingModule({ imports: [StandaloneSelect] });
+
+            const fixture = TestBed.createComponent(StandaloneSelect);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const refit = vi.spyOn(select as unknown as { refitPaneToViewport(): void }, 'refitPaneToViewport');
+
+            window.dispatchEvent(new Event('resize'));
+            await vi.advanceTimersByTimeAsync(50);
+
+            expect(refit).toHaveBeenCalledTimes(1);
         });
     });
 

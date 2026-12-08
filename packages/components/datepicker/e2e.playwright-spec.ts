@@ -165,4 +165,193 @@ test.describe('KbqDatepickerModule', () => {
             expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(triggerBox!.y + 2);
         });
     });
+
+    test.describe('month select stays reachable when the viewport is short', () => {
+        const monthButton = (page: Page) =>
+            page.locator('.kbq-calendar-header__select-group kbq-select button').first();
+        const monthContent = (page: Page) => page.locator('.kbq-calendar-select-panel .kbq-select__content');
+        const monthPane = (page: Page) =>
+            page.locator('.cdk-overlay-pane').filter({ has: page.locator('.kbq-calendar-select-panel') });
+        const monthOptions = (page: Page) => page.locator('.kbq-calendar-select-panel kbq-option');
+
+        /** The stylesheet cap is twelve 32px rows. The viewport cap must not replace it with an inline value. */
+        const monthListCap = 12 * 32;
+
+        async function openMonthSelect(page: Page): Promise<void> {
+            await page.getByTestId('e2eDatepickerToggle').click();
+            await page.locator('.kbq-datepicker__content').waitFor();
+            await monthButton(page).click();
+            await monthContent(page).waitFor();
+        }
+
+        async function expectInsideViewport(locator: Locator, viewportHeight: number): Promise<void> {
+            await expect
+                .poll(async () => {
+                    const box = await locator.boundingBox();
+
+                    if (!box) return false;
+
+                    return box.y >= -1 && box.y + box.height <= viewportHeight + 1;
+                })
+                .toBe(true);
+        }
+
+        async function selectLastMonth(page: Page): Promise<void> {
+            const lastMonth = monthOptions(page).last();
+
+            await lastMonth.scrollIntoViewIfNeeded();
+            await expectInsideViewport(lastMonth, page.viewportSize()!.height);
+            await lastMonth.click();
+            await expect(page.locator('.kbq-calendar-select-panel')).toHaveCount(0);
+
+            await monthButton(page).click();
+            await expect(monthOptions(page).last()).toHaveClass(/kbq-selected/);
+        }
+
+        test('scrolls the months that do not fit beside the trigger and selects the last one', async ({ page }) => {
+            // Shorter than the suite viewport, with the field near the middle. The month button then has
+            // less than the 12×32px cap on both sides — the zoomed-screen case, where the tail used to be
+            // clipped with no scrollbar.
+            await page.setViewportSize({ width: 900, height: 560 });
+            await page.goto('/E2eDatepickerPositioning');
+            await pinFormField(page, { top: 200, left: 20 });
+            await openMonthSelect(page);
+
+            const content = monthContent(page);
+
+            await expectInsideViewport(monthPane(page), page.viewportSize()!.height);
+            await expect
+                .poll(() => content.evaluate((element) => parseFloat(getComputedStyle(element).maxHeight)))
+                .toBe(monthListCap);
+            await expect
+                .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+                .toBe(true);
+
+            await selectLastMonth(page);
+        });
+
+        test('selects the last month from the keyboard', async ({ page }) => {
+            await page.setViewportSize({ width: 900, height: 560 });
+            await page.goto('/E2eDatepickerPositioning');
+            await pinFormField(page, { top: 200, left: 20 });
+            await openMonthSelect(page);
+
+            await page.keyboard.press('End');
+            await page.keyboard.press('Enter');
+            await expect(page.locator('.kbq-calendar-select-panel')).toHaveCount(0);
+
+            await monthButton(page).click();
+            await expect(monthOptions(page).last()).toHaveClass(/kbq-selected/);
+        });
+
+        test('scrolls when the viewport is shorter than the list cap', async ({ page }) => {
+            // Below the 384px cap the pane's own `max-height: 100%` used to clip the list with the
+            // chrome measurement going negative, and the clamp turned itself off.
+            await page.setViewportSize({ width: 900, height: 340 });
+            await page.goto('/E2eDatepickerPositioning');
+            await pinFormField(page, { top: 8, left: 20 });
+            await openMonthSelect(page);
+
+            const content = monthContent(page);
+
+            await expectInsideViewport(monthPane(page), 340);
+            await expect
+                .poll(() => content.evaluate((element) => parseFloat(getComputedStyle(element).maxHeight)))
+                .toBe(monthListCap);
+            await expect
+                .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+                .toBe(true);
+
+            await selectLastMonth(page);
+        });
+
+        test('opens upward near the bottom edge and still reaches the last month', async ({ page }) => {
+            // The month button sits at the top of the calendar, so pinning the field does not put it
+            // on the bottom edge. Park the select there after the calendar is open.
+            await page.setViewportSize({ width: 900, height: 380 });
+            await page.goto('/E2eDatepickerPositioning');
+            await pinFormField(page, { top: 20, left: 20 });
+            await page.getByTestId('e2eDatepickerToggle').click();
+            await page.locator('.kbq-datepicker__content').waitFor();
+            await page.evaluate(() => {
+                const select = document.querySelector<HTMLElement>('.kbq-calendar-header__select-group kbq-select');
+
+                if (!select) return;
+
+                // A transformed overlay ancestor would make `fixed` relative to itself.
+                let ancestor = select.parentElement;
+
+                while (ancestor && ancestor !== document.body) {
+                    ancestor.style.transform = 'none';
+                    ancestor = ancestor.parentElement;
+                }
+
+                select.style.position = 'fixed';
+                select.style.top = 'auto';
+                select.style.bottom = '4px';
+                select.style.left = '20px';
+            });
+            await monthButton(page).click();
+            await monthContent(page).waitFor();
+
+            await expect
+                .poll(async () => {
+                    const trigger = await monthButton(page).boundingBox();
+                    const pane = await monthPane(page).boundingBox();
+
+                    if (!trigger || !pane) return false;
+
+                    return pane.y + pane.height <= trigger.y + 2 && trigger.y > 200;
+                })
+                .toBe(true);
+            await expectInsideViewport(monthPane(page), 380);
+            await expect
+                .poll(() => monthContent(page).evaluate((element) => parseFloat(getComputedStyle(element).maxHeight)))
+                .toBe(monthListCap);
+            await expect
+                .poll(() => monthContent(page).evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+                .toBe(true);
+
+            await selectLastMonth(page);
+        });
+
+        test('grows the list back when the viewport gets taller', async ({ page }) => {
+            await page.setViewportSize({ width: 900, height: 560 });
+            await page.goto('/E2eDatepickerPositioning');
+            await pinFormField(page, { top: 200, left: 20 });
+            await openMonthSelect(page);
+
+            const content = monthContent(page);
+
+            await expect
+                .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+                .toBe(true);
+
+            await page.setViewportSize({ width: 900, height: 900 });
+
+            await expect
+                .poll(() => content.evaluate((element) => parseFloat(getComputedStyle(element).maxHeight)))
+                .toBe(monthListCap);
+            await expect
+                .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+                .toBe(false);
+        });
+
+        test('shows every month without scrolling when the cap fits', async ({ page }) => {
+            await page.setViewportSize({ width: 900, height: 900 });
+            await page.goto('/E2eDatepickerPositioning');
+            await pinFormField(page, { top: 20, left: 20 });
+            await openMonthSelect(page);
+
+            const content = monthContent(page);
+
+            await expect
+                .poll(() => content.evaluate((element) => parseFloat(getComputedStyle(element).maxHeight)))
+                .toBe(monthListCap);
+            await expect(monthOptions(page)).toHaveCount(12);
+            await expect
+                .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
+                .toBe(false);
+        });
+    });
 });
