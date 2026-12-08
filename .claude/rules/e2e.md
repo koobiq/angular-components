@@ -45,3 +45,5 @@ paths:
 - On a pull request, the `tests` job runs again the specs the change adds, edits or reaches through its component, ten times over for up to five specs and fewer for more (`tools/e2e/changed-specs.mjs`): a new flake fails its own pull request.
 - The suite runs with `reducedMotion: 'reduce'`, so transitions are off. A test about an animation calls `page.emulateMedia({ reducedMotion: 'no-preference' })` before `goto` and asserts on a marker set by a `transitionrun` listener.
 - Test a debounced resize handler inside one `evaluate()`: resize a wrapper, dispatch `resize`, await the debounce plus a frame, then read. Do not use `waitForTimeout`.
+- Playwright's multi-argument `defineConfig(base, override)` concatenates `webServer` entries instead of replacing them: inherit a config via object spread (`{ ...base, ...override }`).
+- To reproduce a zoneless e2e race locally, add an init script that delays zero-delay `setTimeout` and `requestAnimationFrame` by ~100 ms: CDP CPU throttling and higher worker counts do not reliably trigger it.

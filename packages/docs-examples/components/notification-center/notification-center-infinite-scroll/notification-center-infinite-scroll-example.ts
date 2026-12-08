@@ -44,6 +44,7 @@ type ExampleAction = {
     id: string;
     icon?: string;
     text?: string;
+    ariaLabel?: string;
     action?: () => void;
     style: KbqButtonStyleInput;
     color: KbqButtonColor;
@@ -102,7 +103,8 @@ export class NotificationCenterInfiniteScrollExample {
             id: '2',
             color: KbqComponentColors.Contrast,
             style: KbqButtonStyles.Transparent,
-            icon: 'kbq-ellipsis-horizontal_16'
+            icon: 'kbq-ellipsis-horizontal_16',
+            ariaLabel: this.t().moreActions
         }
     ]);
     protected items = NavbarIcItems;

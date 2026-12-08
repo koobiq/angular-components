@@ -427,8 +427,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'button',
                     hasApi: true,
                     apiId: 'button',
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-11-23')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.ButtonToggle,
@@ -499,8 +498,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'code-block',
                     hasApi: true,
                     apiId: 'code-block',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-11-16')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.ContentPanel,
@@ -512,8 +510,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'content-panel',
                     hasApi: true,
                     apiId: 'content-panel',
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-11-25')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Core,
@@ -574,8 +571,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'description list',
                     hasApi: true,
                     apiId: 'dl',
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-12-03')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Dropdown,
@@ -681,8 +677,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'input',
                     hasApi: true,
                     apiId: 'input',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-03')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.FileUpload,
@@ -706,8 +701,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'filter-bar',
                     hasApi: true,
                     apiId: 'filter-bar',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-11-26')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.Flag,
@@ -764,8 +758,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'link',
                     hasApi: true,
                     apiId: 'link',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-11-20')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.List,
@@ -826,8 +819,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'navbar',
                     hasApi: true,
                     apiId: 'navbar',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-01')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.NotificationCenter,
@@ -862,8 +854,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'popover',
                     hasApi: true,
                     apiId: 'popover',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-11-19')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.ProgressBar,
@@ -936,7 +927,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'select',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-11-19')
+                    isUpdated: expiresAt('2026-12-16')
                 },
                 {
                     id: DocsStructureItemId.SearchExpandable,
@@ -985,8 +976,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'skeleton',
                     hasApi: true,
                     apiId: 'skeleton',
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-12-01')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Splitter,
@@ -998,8 +988,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'splitter',
                     hasApi: true,
                     apiId: 'splitter',
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-11-23')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Slider,
@@ -1104,8 +1093,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'textarea',
                     hasApi: true,
                     apiId: 'textarea',
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-11-17')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Timepicker,
@@ -1189,8 +1177,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tooltip',
                     hasApi: true,
                     apiId: 'tooltip',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-11-19')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.TopBar,
@@ -1262,8 +1249,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'date',
                     hasApi: false,
                     apiId: 'date-formatter',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-11-25')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.FilesizeFormatter,

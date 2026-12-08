@@ -11,7 +11,7 @@ import {
 } from '@koobiq/components/tree';
 import { KbqTreeSelectModule } from '@koobiq/components/tree-select';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { buildFileTree, DATA_OBJECT, FileFlatNode, type FileNode } from '../tree-select-data';
+import { buildFileTree, DATA_OBJECT, type FileFlatNode, type FileNode } from '../tree-select-data';
 import { TRANSLATIONS } from './l10n';
 
 /** Names of the nodes the example disables. */
@@ -133,17 +133,15 @@ export class TreeSelectDisabledExample {
 
     // The flattener carries the flag onto the flat nodes, and `treeControl.isDisabled` reads it there:
     // a node of a collapsed branch has no rendered option, so only the control's predicate disables it.
-    private readonly transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-        flatNode.disabled = DISABLED_NODE_NAMES.includes(node.name);
-
-        return flatNode;
+    private readonly transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            disabled: DISABLED_NODE_NAMES.includes(node.name)
+        };
     };
 
     private readonly getLevel = (node: FileFlatNode) => node.level;

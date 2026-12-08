@@ -4,7 +4,7 @@ import { KbqIconModule } from '@koobiq/components/icon';
 import { FlatTreeControl, KbqTreeFlatDataSource, KbqTreeFlattener, KbqTreeModule } from '@koobiq/components/tree';
 import { KbqTreeSelectModule } from '@koobiq/components/tree-select';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { buildFileTree, DATA_OBJECT, FileFlatNode, FileNode } from '../tree-select-data';
+import { buildFileTree, DATA_OBJECT, type FileFlatNode, FileNode } from '../tree-select-data';
 import { TRANSLATIONS } from './l10n';
 
 /** The leaf of the empty choice: it carries no value, its label follows the active locale. */
@@ -129,16 +129,15 @@ export class TreeSelectValidationExample implements OnInit {
         return dataSource;
     }
 
-    private readonly transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private readonly transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            disabled: false
+        };
     };
 
     private readonly getLevel = (node: FileFlatNode) => node.level;

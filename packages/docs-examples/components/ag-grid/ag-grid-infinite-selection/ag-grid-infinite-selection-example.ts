@@ -128,6 +128,7 @@ export class AgGridInfiniteSelectionExample {
     };
     protected readonly rowSelection: RowSelectionOptions = {
         mode: 'multiRow',
+        headerCheckbox: false,
         isRowSelectable: ({ data }) => data !== undefined
     };
     protected readonly selectionColumnDef: SelectionColumnDef = {

@@ -1,4 +1,4 @@
-import { CdkMonitorFocus, FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
+import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import {
     type AfterViewInit,
@@ -35,7 +35,6 @@ import {
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
 import { KbqHint } from '@koobiq/components/form-field';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
-import { KbqLink } from '@koobiq/components/link';
 import { KbqListModule } from '@koobiq/components/list';
 import { KbqProgressSpinnerModule, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
 import { KbqScrollbar } from '@koobiq/components/scrollbar';
@@ -49,9 +48,11 @@ import {
     type KbqFileUploadAllowedTypeValues,
     KbqFileUploadBase,
     type KbqFileUploadCaptionContext,
+    kbqFileUploadCaptionContext,
     kbqFileUploadHintParentProvider
 } from './file-upload';
-import { KbqFileDropDirective, KbqFileList, KbqFileLoader, KbqFileUploadContext } from './primitives';
+import { KbqFileUploadCaption } from './file-upload-caption';
+import { KbqFileDropDirective, KbqFileList, type KbqFileLoader, KbqFileUploadContext } from './primitives';
 
 let nextMultipleFileUploadUniqueId = 0;
 
@@ -61,18 +62,16 @@ export const KBQ_MULTIPLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqMultipleFileUplo
 @Component({
     selector: 'kbq-multiple-file-upload,kbq-file-upload[multiple]',
     imports: [
-        CdkMonitorFocus,
         NgTemplateOutlet,
         KbqFileDropDirective,
         KbqIconButton,
         KbqIcon,
-        KbqLink,
         KbqListModule,
         KbqDataSizePipe,
         KbqProgressSpinnerModule,
         KbqScrollbar,
         KbqEllipsisCenterDirective,
-        KbqFileLoader,
+        KbqFileUploadCaption,
         KbqFileUploadEmptyState
     ],
     templateUrl: './multiple-file-upload.component.html',
@@ -166,7 +165,7 @@ export class KbqMultipleFileUploadComponent
 
     /** File Icon Template */
     protected readonly customFileIcon = contentChild('kbqFileIcon', { read: TemplateRef });
-    protected readonly fileLoader = viewChild(KbqFileLoader);
+    private readonly caption = viewChild(KbqFileUploadCaption);
 
     /** The list's scroll viewport. Absent until there is at least one file to list. */
     private readonly listViewport = viewChild(KbqScrollbar);
@@ -182,6 +181,9 @@ export class KbqMultipleFileUploadComponent
     /** File count the scrollbar was last revealed for — see the effect in the constructor. */
     private announcedFileCount = 0;
 
+    /** @docs-private */
+    protected readonly fileLoader = computed<KbqFileLoader | undefined>(() => this.caption()?.fileLoader());
+
     /** An object used to control the error state of the component. Defaults to the injected `ErrorStateMatcher`. */
     errorStateMatcher: ErrorStateMatcher = this.defaultErrorStateMatcher;
 
@@ -196,33 +198,14 @@ export class KbqMultipleFileUploadComponent
     /** @docs-private */
     protected readonly captionContext = computed<KbqFileUploadCaptionContext>(() => {
         const config = this.localeConfiguration().multiple;
+        const fileCaption = this.size() === 'compact' ? config.captionTextForCompactSize : config.captionText;
+        const context = kbqFileUploadCaptionContext(config, this.allowed(), fileCaption);
 
-        switch (this.allowed()) {
-            case KbqFileUploadAllowedType.Mixed: {
-                const [before = '', after = ''] = config.captionTextWithFolder.split('{{ browseLink }}');
-
-                const [captionTextSeparator] = after.split('{{ browseLinkFolderMixed }}');
-
-                return {
-                    captionText: before,
-                    browseLink: config.browseLink,
-                    captionTextSeparator,
-                    browseLinkFolder: config.browseLinkFolderMixed
-                };
-            }
-            case KbqFileUploadAllowedType.Folder: {
-                const [before = ''] = config.captionTextOnlyFolder.split('{{ browseLinkFolder }}');
-
-                return { captionText: before, browseLinkFolder: config.browseLinkFolder };
-            }
-            case KbqFileUploadAllowedType.File:
-            default: {
-                const caption = this.size() === 'compact' ? config.captionTextForCompactSize : config.captionText;
-                const [before = ''] = caption.split('{{ browseLink }}');
-
-                return { captionText: before, browseLink: config.browseLink };
-            }
+        if (this.fileList.list().length) {
+            return { ...context, captionText: this.captionTextWhenSelected };
         }
+
+        return context;
     });
 
     /**

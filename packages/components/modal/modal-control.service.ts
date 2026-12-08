@@ -1,3 +1,4 @@
+import { _getShadowRoot } from '@angular/cdk/platform';
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, type Signal, signal, type WritableSignal } from '@angular/core';
 import { Subject, type Subscription } from 'rxjs';
@@ -11,6 +12,19 @@ interface IRegisteredMeta {
     afterCloseSubscription: Subscription;
     beforeCloseSubscription?: Subscription;
 }
+
+/** Whether `element` is `ancestor` or inside it, continuing the walk across shadow boundaries. */
+const isComposedDescendant = (ancestor: Element, element: Element): boolean => {
+    let current: Element | null = element;
+
+    while (current) {
+        if (current === ancestor) return true;
+
+        current = current.parentElement ?? _getShadowRoot(current as HTMLElement)?.host ?? null;
+    }
+
+    return false;
+};
 
 @Injectable({ providedIn: 'root' })
 export class KbqModalControlService {
@@ -140,6 +154,8 @@ export class KbqModalControlService {
      * actually stops the virtual cursor and the pointer from reaching the page underneath. Only
      * body children that do not contain a shown dialog are marked, so every overlay — the dialogs
      * themselves, dropdowns opened inside them, toasts — stays reachable, and so do live regions.
+     * Containment is checked across shadow boundaries: a dialog rendered into a shadow root
+     * (`kbqShadowDomOverlayProvider`) must not take its own host's ancestors out of the tree.
      */
     private syncBackgroundInert(): void {
         const visible = this.rootVisibleModals();
@@ -150,7 +166,7 @@ export class KbqModalControlService {
             for (const child of Array.from(this.document.body.children)) {
                 if (this.inertedElements.includes(child) || child.hasAttribute('inert')) continue;
                 if (child.hasAttribute('aria-live') || child.querySelector('[aria-live]')) continue;
-                if (modalElements.some((element) => child.contains(element))) continue;
+                if (modalElements.some((element) => isComposedDescendant(child, element))) continue;
 
                 child.setAttribute('inert', '');
                 this.inertedElements.push(child);

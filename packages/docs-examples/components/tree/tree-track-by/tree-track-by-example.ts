@@ -119,14 +119,12 @@ export class TreeTrackByExample {
     }
 
     private transformer(node: FileNode, level: number, parent: FileFlatNode | null): FileFlatNode {
-        const flatNode = new FileFlatNode();
-
-        flatNode.id = parent ? `${parent.id}/${node.name}` : node.name;
-        flatNode.name = node.name;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+        return {
+            id: parent ? `${parent.id}/${node.name}` : node.name,
+            name: node.name,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     }
 }

@@ -239,7 +239,7 @@ const TREE_DATA_RESET = {
 };
 
 class FileNode {
-    children: FileNode[];
+    children?: FileNode[];
     name: string;
     type: any;
     value: any;
@@ -326,7 +326,7 @@ const getVal = (node: FileFlatNode) => node.value;
 const isExpandable = (node: FileFlatNode) => node.expandable;
 
 const getChildren = (node: FileNode): Observable<FileNode[]> => {
-    return of(node.children);
+    return of(node.children ?? []);
 };
 
 @Component({
@@ -3903,6 +3903,43 @@ describe('KbqTreeSelect', () => {
             expect(document.activeElement).toBe(searchInput);
         });
 
+        it('should recover vertical navigation after a code collapse removes the active option', async () => {
+            vi.useFakeTimers();
+
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const component = fixture.componentInstance;
+            const select = component.select();
+            const tree = select.tree()!;
+
+            component.treeControl.expandAll();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const active = tree.renderedOptions.toArray().find((option) => option.value === 'Webstorm')!;
+
+            tree.keyManager.setFocusOrigin('keyboard');
+            tree.keyManager.setActiveItem(active);
+
+            const parent = component.treeControl.getParents(active.data!).at(-1)!;
+
+            expect(parent.name).toBe('Applications');
+            expect(tree.optionShouldHoldFocusOnBlur).toBe(true);
+
+            component.treeControl.collapse(parent);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            select.panelKeydownHandler(createKeyboardEvent('keydown', DOWN_ARROW));
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(tree.keyManager.activeItem?.value).toBe('rootNode_1');
+            expect(document.activeElement).toBe(overlayContainerElement.querySelector('.search-input')!);
+        });
+
         it('should keep the caret in the search field when LEFT_ARROW moves to the parent option', async () => {
             trigger.click();
             fixture.detectChanges();
@@ -3933,6 +3970,7 @@ describe('KbqTreeSelect', () => {
                     .map((el) => el.nativeElement.textContent.trim())
             ).toEqual(['Documents', 'angular', 'src', 'core']);
 
+            await pressPanelKey(DOWN_ARROW);
             await pressPanelKey(DOWN_ARROW);
             await pressPanelKey(DOWN_ARROW);
             await pressPanelKey(DOWN_ARROW);
@@ -4715,6 +4753,47 @@ describe('KbqTreeSelect', () => {
 
             fixture.detectChanges();
             fixture.detectChanges();
+        });
+
+        it('should restore keyboard focus after a code collapse without search', async () => {
+            vi.useFakeTimers();
+
+            const trigger = fixture.debugElement.query(By.css('.kbq-select__trigger')).nativeElement;
+
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const component = fixture.componentInstance;
+            const tree = component.select().tree()!;
+
+            component.treeControl.expandAll();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const active = tree.renderedOptions.toArray().find((option) => option.value === 'Sun')!;
+
+            tree.keyManager.setFocusOrigin('keyboard');
+            tree.keyManager.setActiveItem(active);
+
+            expect(document.activeElement).toBe(active.getHostElement());
+
+            const parent = component.treeControl.getParents(active.data!).at(-1)!;
+            const treeElement = overlayContainerElement.querySelector('kbq-tree-selection')!;
+
+            expect(parent.name).toBe('Pictures');
+
+            component.treeControl.collapse(parent);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(document.activeElement).toBe(treeElement);
+
+            dispatchKeyboardEvent(document.activeElement!, 'keydown', LEFT_ARROW);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(tree.keyManager.activeItem?.value).toBe('Pictures');
         });
 
         it('should set the value when options are clicked', async () => {

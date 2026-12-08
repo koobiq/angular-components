@@ -11,6 +11,7 @@ import {
     HOME,
     LEFT_ARROW,
     RIGHT_ARROW,
+    SHIFT,
     SPACE,
     T,
     TAB,
@@ -1035,8 +1036,18 @@ describe('KbqTreeSelection', () => {
             let fixture: ComponentFixture<KbqTreeAppDeepData>;
             let component: KbqTreeAppDeepData;
 
+            const pressEvent = async (event: KeyboardEvent) => {
+                component.tree().onKeyDown(event);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+            };
+
             const pressKey = async (keyCode: number) => {
-                component.tree().onKeyDown(createKeyboardEvent('keydown', keyCode));
+                await pressEvent(createKeyboardEvent('keydown', keyCode));
+            };
+
+            const rebuildData = async (data: object = DEEP_DATA_OBJECT_WITH_SIBLINGS) => {
+                component.dataSource.data = buildFileTree(data, 0);
                 fixture.detectChanges();
                 await vi.runOnlyPendingTimersAsync();
             };
@@ -1115,8 +1126,31 @@ describe('KbqTreeSelection', () => {
                 expect(getNodes(treeElement).length).toBe(6);
             });
 
-            // A collapse from code removes the active option, and the key manager keeps an index past the rendered ones
-            it('should not throw when the active option was removed under the focus', async () => {
+            it('should move the focus to the ancestor collapsed from code', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                // docs, src, assets, cdk, README, tests — the stale index names `tests`
+                expect(getNodes(treeElement).length).toBe(6);
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+            });
+
+            it('should move the focus to a still rendered ancestor when a code collapse removed the active option', async () => {
                 vi.useFakeTimers();
 
                 await expandNode(1);
@@ -1132,12 +1166,493 @@ describe('KbqTreeSelection', () => {
                 fixture.detectChanges();
                 await vi.runOnlyPendingTimersAsync();
 
-                // docs, src, tests
+                // docs, src, tests — the stale index is past the rendered ones
                 expect(getNodes(treeElement).length).toBe(3);
 
                 await pressKey(LEFT_ARROW);
 
-                expect(component.tree().renderedOptions.toArray()).toContain(component.tree().keyManager.activeItem);
+                expect(getActiveValue()).toBe('src');
+            });
+
+            it('should skip an ancestor disabled from code and land on the next one up', async () => {
+                vi.useFakeTimers();
+
+                component.disabledNodes = ['cdk'];
+                fixture.detectChanges();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                // DOWN_ARROW skips the disabled `cdk`, so the fifth press lands on `keycodes`
+                for (let i = 0; i < 5; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                // `cdk` is rendered but cannot take the focus, so the walk continues to `src`
+                expect(getActiveValue()).toBe('src');
+            });
+
+            // Removing the focused option blurs it, and that blur clears the key manager before Left arrives
+            it('should move to the ancestor on Left after the removed option blurs', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const active = component.tree().keyManager.activeItem!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                // the collapse itself does not move the highlight, and the tree keeps the keyboard
+                expect(getActiveValue()).toBeUndefined();
+                expect(document.activeElement).toBe(treeElement);
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+            });
+
+            it('should move to the ancestor when an expanded branch was removed from code', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 4; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+
+                const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(src);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('src');
+                // the hidden branch is not collapsed in the model — Left only moves
+                expect(component.treeControl.isExpanded(cdk)).toBe(true);
+            });
+
+            it.each([
+                { direction: 'down', keyCode: DOWN_ARROW, expected: 'docs' },
+                { direction: 'up', keyCode: UP_ARROW, expected: 'tests' }
+            ])(
+                'should release a removed option with no enabled ancestor and recover $direction',
+                async ({ keyCode, expected }) => {
+                    vi.useFakeTimers();
+
+                    component.disabledNodes = ['src'];
+                    fixture.detectChanges();
+
+                    await expandNode(1);
+                    await expandNode(3);
+
+                    // DOWN_ARROW skips the disabled `src`, so the fifth press lands on `keycodes`
+                    for (let i = 0; i < 5; i++) await pressKey(DOWN_ARROW);
+
+                    expect(getActiveValue()).toBe('keycodes');
+
+                    const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+
+                    component.treeControl.collapse(src);
+                    fixture.detectChanges();
+                    await vi.runOnlyPendingTimersAsync();
+
+                    await pressKey(LEFT_ARROW);
+
+                    expect(getActiveValue()).toBeUndefined();
+
+                    await pressKey(keyCode);
+
+                    expect(getActiveValue()).toBe(expected);
+                }
+            );
+
+            it('should not follow the stale index after a collapse from code', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('keycodes');
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('docs');
+            });
+
+            it('should cache ancestor chains until dataNodes changes', async () => {
+                vi.useFakeTimers();
+
+                const getParents = vi.spyOn(component.treeControl, 'getParents');
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+                await pressKey(UP_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('src');
+                expect(getParents).toHaveBeenCalledTimes(2);
+            });
+
+            it.each([
+                { reportsBlur: true, keyed: false },
+                { reportsBlur: false, keyed: false },
+                { reportsBlur: true, keyed: true }
+            ])(
+                'should use captured ancestors when a data refresh removes the active node (blur: $reportsBlur, trackBy: $keyed)',
+                async ({ reportsBlur, keyed }) => {
+                    vi.useFakeTimers();
+
+                    if (keyed) component.tree().treeControl.trackBy = (node) => node.name;
+
+                    await expandNode(1);
+                    await expandNode(3);
+
+                    for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                    const active = component.tree().keyManager.activeItem!;
+
+                    await rebuildData({
+                        docs: 'app',
+                        src: { assets: 'png', cdk: { a11y: 'ts' }, README: 'md' },
+                        tests: 'ts'
+                    });
+
+                    const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+                    const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                    component.treeControl.expand(src);
+                    component.treeControl.expand(cdk);
+                    fixture.detectChanges();
+                    await vi.runOnlyPendingTimersAsync();
+
+                    if (reportsBlur) {
+                        component.tree().reportOptionBlur({ option: active });
+                        fixture.detectChanges();
+                    }
+
+                    await pressKey(LEFT_ARROW);
+
+                    expect(getActiveValue()).toBe('cdk');
+                }
+            );
+
+            it('should not resolve a hidden node to a rendered row with the same value', async () => {
+                vi.useFakeTimers();
+
+                await rebuildData({ lib: { 'index.ts': 'ts' }, src: { 'index.ts': 'ts' } });
+
+                component.treeControl.expandAll();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('index.ts');
+
+                const lib = component.treeControl.dataNodes.find((node) => node.name === 'lib')!;
+
+                component.treeControl.collapse(lib);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('lib');
+            });
+
+            it('should leave focus on an external control when the active option is removed', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                const active = component.tree().keyManager.activeItem!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+                const button = document.createElement('button');
+
+                fixture.nativeElement.append(button);
+
+                component.treeControl.collapse(cdk);
+                button.focus();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                expect(document.activeElement).toBe(button);
+            });
+
+            it('should not follow a recreated row after focus left with resetFocusedItemOnBlur disabled', async () => {
+                vi.useFakeTimers();
+
+                component.tree().resetFocusedItemOnBlur = false;
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                const active = component.tree().keyManager.activeItem!;
+                const button = document.createElement('button');
+
+                fixture.nativeElement.append(button);
+                button.focus();
+
+                await rebuildData();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                expect(document.activeElement).toBe(button);
+                expect(component.tree().keyManager.activeItem).toBe(active);
+            });
+
+            it('should preserve a removed active item on external blur when resetFocusedItemOnBlur is disabled', async () => {
+                vi.useFakeTimers();
+
+                component.tree().resetFocusedItemOnBlur = false;
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                const active = component.tree().keyManager.activeItem!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+                const button = document.createElement('button');
+
+                fixture.nativeElement.append(button);
+
+                component.treeControl.collapse(cdk);
+                button.focus();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                expect(document.activeElement).toBe(button);
+                expect(component.tree().keyManager.activeItem).toBe(active);
+            });
+
+            it('should restore focus to the host when a program-focused row is recreated', async () => {
+                vi.useFakeTimers();
+
+                component.tree().focus();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const active = component.tree().keyManager.activeItem!;
+
+                expect(active.value).toBe('docs');
+
+                await rebuildData();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                expect(getActiveValue()).toBe('docs');
+                expect(document.activeElement).toBe(treeElement);
+            });
+
+            it('should keep aria-activedescendant on the live row after recreation', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                const removed = component.tree().keyManager.activeItem!;
+
+                await rebuildData();
+
+                const active = component.tree().keyManager.activeItem!;
+                const id = treeElement.getAttribute('aria-activedescendant');
+
+                expect(active).not.toBe(removed);
+                expect(active.value).toBe('src');
+                expect(id).toBe(active.id);
+                expect(document.getElementById(id!)).toBe(active.getHostElement());
+            });
+
+            it('should not adopt a recreated row for a modifier key', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+                await rebuildData();
+
+                const active = component.tree().keyManager.activeItem!;
+                const focusedElement = document.activeElement;
+                const event = createKeyboardEvent('keydown', SHIFT, undefined, 'Shift');
+
+                Object.defineProperty(event, 'shiftKey', { get: () => true });
+
+                await pressEvent(event);
+
+                expect(component.tree().keyManager.activeItem).toBe(active);
+                expect(document.activeElement).toBe(focusedElement);
+            });
+
+            it.each([{ key: 'Shift' }, { key: 'Ctrl+C' }])(
+                'should keep the detached origin through $key and then move to its ancestor',
+                async ({ key }) => {
+                    vi.useFakeTimers();
+
+                    await expandNode(1);
+                    await expandNode(3);
+
+                    for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                    const active = component.tree().keyManager.activeItem!;
+                    const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                    component.treeControl.collapse(cdk);
+                    fixture.detectChanges();
+                    await vi.runOnlyPendingTimersAsync();
+
+                    component.tree().reportOptionBlur({ option: active });
+                    fixture.detectChanges();
+
+                    if (key === 'Shift') {
+                        const event = createKeyboardEvent('keydown', SHIFT, undefined, 'Shift');
+
+                        Object.defineProperty(event, 'shiftKey', { get: () => true });
+                        await pressEvent(event);
+                    } else {
+                        const event = createKeyboardEvent('keydown', C, undefined, 'c');
+
+                        Object.defineProperty(event, 'ctrlKey', { get: () => true });
+                        await pressEvent(event);
+                    }
+
+                    await pressKey(LEFT_ARROW);
+
+                    expect(getActiveValue()).toBe('cdk');
+                }
+            );
+
+            it('should retain the detached origin when Right cannot act on it', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(RIGHT_ARROW);
+
+                expect(getActiveValue()).toBeUndefined();
+                expect(component.treeControl.isExpanded(cdk)).toBe(false);
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBe('cdk');
+            });
+
+            it('should treat a disabled recreated row as detached', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                const active = component.tree().keyManager.activeItem!;
+
+                component.disabledNodes = ['src'];
+
+                await rebuildData();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                expect(getActiveValue()).toBeUndefined();
+                expect(document.activeElement).toBe(treeElement);
+
+                await pressKey(DOWN_ARROW);
+
+                expect(getActiveValue()).toBe('docs');
+            });
+
+            it('should follow a recreated active row when its old instance blurs', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+
+                const active = component.tree().keyManager.activeItem!;
+
+                await rebuildData();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                expect(getActiveValue()).toBe('src');
+                expect(component.tree().keyManager.activeItem).not.toBe(active);
+            });
+
+            it('should forget a detached option when its row is rendered again', async () => {
+                vi.useFakeTimers();
+
+                await expandNode(1);
+                await expandNode(3);
+
+                for (let i = 0; i < 6; i++) await pressKey(DOWN_ARROW);
+
+                const active = component.tree().keyManager.activeItem!;
+                const cdk = component.treeControl.dataNodes.find((node) => node.name === 'cdk')!;
+
+                component.treeControl.collapse(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                component.tree().reportOptionBlur({ option: active });
+                fixture.detectChanges();
+
+                component.treeControl.expand(cdk);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(LEFT_ARROW);
+
+                expect(getActiveValue()).toBeUndefined();
             });
 
             it('should collapse the whole tree with repeated presses', async () => {
@@ -1731,7 +2246,7 @@ describe('KbqTreeSelection', () => {
             });
         });
 
-        describe('with a tree control keyed by trackBy and no [trackBy]', () => {
+        describe('with a tree control keyed by trackBy and different view tracking', () => {
             it('should reuse the rows of the same keys and keep the keyboard order of the new data', async () => {
                 vi.useFakeTimers();
                 configureKbqTreeTestingModule();
@@ -1768,6 +2283,39 @@ describe('KbqTreeSelection', () => {
                 expect(rendered[1]).toBe(src);
                 expect(rendered[0].data).toBe(nodes[0]);
                 expect(rendered[1].data).toBe(nodes[1]);
+            });
+
+            it('should follow the keyed row after a rebuild when values collide', async () => {
+                vi.useFakeTimers();
+                configureKbqTreeTestingModule();
+
+                const fixture = TestBed.createComponent(TreeWithRecreatedKeyedControl);
+                const component = fixture.componentInstance;
+
+                component.emit([
+                    { id: 1, name: 'index.ts', level: 0, expandable: false },
+                    { id: 2, name: 'index.ts', level: 0, expandable: false }
+                ]);
+                fixture.detectChanges();
+
+                const tree = component.tree();
+
+                tree.keyManager.setFocusOrigin('keyboard');
+                tree.keyManager.setActiveItem(tree.renderedOptions.toArray()[1]!);
+
+                component.emit([
+                    { id: 1, name: 'index.ts', level: 0, expandable: false },
+                    { id: 2, name: 'index.ts', level: 0, expandable: false }
+                ]);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                tree.onKeyDown(createKeyboardEvent('keydown', RIGHT_ARROW));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(tree.keyManager.activeItem).toBe(tree.renderedOptions.toArray()[1]!);
+                expect(tree.keyManager.activeItem?.data?.id).toBe(2);
             });
         });
 
@@ -2088,6 +2636,54 @@ describe('KbqTreeSelection', () => {
                 await pressKey(RIGHT_ARROW);
 
                 expect(getActiveValue()).toBe('src');
+            });
+
+            it('should move to the first child of a recreated expanded option', async () => {
+                vi.useFakeTimers();
+
+                await pressKey(DOWN_ARROW);
+                await pressKey(DOWN_ARROW);
+                await pressKey(RIGHT_ARROW);
+
+                expect(getActiveValue()).toBe('src');
+
+                component.dataSource.data = buildFileTree(DEEP_DATA_OBJECT_WITH_SIBLINGS, 0);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const src = component.treeControl.dataNodes.find((node) => node.name === 'src')!;
+
+                component.treeControl.expand(src);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(RIGHT_ARROW);
+
+                expect(getActiveValue()).toBe('assets');
+            });
+
+            it('should resolve a recreated row with a NaN value as the render pass does', async () => {
+                vi.useFakeTimers();
+
+                component.treeControl.getValue = (node) => (node.name === 'docs' ? Number.NaN : node.name);
+                component.dataSource.data = buildFileTree(DEEP_DATA_OBJECT_WITH_SIBLINGS, 0);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const tree = component.tree();
+                const docs = tree.renderedOptions.toArray().find((option) => option.data?.name === 'docs')!;
+
+                tree.keyManager.setFocusOrigin('keyboard');
+                tree.keyManager.setActiveItem(docs);
+
+                component.dataSource.data = buildFileTree(DEEP_DATA_OBJECT_WITH_SIBLINGS, 0);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                await pressKey(RIGHT_ARROW);
+
+                expect(tree.keyManager.activeItem?.data?.name).toBe('docs');
+                expect(tree.keyManager.activeItem?.value).toBeNaN();
             });
         });
 
@@ -3637,7 +4233,7 @@ export const DATA_OBJECT = {
 };
 
 export class FileNode {
-    children: FileNode[];
+    children?: FileNode[];
     name: string;
     type: any;
     isSpecial: boolean;
@@ -3748,16 +4344,15 @@ class SimpleKbqTreeApp {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 }
 
@@ -3812,16 +4407,15 @@ abstract class TreeParams {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 }
 
@@ -4376,6 +4970,21 @@ class TreeWithKeyedControl {
 @Component({
     imports: [KbqTreeModule],
     template: `
+        <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl" [trackBy]="trackByObject">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `
+})
+class TreeWithRecreatedKeyedControl extends TreeWithKeyedControl {
+    // The control keys expansion by id, while object-keyed views force new option instances after a rebuild.
+    trackByObject = (_: number, node: TrackedNode) => node;
+}
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
         <kbq-tree-selection multiple="keyboard" [dataSource]="dataSource" [treeControl]="treeControl">
             <kbq-tree-option
                 *kbqTreeNodeDef="let node"
@@ -4473,16 +5082,15 @@ class KbqTreeAppWithToggle {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 }
 
@@ -4532,17 +5140,15 @@ class WhenNodeKbqTreeApp {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-        flatNode.isSpecial = !node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: !node.children
+        };
     };
 
     isSpecial = (_: number, node: FileFlatNode) => node.isSpecial;
@@ -4598,16 +5204,15 @@ class FiltrationKbqTreeApp {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children,
+            isSpecial: false
+        };
     };
 
     hasChild(_: number, nodeData: FileFlatNode) {
@@ -6006,9 +6611,9 @@ describe('KbqTreeSelection rendering a change of the data', () => {
     it('should render the "select all" state of data nodes new data adds behind the rows', () => {
         const { dataSource, treeData } = fixture.componentInstance;
 
-        treeData
-            .find(({ name }) => name === 'Pictures')!
-            .children.push(Object.assign(new FileNode(), { name: 'Moon' }));
+        const pictures = treeData.find(({ name }) => name === 'Pictures')!;
+
+        pictures.children!.push(Object.assign(new FileNode(), { name: 'Moon' }));
         dataSource.data = [...treeData];
         TestBed.tick();
 

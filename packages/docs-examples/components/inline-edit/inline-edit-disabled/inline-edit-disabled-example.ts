@@ -32,6 +32,7 @@ import { TRANSLATIONS } from './l10n';
                 kbqInlineEditMenu
                 kbq-icon-button="kbq-ellipsis-vertical_16"
                 color="contrast-fade"
+                [attr.aria-label]="t().actions"
                 [kbqDropdownTriggerFor]="dropdown"
             ></i>
             <div kbqInlineEditViewMode>

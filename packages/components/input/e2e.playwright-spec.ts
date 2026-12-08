@@ -124,7 +124,10 @@ test.describe('KbqInputModule', () => {
                 // keystroke committed, and that commit is deferred to a `setTimeout(0)`. Settle it before
                 // typing the digit that inserts the separator: otherwise the comparison is off by the
                 // still-pending keystroke, the correction is skipped, and the caret stays before the `5`.
-                await expect(control).toHaveValue('1234');
+                // `toHaveValue('1234')` is no such marker — grouping starts only at five digits, so the raw
+                // value equals the formatted one and the wait can pass before the commit ran. `aria-valuenow`
+                // follows the committed model.
+                await expect(control).toHaveAttribute('aria-valuenow', '1234');
 
                 await control.press('5');
 

@@ -18,6 +18,7 @@ import {
     type AfterContentInit,
     booleanAttribute,
     computed,
+    DestroyRef,
     Directive,
     type DoCheck,
     effect,
@@ -26,6 +27,7 @@ import {
     forwardRef,
     inject,
     InjectionToken,
+    Injector,
     input,
     linkedSignal,
     type OnChanges,
@@ -44,7 +46,7 @@ import {
     FormGroupDirective,
     NG_VALIDATORS,
     NG_VALUE_ACCESSOR,
-    type NgControl,
+    NgControl,
     NgForm,
     type ValidationErrors,
     type Validator,
@@ -61,6 +63,7 @@ import {
     KBQ_DATE_FORMATS,
     KBQ_DATE_LOCALE,
     KBQ_DEFAULT_LOCALE_DATA_FACTORY,
+    kbqAdaptControlDate,
     type KbqDateFormats,
     type KbqDatepickerLocaleConfiguration,
     KbqDateTimezoneService,
@@ -361,6 +364,8 @@ export class KbqDatepickerInput<D>
         'datepicker',
         KBQ_DATEPICKER_INPUT_LOCALE_CONFIGURATION
     );
+    private readonly injector = inject(Injector);
+    private readonly destroyRef = inject(DestroyRef);
 
     private readonly errorStateTracker = new KbqErrorStateTracker(
         inject(ErrorStateMatcher),
@@ -370,6 +375,7 @@ export class KbqDatepickerInput<D>
         inject(NgForm, { optional: true })
     );
     private readonly focusedValue = signal(false);
+    private ngControlDirective: NgControl | null | undefined;
 
     readonly adapter: DateAdapter<D> = injectRequiredDateAdapter<D>();
 
@@ -403,6 +409,7 @@ export class KbqDatepickerInput<D>
     readonly valueInput = input<D | null | undefined>(undefined, { alias: 'value' });
 
     private readonly valueState = signal<D | null>(null);
+    private controlSubscription = Subscription.EMPTY;
 
     datepicker: KbqDatepicker<D> | undefined;
     calendar: KbqCalendar<D> | undefined;
@@ -419,7 +426,12 @@ export class KbqDatepickerInput<D>
     /** Placeholder of the input. Defaults to the localized date pattern. */
     readonly placeholder = computed(() => this.placeholderInput() || this.localeConfiguration().placeholder);
 
-    /** The date the input holds: set with `[value]`, by the form control, by typing and by the calendar. */
+    /**
+     * The date the input holds: set with `[value]`, by the form control, by typing and by the calendar. The model
+     * value is adapted to the active zone, while the rendered text is owned by `writeValue` and by typing — a
+     * write made with `emitModelToViewChange: false` updates this signal without rewriting the text, and
+     * `(valueChange)` is not emitted for it.
+     */
     readonly value = this.valueState.asReadonly();
 
     /** @docs-private */
@@ -724,6 +736,18 @@ export class KbqDatepickerInput<D>
     }
 
     ngDoCheck() {
+        // A disabled control never runs its validators, so `validate()` never binds it, and the form directive on
+        // this element is the only source that knows which control this input is bound to. Resolved once, not at
+        // construction: `NgModel` provides both `NgControl` and this validator, so asking for it while this
+        // directive is being created is a cycle (NG0200).
+        if (this.ngControlDirective === undefined) {
+            this.ngControlDirective = this.injector.get(NgControl, null, { optional: true, self: true });
+        }
+
+        if (this.ngControlDirective?.control && this.ngControlDirective.control !== this.control) {
+            this.setControl(this.ngControlDirective.control);
+        }
+
         if (this.ngControl) {
             // We need to re-evaluate this on every change detection cycle, because there are some
             // error triggers that we can't subscribe to (e.g. parent form submissions). This means
@@ -1676,14 +1700,32 @@ export class KbqDatepickerInput<D>
         this.setViewValue(formattedValue);
     }
 
+    /**
+     * A control emission is the raw form value, not the date `setValue` stores. The shared helper adapts it,
+     * which keeps `value()` in the active zone while leaving the text alone: `writeValue` and the typed text
+     * own it, and a model write made with `emitModelToViewChange: false` asks for exactly that.
+     */
+    private applyControlValue(value: unknown): void {
+        // Untracked as a whole, not only the write: the adaptation reads the time zone signal, and a control
+        // written from an `effect()` would otherwise make that effect depend on it.
+        untracked(() => this.valueState.set(kbqAdaptControlDate(this.adapter, value as D | null)));
+    }
+
     private setControl(control: AbstractControl) {
-        if (this.control) {
-            return;
-        }
+        // `validate()` runs on every revalidation, so the same control arrives again: only a different one rebinds.
+        if (this.control === control) return;
+
+        this.controlSubscription.unsubscribe();
 
         this.control = control;
 
-        this.control.valueChanges.subscribe((value) => this.valueState.set(value));
+        this.controlSubscription = control.valueChanges
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((value) => this.applyControlValue(value));
+
+        // `validate()` never runs for a disabled control, so this rebind waits until `ngDoCheck`. A write to the
+        // control just dropped can land in that gap and leave `value()` on it. Apply this control's value now.
+        this.applyControlValue(control.value);
 
         // @TODO resolve types
         this.errorStateTracker.ngControl = { control } as unknown as NgControl;

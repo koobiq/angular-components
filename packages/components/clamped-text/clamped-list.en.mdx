@@ -14,6 +14,16 @@ A multi-line list with a centered dot as a separator. The label on the text butt
 
 <Example id="clamped-list-dotted" />
 
+### Overflow-based collapse
+
+Unlike count-based collapse, the list hides items that do not fit the container. Use this mode when the list area can change width or height.
+
+Give the container a width, or a height for a vertical list: without a bound the component cannot detect overflow. Put the `kbqOverflowItem` directive on every item. Without it, the list collapses by count.
+
+The server has no container size, so the first paint uses the count-based fallback. After collapse the component scrolls the list into view by default.
+
+<Example id="clamped-list-overflow" />
+
 ### Accessibility
 
 The trigger is yours to place, so applying `kbqClampedListTrigger` to it is a manual step: without the directive the trigger is not reachable from the keyboard, and a screen reader does not report whether the list is collapsed or expanded.

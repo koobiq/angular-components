@@ -1,6 +1,8 @@
 import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { ENTER, ESCAPE, TAB } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
+import { Location } from '@angular/common';
+import { SpyLocation } from '@angular/common/testing';
 import {
     Component,
     effect,
@@ -31,6 +33,7 @@ import {
     KBQ_WINDOW,
     type KbqCanClose,
     KbqComponentColors,
+    kbqShadowDomOverlayProvider,
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqDropdownItem, KbqDropdownModule } from '@koobiq/components/dropdown';
@@ -68,7 +71,8 @@ describe('KbqModal', () => {
         beforeEach(() => {
             vi.useFakeTimers();
             TestBed.configureTestingModule({
-                imports: [ModalTestModule]
+                imports: [ModalTestModule],
+                providers: [{ provide: Location, useClass: SpyLocation }]
             }).compileComponents();
         });
 
@@ -234,6 +238,32 @@ describe('KbqModal', () => {
             expect(spy).not.toHaveBeenCalled();
             await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
             expect(spy).toHaveBeenCalledWith(result);
+        });
+
+        it('should close and emit afterClose with undefined on navigation', async () => {
+            const spy = vi.fn();
+            const modalRef = modalService.create({ kbqWrapClassName: 'nav-test-modal' });
+            const queryModal = () => overlayContainerElement.querySelector('.nav-test-modal');
+
+            modalRef.afterClose.subscribe(spy);
+
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+            expect(spy).not.toHaveBeenCalled();
+            expect(queryModal()).toBeTruthy();
+
+            (TestBed.inject(Location) as SpyLocation).simulateUrlPop('');
+
+            // Navigation runs the dialog's own close flow, so the overlay goes with the closing
+            // animation and the result arrives with it.
+            expect(modalRef.getInstance().kbqVisible()).toBe(false);
+            expect(spy).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+            expect(queryModal()).toBeNull();
+            expect(spy).toHaveBeenCalledTimes(1);
+            expect(spy).toHaveBeenCalledWith(undefined);
+            expect(modalService.openModals.length).toBe(0);
         });
 
         it('should close all opened modals (include non-service modals)', async () => {
@@ -1515,6 +1545,66 @@ describe('KbqModal', () => {
             await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
 
             expect(spy).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('in a Shadow DOM overlay container', () => {
+        let modalService: KbqModalService;
+        let overlayContainer: OverlayContainer;
+        let shadowHostWrapper: HTMLElement;
+        let shadowHost: HTMLElement;
+        let shadowRoot: ShadowRoot;
+        let background: HTMLElement;
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+
+            // `<div><my-root></my-root></div>` in the body with the overlays routed into `my-root`'s
+            // shadow root: the shape an application rendered in a shadow root produces through
+            // `kbqShadowDomOverlayProvider`.
+            shadowHostWrapper = document.createElement('div');
+            shadowHost = document.createElement('my-root');
+            shadowHostWrapper.appendChild(shadowHost);
+            document.body.appendChild(shadowHostWrapper);
+            shadowRoot = shadowHost.attachShadow({ mode: 'open' });
+
+            background = document.createElement('div');
+            document.body.appendChild(background);
+
+            TestBed.configureTestingModule({
+                imports: [ModalTestModule],
+                providers: kbqShadowDomOverlayProvider(shadowHost)
+            });
+
+            modalService = TestBed.inject(KbqModalService);
+            overlayContainer = TestBed.inject(OverlayContainer);
+        });
+
+        afterEach(async () => {
+            modalService.closeAll();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION * 2);
+            overlayContainer.ngOnDestroy();
+            shadowHostWrapper.remove();
+            background.remove();
+        });
+
+        it('should not take the dialog out of the accessibility tree along with the page', async () => {
+            const modalRef = modalService.open({ kbqContent: 'text' });
+
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+
+            expect(overlayContainer.getContainerElement().getRootNode()).toBe(shadowRoot);
+            // `Node.contains` does not cross the shadow boundary, so a plain containment check
+            // would mark the shadow host's ancestor `inert` and the dialog with it.
+            expect(shadowHostWrapper.hasAttribute('inert')).toBe(false);
+            expect(background.hasAttribute('inert')).toBe(true);
+
+            modalRef.close();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+
+            expect(background.hasAttribute('inert')).toBe(false);
+
+            await vi.runOnlyPendingTimersAsync();
         });
     });
 

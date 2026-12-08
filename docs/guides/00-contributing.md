@@ -11,6 +11,6 @@ The guides below go into specific areas:
 - [Versioning](https://koobiq.io/en/main/versioning/overview): the semver policy on the docs site
 - [Releasing packages](./05-releasing-packages.md) and the [release CLI](./09-cli.md), for maintainers
 
-The package layout, the structure of a component and the full list of commands are described in [AGENTS.md](../../AGENTS.md).
+The full list of scripts is in [`package.json`](../../package.json). To add a component, follow the [registration checklist](./01-contribution-checklist.md#registering-a-new-component).
 
 This project is bound by a [Code of Conduct](../../CODE_OF_CONDUCT.md).
