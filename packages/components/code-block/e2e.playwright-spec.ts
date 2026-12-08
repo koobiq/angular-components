@@ -42,6 +42,30 @@ test.describe('KbqCodeBlockModule', () => {
     });
 
     test.describe('E2eCodeBlockLineNumbers', () => {
+        for (const theme of ['light', 'dark']) {
+            test(`uses the ${theme} theme colors for code inside a colored parent`, async ({ page }) => {
+                await page.goto('/E2eCodeBlockLineNumbers');
+                await page.evaluate((theme) => document.body.classList.replace('kbq-light', `kbq-${theme}`), theme);
+
+                const target = getScreenshotTarget(page, 'e2eCodeBlockLineNumbers');
+                const line = target.locator('.kbq-code-block__line').first();
+                const colors = await target.evaluate((parent) => {
+                    parent.style.color = 'var(--kbq-foreground-contrast)';
+                    const text = getComputedStyle(parent).color;
+
+                    parent.style.color = 'var(--kbq-code-block-hljs-string-color)';
+                    const string = getComputedStyle(parent).color;
+
+                    parent.style.color = 'magenta';
+
+                    return { text, string };
+                });
+
+                await expect(line).toHaveCSS('color', colors.text);
+                await expect(line.locator('.hljs-string')).toHaveCSS('color', colors.string);
+            });
+        }
+
         test('numbered rows', async ({ page }) => {
             await page.goto('/E2eCodeBlockLineNumbers');
 

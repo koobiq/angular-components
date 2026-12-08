@@ -46,6 +46,10 @@
             border-color: transparent !important;
         }
 
+        .kbq-code-block__code {
+            color: var(--kbq-code-block-text-color);
+        }
+
         .hljs-addition {
             color: kbq-code-block-hljs-attr(addition-color);
             background-color: kbq-code-block-hljs-attr(addition-background);
