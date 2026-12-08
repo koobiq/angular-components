@@ -108,35 +108,32 @@ export class E2eTimepickerStates {
         KbqLuxonDateModule
     ],
     template: `
-        <!-- readonly state -->
-        <kbq-form-field>
-            <i kbq-icon="kbq-clock_16" kbqPrefix></i>
-            <input
-                data-testid="e2eTimepickerReadonlyInput"
-                kbqTimepicker
-                readonly
-                [format]="timeFormats.HHmm"
-                [(ngModel)]="value"
-            />
-            <kbq-cleaner />
-        </kbq-form-field>
-        <kbq-form-field class="cdk-keyboard-focused cdk-focused">
-            <i kbq-icon="kbq-clock_16" kbqPrefix></i>
-            <input kbqTimepicker readonly [format]="timeFormats.HHmm" [(ngModel)]="value" />
-        </kbq-form-field>
-        <kbq-form-field>
-            <i kbq-icon="kbq-clock_16" kbqPrefix></i>
-            <input kbqTimepicker readonly [format]="timeFormats.HHmmss" [formControl]="control" />
-            <kbq-cleaner />
-        </kbq-form-field>
-    `,
-    styles: `
-        :host {
-            display: inline-flex;
-            flex-direction: column;
-            gap: var(--kbq-size-s);
-            padding: var(--kbq-size-xxs);
-        }
+        <div
+            data-testid="e2eScreenshotTarget"
+            style="display: inline-flex; flex-direction: column; gap: var(--kbq-size-s); padding: var(--kbq-size-xxs);"
+        >
+            <!-- readonly state -->
+            <kbq-form-field>
+                <i kbq-icon="kbq-clock_16" kbqPrefix></i>
+                <input
+                    data-testid="e2eTimepickerReadonlyInput"
+                    kbqTimepicker
+                    readonly
+                    [format]="timeFormats.HHmm"
+                    [(ngModel)]="value"
+                />
+                <kbq-cleaner />
+            </kbq-form-field>
+            <kbq-form-field class="cdk-keyboard-focused cdk-focused">
+                <i kbq-icon="kbq-clock_16" kbqPrefix></i>
+                <input kbqTimepicker readonly [format]="timeFormats.HHmm" [(ngModel)]="value" />
+            </kbq-form-field>
+            <kbq-form-field>
+                <i kbq-icon="kbq-clock_16" kbqPrefix></i>
+                <input kbqTimepicker readonly [format]="timeFormats.HHmmss" [formControl]="control" />
+                <kbq-cleaner />
+            </kbq-form-field>
+        </div>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {

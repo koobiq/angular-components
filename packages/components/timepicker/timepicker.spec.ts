@@ -1974,6 +1974,36 @@ describe(KbqTimepicker.name, () => {
             expect(input.value).toBe(TEXT);
         });
 
+        it('should keep a readonly attribute the template binds', async () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonlyAttrBinding] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonlyAttrBinding);
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const input = getTimepickerElement(fixture);
+
+            expect(input.readOnly).toBe(true);
+            expect(input.getAttribute('readonly')).toBe('');
+        });
+
+        it('should keep a read-only state set on the element before the first pass', async () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonlyPlain] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonlyPlain);
+            const input = getTimepickerElement(fixture);
+
+            input.readOnly = true;
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(input.readOnly).toBe(true);
+        });
+
         it('should ignore text the element holds on blur while readonly', async () => {
             const fixture = await setup();
             const host = fixture.componentInstance;
@@ -1995,6 +2025,9 @@ describe(KbqTimepicker.name, () => {
             expect(host.model).toEqual(VALUE);
             expect(host.control.value).toEqual(VALUE);
             expect(host.control.dirty).toBe(false);
+
+            // The text goes with the model: a read-only field is the one the user cannot correct.
+            expect(input.value).toBe(TEXT);
         });
     });
 
@@ -2414,5 +2447,32 @@ class TimepickerReadonly {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class TimepickerReadonlyAttribute {
+    model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, KbqLuxonDateModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [attr.readonly]="locked ? '' : null" [ngModel]="model" />
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TimepickerReadonlyAttrBinding {
+    locked = true;
+    model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, KbqLuxonDateModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [ngModel]="model" />
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TimepickerReadonlyPlain {
     model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
 }

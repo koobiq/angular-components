@@ -1837,6 +1837,9 @@ describe('KbqDatepicker', () => {
                 expect(testComponent.selected).toEqual(DateTime.local(2024, 5, 17));
                 expect(testComponent.control.value).toEqual(DateTime.local(2024, 5, 17));
                 expect(testComponent.control.dirty).toBe(false);
+
+                // The text goes with the model: a read-only field is the one the user cannot correct.
+                expect(input.value).toBe('17.05.2024');
             });
         });
 
@@ -1858,6 +1861,34 @@ describe('KbqDatepicker', () => {
 
                 expect(fixture.componentInstance.datepicker().opened).toBe(false);
                 expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
+            });
+        });
+
+        describe('datepicker with the read-only state of the element set without the input', () => {
+            it('should keep a readonly attribute the template binds', () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerReadonlyAttrBinding, [KbqLuxonDateModule]);
+
+                fixture.detectChanges();
+
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.readOnly).toBe(true);
+                expect(input.getAttribute('readonly')).toBe('');
+            });
+
+            it('should keep a read-only state set on the element before the first pass', () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerReadonlyPlain, [KbqLuxonDateModule]);
+                const input = getDatepickerInputElement(fixture);
+
+                input.readOnly = true;
+
+                fixture.detectChanges();
+
+                expect(input.readOnly).toBe(true);
             });
         });
 
@@ -3749,6 +3780,37 @@ class DatepickerReadonly {
     `
 })
 class DatepickerReadonlyAttribute {
+    readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
+
+    selected: DateTime | null = DateTime.local(2024, 5, 17);
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input [kbqDatepicker]="d" [attr.readonly]="locked ? '' : null" [(ngModel)]="selected" />
+            <kbq-datepicker #d />
+        </kbq-form-field>
+    `
+})
+class DatepickerReadonlyAttrBinding {
+    readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
+
+    locked = true;
+    selected: DateTime | null = DateTime.local(2024, 5, 17);
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input [kbqDatepicker]="d" [(ngModel)]="selected" />
+            <kbq-datepicker #d />
+        </kbq-form-field>
+    `
+})
+class DatepickerReadonlyPlain {
     readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
 
     selected: DateTime | null = DateTime.local(2024, 5, 17);

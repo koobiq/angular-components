@@ -157,7 +157,6 @@ const timeFormatAttribute = (value: TimeFormats | null | undefined): TimeFormats
         '[attr.id]': 'id()',
         '[attr.placeholder]': 'readonly() ? null : placeholder()',
         '[attr.disabled]': 'disabled() || null',
-        '[readonly]': 'readonly()',
         '[attr.required]': 'required() || null',
         '[attr.size]': 'getSize()',
         '[attr.autocomplete]': '"off"',
@@ -414,6 +413,22 @@ export class KbqTimepicker<D>
             }
         });
 
+        // The native state is synced from here rather than from a host binding, which would write the default
+        // `false` on every pass and drop the lock of a consumer who put it on the element themselves
+        // (`[attr.readonly]`, `element.readOnly = true`): Angular runs host bindings after the template
+        // bindings of the same view, and `readOnly` is a reflected property, so the attribute goes with it.
+        let takesNativeState = false;
+
+        effect(() => {
+            const readonly = this.readonly();
+
+            if (!readonly && !takesNativeState) return;
+
+            takesNativeState = readonly;
+
+            this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
+        });
+
         effect((onCleanup) => {
             const tooltip = this.kbqValidationTooltip();
 
@@ -523,8 +538,11 @@ export class KbqTimepicker<D>
         this.focusedValue.set(false);
 
         // Text a read-only field happens to hold cannot be the user's edit: an undo, an IME or an autofill
-        // on it changes neither the value nor the control state.
+        // on it changes neither the value nor the control state. It is redrawn from the value, because the
+        // field can no longer be corrected: what the user sees and copies has to be what the form holds.
         if (this.readonly()) {
+            this.updateView();
+
             if (wasFocused) this.onTouched();
 
             return;

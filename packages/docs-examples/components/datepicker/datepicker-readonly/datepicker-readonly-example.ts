@@ -5,7 +5,6 @@ import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import { DateAdapter } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -21,7 +20,6 @@ import { TRANSLATIONS } from './l10n';
         LuxonDateModule,
         KbqDatepickerModule,
         KbqFormFieldModule,
-        KbqIconModule,
         KbqToggleModule
     ],
     template: `

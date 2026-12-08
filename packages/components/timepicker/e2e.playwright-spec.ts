@@ -31,6 +31,8 @@ test.describe('KbqTimepickerModule', () => {
     });
 
     test.describe('E2eTimepickerReadonly', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eTimepickerReadonly');
+
         test('readonly', async ({ page }) => {
             await page.goto('/E2eTimepickerReadonly');
 
@@ -47,11 +49,11 @@ test.describe('KbqTimepickerModule', () => {
             // The pointer rests over the input after the click: park it off the scenario before the shot.
             await page.mouse.move(page.viewportSize()!.width - 1, page.viewportSize()!.height - 1);
 
-            const component = page.getByTestId('e2eTimepickerReadonly');
+            const screenshotTarget = getComponent(page).getByTestId('e2eScreenshotTarget');
 
-            await expect(component).toHaveScreenshot('02-light.png');
+            await expect(screenshotTarget).toHaveScreenshot('02-light.png');
             await e2eEnableDarkTheme(page);
-            await expect(component).toHaveScreenshot('02-dark.png');
+            await expect(screenshotTarget).toHaveScreenshot('02-dark.png');
         });
     });
 });

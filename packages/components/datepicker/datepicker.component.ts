@@ -365,7 +365,12 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
         this.disabledChange.complete();
     }
 
-    /** Selects the given date */
+    /**
+     * Selects the given date.
+     *
+     * Ignored while the associated input is read-only, whether the pick comes from the calendar or from code.
+     * A write through the bound form control (`control.setValue()`) is still rendered.
+     */
     select(date: D): void {
         // A pick on behalf of a read-only input is not applied: it would change a value the user cannot edit.
         if (this.datepickerInput?.readonly()) {
