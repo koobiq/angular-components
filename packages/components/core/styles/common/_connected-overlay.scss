@@ -108,7 +108,7 @@
     @include animation.kbq-animations-off($disable-on-reduced-motion);
 
     --kbq-connected-overlay-offset-y: -3px;
-    --kbq-connected-overlay-exit-easing: cubic-bezier(0.23, 1, 0.32, 1);
+    --kbq-connected-overlay-exit-easing: var(--kbq-easing-exit);
 
     opacity: 1;
     transform: translateY(0) scale(1);
