@@ -1,5 +1,6 @@
 @use '../core/styles/common/animation';
 @use '../core/styles/common/squircle';
+@use '../core/styles/common/tokens';
 @use './slider-theme' as theme;
 
 .kbq-slider {
@@ -116,7 +117,7 @@
 
 .kbq-slider__mark-label {
     position: absolute;
-    top: calc(var(--kbq-slider-control-size) / 2 + 4px);
+    top: calc(50% + var(--kbq-size-m));
     left: 50%;
 
     font-size: var(--kbq-typography-text-compact-font-size);
@@ -131,8 +132,8 @@
     padding-bottom: 24px;
 }
 
-.kbq-slider__tooltip {
-    font-variant-numeric: tabular-nums;
+.kbq-tooltip.kbq-slider__tooltip {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, tabular-compact);
 }
 
 .kbq-slider.kbq-disabled .kbq-slider__surface {
@@ -155,6 +156,25 @@
         > .kbq-form-field__infix {
             padding: 0;
         }
+    }
+}
+
+.kbq-form-field-type-slider > .kbq-form-field__label {
+    cursor: default;
+}
+
+.kbq-form-field.kbq-form-field-type-slider:has(.kbq-slider:not(.kbq-slider_vertical)) {
+    --kbq-form-field-label-margin-bottom: 0;
+    --kbq-form-field-hint-size-margin-top: 0;
+
+    &:has(.kbq-slider_with-labels) {
+        --kbq-form-field-hint-size-margin-top: var(--kbq-size-xxs);
+    }
+
+    .kbq-slider_with-labels {
+        padding-bottom: calc(
+            var(--kbq-size-m) + var(--kbq-typography-text-compact-line-height) - var(--kbq-slider-control-size) / 2
+        );
     }
 }
 

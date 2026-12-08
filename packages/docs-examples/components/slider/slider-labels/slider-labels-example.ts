@@ -20,11 +20,14 @@ import { TRANSLATIONS } from './l10n';
     `,
     styles: `
         :host {
-            display: block;
+            display: grid;
+            align-content: center;
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
         kbq-form-field {
             --kbq-form-field-label-margin-bottom: 0;

@@ -7421,6 +7421,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "slider-forms-example.ts",
     "importPath": "components/slider"
   },
+  "slider-input-compact": {
+    "packagePath": "components/slider/slider-input-compact",
+    "title": "Compact input slider",
+    "componentName": "SliderInputCompactExample",
+    "files": [
+      "slider-input-compact-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-input-compact-example",
+    "primaryFile": "slider-input-compact-example.ts",
+    "importPath": "components/slider"
+  },
   "slider-input": {
     "packagePath": "components/slider/slider-input",
     "title": "Input and slider",
@@ -7496,6 +7511,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "slider-marks-example.ts",
     "importPath": "components/slider"
   },
+  "slider-nonlinear-scale": {
+    "packagePath": "components/slider/slider-nonlinear-scale",
+    "title": "Nonlinear slider scale",
+    "componentName": "SliderNonlinearScaleExample",
+    "files": [
+      "slider-nonlinear-scale-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-nonlinear-scale-example",
+    "primaryFile": "slider-nonlinear-scale-example.ts",
+    "importPath": "components/slider"
+  },
   "slider-overview": {
     "packagePath": "components/slider/slider-overview",
     "title": "Slider",
@@ -7509,6 +7539,36 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "slider-overview-example",
     "primaryFile": "slider-overview-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-presets": {
+    "packagePath": "components/slider/slider-presets",
+    "title": "Preset slider values",
+    "componentName": "SliderPresetsExample",
+    "files": [
+      "slider-presets-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-presets-example",
+    "primaryFile": "slider-presets-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-price-filter": {
+    "packagePath": "components/slider/slider-price-filter",
+    "title": "Price filter with a piecewise-linear scale",
+    "componentName": "SliderPriceFilterExample",
+    "files": [
+      "slider-price-filter-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-price-filter-example",
+    "primaryFile": "slider-price-filter-example.ts",
     "importPath": "components/slider"
   },
   "slider-range-overview": {
@@ -10869,12 +10929,16 @@ export type LiveExampleId =
   | 'slider-distance'
   | 'slider-fill'
   | 'slider-forms'
+  | 'slider-input-compact'
   | 'slider-input'
   | 'slider-invalid'
   | 'slider-keyboard'
   | 'slider-labels'
   | 'slider-marks'
+  | 'slider-nonlinear-scale'
   | 'slider-overview'
+  | 'slider-presets'
+  | 'slider-price-filter'
   | 'slider-range-overview'
   | 'slider-range'
   | 'slider-settings'

@@ -7,11 +7,15 @@ import { SliderDistanceExample } from './slider-distance/slider-distance-example
 import { SliderFillExample } from './slider-fill/slider-fill-example';
 import { SliderFormsExample } from './slider-forms/slider-forms-example';
 import { SliderInputExample } from './slider-input/slider-input-example';
+import { SliderInputCompactExample } from './slider-input-compact/slider-input-compact-example';
 import { SliderInvalidExample } from './slider-invalid/slider-invalid-example';
 import { SliderKeyboardExample } from './slider-keyboard/slider-keyboard-example';
 import { SliderLabelsExample } from './slider-labels/slider-labels-example';
 import { SliderMarksExample } from './slider-marks/slider-marks-example';
+import { SliderNonlinearScaleExample } from './slider-nonlinear-scale/slider-nonlinear-scale-example';
 import { SliderOverviewExample } from './slider-overview/slider-overview-example';
+import { SliderPresetsExample } from './slider-presets/slider-presets-example';
+import { SliderPriceFilterExample } from './slider-price-filter/slider-price-filter-example';
 import { SliderRangeExample } from './slider-range/slider-range-example';
 import { SliderRangeOverviewExample } from './slider-range-overview/slider-range-overview-example';
 import { SliderSettingsExample } from './slider-settings/slider-settings-example';
@@ -28,12 +32,16 @@ export {
     SliderDistanceExample,
     SliderFillExample,
     SliderFormsExample,
+    SliderInputCompactExample,
     SliderInputExample,
     SliderInvalidExample,
     SliderKeyboardExample,
     SliderLabelsExample,
     SliderMarksExample,
+    SliderNonlinearScaleExample,
     SliderOverviewExample,
+    SliderPresetsExample,
+    SliderPriceFilterExample,
     SliderRangeExample,
     SliderRangeOverviewExample,
     SliderSettingsExample,
@@ -49,6 +57,9 @@ const EXAMPLES = [
     SliderStatesExample,
     SliderInvalidExample,
     SliderMarksExample,
+    SliderPresetsExample,
+    SliderNonlinearScaleExample,
+    SliderPriceFilterExample,
     SliderRangeOverviewExample,
     SliderRangeExample,
     SliderDistanceExample,
@@ -59,6 +70,7 @@ const EXAMPLES = [
     SliderLabelsExample,
     SliderFormsExample,
     SliderInputExample,
+    SliderInputCompactExample,
     SliderColorCommitExample,
     SliderCommitExample,
     SliderKeyboardExample,

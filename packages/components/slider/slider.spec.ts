@@ -448,17 +448,29 @@ describe('KbqSlider', () => {
             expect(fixture.componentInstance.value()).toBe(0);
         });
 
-        it('opens the tooltip on focus and dismisses it with Escape', async () => {
+        it('opens the enabled tooltip on keyboard focus and dismisses it with Escape', async () => {
             fixture.componentRef.setInput('showTooltip', true);
             fixture.detectChanges();
             const input = fixture.nativeElement.querySelector('input');
 
-            input.focus();
+            TestBed.inject(FocusMonitor).focusVia(input, 'keyboard');
             await fixture.whenStable();
             expect(document.querySelector('.kbq-slider__tooltip')).not.toBeNull();
             dispatchKeyboardEvent(input, 'keydown', ESCAPE);
             await fixture.whenStable();
             await vi.waitFor(() => expect(document.querySelector('.kbq-slider__tooltip')).toBeNull());
+        });
+
+        it('keeps the tooltip hidden by default on keyboard focus and navigation', async () => {
+            fixture.detectChanges();
+            const input = fixture.nativeElement.querySelector('input');
+
+            TestBed.inject(FocusMonitor).focusVia(input, 'keyboard');
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.value()).toBe(1);
+            expect(document.querySelector('.kbq-slider__tooltip')).toBeNull();
         });
 
         it('advances native increment actions to the adjacent discrete stop', () => {

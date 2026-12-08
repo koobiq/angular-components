@@ -2,14 +2,14 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule, type NgModel } from '@angular/forms';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputModule } from '@koobiq/components/input';
-import { KbqInputSlider, KbqSlider } from '@koobiq/components/slider';
+import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
 /** @title Input and slider */
 @Component({
     selector: 'slider-input-example',
-    imports: [KbqInputSlider, KbqFormFieldModule, KbqInputModule, FormsModule, KbqSlider],
+    imports: [KbqFormFieldModule, KbqInputModule, FormsModule, KbqSlider],
     template: `
         <div class="example-volume">
             <kbq-slider [aria-label]="t().volume" [value]="volume()" (valueChange)="setVolume($event)" />
@@ -56,31 +56,19 @@ import { TRANSLATIONS } from './l10n';
                 />
             </kbq-form-field>
         </div>
-        <kbq-form-field>
-            <kbq-label>{{ t().price }}</kbq-label>
-            <kbq-input-slider [max]="100_000_000" [step]="1_000_000" [value]="50_000_000" [showStepper]="false" />
-        </kbq-form-field>
-        <kbq-form-field>
-            <kbq-label>{{ t().range }}</kbq-label>
-            <kbq-input-slider
-                [max]="100_000_000"
-                [step]="1_000_000"
-                [value]="[20_000_000, 75_000_000]"
-                [thumbAriaLabels]="t().bounds"
-            />
-        </kbq-form-field>
     `,
     styles: `
         :host {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--kbq-size-l);
             width: 100%;
-            max-width: 320px;
+            max-width: 440px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
         .example-volume,
         .example-volume-range {

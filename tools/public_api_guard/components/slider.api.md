@@ -87,12 +87,15 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     // (undocumented)
     protected finishMarkAnimation(): void;
     focus(options?: FocusOptions, index?: number): void;
+    focusFromLabel(): void;
     // (undocumented)
     protected readonly hasMarkLabels: _angular_core.Signal<boolean>;
     // (undocumented)
-    protected hover(index: number): void;
+    protected hover(index: number, event: PointerEvent): void;
     // (undocumented)
     protected isMarkFilled(value: number): boolean;
+    // (undocumented)
+    protected readonly labelFocused: _angular_core.WritableSignal<boolean>;
     readonly largeStepMultiplier: _angular_core.InputSignal<number>;
     // (undocumented)
     protected leave(index: number): void;
@@ -125,7 +128,6 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     // (undocumented)
     protected selectMark(value: number): void;
     readonly showTooltip: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
-    readonly showTooltipOnFocus: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     readonly thumbAlignment: _angular_core.InputSignal<KbqSliderThumbAlignment>;
     // (undocumented)
     protected readonly tooltipIndex: _angular_core.WritableSignal<number | null>;
@@ -137,7 +139,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     // (undocumented)
     writeValue(value: KbqSliderValue | null): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSlider<any>, "kbq-slider", ["kbqSlider"], { "vertical": { "alias": "vertical"; "required": false; "isSignal": true; }; "reversed": { "alias": "reversed"; "required": false; "isSignal": true; }; "thumbAlignment": { "alias": "thumbAlignment"; "required": false; "isSignal": true; }; "fill": { "alias": "fill"; "required": false; "isSignal": true; }; "fillOrigin": { "alias": "fillOrigin"; "required": false; "isSignal": true; }; "scale": { "alias": "scale"; "required": false; "isSignal": true; }; "showTooltip": { "alias": "showTooltip"; "required": false; "isSignal": true; }; "showTooltipOnFocus": { "alias": "showTooltipOnFocus"; "required": false; "isSignal": true; }; "largeStepMultiplier": { "alias": "largeStepMultiplier"; "required": false; "isSignal": true; }; }, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSlider<any>, "kbq-slider", ["kbqSlider"], { "vertical": { "alias": "vertical"; "required": false; "isSignal": true; }; "reversed": { "alias": "reversed"; "required": false; "isSignal": true; }; "thumbAlignment": { "alias": "thumbAlignment"; "required": false; "isSignal": true; }; "fill": { "alias": "fill"; "required": false; "isSignal": true; }; "fillOrigin": { "alias": "fillOrigin"; "required": false; "isSignal": true; }; "scale": { "alias": "scale"; "required": false; "isSignal": true; }; "showTooltip": { "alias": "showTooltip"; "required": false; "isSignal": true; }; "largeStepMultiplier": { "alias": "largeStepMultiplier"; "required": false; "isSignal": true; }; }, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSlider<any>, never>;
 }
@@ -293,7 +295,6 @@ export type KbqSliderOptions = {
     fillOrigin: number;
     scale?: KbqSliderScale;
     showTooltip: boolean;
-    showTooltipOnFocus: boolean;
     largeStepMultiplier: number;
     unit: string;
     showStepper: boolean;

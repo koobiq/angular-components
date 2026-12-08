@@ -41,10 +41,8 @@ export type KbqSliderOptions = {
     fillOrigin: number;
     /** Mapping between values and positions on a non-linear scale. */
     scale?: KbqSliderScale;
-    /** Whether hovering or dragging shows the value tooltip. */
+    /** Whether the value tooltip is enabled. */
     showTooltip: boolean;
-    /** Whether focusing a thumb shows the value tooltip. */
-    showTooltipOnFocus: boolean;
     /** Number of steps moved by Page Up, Page Down or Shift + arrow. */
     largeStepMultiplier: number;
     /** Unit displayed beside each numeric field in an input slider. */
@@ -69,7 +67,6 @@ const KBQ_SLIDER_DEFAULT_OPTIONS: KbqSliderOptions = {
     fill: 'start',
     fillOrigin: 0,
     showTooltip: false,
-    showTooltipOnFocus: false,
     largeStepMultiplier: 10,
     unit: '',
     showStepper: true

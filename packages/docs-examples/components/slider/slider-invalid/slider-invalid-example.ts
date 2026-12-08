@@ -13,15 +13,19 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <kbq-form-field>
             <kbq-label>{{ t().label }}</kbq-label>
-            <kbq-slider showTooltip [max]="60" [formControl]="timeout" [errorStateMatcher]="showError" />
+            <kbq-slider [max]="60" [formControl]="timeout" [errorStateMatcher]="showError" />
             <kbq-error>{{ t().error(limit) }}</kbq-error>
         </kbq-form-field>
     `,
     styles: `
         :host {
-            display: block;
+            display: grid;
+            align-content: center;
             width: min(100%, 320px);
             margin: auto;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

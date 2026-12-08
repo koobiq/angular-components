@@ -997,6 +997,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderFillExample);
         case 'slider-forms':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderFormsExample);
+        case 'slider-input-compact':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInputCompactExample);
         case 'slider-input':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInputExample);
         case 'slider-invalid':
@@ -1007,8 +1009,14 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderLabelsExample);
         case 'slider-marks':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderMarksExample);
+        case 'slider-nonlinear-scale':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderNonlinearScaleExample);
         case 'slider-overview':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderOverviewExample);
+        case 'slider-presets':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderPresetsExample);
+        case 'slider-price-filter':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderPriceFilterExample);
         case 'slider-range-overview':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeOverviewExample);
         case 'slider-range':

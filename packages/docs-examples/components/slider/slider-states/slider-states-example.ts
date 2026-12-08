@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -6,24 +7,29 @@ import { TRANSLATIONS } from './l10n';
 /** @title Slider states */
 @Component({
     selector: 'slider-states-example',
-    imports: [KbqSlider],
+    imports: [KbqFormFieldModule, KbqSlider],
     template: `
-        <span>{{ t().disabled }}</span>
-        <kbq-slider showTooltip disabled [value]="30" [aria-label]="t().disabled" />
-        <span>{{ t().readonly }}</span>
-        <kbq-slider readonly showTooltipOnFocus [value]="30" [aria-label]="t().readonly" />
+        <kbq-form-field>
+            <kbq-label>{{ t().disabled }}</kbq-label>
+            <kbq-slider disabled [value]="30" />
+        </kbq-form-field>
+        <kbq-form-field>
+            <kbq-label>{{ t().readonly }}</kbq-label>
+            <kbq-slider readonly [value]="30" />
+        </kbq-form-field>
     `,
     styles: `
         :host {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--kbq-size-l);
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

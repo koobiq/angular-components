@@ -11,37 +11,34 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <kbq-form-field>
             <kbq-label>{{ t().contain }}</kbq-label>
-            <kbq-slider showTooltip [value]="[0, 100]" [marks]="marks" />
+            <kbq-slider [value]="[0, 100]" [marks]="marks" />
         </kbq-form-field>
         <kbq-form-field>
             <kbq-label>{{ t().center }}</kbq-label>
-            <kbq-slider showTooltip thumbAlignment="center" [value]="[0, 100]" [marks]="marks" />
+            <kbq-slider thumbAlignment="center" [value]="[0, 100]" [marks]="marks" />
         </kbq-form-field>
     `,
     styles: `
         :host {
-            --example-side-padding: 14px;
-
             position: relative;
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
-            padding-inline: var(--example-side-padding);
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
         :host(:hover)::after,
         :host(:focus-within)::after {
             content: '';
             position: absolute;
-            inset-block: 0;
-            inset-inline: var(--example-side-padding);
-            border-inline: 1px solid var(--kbq-line-error);
+            inset: 0;
+            border-inline: 1px solid var(--kbq-line-error-fade);
             pointer-events: none;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: { class: 'layout-column layout-align-center-stretch layout-gap-s' }
+    host: { class: 'layout-column layout-align-center-stretch layout-gap-l' }
 })
 export class SliderAlignmentExample {
     protected readonly marks = [

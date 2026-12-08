@@ -1,6 +1,7 @@
 import { Dir, type Direction } from '@angular/cdk/bidi';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputSlider } from './input-slider';
 import { KbqSlider } from './slider';
 import type { KbqSliderCommit, KbqSliderFill, KbqSliderThumbCollisionBehavior, KbqSliderValue } from './slider.types';
@@ -131,7 +132,7 @@ export class E2eSliderStateAndStyle {
 
 @Component({
     selector: 'e2e-slider-interaction',
-    imports: [KbqSlider, KbqInputSlider, ReactiveFormsModule, Dir],
+    imports: [KbqSlider, KbqInputSlider, KbqFormFieldModule, ReactiveFormsModule, Dir],
     template: `
         <main style="width: 400px; padding: 40px; display: flex; flex-direction: column; gap: 24px">
             <kbq-slider
@@ -191,7 +192,10 @@ export class E2eSliderStateAndStyle {
             <button type="button" (click)="editorControl.reset(editorControl.value)">Reset current</button>
             <button type="button" (click)="editorControl.setValue(42)">Write 42</button>
             <kbq-input-slider data-testid="hybrid-marks" aria-label="Discrete" [step]="null" [marks]="marks" />
-            <kbq-slider data-testid="range-tooltip" showTooltip [value]="[25, 75]" />
+            <kbq-form-field>
+                <kbq-label>Price range</kbq-label>
+                <kbq-slider data-testid="range-tooltip" showTooltip [value]="[25, 75]" />
+            </kbq-form-field>
         </main>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

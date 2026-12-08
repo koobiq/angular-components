@@ -44,7 +44,7 @@
                 [attr.data-thumb-index]="$index"
                 [class.kbq-slider__thumb_active]="activeIndex() === $index"
                 [style.--kbq-slider-position]="`${position(value)}%`"
-                (pointerenter)="hover($index)"
+                (pointerenter)="hover($index, $event)"
                 (pointerleave)="leave($index)"
             >
                 <input
@@ -86,7 +86,7 @@
                     [kbqTooltipScrollStrategy]="tooltipScrollStrategy"
                     [kbqEnterDelay]="0"
                     [kbqLeaveDelay]="0"
-                    [kbqVisible]="tooltipIndex() === $index && (showTooltip() || showTooltipOnFocus())"
+                    [kbqVisible]="showTooltip() && tooltipIndex() === $index"
                 ></span>
             </span>
         }

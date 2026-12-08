@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqSlider, type KbqSliderScale } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -39,7 +39,6 @@ function remapNearBrightnessMark(value: number, fromRadius: number, toRadius: nu
         <kbq-form-field>
             <kbq-label>{{ t().value }}</kbq-label>
             <kbq-slider
-                showTooltip
                 [value]="50"
                 [step]="1"
                 [marks]="percentMarks"
@@ -47,28 +46,19 @@ function remapNearBrightnessMark(value: number, fromRadius: number, toRadius: nu
                 [displayWith]="formatPercent"
             />
         </kbq-form-field>
-        <kbq-form-field>
-            <kbq-label>{{ t().interval }}</kbq-label>
-            <kbq-slider
-                showTooltip
-                [value]="2"
-                [max]="5"
-                [step]="null"
-                [marks]="timeMarks()"
-                [displayWith]="formatTime"
-            />
-        </kbq-form-field>
     `,
     styles: `
         :host {
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-xxl);
+            gap: var(--kbq-size-l);
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -87,9 +77,6 @@ export class SliderMarksExample {
         toPosition: (value) => remapNearBrightnessMark(value, 1, 2) / 100,
         toValue: (position) => remapNearBrightnessMark(position * 100, 2, 1)
     };
-    protected readonly timeMarks = computed(() => this.t().times.map((label, value) => ({ value, label })));
-
-    protected readonly formatTime = (value: number): string => this.t().times[value] ?? '';
 
     protected readonly formatTemperature = (value: number): string => `${value}\u00a0°C`;
 }

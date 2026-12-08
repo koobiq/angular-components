@@ -19,6 +19,9 @@ import { DevInputSliderVariants } from './input-slider-variants';
         <slider-invalid-example />
         <h2>Marks</h2>
         <slider-marks-example />
+        <slider-presets-example />
+        <slider-nonlinear-scale-example />
+        <slider-price-filter-example />
         <h2>Range</h2>
         <slider-range-overview-example />
         <h2>Thumb collision behavior</h2>
@@ -43,6 +46,7 @@ import { DevInputSliderVariants } from './input-slider-variants';
         <slider-forms-example />
         <h2>Input slider</h2>
         <slider-input-example />
+        <slider-input-compact-example />
         <h2 id="input-slider-variants">Варианты Input Slider</h2>
         <dev-input-slider-variants />
         <h2>Reversed scale</h2>

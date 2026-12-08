@@ -1,20 +1,14 @@
 import type { Translations } from '@koobiq/docs-examples/i18n';
 
 export interface ExampleTranslation {
-    min: string;
-    max: string;
-    step: string;
+    range: (min: string, max: string, step: string) => string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     default: {
-        min: 'Минимум',
-        max: 'максимум',
-        step: 'шаг'
+        range: (min, max, step) => `От ${min} до ${max} с шагом ${step}`
     },
     'en-US': {
-        min: 'Minimum',
-        max: 'maximum',
-        step: 'step'
+        range: (min, max, step) => `From ${min} to ${max} in steps of ${step}`
     }
 };

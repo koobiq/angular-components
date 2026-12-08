@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -9,7 +9,6 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqSlider],
     template: `
         <kbq-slider
-            showTooltip
             class="example-slider-wide"
             [value]="0.6"
             [min]="0"
@@ -18,11 +17,11 @@ import { TRANSLATIONS } from './l10n';
             [marks]="marks"
             [aria-label]="t().value"
         />
-        <kbq-slider showTooltip class="example-slider-round" [value]="[16, 67]" [thumbAriaLabels]="t().bounds" />
-        <kbq-slider showTooltip class="example-slider-dot" [value]="74" [aria-label]="t().value" />
+        <kbq-slider class="example-slider-round" [value]="[16, 67]" [thumbAriaLabels]="t().bounds" />
+        <kbq-slider class="example-slider-dot" [value]="74" [aria-label]="t().value" />
     `,
     styles: `
-        :host {
+        slider-custom-example {
             display: flex;
             flex-direction: column;
             gap: var(--kbq-size-xxl);
@@ -30,41 +29,87 @@ import { TRANSLATIONS } from './l10n';
             max-width: 400px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
-        .example-slider-wide.kbq-slider {
+        slider-custom-example .example-slider-wide.kbq-slider {
             --kbq-slider-track-size: var(--kbq-size-xxl);
             --kbq-slider-inset: var(--kbq-size-l);
             --kbq-slider-tick-size: var(--kbq-size-xxs);
             --kbq-slider-fill-extension: var(--kbq-size-l);
-            --kbq-slider-track-hover: var(--kbq-states-background-contrast-fade-hover);
-            --kbq-slider-fill-hover: var(--kbq-states-background-theme-hover);
-            --kbq-slider-thumb-pressed-scale: 0.85;
             --kbq-slider-track-radius: var(--kbq-size-border-radius);
             --kbq-slider-thumb-width: var(--kbq-size-xxl);
             --kbq-slider-thumb-height: var(--kbq-size-l);
+            --kbq-slider-thumb-corner-shape: round;
             --kbq-slider-thumb-radius: var(--kbq-size-xxs);
             --kbq-slider-thumb-border: transparent;
         }
-        .example-slider-round.kbq-slider {
+        slider-custom-example .example-slider-wide .kbq-slider__thumb-shape {
+            border-radius: var(--kbq-slider-thumb-radius);
+        }
+        slider-custom-example .example-slider-wide .kbq-slider__mark-label {
+            top: calc(50% + var(--kbq-slider-track-size) / 2 + var(--kbq-size-xs));
+        }
+        slider-custom-example
+            .example-slider-wide.cdk-keyboard-focused
+            .kbq-slider__input:focus
+            ~ .kbq-slider__thumb-shape,
+        slider-custom-example
+            .example-slider-wide.kbq-slider_dragging
+            .kbq-slider__thumb_active
+            .kbq-slider__thumb-shape {
+            --kbq-slider-thumb-width: var(--kbq-size-3xl);
+            --kbq-slider-thumb-height: var(--kbq-size-xxl);
+            --kbq-slider-thumb-radius: var(--kbq-size-border-radius);
+
+            flex-shrink: 0;
+
+            &::before {
+                outline: none;
+            }
+
+            &::after {
+                border: 2px solid var(--kbq-slider-focus-color);
+                outline: none;
+            }
+        }
+        slider-custom-example .example-slider-round.kbq-slider {
             --kbq-slider-thumb-width: var(--kbq-size-l);
             --kbq-slider-thumb-height: var(--kbq-size-l);
             --kbq-slider-thumb-corner-shape: round;
             --kbq-slider-thumb-radius: 50%;
         }
-        .example-slider-dot.kbq-slider {
+        slider-custom-example .example-slider-dot.kbq-slider {
             --kbq-slider-track-size: var(--kbq-size-3xs);
             --kbq-slider-thumb-pressed-scale: 1.3;
             --kbq-slider-thumb-width: var(--kbq-size-l);
             --kbq-slider-thumb-height: var(--kbq-size-l);
             --kbq-slider-thumb-corner-shape: round;
             --kbq-slider-thumb-radius: 50%;
-            --kbq-slider-thumb-background: var(--kbq-background-theme);
             --kbq-slider-thumb-border: transparent;
         }
+        @media (forced-colors: none) {
+            slider-custom-example :is(.example-slider-wide, .example-slider-dot).kbq-slider {
+                --kbq-slider-fill:
+                    linear-gradient(var(--kbq-background-theme), var(--kbq-background-theme)), var(--kbq-background-bg);
+            }
+            slider-custom-example .example-slider-wide.kbq-slider {
+                --kbq-slider-thumb-background: var(--kbq-background-bg);
+            }
+            slider-custom-example .example-slider-wide.kbq-slider:not(.cdk-keyboard-focused, .kbq-slider_dragging) {
+                --kbq-slider-track-hover: var(--kbq-states-background-contrast-fade-hover);
+                --kbq-slider-fill-hover:
+                    linear-gradient(var(--kbq-states-background-theme-hover), var(--kbq-states-background-theme-hover)),
+                    var(--kbq-background-bg);
+            }
+            slider-custom-example .example-slider-dot.kbq-slider {
+                --kbq-slider-thumb-background: var(--kbq-slider-fill);
+            }
+        }
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None
 })
 export class SliderCustomExample {
     protected readonly t = injectTranslation(TRANSLATIONS);

@@ -33,6 +33,9 @@ import { Type } from '@angular/core';
 import { WritableSignal } from '@angular/core';
 
 // @public
+export const KBQ_TOOLTIP_DEFAULT_ENTER_DELAY = 400;
+
+// @public
 export const KBQ_TOOLTIP_DEFAULT_OPTIONS: InjectionToken<KbqTooltipDefaultOptions>;
 
 // @public

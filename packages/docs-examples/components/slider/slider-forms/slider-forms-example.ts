@@ -15,11 +15,11 @@ import { TRANSLATIONS } from './l10n';
         <form [formGroup]="settings" (ngSubmit)="save()">
             <kbq-form-field>
                 <kbq-label>{{ t().retention }}</kbq-label>
-                <kbq-slider showTooltip formControlName="retention" [min]="1" [max]="90" />
+                <kbq-slider formControlName="retention" [min]="1" [max]="90" />
             </kbq-form-field>
             <kbq-form-field>
                 <kbq-label>{{ t().window }}</kbq-label>
-                <kbq-slider showTooltip formControlName="analysisWindow" [min]="1" [max]="90" />
+                <kbq-slider formControlName="analysisWindow" [min]="1" [max]="90" />
                 <kbq-hint compact>{{ t().hint }}</kbq-hint>
                 <kbq-error>{{ t().error }}</kbq-error>
             </kbq-form-field>
@@ -30,6 +30,13 @@ import { TRANSLATIONS } from './l10n';
         </form>
     `,
     styles: `
+        :host {
+            display: grid;
+            align-content: center;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
+        }
         form {
             display: flex;
             flex-direction: column;
@@ -37,9 +44,6 @@ import { TRANSLATIONS } from './l10n';
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
-            justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
         }
         kbq-form-field {
             --kbq-form-field-label-margin-bottom: 0;

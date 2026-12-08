@@ -44,7 +44,6 @@ import { TRANSLATIONS } from './l10n';
             position: absolute;
             inset-inline-end: 0;
             bottom: 36px;
-            font-variant-numeric: tabular-nums;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

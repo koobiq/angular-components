@@ -1,23 +1,23 @@
-### Scan settings
+### Choosing from presets
 
-<Example id="slider-settings" />
+To offer a fixed set of choices, list them in `marks` and pass `null` to `step`. For example, a timer might offer only 5, 15 and 30 minutes. The thumb moves between those marks, skipping the values in between. An empty list of marks leaves only the minimum value, `min`, available.
+
+To offer labeled choices such as auto-lock delays, give each choice an index and a label. Pass the indexes and labels to `marks` and use `displayWith` to show the selected choice’s label.
+
+<Example id="slider-presets" />
+
+### Nonlinear scale
+
+Use `scale` to define a non-linear scale. For example, the zoom marks at 1×, 2×, 4×, 8× and 16× are equally spaced because each interval represents a doubling. `toPosition` converts a value to a position from 0 to 1, and `toValue` converts it back. The step and minimum difference between range bounds use the same units as the values.
+
+<Example id="slider-nonlinear-scale" />
+
+A price filter can give lower prices more room. In this example, the first 40% of the track covers prices up to $10,000 in steps of $500. The next 35% uses steps of $5,000, and prices above $100,000 use steps of $50,000. Values entered in the fields snap to the nearest available price.
+
+<Example id="slider-price-filter" />
 
 ### Styling
 
 The `--kbq-slider-*` CSS custom properties control thumb size and shape, track thickness and colors. The examples show a wide track, round range thumbs and a solid round thumb.
 
 <Example id="slider-custom" />
-
-| CSS property                       | Purpose             |
-| ---------------------------------- | ------------------- |
-| `--kbq-slider-thumb-width`         | Thumb width         |
-| `--kbq-slider-thumb-height`        | Thumb height        |
-| `--kbq-slider-thumb-radius`        | Thumb corner radius |
-| `--kbq-slider-track-size`          | Track thickness     |
-| `--kbq-slider-track-hover`         | Track hover color   |
-| `--kbq-slider-fill-hover`          | Fill hover color    |
-| `--kbq-slider-thumb-pressed-scale` | Pressed thumb scale |
-
-### Map zoom
-
-<Example id="slider-commit" />

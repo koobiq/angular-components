@@ -8,7 +8,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'slider-overview-example',
     imports: [KbqSlider],
     template: `
-        <kbq-slider showTooltip [value]="30" [aria-label]="t().value" />
+        <kbq-slider [value]="30" [aria-label]="t().value" />
     `,
     styles: `
         :host {
@@ -18,8 +18,9 @@ import { TRANSLATIONS } from './l10n';
             max-width: 320px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

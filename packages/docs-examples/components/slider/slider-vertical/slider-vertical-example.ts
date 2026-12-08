@@ -11,11 +11,10 @@ import { TRANSLATIONS } from './l10n';
         <div class="example-slider-vertical-row">
             <div class="example-channels">
                 @for (level of levels; track $index) {
-                    <kbq-slider showTooltip vertical [value]="level" [aria-label]="t().channel + ' ' + ($index + 1)" />
+                    <kbq-slider vertical [value]="level" [aria-label]="t().channel + ' ' + ($index + 1)" />
                 }
             </div>
             <kbq-slider
-                showTooltip
                 vertical
                 thumbAlignment="center"
                 [value]="[25, 75]"
@@ -33,8 +32,9 @@ import { TRANSLATIONS } from './l10n';
             max-width: 320px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
         .example-slider-vertical-row {
             display: flex;

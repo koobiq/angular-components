@@ -24,7 +24,6 @@ import { TRANSLATIONS } from './l10n';
             <output>{{ formatZoom(zoom()) }}</output>
         </div>
         <kbq-slider
-            showTooltip
             [displayWith]="formatZoom"
             [aria-label]="t().zoom"
             [min]="1"
@@ -42,7 +41,6 @@ import { TRANSLATIONS } from './l10n';
             width: min(100%, 320px);
             margin: auto;
             gap: var(--kbq-size-xxs);
-            font-variant-numeric: tabular-nums;
         }
         .example-caption {
             display: flex;

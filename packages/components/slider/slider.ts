@@ -39,7 +39,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KBQ_WINDOW, kbqAnimationsDisabled, KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqFormFieldControl } from '@koobiq/components/form-field';
-import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
+import { KBQ_TOOLTIP_DEFAULT_ENTER_DELAY, KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import type {
     KbqSliderFill,
     KbqSliderScale,
@@ -77,6 +77,11 @@ type SliderMarkAnimation = {
 
 const NAVIGATION_KEYS = new Set<number>([RIGHT_ARROW, LEFT_ARROW, UP_ARROW, DOWN_ARROW, HOME, END, PAGE_UP, PAGE_DOWN]);
 
+const POINTER_TOOLTIP_HIDE_DELAY = 600;
+const HOVER_TOOLTIP_HANDOFF_DELAY = 150;
+
+type SliderTooltipOrigin = 'hover' | 'pointer' | 'keyboard';
+
 const MARK_ANIMATION_TIMING: KeyframeAnimationOptions = {
     duration: 120,
     easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
@@ -100,6 +105,7 @@ const MARK_ANIMATION_TIMING: KeyframeAnimationOptions = {
         '[class.kbq-invalid]': 'errorState()',
         '[class.kbq-slider_snap]': 'animateMark()',
         '[class.kbq-slider_dragging]': 'dragging()',
+        '[class.kbq-slider_label-focused]': 'labelFocused()',
         '[class.kbq-slider_vertical]': 'vertical()',
         '[class.kbq-slider_center]': "thumbAlignment() === 'center'",
         '[class.kbq-slider_with-labels]': 'hasMarkLabels()'
@@ -141,13 +147,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     /** Optional mapping for a non-linear scale. Defaults to a linear scale. */
     readonly scale = input<KbqSliderScale | undefined>(this.options.scale);
 
-    /** Shows the value on focus, hover and drag. Defaults to `false`. */
+    /** Shows the value on keyboard focus, hover and drag. Defaults to `false`. */
     readonly showTooltip = input<boolean, boolean | string | null | undefined>(this.options.showTooltip, {
-        transform: booleanAttribute
-    });
-
-    /** Shows the value on focus even when `showTooltip` is off. Defaults to `false`. */
-    readonly showTooltipOnFocus = input<boolean, boolean | string | null | undefined>(this.options.showTooltipOnFocus, {
         transform: booleanAttribute
     });
 
@@ -184,7 +185,10 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private pointer: SliderPointerGesture | null = null;
     private keyboardStart?: KbqSliderValue | null;
     private pointerMotion = false;
-    private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+    private tooltipOrigin?: SliderTooltipOrigin;
+    private keyboardTooltipIndex: number | null = null;
+    private tooltipShowTimer?: ReturnType<typeof setTimeout>;
+    private tooltipHideTimer?: ReturnType<typeof setTimeout>;
     private markAnimation?: SliderMarkAnimation;
 
     /** @docs-private */
@@ -217,14 +221,30 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         })
     );
     protected readonly dragging = signal(false);
+    protected readonly labelFocused = signal(false);
 
     constructor() {
         super();
         const destroyRef = inject(DestroyRef);
 
         this.trackPointerMotion(destroyRef);
+        this.focusMonitor
+            .monitor(this.element, true)
+            .pipe(takeUntilDestroyed(destroyRef))
+            .subscribe((origin) => {
+                this.labelFocused.set(false);
+                if (origin !== 'keyboard' || this.markAnimation) return;
+
+                const focusedElement = this.element.nativeElement.ownerDocument.activeElement;
+                const index = this.thumbInputs().findIndex((thumb) => thumb.nativeElement === focusedElement);
+
+                if (index >= 0) this.showKeyboardTooltip(index);
+            });
         this.directionality?.change.pipe(takeUntilDestroyed()).subscribe((direction) => this.direction.set(direction));
         effect(() => this.cancelGestureOnConfigChange());
+        effect(() => {
+            if (!this.showTooltip()) this.clearTooltip();
+        });
         afterRenderEffect(() => this.updateTooltipPosition());
         afterNextRender(() => this.listenForWindowBlur(destroyRef));
         destroyRef.onDestroy(() => this.disposeInteraction());
@@ -277,6 +297,12 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     /** Focuses a thumb by its stable lower/upper index. Defaults to the first thumb. */
     override focus(options?: FocusOptions, index = 0): void {
         this.focusThumb(index, this.modality.mostRecentModality ?? 'program', options);
+    }
+
+    /** @docs-private */
+    focusFromLabel(): void {
+        this.focus();
+        this.labelFocused.set(this.focused());
     }
 
     private focusThumb(index: number, origin: FocusOrigin, options?: FocusOptions): void {
@@ -334,6 +360,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         this.setPointerMotion(true);
         this.finishMarkAnimation();
+        this.clearTooltip();
         const thumb = target.closest<HTMLElement>('[data-thumb-index]');
         const next = this.valueAt(event);
         const index = thumb ? Number(thumb.dataset['thumbIndex']) : this.nearest(next);
@@ -352,7 +379,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             offset: thumb ? this.position(this.thumbValue(index)) - this.pointerPosition(event) : 0
         };
         this.dragging.set(true);
-        this.revealTooltip(index);
+        this.revealTooltip(index, 'pointer');
         this.surface()?.nativeElement.setPointerCapture(event.pointerId);
         if (!thumb) this.updateFromPointer(next, origin);
     }
@@ -376,6 +403,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         const start = this.pointer.start;
 
         this.releasePointer();
+        this.schedulePointerTooltipHide();
         this.commitValue(start, 'pointer');
     }
 
@@ -409,7 +437,14 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         if (!NAVIGATION_KEYS.has(keyCode) || event.altKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault();
-        if (this.disabled() || this.readonly() || this.pointer) return;
+        if (this.disabled() || this.pointer) return;
+
+        if (this.readonly()) {
+            this.showKeyboardTooltip(index);
+
+            return;
+        }
+
         this.finishMarkAnimation();
         if (this.keyboardStart === undefined) this.keyboardStart = this.formValue;
         this.activeIndex.set(index);
@@ -441,7 +476,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         this.activeIndex.set(nextIndex);
         if (nextIndex !== index) this.focusThumb(nextIndex, 'keyboard', { preventScroll: true });
-        this.revealTooltip(nextIndex);
+        this.showKeyboardTooltip(nextIndex);
     }
 
     private incrementTarget(index: number, next: number): number {
@@ -492,7 +527,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         input.value = String(this.thumbValue(index));
         if (active !== index) this.focus({ preventScroll: true }, active);
 
-        if (this.commitValue(start, 'input')) this.revealTooltip(active);
+        if (this.commitValue(start, 'input')) this.showKeyboardTooltip(active);
     }
 
     protected onThumbFocus(index: number): void {
@@ -500,7 +535,6 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         if (this.markAnimation?.index === index) return;
 
         this.finishMarkAnimation();
-        this.revealTooltip(index);
     }
 
     protected override finishInteraction(): void {
@@ -551,7 +585,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         this.activeIndex.set(nextIndex);
         if (nextIndex !== index) this.focusThumb(nextIndex, origin, { preventScroll: true });
-        this.revealTooltip(nextIndex);
+        this.revealTooltip(nextIndex, 'pointer');
     }
 
     private finishKeyboard(): void {
@@ -581,30 +615,60 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         this.clearTooltip();
     }
 
-    private revealTooltip(index: number): void {
-        if (this.disabled() || !(this.showTooltip() || (this.showTooltipOnFocus() && this.focused()))) return;
-        this.clearTooltip();
+    private revealTooltip(index: number, origin: SliderTooltipOrigin): void {
+        if (this.disabled() || !this.showTooltip()) return;
+
+        clearTimeout(this.tooltipShowTimer);
+        clearTimeout(this.tooltipHideTimer);
+        this.tooltipOrigin = origin;
         this.tooltipIndex.set(index);
     }
 
-    protected hover(index: number): void {
+    private showKeyboardTooltip(index: number): void {
+        if (!this.showTooltip() || this.disabled()) return;
+
+        this.keyboardTooltipIndex = index;
+        this.revealTooltip(index, 'keyboard');
+    }
+
+    private schedulePointerTooltipHide(): void {
+        if (this.tooltipOrigin !== 'pointer') return;
+
+        clearTimeout(this.tooltipHideTimer);
+        this.tooltipHideTimer = setTimeout(() => this.clearTooltip(), POINTER_TOOLTIP_HIDE_DELAY);
+    }
+
+    protected hover(index: number, event: PointerEvent): void {
         if (
+            event.pointerType === 'touch' ||
             !this.showTooltip() ||
             this.disabled() ||
             this.pointer ||
-            this.markAnimation ||
-            this.tooltipIndex() === index
+            this.markAnimation
         )
             return;
-        clearTimeout(this.tooltipTimer);
-        this.tooltipTimer = setTimeout(() => this.revealTooltip(index), 400);
+
+        if (this.tooltipOrigin === 'hover') {
+            this.revealTooltip(index, 'hover');
+
+            return;
+        }
+
+        if (this.tooltipIndex() === index) return;
+
+        clearTimeout(this.tooltipShowTimer);
+        this.tooltipShowTimer = setTimeout(() => this.revealTooltip(index, 'hover'), KBQ_TOOLTIP_DEFAULT_ENTER_DELAY);
     }
 
     protected leave(index: number): void {
-        clearTimeout(this.tooltipTimer);
-        if (this.pointer || this.tooltipIndex() !== index) return;
-        if (this.focused()) this.revealTooltip(this.activeIndex());
-        else this.clearTooltip();
+        clearTimeout(this.tooltipShowTimer);
+        if (this.tooltipOrigin !== 'hover' || this.tooltipIndex() !== index) return;
+
+        clearTimeout(this.tooltipHideTimer);
+        this.tooltipHideTimer = setTimeout(() => {
+            if (this.keyboardTooltipIndex === null) this.clearTooltip();
+            else this.revealTooltip(this.keyboardTooltipIndex, 'keyboard');
+        }, HOVER_TOOLTIP_HANDOFF_DELAY);
     }
 
     protected finishMarkAnimation(): void {
@@ -627,10 +691,16 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         if (!this.empty() && sliderEqual(start, next.value)) return;
 
+        this.keyboardTooltipIndex = null;
         this.prepareMarkAnimation(next.index);
         this.changeValue(next.value);
         this.focus({ preventScroll: true }, next.index);
-        if (!this.markAnimation) this.revealTooltip(next.index);
+
+        if (!this.markAnimation) {
+            this.revealTooltip(next.index, 'pointer');
+            this.schedulePointerTooltipHide();
+        }
+
         this.commitValue(start, 'pointer');
     }
 
@@ -721,7 +791,12 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             if (this.markAnimation !== motion) return;
 
             this.finishMarkAnimation();
-            if (this.focused() && this.activeIndex() === motion.index) this.revealTooltip(motion.index);
+
+            if (this.focused() && this.activeIndex() === motion.index) {
+                this.revealTooltip(motion.index, 'pointer');
+                this.schedulePointerTooltipHide();
+            }
+
             this.tooltips()[motion.index]?.overlayRef?.updatePosition();
         };
 
@@ -749,7 +824,10 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     }
 
     private clearTooltip(): void {
-        clearTimeout(this.tooltipTimer);
+        clearTimeout(this.tooltipShowTimer);
+        clearTimeout(this.tooltipHideTimer);
+        this.tooltipOrigin = undefined;
+        this.keyboardTooltipIndex = null;
         this.tooltipIndex.set(null);
     }
 }

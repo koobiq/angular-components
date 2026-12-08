@@ -33,7 +33,8 @@ import { TRANSLATIONS } from './l10n';
                 #quietSlider="kbqSlider"
                 fill="outside"
                 [max]="24"
-                [minDistance]="1"
+                [step]="0.25"
+                [minDistance]="3"
                 [value]="[7, 18]"
                 [marks]="hours"
                 [displayWith]="time"
@@ -78,13 +79,14 @@ import { TRANSLATIONS } from './l10n';
         :host {
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-xxl);
+            gap: var(--kbq-size-l);
             width: 100%;
             max-width: 320px;
             margin: 0 auto;
             justify-content: center;
-            min-height: 96px;
-            font-variant-numeric: tabular-nums;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
         .example-heading {
             display: flex;
@@ -115,8 +117,12 @@ export class SliderFillExample {
 
     protected readonly t = injectTranslation(TRANSLATIONS);
 
-    protected readonly time = (hour: number): string =>
-        this.adapter.format(this.adapter.createDateTime(2020, 0, 1, hour % 24, 0, 0, 0), 'HH:mm');
+    protected readonly time = (value: number): string => {
+        const hour = Math.floor(value) % 24;
+        const minute = (value % 1) * 60;
+
+        return this.adapter.format(this.adapter.createDateTime(2020, 0, 1, hour, minute, 0, 0), 'HH:mm');
+    };
 
     protected readonly signed = (value: number) => (value > 0 ? `+${value}` : String(value));
     protected readonly hours = Array.from({ length: 9 }, (_, index) => ({

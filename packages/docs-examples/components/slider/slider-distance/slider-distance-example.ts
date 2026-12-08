@@ -13,7 +13,6 @@ import { TRANSLATIONS } from './l10n';
             <kbq-form-field>
                 <kbq-label>{{ mode.label }}</kbq-label>
                 <kbq-slider
-                    showTooltip
                     [max]="60"
                     [value]="[25, 35]"
                     [minDistance]="10"
@@ -26,9 +25,13 @@ import { TRANSLATIONS } from './l10n';
     styles: `
         :host {
             display: grid;
-            gap: 10px;
+            align-content: center;
+            gap: var(--kbq-size-l);
             width: min(100%, 320px);
             margin: auto;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

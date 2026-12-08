@@ -10,9 +10,13 @@ import { KbqSlider } from '@koobiq/components/slider';
     `,
     styles: `
         :host {
-            display: block;
+            display: grid;
+            align-content: center;
             width: min(100%, 320px);
             margin: auto;
+            min-height: 120px;
+            box-sizing: border-box;
+            padding-block: var(--kbq-size-l);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

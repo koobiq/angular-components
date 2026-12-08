@@ -98,6 +98,9 @@ test.describe('Slider interactions', () => {
         const tooltip = page.locator('.kbq-slider__tooltip:visible');
 
         await lower.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press(keyName[TAB]);
+        await expect(lower).toBeFocused();
         await expect(tooltip).toHaveText('25');
         await upper.hover();
         await page.mouse.move(0, 0);
@@ -375,7 +378,47 @@ test.describe('Slider interactions', () => {
         await expect(hybrid.getByRole('slider')).toHaveValue('70');
     });
 
-    test('keeps the tooltip 4 px from the visible thumb until focus leaves', async ({ page }) => {
+    test('shows a focus ring when clicking the form-field label', async ({ page }) => {
+        const range = page.getByTestId('range-tooltip');
+        const thumb = range.getByRole('slider').first();
+        const shape = range.locator('.kbq-slider__thumb-shape').first();
+        const focusRingOpacity = () => shape.evaluate((element) => getComputedStyle(element, '::after').opacity);
+
+        await page.locator('kbq-label').filter({ hasText: 'Price range' }).click();
+        await expect(thumb).toBeFocused();
+        await expect.poll(focusRingOpacity).toBe('1');
+        await expect(page.locator('.kbq-slider__tooltip')).toBeHidden();
+
+        await thumb.click();
+        await expect(thumb).toBeFocused();
+        await expect.poll(focusRingOpacity).toBe('0');
+    });
+
+    test('clears the thumb focus ring after a mouse drag', async ({ page }) => {
+        const range = page.getByTestId('range-tooltip');
+        const thumbs = range.getByRole('slider');
+        const thumb = thumbs.last();
+        const shape = range.locator('.kbq-slider__thumb-shape').last();
+        const focusRingOpacity = () => shape.evaluate((element) => getComputedStyle(element, '::after').opacity);
+
+        await thumbs.first().focus();
+        await page.keyboard.press(keyName[TAB]);
+        await expect(thumb).toBeFocused();
+        await expect.poll(focusRingOpacity).toBe('1');
+
+        const area = await thumb.boundingBox();
+
+        await page.mouse.move(area!.x + area!.width / 2, area!.y + area!.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(area!.x + area!.width / 2 - 25, area!.y + area!.height / 2);
+        await expect.poll(focusRingOpacity).toBe('1');
+        await page.mouse.up();
+
+        await expect(thumb).toBeFocused();
+        await expect.poll(focusRingOpacity).toBe('0');
+    });
+
+    test('keeps the tooltip 4 px from the thumb during drag and hides it after release', async ({ page }) => {
         const range = page.getByTestId('range-tooltip');
         const thumb = range.getByRole('slider').first();
         const shape = range.locator('.kbq-slider__thumb-shape').first();
@@ -386,19 +429,22 @@ test.describe('Slider interactions', () => {
         await page.mouse.move(area!.x + area!.width / 2, area!.y + area!.height / 2);
         await page.mouse.down();
         await page.mouse.move(area!.x + area!.width / 2 - 25, area!.y + area!.height / 2);
-        await page.mouse.up();
-
         const tooltip = page.locator('.kbq-slider__tooltip');
 
-        await expect(tooltip).toBeVisible();
-        await expect
-            .poll(async () => {
-                const [body, label] = await Promise.all([shape.boundingBox(), tooltip.boundingBox()]);
+        try {
+            await expect(tooltip).toBeVisible();
+            await expect
+                .poll(async () => {
+                    const [body, label] = await Promise.all([shape.boundingBox(), tooltip.boundingBox()]);
 
-                return Math.round(body!.y - label!.y - label!.height);
-            })
-            .toBe(4);
-        await page.getByRole('button', { name: 'Write 42', exact: true }).focus();
+                    return Math.round(body!.y - label!.y - label!.height);
+                })
+                .toBe(4);
+        } finally {
+            await page.mouse.up();
+        }
+
+        await expect(thumb).toBeFocused();
         await expect(tooltip).toBeHidden();
     });
 });
