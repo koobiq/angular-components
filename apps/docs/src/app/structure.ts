@@ -688,7 +688,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'file upload',
                     hasApi: true,
                     apiId: 'file-upload',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-16')
                 },
                 {
                     id: DocsStructureItemId.FilterBar,

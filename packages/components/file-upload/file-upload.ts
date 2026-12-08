@@ -174,15 +174,18 @@ export abstract class KbqFileUploadBase {
      * notify nothing a signal could follow.
      */
     private readonly requiredByValidator = signal(false);
+    private readonly requiredByAttribute = signal(false);
 
-    /** Whether the bound form control has `Validators.required`. @docs-private */
-    protected readonly isRequired: Signal<boolean> = this.requiredByValidator;
+    /** Whether the upload is required by attribute or by `Validators.required`. @docs-private */
+    protected readonly isRequired: Signal<boolean> = computed(
+        () => this.requiredByAttribute() || this.requiredByValidator()
+    );
 
     /**
      * Whether the label of a required upload ends with the `*` marker.
      * Same switch as on `kbq-form-field`, including `KBQ_FORM_FIELD_DEFAULT_OPTIONS`. Defaults to `false`.
      */
-    abstract readonly showRequiredMarker: Signal<boolean>;
+    readonly showRequiredMarker: Signal<boolean> = signal(false);
 
     /**
      * Tracks whether the component is in an error state based on the control, parent form,
@@ -289,9 +292,14 @@ export abstract class KbqFileUploadBase {
      *
      * @docs-private
      */
-    protected syncFieldState(invalid: boolean): void {
-        this.describedByInvalid.set(invalid);
+    protected syncFieldState(errorState: boolean): void {
+        this.describedByInvalid.set(errorState);
         this.requiredByValidator.set(!!this.ngControl?.control?.hasValidator(Validators.required));
+    }
+
+    /** @docs-private */
+    protected syncRequiredFromHost(required: boolean): void {
+        this.requiredByAttribute.set(required);
     }
 
     /** @docs-private */

@@ -440,7 +440,7 @@ describe(KbqMultipleFileUploadComponent.name, () => {
             expect(label.textContent).toContain('Attachments');
             expect(label.htmlFor).toBe(input.id);
             expect(label.id).toBe(`${input.id}-label`);
-            expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+            expect(input.getAttribute('aria-labelledby')).toBe(`${label.id} ${input.id}-browse`);
         });
 
         it('should mark a required upload and show the marker when asked', () => {
@@ -1495,7 +1495,7 @@ describe(KbqSingleFileUploadComponent.name, () => {
             expect(label.textContent).toContain('Attachment');
             expect(label.htmlFor).toBe(input.id);
             expect(label.id).toBe(`${input.id}-label`);
-            expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+            expect(input.getAttribute('aria-labelledby')).toBe(`${label.id} ${input.id}-browse`);
         });
 
         it('should mark an upload with Validators.required and show the marker when asked', () => {
@@ -1532,6 +1532,45 @@ describe(KbqSingleFileUploadComponent.name, () => {
             const label: HTMLLabelElement = requiredFixture.nativeElement.querySelector('label.kbq-file-upload__label');
 
             expect(label.classList.contains('kbq-file-upload__label_required')).toBe(true);
+        });
+
+        it('should point the projected label at the file input when the host has an id', () => {
+            const labelFixture = TestBed.createComponent(SingleFileUploadWithHostId);
+
+            labelFixture.detectChanges();
+            labelFixture.detectChanges();
+
+            const host: HTMLElement = labelFixture.nativeElement.querySelector('kbq-single-file-upload');
+            const input: HTMLInputElement = labelFixture.componentInstance.fileUpload().input!.nativeElement;
+            const label: HTMLLabelElement = labelFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(host.id).toBe('attachments');
+            expect(input.id).toBe('attachments-file');
+            expect(label.htmlFor).toBe(input.id);
+            expect(document.getElementById(input.id)).toBe(input);
+        });
+
+        it('should treat the required attribute like Validators.required for marker and aria-required', () => {
+            const requiredFixture = TestBed.createComponent(SingleFileUploadWithRequiredAttribute);
+
+            requiredFixture.detectChanges();
+            requiredFixture.detectChanges();
+
+            const input: HTMLInputElement = requiredFixture.componentInstance.fileUpload().input!.nativeElement;
+            const label: HTMLLabelElement = requiredFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(input.getAttribute('aria-required')).toBe('true');
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(true);
+        });
+
+        it('should not project kbq-error when only the selected file has hasError', () => {
+            const hintFixture = TestBed.createComponent(SingleFileUploadWithHintAndError);
+
+            hintFixture.componentInstance.control.setValue({ file: createMockFile(FILE_NAME), hasError: true });
+            hintFixture.componentInstance.control.updateValueAndValidity();
+            hintFixture.detectChanges();
+
+            expect(hintFixture.nativeElement.querySelector('kbq-error')).toBeNull();
         });
 
         it('should mark the file input invalid while the control is in an error state', () => {
@@ -3055,6 +3094,34 @@ class MultipleFileUploadWithLabel {
 })
 class SingleFileUploadWithLabel {
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+}
+
+@Component({
+    selector: 'single-file-upload-with-host-id',
+    imports: [KbqFileUploadModule, KbqFormFieldModule],
+    template: `
+        <kbq-single-file-upload #fileUpload id="attachments">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `
+})
+class SingleFileUploadWithHostId {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+}
+
+@Component({
+    selector: 'single-file-upload-with-required-attribute',
+    imports: [KbqFileUploadModule, KbqFormFieldModule, ReactiveFormsModule],
+    template: `
+        <kbq-single-file-upload #fileUpload required showRequiredMarker [formControl]="control">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `
+})
+class SingleFileUploadWithRequiredAttribute {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    readonly control = new FormControl<KbqFileItem | null>(null);
 }
 
 @Component({

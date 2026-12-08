@@ -338,11 +338,11 @@ describe('KbqFileLoader', () => {
             expect(inputElement.accept).toBe('.pdf');
         });
 
-        it('should prioritize context id over component for', () => {
+        it('should prioritize component for over context id', () => {
             component.for = 'component-id';
             component.contextId = 'context-id';
             fixture.detectChanges();
-            expect(inputElement.id).toBe('context-id');
+            expect(inputElement.id).toBe('component-id');
         });
 
         it('should prioritize context onlyDirectory over component onlyDirectory', () => {

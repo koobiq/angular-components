@@ -119,7 +119,7 @@ export class KbqFileLoader {
     protected readonly innerAccept = computed(() => this.fileUploadContext?.accept() ?? this.accept());
 
     /** @docs-private */
-    protected readonly innerFor = computed(() => this.fileUploadContext?.id() ?? this.for());
+    protected readonly innerFor = computed(() => this.for() ?? this.fileUploadContext?.id() ?? null);
 
     /** @docs-private */
     protected readonly innerOnlyDirectory = computed(

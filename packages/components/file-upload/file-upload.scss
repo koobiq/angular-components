@@ -39,7 +39,7 @@
     &.kbq-file-upload__label_required .kbq-label::after {
         content: '*';
         content: '*' / '';
-        margin-left: var(--kbq-size-3xs);
+        margin-inline-start: var(--kbq-size-3xs);
         color: var(--kbq-foreground-error);
     }
 }

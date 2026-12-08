@@ -138,10 +138,16 @@ export class KbqMultipleFileUploadComponent
     readonly errorStateMatcherInput = input<ErrorStateMatcher | undefined>(undefined, { alias: 'errorStateMatcher' });
 
     /**
+     * Whether the upload is required. Sets `aria-required` on the file input.
+     * Same attribute as on native inputs and `kbqInput`.
+     */
+    readonly required = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
+
+    /**
      * Whether the label of a required upload ends with the `*` marker.
      * Same switch as on `kbq-form-field`, including `KBQ_FORM_FIELD_DEFAULT_OPTIONS`. Defaults to `false`.
      */
-    readonly showRequiredMarker = input<boolean, boolean | string | null | undefined>(
+    override readonly showRequiredMarker = input<boolean, boolean | string | null | undefined>(
         !!this.formFieldDefaults?.showRequiredMarker,
         { transform: booleanAttribute }
     );
@@ -264,7 +270,7 @@ export class KbqMultipleFileUploadComponent
 
     /** @docs-private */
     get hasHint(): boolean {
-        return this.hint().length > 0 || (this.invalid && this.error().length > 0);
+        return this.hint().length > 0 || (this.errorState && this.error().length > 0);
     }
 
     /**
@@ -351,7 +357,8 @@ export class KbqMultipleFileUploadComponent
             this.updateErrorState();
         }
 
-        this.syncFieldState(this.invalid);
+        this.syncRequiredFromHost(this.required());
+        this.syncFieldState(this.errorState);
     }
 
     ngAfterViewInit() {
@@ -360,7 +367,9 @@ export class KbqMultipleFileUploadComponent
 
     /** Id of the file input the projected label points at. @docs-private */
     protected fileInputId(): string {
-        return this.fileUploadContext.id() || this.inputId();
+        const hostId = this.fileUploadContext.id();
+
+        return hostId ? `${hostId}-file` : this.inputId();
     }
 
     /** Id of the projected label, or `null` when there is none. @docs-private */

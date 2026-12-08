@@ -96,7 +96,7 @@
 
 @if (hasHint) {
     <div class="kbq-file-upload__hint">
-        @if (invalid) {
+        @if (errorState) {
             <ng-content select="kbq-error" />
         }
         <ng-content select="kbq-hint" />
@@ -116,7 +116,7 @@
         [labelledBy]="labelId()"
         [required]="isRequired()"
         [invalid]="invalid"
-        [inputId]="fileUploadContext.id() || inputId()"
+        [inputId]="fileInputId()"
         (fileChange)="onFileSelectedViaClick($event)"
     />
 </ng-template>
