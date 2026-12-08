@@ -1,6 +1,6 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { END, ESCAPE, HOME, LEFT_ARROW, PAGE_DOWN, PAGE_UP, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
-import { Component, signal } from '@angular/core';
+import { Component, signal, ViewEncapsulation } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
     FormControl,
@@ -86,6 +86,13 @@ class RequiredSlider {
     readonly control = new FormControl<number | null>(null, Validators.required);
     readonly commit = vi.fn();
 }
+
+@Component({
+    imports: [KbqSlider],
+    template: '<kbq-slider showTooltip [value]="35" />',
+    encapsulation: ViewEncapsulation.ShadowDom
+})
+class SliderInShadowDom {}
 
 describe('KbqSlider', () => {
     describe('slider values', () => {
@@ -459,6 +466,59 @@ describe('KbqSlider', () => {
             dispatchKeyboardEvent(input, 'keydown', ESCAPE);
             await fixture.whenStable();
             await vi.waitFor(() => expect(document.querySelector('.kbq-slider__tooltip')).toBeNull());
+        });
+
+        it('opens the enabled tooltip on keyboard focus inside Shadow DOM', async () => {
+            const shadowFixture = TestBed.createComponent(SliderInShadowDom);
+
+            await shadowFixture.whenStable();
+            const host: HTMLElement = shadowFixture.nativeElement;
+            const thumb = host.shadowRoot!.querySelector('input')!;
+
+            TestBed.inject(FocusMonitor).focusVia(thumb, 'keyboard');
+            await shadowFixture.whenStable();
+
+            expect(document.activeElement).toBe(host);
+            expect(host.shadowRoot!.activeElement).toBe(thumb);
+            expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('35');
+        });
+
+        it('shows the other thumb tooltip when the pointer tooltip expires during hover delay', async () => {
+            fixture.componentRef.setInput('showTooltip', true);
+            fixture.componentRef.setInput('value', [25, 75]);
+            fixture.detectChanges();
+
+            const host: HTMLElement = fixture.nativeElement;
+            const surface = host.querySelector<HTMLElement>('.kbq-slider__surface')!;
+            const [lowerThumb, upperThumb] = host.querySelectorAll<HTMLElement>('.kbq-slider__thumb');
+
+            surface.setPointerCapture = vi.fn();
+            surface.hasPointerCapture = vi.fn().mockReturnValue(false);
+
+            vi.useFakeTimers();
+
+            try {
+                lowerThumb.dispatchEvent(
+                    new PointerEvent('pointerdown', {
+                        bubbles: true,
+                        isPrimary: true,
+                        pointerId: 1,
+                        pointerType: 'mouse'
+                    })
+                );
+                surface.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+                fixture.detectChanges();
+                expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('25');
+
+                await vi.advanceTimersByTimeAsync(300);
+                upperThumb.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+                await vi.advanceTimersByTimeAsync(400);
+                fixture.detectChanges();
+
+                expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('75');
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('keeps the tooltip hidden by default on keyboard focus and navigation', async () => {

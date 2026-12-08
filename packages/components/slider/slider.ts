@@ -235,8 +235,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
                 this.labelFocused.set(false);
                 if (origin !== 'keyboard' || this.markAnimation) return;
 
-                const focusedElement = this.element.nativeElement.ownerDocument.activeElement;
-                const index = this.thumbInputs().findIndex((thumb) => thumb.nativeElement === focusedElement);
+                const index = this.thumbInputs().findIndex((thumb) => thumb.nativeElement.matches(':focus'));
 
                 if (index >= 0) this.showKeyboardTooltip(index);
             });
@@ -635,7 +634,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         if (this.tooltipOrigin !== 'pointer') return;
 
         clearTimeout(this.tooltipHideTimer);
-        this.tooltipHideTimer = setTimeout(() => this.clearTooltip(), POINTER_TOOLTIP_HIDE_DELAY);
+        this.tooltipHideTimer = setTimeout(() => this.hideTooltip(), POINTER_TOOLTIP_HIDE_DELAY);
     }
 
     protected hover(index: number, event: PointerEvent): void {
@@ -826,8 +825,12 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private clearTooltip(): void {
         clearTimeout(this.tooltipShowTimer);
         clearTimeout(this.tooltipHideTimer);
-        this.tooltipOrigin = undefined;
         this.keyboardTooltipIndex = null;
+        this.hideTooltip();
+    }
+
+    private hideTooltip(): void {
+        this.tooltipOrigin = undefined;
         this.tooltipIndex.set(null);
     }
 }
