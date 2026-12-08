@@ -83,7 +83,7 @@ class SliderWithErrorStateMatcher {
 })
 class RequiredSlider {
     withEditor = false;
-    readonly control = new FormControl<number | null>(null, Validators.required);
+    readonly control = new FormControl<KbqSliderValue | null>(null, Validators.required);
     readonly commit = vi.fn();
 }
 
@@ -692,6 +692,38 @@ describe('KbqSlider', () => {
                 expect(commit).not.toHaveBeenCalled();
                 await fixture.whenStable();
                 expect(thumb.value).toBe('40');
+            }
+        );
+
+        it.each(['slider', 'input-slider'])(
+            'restores a range snapshot when the previous pair changes in %s',
+            async (kind) => {
+                const fixture = TestBed.createComponent(RequiredSlider);
+                const host = fixture.componentInstance;
+                const original: [number, number] = [20, 80];
+
+                host.withEditor = kind === 'input-slider';
+                await fixture.whenStable();
+                host.control.setValue(original);
+                await fixture.whenStable();
+
+                const thumbs: NodeListOf<HTMLInputElement> =
+                    fixture.nativeElement.querySelectorAll('input[type=range]');
+                const [lower, upper] = thumbs;
+
+                lower.focus();
+                dispatchKeyboardEvent(lower, 'keydown', RIGHT_ARROW);
+                expect(host.control.value).toEqual([21, 80]);
+                expect(host.control.value).not.toBe(original);
+
+                original[1] = 90;
+                dispatchKeyboardEvent(lower, 'keydown', ESCAPE);
+                dispatchKeyboardEvent(lower, 'keyup', RIGHT_ARROW);
+                expect(host.control.value).toEqual([20, 80]);
+                expect(host.commit).not.toHaveBeenCalled();
+
+                await fixture.whenStable();
+                expect([lower.value, upper.value]).toEqual(['20', '80']);
             }
         );
 

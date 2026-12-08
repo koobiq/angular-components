@@ -195,11 +195,14 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         return typeof value === 'number' ? [value] : value;
     });
 
-    /** Current form value, including an empty selection. @docs-private */
+    /** Snapshot of the current form value, including an empty selection. @docs-private */
     protected get formValue(): KbqSliderValue | null {
         if (this.parentControl instanceof KbqSliderBase) return this.parentControl.formValue;
+        if (this.empty()) return null;
 
-        return this.empty() ? null : this.current();
+        const value = this.current();
+
+        return typeof value === 'number' ? value : [value[0], value[1]];
     }
 
     constructor() {
