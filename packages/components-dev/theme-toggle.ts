@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KbqThemeService } from '@koobiq/components/core';
 import { KbqToggleModule } from '@koobiq/components/toggle';
@@ -7,7 +7,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
     selector: 'dev-theme-toggle',
     imports: [KbqToggleModule, FormsModule],
     template: `
-        <kbq-toggle [(ngModel)]="isDarkTheme" (change)="theme.toggle()">isDarkTheme</kbq-toggle>
+        <kbq-toggle [(ngModel)]="isDarkTheme" (change)="theme.toggle()">{{ label() }}</kbq-toggle>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
@@ -18,5 +18,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
 })
 export class DevThemeToggle {
     protected readonly theme = inject(KbqThemeService);
+
+    readonly label = input('isDarkTheme');
     readonly isDarkTheme = model(this.theme.colorScheme() === 'dark');
 }

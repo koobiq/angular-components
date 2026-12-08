@@ -12,7 +12,6 @@ bootstrapApplication(DevAllApp, {
         provideRouter(devAllRoutes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
         // `KbqIconRegistry` optionally injects `HttpClient` and throws a descriptive error without it.
         provideHttpClient(),
-        // Required by the sidebar's locale selector, and covers the routes that expect a locale service.
         kbqLocaleServiceProvider(),
         // `KbqNotificationCenterService` is `providedIn: 'root'` and injects `DateAdapter` and `DateFormatter`,
         // which route-level providers cannot reach.

@@ -1,19 +1,19 @@
 @mixin kbq-motion-tokens() {
     @at-root :root {
-        --kbq-animation-duration-minimal: 50ms;
-        --kbq-animation-duration-quick: 100ms;
-        --kbq-animation-duration-micro: 120ms;
-        --kbq-animation-duration-reveal: 150ms;
-        --kbq-animation-duration-transition: 200ms;
-        --kbq-animation-duration-compatibility: 1ms;
+        --kbq-duration-minimal: 50ms;
+        --kbq-duration-quick: 100ms;
+        --kbq-duration-micro: 120ms;
+        --kbq-duration-reveal: 150ms;
+        --kbq-duration-transition: 200ms;
+        --kbq-duration-compatibility: 1ms;
 
-        --kbq-animation-easing-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
-        --kbq-animation-easing-enter: cubic-bezier(0, 0, 0.38, 0.9);
-        --kbq-animation-easing-exit: cubic-bezier(0.2, 0, 1, 0.9);
-        --kbq-animation-easing-linear: linear;
+        --kbq-easing-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+        --kbq-easing-enter: cubic-bezier(0, 0, 0.38, 0.9);
+        --kbq-easing-exit: cubic-bezier(0.2, 0, 1, 0.9);
+        --kbq-easing-linear: linear;
 
-        --kbq-animation-delay-overlay-exit: 100ms;
-        --kbq-animation-delay-content-reveal: 80ms;
-        --kbq-animation-delay-after-exit: var(--kbq-animation-duration-transition);
+        --kbq-delay-overlay-exit: 100ms;
+        --kbq-delay-content-reveal: 80ms;
+        --kbq-delay-after-exit: var(--kbq-duration-transition);
     }
 }

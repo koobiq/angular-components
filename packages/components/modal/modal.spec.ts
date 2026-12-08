@@ -40,11 +40,11 @@ import { KbqDropdownItem, KbqDropdownModule } from '@koobiq/components/dropdown'
 import { KbqModalComponent } from './modal.component';
 import { KbqModalModule } from './modal.module';
 import { KbqModalService } from './modal.service';
-import { type IModalOptionsForService, MODAL_ANIMATE_DURATION, ModalSize } from './modal.type';
+import { type IModalOptionsForService, ModalSize } from './modal.type';
 import { KbqModalControlService } from './modal-control.service';
 import type { KbqModalRef } from './modal-ref.class';
 
-const ANIMATION_DURATION = MODAL_ANIMATE_DURATION * 2;
+const ANIMATION_DURATION = 600;
 
 const createComponent = <T>(component: Type<T>, providers: Provider[] = []): ComponentFixture<T> => {
     TestBed.configureTestingModule({ imports: [component], providers });
@@ -113,6 +113,32 @@ describe('KbqModal', () => {
             expect(spy).toHaveBeenCalledTimes(1);
             expect(modalService.openModals.indexOf(modalRef)).toBeGreaterThan(-1);
             expect(modalService.openModals.length).toBe(1);
+        });
+
+        it('should keep the dialog attached until its closing transition finishes', async () => {
+            const modalRef = modalService.create();
+
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+
+            const dialog = overlayContainerElement.querySelector('.kbq-modal-container')!;
+            const closed = vi.fn();
+            let finish!: () => void;
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            Object.defineProperty(dialog, 'getAnimations', { value: () => [{ finished }] });
+            modalRef.afterClose.subscribe(closed);
+
+            modalRef.close();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(500);
+            expect(dialog.isConnected).toBe(true);
+            expect(closed).not.toHaveBeenCalled();
+
+            finish();
+            await vi.advanceTimersByTimeAsync(1);
+            expect(closed).toHaveBeenCalledTimes(1);
+            expect(dialog.isConnected).toBe(false);
         });
 
         // The emitter passed in the options used to *become* instance.kbqAfterOpen through

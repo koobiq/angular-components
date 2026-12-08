@@ -23,7 +23,7 @@
     stroke-width: 13%;
 
     transform-origin: center center;
-    transition: stroke-dashoffset var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
+    transition: stroke-dashoffset var(--kbq-duration-micro) var(--kbq-easing-standard);
 }
 
 .kbq-progress-spinner__inner {

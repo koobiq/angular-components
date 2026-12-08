@@ -28,7 +28,7 @@
     padding: var(--kbq-dropzone-padding);
     background-color: var(--kbq-dropzone-overlay-background);
     opacity: 0;
-    transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-standard);
+    transition: opacity var(--kbq-duration-quick) var(--kbq-easing-standard);
 
     &.kbq-dropzone-overlay__attached {
         opacity: 1;

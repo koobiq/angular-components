@@ -37,8 +37,8 @@ $z-index-above-content: 2;
 
     transform: translate(var(--kbq-popover-motion-offset-x), var(--kbq-popover-motion-offset-y)) scale(0.97);
     transition:
-        opacity var(--kbq-animation-duration-reveal) var(--kbq-popover-transition-easing),
-        transform var(--kbq-animation-duration-reveal) var(--kbq-popover-transition-easing);
+        opacity var(--kbq-duration-reveal) var(--kbq-popover-transition-easing),
+        transform var(--kbq-duration-reveal) var(--kbq-popover-transition-easing);
 
     &.kbq-popover_placement-top,
     &.kbq-popover_placement-top-left,
@@ -95,7 +95,7 @@ $z-index-above-content: 2;
 @media (prefers-reduced-motion: reduce) {
     .kbq-popover:not(.kbq-animations-disabled, .kbq-popover_motion-disabled) {
         transform: none;
-        transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-popover-transition-easing);
+        transition: opacity var(--kbq-duration-minimal) var(--kbq-popover-transition-easing);
     }
 }
 

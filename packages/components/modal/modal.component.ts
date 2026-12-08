@@ -42,6 +42,7 @@ import { type KbqButtonColor, KbqButtonModule } from '@koobiq/components/button'
 import {
     coerceCanCloseDecision,
     KBQ_A11Y_LOCALE_CONFIGURATION,
+    kbqAfterAnimations,
     kbqAnimationsDisabled,
     type KbqCanClose,
     type KbqCloseReason,
@@ -63,7 +64,6 @@ import {
     type KbqModal,
     type KbqModalAutoFocus,
     type KbqModalConfig,
-    MODAL_ANIMATE_DURATION,
     ModalSize,
     type ModalType,
     type OnClickCallback
@@ -312,9 +312,8 @@ export class KbqModalComponent<T = any, R = any>
 
     /** Phase of the open/close animation, which the class list and the hidden state follow. */
     private readonly animationPhase = signal<AnimationState>(null);
-    private readonly animationActive = signal(false);
+    private readonly enterActive = signal(false);
     private destroyed = false;
-    private animationRunId = 0;
     private cancelAnimationWait: (() => void) | null = null;
 
     /**
@@ -402,7 +401,7 @@ export class KbqModalComponent<T = any, R = any>
         if (phase) {
             classes.push(`zoom-${phase}`);
 
-            if (this.animationActive()) classes.push(`zoom-${phase}-active`);
+            if (phase === 'leave' || this.enterActive()) classes.push(`zoom-${phase}-active`);
         }
 
         return classes.filter(Boolean).join(' ');
@@ -582,7 +581,6 @@ export class KbqModalComponent<T = any, R = any>
 
     ngOnDestroy() {
         this.destroyed = true;
-        this.animationRunId++;
         this.cancelAnimationWait?.();
         this.cancelAnimationWait = null;
 
@@ -1076,7 +1074,6 @@ export class KbqModalComponent<T = any, R = any>
     private changeAnimationState(state: AnimationState) {
         this.animationState = state;
         this.animationPhase.set(state);
-        this.animationActive.set(state === 'leave');
         this.animateMaskTo(state);
 
         if (this.contentComponentRef) {
@@ -1087,11 +1084,12 @@ export class KbqModalComponent<T = any, R = any>
     }
 
     private animateTo(isVisible: boolean): Promise<boolean> {
-        const runId = ++this.animationRunId;
-
         this.cancelAnimationWait?.();
         this.cancelAnimationWait = null;
 
+        const stageEntrance = isVisible && this.animationState !== 'leave' && this.platform.isBrowser;
+
+        this.enterActive.set(!stageEntrance);
         this.changeAnimationState(isVisible ? 'enter' : 'leave');
 
         if (this.animationsDisabled) {
@@ -1107,65 +1105,32 @@ export class KbqModalComponent<T = any, R = any>
         }
 
         return new Promise((resolve) => {
-            let settled = false;
-            let timer: ReturnType<typeof setTimeout> | undefined;
-            let unlisten: (() => void) | undefined;
-            let renderRef: { destroy(): void } | undefined;
+            const awaitMotion = () =>
+                kbqAfterAnimations(
+                    () => this.modalContainer().nativeElement,
+                    () => {
+                        this.cancelAnimationWait = null;
+                        this.changeAnimationState(null);
+                        resolve(true);
+                    },
+                    this.injector
+                );
 
-            const cleanup = () => {
-                if (timer) {
-                    clearTimeout(timer);
-                    timer = undefined;
-                }
+            let wait = stageEntrance
+                ? afterNextRender(
+                      () => {
+                          this.modalContainer().nativeElement.getBoundingClientRect();
+                          this.enterActive.set(true);
+                          wait = awaitMotion();
+                      },
+                      { injector: this.injector }
+                  )
+                : awaitMotion();
 
-                unlisten?.();
-                unlisten = undefined;
-                renderRef?.destroy();
-                renderRef = undefined;
-
-                if (this.cancelAnimationWait === cancel) this.cancelAnimationWait = null;
+            this.cancelAnimationWait = () => {
+                wait.destroy();
+                resolve(false);
             };
-
-            const finish = (completed: boolean) => {
-                if (settled) return;
-
-                settled = true;
-                cleanup();
-
-                if (runId === this.animationRunId && completed) {
-                    this.changeAnimationState(null);
-                }
-
-                resolve(completed);
-            };
-
-            const cancel = () => finish(false);
-
-            this.cancelAnimationWait = cancel;
-            timer = setTimeout(() => finish(true), MODAL_ANIMATE_DURATION);
-
-            renderRef = afterNextRender(
-                () => {
-                    if (runId !== this.animationRunId) {
-                        cancel();
-
-                        return;
-                    }
-
-                    this.animationActive.set(true);
-
-                    const container = this.viewInitialized
-                        ? (this.modalContainer().nativeElement as HTMLElement)
-                        : null;
-
-                    if (container) {
-                        unlisten = this.renderer.listen(container, 'transitionend', (event: TransitionEvent) => {
-                            if (event.target === container && event.propertyName === 'opacity') finish(true);
-                        });
-                    }
-                },
-                { injector: this.injector }
-            );
         });
     }
 

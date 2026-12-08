@@ -14,7 +14,7 @@ export const DEV_APPS_WITHOUT_ROUTE: readonly string[] = [
 ];
 
 /**
- * One lazy route per sibling dev app; the path is the directory name and doubles as the sidebar label.
+ * One lazy route per sibling dev app; the path is the directory name.
  *
  * The `import()` specifiers are written out because the bundler cannot code-split a computed specifier.
  * Nothing but `@angular/router` may be imported into this file: any other import would land in the

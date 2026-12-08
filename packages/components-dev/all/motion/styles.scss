@@ -2,6 +2,8 @@
 
 dev-motion-app {
     display: block;
+    block-size: 100%;
+    overflow: auto;
     container-type: inline-size;
 }
 
@@ -21,16 +23,22 @@ dev-motion-app {
     }
 }
 
+.dev-motion__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--kbq-size-m);
+    align-items: center;
+}
+
 .dev-motion-card {
     display: grid;
     gap: var(--kbq-size-m);
-
     min-inline-size: 0;
-    padding: var(--kbq-size-m);
+}
 
-    background: var(--kbq-background-bg);
-    border: 1px solid var(--kbq-line-contrast-less);
-    border-radius: var(--kbq-size-m);
+.dev-motion-card + .dev-motion-card {
+    padding-block-start: var(--kbq-size-l);
+    border-block-start: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
 }
 
 .dev-motion-card__header,
@@ -46,13 +54,15 @@ dev-motion-app {
 }
 
 .dev-motion-comparison {
-    @container (inline-size < 560px) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--kbq-size-m);
+}
+
+@container (inline-size < 560px) {
+    .dev-motion-comparison {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .dev-motion-sample {
@@ -72,12 +82,12 @@ dev-motion-app {
 }
 
 .dev-motion-sample_after {
-    --dev-motion-toggle-duration: var(--kbq-animation-duration-quick);
-    --dev-motion-toggle-easing: var(--kbq-animation-easing-standard);
-    --dev-motion-panel-enter-duration: var(--kbq-animation-duration-reveal);
-    --dev-motion-panel-exit-duration: var(--kbq-animation-duration-quick);
-    --dev-motion-panel-enter-easing: var(--kbq-animation-easing-enter);
-    --dev-motion-panel-exit-easing: var(--kbq-animation-easing-exit);
+    --dev-motion-toggle-duration: var(--kbq-duration-quick);
+    --dev-motion-toggle-easing: var(--kbq-easing-standard);
+    --dev-motion-panel-enter-duration: var(--kbq-duration-reveal);
+    --dev-motion-panel-exit-duration: var(--kbq-duration-quick);
+    --dev-motion-panel-enter-easing: var(--kbq-easing-enter);
+    --dev-motion-panel-exit-easing: var(--kbq-easing-exit);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -92,7 +102,7 @@ dev-motion-app {
     display: grid;
     place-items: center;
 
-    min-block-size: 88px;
+    min-block-size: 200px;
     overflow: hidden;
 
     background: var(--kbq-background-bg-secondary);
@@ -129,6 +139,25 @@ dev-motion-app {
 }
 
 .dev-motion-toggle {
+    display: grid;
+    place-items: center;
+
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+
+    background: transparent;
+    border: 0;
+    border-radius: var(--kbq-size-s);
+
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--kbq-states-line-focus-theme);
+    }
+}
+
+.dev-motion-toggle__track {
     display: flex;
     align-items: center;
 
@@ -139,7 +168,7 @@ dev-motion-app {
     border-radius: var(--kbq-size-l);
 }
 
-.dev-motion-toggle_on {
+.dev-motion-toggle[aria-checked='true'] .dev-motion-toggle__track {
     background: var(--kbq-background-theme);
 }
 
@@ -153,18 +182,22 @@ dev-motion-app {
 
     transition: transform var(--dev-motion-toggle-duration) var(--dev-motion-toggle-easing);
 
-    .dev-motion-toggle_on & {
+    .dev-motion-toggle[aria-checked='true'] & {
         transform: translateX(12px);
     }
 }
 
-.kbq-toast:has(.dev-motion-toast-before) {
-    transition: none;
-    animation: dev-motion-toast-before-enter 150ms ease-out;
-}
+@media (prefers-reduced-motion: no-preference) {
+    .kbq-toast:has(.dev-motion-toast-before):not(.kbq-animations-disabled) {
+        transition: none;
+        animation: dev-motion-toast-before-enter 150ms ease-out;
+    }
 
-.kbq-toast:has(.dev-motion-toast-before).kbq-toast_leaving {
-    animation: dev-motion-toast-before-leave 300ms ease-in forwards;
+    .kbq-toast.kbq-toast_leaving:has(.dev-motion-toast-before):not(.kbq-animations-disabled) {
+        opacity: 1;
+        transform: none;
+        animation: dev-motion-toast-before-leave 300ms ease-in forwards;
+    }
 }
 
 .dev-motion-panel {
@@ -242,13 +275,13 @@ dev-motion-app {
     .dev-motion-sample_after .dev-motion-panel {
         opacity: 0;
         transform: none;
-        transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-exit);
+        transition: opacity var(--kbq-duration-quick) var(--kbq-easing-exit);
         animation: none;
     }
 
     .dev-motion-sample_after .dev-motion-panel_open {
         opacity: 1;
-        transition: opacity var(--kbq-animation-duration-quick) var(--kbq-animation-easing-enter);
+        transition: opacity var(--kbq-duration-quick) var(--kbq-easing-enter);
     }
 }
 
@@ -296,6 +329,15 @@ dev-motion-app {
     place-items: start stretch;
 }
 
+.dev-motion-stage_tabs {
+    padding: var(--kbq-size-xxl);
+}
+
+.dev-motion-tab-content {
+    margin: 0;
+    padding-block-start: var(--kbq-size-s);
+}
+
 .dev-motion-tooltip-actions {
     display: flex;
     flex-wrap: wrap;
@@ -303,19 +345,18 @@ dev-motion-app {
     align-items: center;
 }
 
-::ng-deep .dev-motion-tooltip_before {
-    --kbq-animation-duration-reveal: 200ms;
-    --kbq-animation-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+.dev-motion-tooltip_before {
+    --kbq-duration-reveal: 200ms;
+    --kbq-easing-enter: cubic-bezier(0, 0, 0.2, 1);
 }
 
-::ng-deep .kbq-tooltip.dev-motion-tooltip_before {
+.kbq-tooltip.dev-motion-tooltip_before {
     opacity: 0;
     transform: scale(0);
     transition: none;
 }
 
-::ng-deep
-    .kbq-tooltip.dev-motion-tooltip_before:is(
+.kbq-tooltip.dev-motion-tooltip_before:is(
         .kbq-tooltip_placement-top,
         .kbq-tooltip_placement-top-left,
         .kbq-tooltip_placement-top-right,
@@ -332,22 +373,22 @@ dev-motion-app {
     transform-origin: center;
 }
 
-::ng-deep .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible {
+.kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible {
     opacity: 1;
     transform: scale(1);
-    animation: kbq-tooltip-enter var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
+    animation: kbq-tooltip-enter var(--kbq-duration-reveal) var(--kbq-easing-enter);
 }
 
-::ng-deep .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_hover-triggered {
+.kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_hover-triggered {
     transition: none;
 }
 
-::ng-deep .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible.kbq-animations-disabled {
+.kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible.kbq-animations-disabled {
     animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    ::ng-deep .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible {
+    .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible {
         animation: none;
     }
 }
@@ -365,15 +406,22 @@ dev-motion-app {
 }
 
 .dev-motion-select {
-    inline-size: min(100%, 176px);
+    inline-size: 100%;
+    max-inline-size: 200px;
 }
 
-.dev-motion-content-panel {
+.dev-motion-content-panel.kbq-content-panel-container {
     --kbq-content-panel-vertical-padding: var(--kbq-size-m);
 
-    block-size: 176px;
+    min-inline-size: 0;
+    block-size: 600px;
     background: var(--kbq-background-bg-secondary);
     border-radius: var(--kbq-size-s);
+
+    > .kbq-content-panel-container__panel {
+        inset-block: 8px 0;
+        block-size: auto;
+    }
 }
 
 .dev-motion-content-panel__main {
@@ -383,26 +431,26 @@ dev-motion-app {
     overflow-wrap: anywhere;
 }
 
-::ng-deep .dev-motion-sidepanel .kbq-sidepanel-container {
+.dev-motion-sidepanel .kbq-sidepanel-container {
     --kbq-sidepanel-size-small-width: min(400px, calc(100vw - var(--kbq-size-l)));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    ::ng-deep .dev-motion-dropdown_before {
+    .dev-motion-dropdown_before {
         --kbq-connected-overlay-enter-animation: none;
         --kbq-connected-overlay-exit-animation: none;
     }
 
-    :host ::ng-deep .dev-motion-sample_before {
+    dev-motion-app .dev-motion-sample_before {
         .kbq-accordion-trigger__icon {
-            --kbq-animation-duration-micro: 300ms;
-            --kbq-animation-easing-standard: ease-out;
+            --kbq-duration-micro: 300ms;
+            --kbq-easing-standard: ease-out;
         }
 
         .kbq-accordion-content {
-            --kbq-animation-duration-transition: 300ms;
-            --kbq-animation-easing-enter: ease-out;
-            --kbq-animation-easing-exit: ease-out;
+            --kbq-duration-transition: 300ms;
+            --kbq-easing-enter: ease-out;
+            --kbq-easing-exit: ease-out;
 
             &[data-state='open'],
             &[data-state='closed'] {
@@ -412,21 +460,21 @@ dev-motion-app {
         }
 
         .kbq-tab-list__active-tab-underline {
-            --kbq-animation-duration-transition: 200ms;
-            --kbq-animation-easing-standard: ease-in-out;
+            --kbq-duration-transition: 200ms;
+            --kbq-easing-standard: ease-in-out;
         }
 
         .kbq-tab-label_underlined {
-            --kbq-animation-duration-micro: 200ms;
-            --kbq-animation-easing-standard: ease-in-out;
+            --kbq-duration-micro: 200ms;
+            --kbq-easing-standard: ease-in-out;
         }
 
         .dev-motion-content-panel {
             --kbq-content-panel-easing-enter: cubic-bezier(0, 0, 0.2, 1);
-            --kbq-animation-easing-exit: cubic-bezier(0.4, 0, 1, 1);
+            --kbq-easing-exit: cubic-bezier(0.4, 0, 1, 1);
 
             .kbq-content-panel-container__scrollbar:not(.kbq-animations-disabled) {
-                transition: margin-right 150ms var(--kbq-animation-easing-exit);
+                transition: margin-right 150ms var(--kbq-easing-exit);
             }
 
             &.kbq-content-panel-container__opened
@@ -441,57 +489,63 @@ dev-motion-app {
             }
 
             .kbq-content-panel-container__panel_leave:not(.kbq-animations-disabled) {
+                opacity: 1;
+                transform: none;
                 transition: none;
-                animation: dev-motion-content-panel-slide-out 125ms var(--kbq-animation-easing-exit) forwards;
+                animation: dev-motion-content-panel-slide-out 125ms var(--kbq-easing-exit) forwards;
             }
         }
     }
 
-    ::ng-deep .kbq-popover.dev-motion-popover_before:not(.kbq-popover_visible) {
+    .kbq-popover.dev-motion-popover_before:not(.kbq-popover_visible) {
         transform: scale(1, 0.8);
         transition: none;
     }
 
-    ::ng-deep .kbq-popover.dev-motion-popover_before.kbq-popover_visible {
-        --kbq-animation-duration-reveal: 120ms;
+    .kbq-popover.dev-motion-popover_before.kbq-popover_visible {
+        --kbq-duration-reveal: 120ms;
         --kbq-popover-transition-easing: cubic-bezier(0, 0, 0.2, 1);
     }
 
-    ::ng-deep .dev-motion-modal_before .kbq-modal-container {
-        --kbq-animation-duration-transition: 300ms;
-        --kbq-animation-easing-enter: cubic-bezier(0.075, 0.82, 0.165, 1);
-        --kbq-animation-easing-exit: cubic-bezier(0.785, 0.135, 0.15, 0.86);
+    .dev-motion-modal_before .kbq-modal-container {
+        --kbq-duration-transition: 300ms;
+        --kbq-easing-enter: cubic-bezier(0.075, 0.82, 0.165, 1);
+        --kbq-easing-exit: cubic-bezier(0.785, 0.135, 0.15, 0.86);
 
         &[class~='zoom-enter'],
         &[class~='zoom-leave'] {
-            animation-duration: var(--kbq-animation-duration-transition);
+            transition: none;
+            animation-duration: var(--kbq-duration-transition);
+            animation-fill-mode: both;
         }
 
         &[class~='zoom-enter'][class~='zoom-enter-active'] {
             animation-name: mcZoomIn;
+            animation-timing-function: var(--kbq-easing-enter);
         }
 
         &[class~='zoom-leave'][class~='zoom-leave-active'] {
             animation-name: mcZoomOut;
+            animation-timing-function: var(--kbq-easing-exit);
         }
     }
 
-    ::ng-deep .kbq-modal-mask:has(+ .dev-motion-modal_before) {
-        --kbq-animation-duration-transition: 300ms;
-        --kbq-animation-easing-enter: ease-out;
-        --kbq-animation-easing-exit: ease-out;
+    .kbq-modal-mask:has(+ .dev-motion-modal_before) {
+        --kbq-duration-transition: 300ms;
+        --kbq-easing-enter: ease-out;
+        --kbq-easing-exit: ease-out;
 
         &[class~='fade-enter'],
         &[class~='fade-leave'] {
-            animation-duration: var(--kbq-animation-duration-transition);
+            animation-duration: var(--kbq-duration-transition);
             animation-timing-function: ease-out;
         }
     }
 
-    ::ng-deep .dev-motion-sidepanel_before .kbq-sidepanel-container {
-        --kbq-animation-duration-transition: 300ms;
+    .dev-motion-sidepanel_before .kbq-sidepanel-container {
+        --kbq-duration-transition: 300ms;
         --kbq-sidepanel-motion-easing: cubic-bezier(0.455, 0.03, 0.515, 0.955);
-        --kbq-animation-easing-exit: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+        --kbq-easing-exit: cubic-bezier(0.455, 0.03, 0.515, 0.955);
     }
 }
 
@@ -508,7 +562,7 @@ dev-motion-app {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :host ::ng-deep .dev-motion-sample .kbq-tab-label_underlined {
-        --kbq-animation-duration-micro: 0ms;
+    dev-motion-app .dev-motion-sample .kbq-tab-label_underlined {
+        --kbq-duration-micro: 0ms;
     }
 }

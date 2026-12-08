@@ -6,11 +6,6 @@
     @include squircle.kbq-squircle(var(--kbq-toast-size-container-border-radius));
     @include animation.kbq-animations-off(false);
 
-    @starting-style {
-        opacity: 0;
-        transform: var(--kbq-toast-edge-transform, translateX(120%));
-    }
-
     display: flex;
 
     box-sizing: border-box;
@@ -23,8 +18,8 @@
 
     transform: none;
     transition:
-        transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter),
-        opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-enter);
+        transform var(--kbq-duration-reveal) var(--kbq-easing-enter),
+        opacity var(--kbq-duration-reveal) var(--kbq-easing-enter);
 
     &.kbq-toast_leaving {
         @include animation.kbq-animations-off(false);
@@ -38,9 +33,16 @@
 
         transform: var(--kbq-toast-edge-transform, translateX(120%));
         transition:
-            transform var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
-            opacity var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit),
-            height var(--kbq-animation-duration-reveal) var(--kbq-animation-easing-exit);
+            transform var(--kbq-duration-reveal) var(--kbq-easing-exit),
+            opacity var(--kbq-duration-reveal) var(--kbq-easing-exit),
+            height var(--kbq-duration-reveal) var(--kbq-easing-exit);
+    }
+}
+
+@starting-style {
+    .kbq-toast {
+        opacity: 0;
+        transform: var(--kbq-toast-edge-transform, translateX(120%));
     }
 }
 
@@ -67,22 +69,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .kbq-toast:not(.kbq-animations-disabled) {
-        @starting-style {
+    @starting-style {
+        .kbq-toast:not(.kbq-animations-disabled) {
             opacity: 0;
             transform: none;
         }
+    }
 
+    .kbq-toast:not(.kbq-animations-disabled) {
         transform: none;
-        transition: opacity var(--kbq-animation-duration-minimal) var(--kbq-animation-easing-enter);
+        transition: opacity var(--kbq-duration-minimal) var(--kbq-easing-enter);
     }
 
     .kbq-toast.kbq-toast_leaving:not(.kbq-animations-disabled) {
         transform: none;
         transition:
-            opacity var(--kbq-animation-duration-minimal) var(--kbq-animation-easing-exit),
-            height var(--kbq-animation-duration-compatibility) var(--kbq-animation-easing-linear)
-                var(--kbq-animation-duration-minimal);
+            opacity var(--kbq-duration-minimal) var(--kbq-easing-exit),
+            height var(--kbq-duration-compatibility) var(--kbq-easing-linear) var(--kbq-duration-minimal);
     }
 }
 

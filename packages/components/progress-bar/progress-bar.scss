@@ -59,7 +59,7 @@
     &.kbq-progress-bar_determinate .kbq-progress-bar__line {
         @include animation.kbq-animations-off();
 
-        transition: width var(--kbq-animation-duration-micro) var(--kbq-animation-easing-standard);
+        transition: width var(--kbq-duration-micro) var(--kbq-easing-standard);
     }
 
     &.kbq-progress-bar_indeterminate .kbq-progress-bar__line {

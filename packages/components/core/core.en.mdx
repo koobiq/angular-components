@@ -464,19 +464,20 @@ For SCSS builds, use the following mixins:
 
 `kbq-core()` emits the animation tokens as CSS custom properties on `:root`. Components and CDK overlays attached directly under `body` inherit these properties in both themes.
 
-| CSS custom property                      | Default value                              | Use                                                                                                           |
-| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `--kbq-animation-duration-minimal`       | `50ms`                                     | Very short UI effects                                                                                         |
-| `--kbq-animation-duration-quick`         | `100ms`                                    | Fast feedback, such as a press without a change in size or position                                           |
-| `--kbq-animation-duration-micro`         | `120ms`                                    | Local feedback, such as selection, copying, or a small state change                                           |
-| `--kbq-animation-duration-reveal`        | `150ms`                                    | Showing or hiding a small element, or revealing content in sequence                                           |
-| `--kbq-animation-duration-transition`    | `200ms`                                    | Moving between menu levels, opening or closing a dialog or panel, or changing a larger area                   |
-| `--kbq-animation-duration-compatibility` | `1ms`                                      | Technical transitions that need to fire `transitionend` or complete size observation without visible movement |
-| `--kbq-animation-easing-standard`        | `cubic-bezier(.2, 0, .38, .9)`             | State changes, presses, selection, and movement between menu levels                                           |
-| `--kbq-animation-easing-enter`           | `cubic-bezier(0, 0, .38, .9)`              | Showing menus, dialogs, panels, and content                                                                   |
-| `--kbq-animation-easing-exit`            | `cubic-bezier(.2, 0, 1, .9)`               | Hiding menus, dialogs, panels, and content                                                                    |
-| `--kbq-animation-easing-linear`          | `linear`                                   | Constant-speed cycles, such as a spinning indicator                                                           |
-| `--kbq-animation-delay-overlay-exit`     | `100ms`                                    | Delays hiding a dropdown panel until its exit animation finishes                                              |
-| `--kbq-animation-delay-after-exit`       | `var(--kbq-animation-duration-transition)` | Defers a `visibility` change until the exit transition finishes                                               |
+| CSS custom property            | Default value                    | Use                                                                                                           |
+| ------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `--kbq-duration-minimal`       | `50ms`                           | Very short UI effects                                                                                         |
+| `--kbq-duration-quick`         | `100ms`                          | Fast feedback, such as a press without a change in size or position                                           |
+| `--kbq-duration-micro`         | `120ms`                          | Local feedback, such as selection, copying, or a small state change                                           |
+| `--kbq-duration-reveal`        | `150ms`                          | Showing or hiding a small element, or revealing content in sequence                                           |
+| `--kbq-duration-transition`    | `200ms`                          | Moving between menu levels, opening or closing a dialog or panel, or changing a larger area                   |
+| `--kbq-duration-compatibility` | `1ms`                            | Technical transitions that need to fire `transitionend` or complete size observation without visible movement |
+| `--kbq-easing-standard`        | `cubic-bezier(.2, 0, .38, .9)`   | State changes, presses, selection, and movement between menu levels                                           |
+| `--kbq-easing-enter`           | `cubic-bezier(0, 0, .38, .9)`    | Showing menus, dialogs, panels, and content                                                                   |
+| `--kbq-easing-exit`            | `cubic-bezier(.2, 0, 1, .9)`     | Hiding menus, dialogs, panels, and content                                                                    |
+| `--kbq-easing-linear`          | `linear`                         | Constant-speed cycles, such as a spinning indicator                                                           |
+| `--kbq-delay-overlay-exit`     | `100ms`                          | Delays hiding a dropdown panel until its exit animation finishes                                              |
+| `--kbq-delay-content-reveal`   | `80ms`                           | Delays the reveal of item labels when the vertical navbar expands                                             |
+| `--kbq-delay-after-exit`       | `var(--kbq-duration-transition)` | Defers a `visibility` change until the exit transition finishes                                               |
 
 Use the delay tokens for CSS `animation-delay` and `transition-delay`. Configure interaction delays such as `enterDelay`, `leaveDelay`, debounce, and loading or auto-dismiss timers separately.

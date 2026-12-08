@@ -1,6 +1,6 @@
 # DS-5616 Angular Motion Implementation Plan
 
-> **Datepicker follow-up (2026-11-29):** The dedicated calendar-enter delay was removed when Datepicker adopted Dropdown's connected-overlay motion. The original plan below records the earlier design; `--kbq-animation-delay-calendar-enter` is no longer part of the public token set.
+> **Datepicker follow-up (2026-11-29):** The dedicated calendar-enter delay was removed when Datepicker adopted Dropdown's connected-overlay motion. The original plan below records the earlier design; `--kbq-delay-calendar-enter` is no longer part of the public token set.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` to implement this plan task by task. Each task needs an independent review before the next task starts. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -14,17 +14,17 @@
 
 ## Global Constraints
 
-- Product effects below 80 ms use `--kbq-animation-duration-minimal: 50ms`.
-- Source values 80, 90 and 100 ms use `--kbq-animation-duration-quick: 100ms`.
-- Source value 110 ms uses `--kbq-animation-duration-micro: 120ms`.
+- Product effects below 80 ms use `--kbq-duration-minimal: 50ms`.
+- Source values 80, 90 and 100 ms use `--kbq-duration-quick: 100ms`.
+- Source value 110 ms uses `--kbq-duration-micro: 120ms`.
 - Other product durations up to and including 600 ms map by purpose to `micro: 120ms`, `reveal: 150ms` or `transition: 200ms`.
 - A duration above 600 ms leaves its entire animation declaration unchanged, including easing and delay.
-- The 1 ms CDK/size-observer sentinel uses `--kbq-animation-duration-compatibility: 1ms`; zero duration and `none` remain zero/no motion.
+- The 1 ms CDK/size-observer sentinel uses `--kbq-duration-compatibility: 1ms`; zero duration and `none` remain zero/no motion.
 - Use Standard `cubic-bezier(.2, 0, .38, .9)`, Enter `cubic-bezier(0, 0, .38, .9)`, Exit `cubic-bezier(.2, 0, 1, .9)` and Linear `linear` only for constant-speed cycles.
 - CSS `animation-delay` and `transition-delay` use the named delay tokens. Tooltip/Popover trigger delays, debounce and message/loading timers retain their behavioral values.
 - Motion tokens are emitted from core styles in `:root`; preserve the existing Sass override hooks for the overlay backdrop.
 - Clamped Text/List public `duration` input types and default numeric value (`100`) remain unchanged. Explicit input wins; when input is omitted, Web Animations API reads the computed quick token and falls back to 100 ms if styles are unavailable.
-- Clamped Text/List state-change motion uses `--kbq-animation-easing-standard` for Web Animations API, with the specified cubic-bezier as its fallback.
+- Clamped Text/List state-change motion uses `--kbq-easing-standard` for Web Animations API, with the specified cubic-bezier as its fallback.
 - Preserve named keyframes, `prefers-reduced-motion`, `.kbq-animations-disabled` and `kbq-animations-off()` behavior.
 - Modify Angular only. Do not change React, `@koobiq/design-tokens` or the supplied Motion Lab HTML.
 
@@ -50,8 +50,8 @@
 
 **Interfaces:**
 
-- Produces public CSS properties `--kbq-animation-duration-minimal`, `--kbq-animation-duration-quick`, `--kbq-animation-duration-micro`, `--kbq-animation-duration-reveal`, `--kbq-animation-duration-transition`, `--kbq-animation-duration-compatibility`, `--kbq-animation-easing-standard`, `--kbq-animation-easing-enter`, `--kbq-animation-easing-exit`, `--kbq-animation-easing-linear` and `--kbq-animation-delay-after-exit`.
-- Token values are exactly those in the spec; the `after-exit` delay refers to `--kbq-animation-duration-transition`.
+- Produces public CSS properties `--kbq-duration-minimal`, `--kbq-duration-quick`, `--kbq-duration-micro`, `--kbq-duration-reveal`, `--kbq-duration-transition`, `--kbq-duration-compatibility`, `--kbq-easing-standard`, `--kbq-easing-enter`, `--kbq-easing-exit`, `--kbq-easing-linear` and `--kbq-delay-after-exit`.
+- Token values are exactly those in the spec; the `after-exit` delay refers to `--kbq-duration-transition`.
 
 - [x] Create the shared token mixin with the duration, easing and delay properties from the spec, emitted at `:root` so body-level CDK overlays inherit them.
 - [x] Include the token mixin from `kbq-core()` without nesting its `:root` output under a theme or component selector.
@@ -71,12 +71,12 @@
 **Interfaces:**
 
 - Consumes: core CSS properties from Task 1.
-- `kbqInjectCollapseAnimation()` accepts an explicit numeric duration or an omitted duration. Explicit numbers retain existing behavior; omitted values resolve the computed `--kbq-animation-duration-quick`, with a 100 ms fallback when styles are unavailable. Its easing resolves `--kbq-animation-easing-standard`, with `cubic-bezier(.2, 0, .38, .9)` as fallback.
+- `kbqInjectCollapseAnimation()` accepts an explicit numeric duration or an omitted duration. Explicit numbers retain existing behavior; omitted values resolve the computed `--kbq-duration-quick`, with a 100 ms fallback when styles are unavailable. Its easing resolves `--kbq-easing-standard`, with `cubic-bezier(.2, 0, .38, .9)` as fallback.
 
 - [x] Migrate every production CSS transition, animation and CSS delay at or below 600 ms using the token precedence in the spec; retain existing named `@keyframes` and change their timing declarations only, except for the separately scoped Scrollbar exit keyframe below. This includes the Datepicker's 100 ms calendar-enter delay.
 - For Scrollbar's reversed fade, preserve its existing named entrance keyframe and add a forward 1-to-0 exit keyframe if needed so the effective close curve is the Exit token.
 - [x] Use Standard, Enter, Exit or Linear according to the state change, entrance, exit or constant-speed cycle.
-- [x] Replace the production Scrollbar size-observer 1 ms sentinel with `--kbq-animation-duration-compatibility`; Task 1 replaces the Core overlay sentinel. Keep zero/no-motion declarations unchanged.
+- [x] Replace the production Scrollbar size-observer 1 ms sentinel with `--kbq-duration-compatibility`; Task 1 replaces the Core overlay sentinel. Keep zero/no-motion declarations unchanged.
 - [x] For Clamped Text/List, track whether `duration` was supplied (for example, set a private flag in `ngOnChanges` when that input changes). Pass `undefined` to the helper only when the input was not bound; otherwise pass the public input value. Resolve the duration token through `KBQ_WINDOW.getComputedStyle()` only in a browser and only for the omitted case; always resolve Standard easing from that token, with `cubic-bezier(.2, 0, .38, .9)` fallback. Inject `KBQ_WINDOW` only when `Platform.isBrowser` so server rendering stays safe. Preserve current behavior for invalid or negative explicit values and the existing zero-duration behavior.
 - If the lifecycle hook is needed to detect whether `duration` was bound, implement `OnChanges` as required by repository linting, mark the hook `@docs-private` so it remains in typings but hidden from the API docs, and regenerate the Clamped Text API golden if the output changes.
 - [x] Confirm every animated rule still includes its existing reduced-motion/animation-disabled handling.
@@ -92,10 +92,10 @@
 **Interfaces:**
 
 - Consumes: core CSS properties from Task 1.
-- `--kbq-animation-delay-after-exit` tracks the standardized 200 ms exit before `visibility` changes. The dedicated Datepicker delay from the original plan was superseded on 2026-11-29; Datepicker now uses Dropdown's shared connected-overlay timing.
+- `--kbq-delay-after-exit` tracks the standardized 200 ms exit before `visibility` changes. The dedicated Datepicker delay from the original plan was superseded on 2026-11-29; Datepicker now uses Dropdown's shared connected-overlay timing.
 
 - [x] Replace direct CSS durations and non-linear easing values in Angular examples, dev applications and the docs app with the selected motion properties.
-- [x] Convert the docs app's post-exit `visibility` delays to `--kbq-animation-delay-after-exit`; the production Datepicker delay is handled by Task 2.
+- [x] Convert the docs app's post-exit `visibility` delays to `--kbq-delay-after-exit`; the production Datepicker delay is handled by Task 2.
 - [x] Keep example waits, demo timers, trigger delays and debounce values unchanged because they control interaction or example logic, not CSS motion.
 - [x] Confirm source paths from all three registry categories are covered and that no React or design-token file changed.
 
