@@ -52,7 +52,7 @@ import { TRANSLATIONS } from './l10n';
             top: calc(50% + var(--kbq-slider-track-size) / 2 + var(--kbq-size-xs));
         }
         slider-custom-example
-            .example-slider-wide.cdk-keyboard-focused
+            .example-slider-wide.kbq-slider_focus-visible
             .kbq-slider__input:focus
             ~ .kbq-slider__thumb-shape,
         slider-custom-example
@@ -97,7 +97,7 @@ import { TRANSLATIONS } from './l10n';
             slider-custom-example .example-slider-wide.kbq-slider {
                 --kbq-slider-thumb-background: var(--kbq-background-bg);
             }
-            slider-custom-example .example-slider-wide.kbq-slider:not(.cdk-keyboard-focused, .kbq-slider_dragging) {
+            slider-custom-example .example-slider-wide.kbq-slider:not(.kbq-slider_focus-visible, .kbq-slider_dragging) {
                 --kbq-slider-track-hover: var(--kbq-states-background-contrast-fade-hover);
                 --kbq-slider-fill-hover:
                     linear-gradient(var(--kbq-states-background-theme-hover), var(--kbq-states-background-theme-hover)),
@@ -117,7 +117,7 @@ import { TRANSLATIONS } from './l10n';
                 }
             }
             slider-custom-example
-                .example-slider-dot:is(.cdk-keyboard-focused, .kbq-slider_label-focused)
+                .example-slider-dot.kbq-slider_focus-visible
                 .kbq-slider__input:focus
                 ~ .kbq-slider__thumb-shape {
                 scale: var(--kbq-slider-thumb-pressed-scale);

@@ -15,7 +15,7 @@ import { TRANSLATIONS } from './l10n';
         </kbq-form-field>
         <kbq-form-field>
             <kbq-label>{{ t().readonly }}</kbq-label>
-            <kbq-slider readonly [value]="30" />
+            <kbq-slider readonly showTooltip [value]="30" />
         </kbq-form-field>
     `,
     styles: `

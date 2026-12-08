@@ -64,7 +64,7 @@ The `fill` attribute determines which part of the track is highlighted.
 
 The component supports `[(value)]`, reactive forms and `[(ngModel)]`. A `kbq-form-field` wrapper associates the label, hint and error message with the slider.
 
-For Angular Forms, use a `nonNullable` control initialized with a number or a pair. Writing `null` displays the lower bound of the scale or the full range. The form retains `null` until the user changes the value.
+For Angular Forms, use a `nonNullable` control initialized with a number or a pair. Writing `null` displays the lower bound of the scale or the full range. The form retains `null` until the user confirms a value, including the value already displayed.
 
 When an HTML form is submitted, the slider value is included under the `name` attribute. Ranges use `name[0]` and `name[1]` for their bounds.
 

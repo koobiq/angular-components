@@ -89,13 +89,13 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     focus(options?: FocusOptions, index?: number): void;
     focusFromLabel(): void;
     // (undocumented)
+    protected readonly focusVisible: _angular_core.WritableSignal<boolean>;
+    // (undocumented)
     protected readonly hasMarkLabels: _angular_core.Signal<boolean>;
     // (undocumented)
     protected hover(index: number, event: PointerEvent): void;
     // (undocumented)
     protected isMarkFilled(value: number): boolean;
-    // (undocumented)
-    protected readonly labelFocused: _angular_core.WritableSignal<boolean>;
     readonly largeStepMultiplier: _angular_core.InputSignal<number>;
     // (undocumented)
     protected leave(index: number): void;

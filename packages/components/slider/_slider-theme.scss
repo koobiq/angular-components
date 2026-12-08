@@ -39,7 +39,7 @@
         }
 
         &.kbq-slider_dragging .kbq-slider__thumb_active .kbq-slider__thumb-shape,
-        &:is(.cdk-keyboard-focused, .kbq-slider_label-focused) .kbq-slider__input:focus ~ .kbq-slider__thumb-shape {
+        &.kbq-slider_focus-visible .kbq-slider__input:focus ~ .kbq-slider__thumb-shape {
             box-shadow: none;
 
             &::before,

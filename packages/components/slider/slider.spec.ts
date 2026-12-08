@@ -483,7 +483,7 @@ describe('KbqSlider', () => {
             expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('35');
         });
 
-        it('shows the other thumb tooltip when the pointer tooltip expires during hover delay', async () => {
+        it.each([0, 1])('keeps the tooltip on thumb %i when hovering again after release', async (index) => {
             fixture.componentRef.setInput('showTooltip', true);
             fixture.componentRef.setInput('value', [25, 75]);
             fixture.detectChanges();
@@ -511,14 +511,36 @@ describe('KbqSlider', () => {
                 expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('25');
 
                 await vi.advanceTimersByTimeAsync(300);
-                upperThumb.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+                lowerThumb.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+                const hovered = index === 0 ? lowerThumb : upperThumb;
+
+                hovered.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
                 await vi.advanceTimersByTimeAsync(400);
                 fixture.detectChanges();
 
-                expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('75');
+                expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe(
+                    index === 0 ? '25' : '75'
+                );
             } finally {
                 vi.useRealTimers();
             }
+        });
+
+        it('shows the enabled tooltip on a read-only thumb touched without changing its value', async () => {
+            fixture.componentRef.setInput('readonly', true);
+            fixture.componentRef.setInput('showTooltip', true);
+            fixture.componentRef.setInput('value', 35);
+            fixture.detectChanges();
+            const thumb: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__thumb');
+
+            thumb.dispatchEvent(
+                new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch' })
+            );
+            await fixture.whenStable();
+
+            expect(document.querySelector('.kbq-slider__tooltip')?.textContent?.trim()).toBe('35');
+            expect(fixture.componentInstance.value()).toBe(35);
+            expect(fixture.nativeElement.classList.contains('kbq-slider_dragging')).toBe(false);
         });
 
         it('keeps the tooltip hidden by default on keyboard focus and navigation', async () => {

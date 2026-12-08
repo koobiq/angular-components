@@ -394,29 +394,33 @@ test.describe('Slider interactions', () => {
         await expect.poll(focusRingOpacity).toBe('0');
     });
 
-    test('clears the thumb focus ring after a mouse drag', async ({ page }) => {
-        const range = page.getByTestId('range-tooltip');
-        const thumbs = range.getByRole('slider');
-        const thumb = thumbs.last();
-        const shape = range.locator('.kbq-slider__thumb-shape').last();
-        const focusRingOpacity = () => shape.evaluate((element) => getComputedStyle(element, '::after').opacity);
+    for (const id of ['range-tooltip', 'shadow-range']) {
+        test(`switches the focus ring between keyboard and mouse on the same thumb in ${id}`, async ({ page }) => {
+            const range = page.getByTestId(id);
+            const thumbs = range.getByRole('slider');
+            const thumb = thumbs.last();
+            const shape = range.locator('.kbq-slider__thumb-shape').last();
+            const focusRingOpacity = () => shape.evaluate((element) => getComputedStyle(element, '::after').opacity);
 
-        await thumbs.first().focus();
-        await page.keyboard.press(keyName[TAB]);
-        await expect(thumb).toBeFocused();
-        await expect.poll(focusRingOpacity).toBe('1');
+            await thumbs.first().focus();
+            await page.keyboard.press(keyName[TAB]);
+            await expect(thumb).toBeFocused();
+            await expect.poll(focusRingOpacity).toBe('1');
 
-        const area = await thumb.boundingBox();
+            const area = await thumb.boundingBox();
 
-        await page.mouse.move(area!.x + area!.width / 2, area!.y + area!.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(area!.x + area!.width / 2 - 25, area!.y + area!.height / 2);
-        await expect.poll(focusRingOpacity).toBe('1');
-        await page.mouse.up();
+            await page.mouse.move(area!.x + area!.width / 2, area!.y + area!.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(area!.x + area!.width / 2 - 25, area!.y + area!.height / 2);
+            await expect.poll(focusRingOpacity).toBe('1');
+            await page.mouse.up();
 
-        await expect(thumb).toBeFocused();
-        await expect.poll(focusRingOpacity).toBe('0');
-    });
+            await expect(thumb).toBeFocused();
+            await expect.poll(focusRingOpacity).toBe('0');
+            await page.keyboard.press(keyName[RIGHT_ARROW]);
+            await expect.poll(focusRingOpacity).toBe('1');
+        });
+    }
 
     test('keeps the tooltip 4 px from the thumb during drag and hides it after release', async ({ page }) => {
         const range = page.getByTestId('range-tooltip');

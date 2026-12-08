@@ -105,7 +105,7 @@ const MARK_ANIMATION_TIMING: KeyframeAnimationOptions = {
         '[class.kbq-invalid]': 'errorState()',
         '[class.kbq-slider_snap]': 'animateMark()',
         '[class.kbq-slider_dragging]': 'dragging()',
-        '[class.kbq-slider_label-focused]': 'labelFocused()',
+        '[class.kbq-slider_focus-visible]': 'focusVisible()',
         '[class.kbq-slider_vertical]': 'vertical()',
         '[class.kbq-slider_center]': "thumbAlignment() === 'center'",
         '[class.kbq-slider_with-labels]': 'hasMarkLabels()'
@@ -186,6 +186,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private keyboardStart?: KbqSliderValue | null;
     private pointerMotion = false;
     private tooltipOrigin?: SliderTooltipOrigin;
+    private pointerRelease?: { x: number; y: number };
     private keyboardTooltipIndex: number | null = null;
     private tooltipShowTimer?: ReturnType<typeof setTimeout>;
     private tooltipHideTimer?: ReturnType<typeof setTimeout>;
@@ -221,7 +222,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         })
     );
     protected readonly dragging = signal(false);
-    protected readonly labelFocused = signal(false);
+    protected readonly focusVisible = signal(false);
 
     constructor() {
         super();
@@ -232,7 +233,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             .monitor(this.element, true)
             .pipe(takeUntilDestroyed(destroyRef))
             .subscribe((origin) => {
-                this.labelFocused.set(false);
+                this.focusVisible.set(origin === 'keyboard');
                 if (origin !== 'keyboard' || this.markAnimation) return;
 
                 const index = this.thumbInputs().findIndex((thumb) => thumb.nativeElement.matches(':focus'));
@@ -301,7 +302,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     /** @docs-private */
     focusFromLabel(): void {
         this.focus();
-        this.labelFocused.set(this.focused());
+        this.focusVisible.set(this.focused());
     }
 
     private focusThumb(index: number, origin: FocusOrigin, options?: FocusOptions): void {
@@ -358,6 +359,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         if (this.disabled() || this.pointer || event.button !== 0 || !event.isPrimary) return;
 
         this.setPointerMotion(true);
+        // Focusing the same thumb inside a shadow root may not emit a new focus origin.
+        this.focusVisible.set(false);
         this.finishMarkAnimation();
         this.clearTooltip();
         const thumb = target.closest<HTMLElement>('[data-thumb-index]');
@@ -369,7 +372,17 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         const origin = event.pointerType === 'touch' ? 'touch' : 'mouse';
 
         this.focusThumb(index, origin, { preventScroll: true });
-        if (this.readonly()) return;
+
+        if (this.readonly()) {
+            if (thumb && origin === 'mouse') this.revealTooltip(index, 'hover');
+            else {
+                this.revealTooltip(index, 'pointer');
+                this.schedulePointerTooltipHide();
+            }
+
+            return;
+        }
+
         this.finishKeyboard();
         this.pointer = {
             id: event.pointerId,
@@ -402,6 +415,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         const start = this.pointer.start;
 
         this.releasePointer();
+        if (this.tooltipOrigin === 'pointer') this.pointerRelease = { x: event.clientX, y: event.clientY };
         this.schedulePointerTooltipHide();
         this.commitValue(start, 'pointer');
     }
@@ -437,6 +451,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         if (!NAVIGATION_KEYS.has(keyCode) || event.altKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault();
         if (this.disabled() || this.pointer) return;
+
+        this.focusVisible.set(true);
 
         if (this.readonly()) {
             this.showKeyboardTooltip(index);
@@ -653,13 +669,25 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             return;
         }
 
-        if (this.tooltipIndex() === index) return;
+        if (this.tooltipIndex() === index) {
+            // Releasing pointer capture can generate pointerenter without the pointer moving.
+            if (
+                this.tooltipOrigin !== 'pointer' ||
+                (this.pointerRelease?.x === event.clientX && this.pointerRelease.y === event.clientY)
+            )
+                return;
+
+            this.revealTooltip(index, 'hover');
+
+            return;
+        }
 
         clearTimeout(this.tooltipShowTimer);
         this.tooltipShowTimer = setTimeout(() => this.revealTooltip(index, 'hover'), KBQ_TOOLTIP_DEFAULT_ENTER_DELAY);
     }
 
     protected leave(index: number): void {
+        this.pointerRelease = undefined;
         clearTimeout(this.tooltipShowTimer);
         if (this.tooltipOrigin !== 'hover' || this.tooltipIndex() !== index) return;
 
@@ -830,6 +858,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     }
 
     private hideTooltip(): void {
+        this.pointerRelease = undefined;
         this.tooltipOrigin = undefined;
         this.tooltipIndex.set(null);
     }

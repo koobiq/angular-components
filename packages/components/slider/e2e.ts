@@ -1,5 +1,5 @@
 import { Dir, type Direction } from '@angular/cdk/bidi';
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, ViewEncapsulation } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputSlider } from './input-slider';
@@ -131,8 +131,17 @@ export class E2eSliderStateAndStyle {
 }
 
 @Component({
+    selector: 'e2e-shadow-slider',
+    imports: [KbqSlider],
+    template: '<kbq-slider data-testid="shadow-range" showTooltip [value]="[25, 75]" />',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.ShadowDom
+})
+class ShadowSlider {}
+
+@Component({
     selector: 'e2e-slider-interaction',
-    imports: [KbqSlider, KbqInputSlider, KbqFormFieldModule, ReactiveFormsModule, Dir],
+    imports: [KbqSlider, KbqInputSlider, KbqFormFieldModule, ReactiveFormsModule, Dir, ShadowSlider],
     template: `
         <main style="width: 400px; padding: 40px; display: flex; flex-direction: column; gap: 24px">
             <kbq-slider
@@ -196,6 +205,7 @@ export class E2eSliderStateAndStyle {
                 <kbq-label>Price range</kbq-label>
                 <kbq-slider data-testid="range-tooltip" showTooltip [value]="[25, 75]" />
             </kbq-form-field>
+            <e2e-shadow-slider />
         </main>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

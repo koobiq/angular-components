@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { KbqDecimalPipe } from '@koobiq/components/core';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqSlider, type KbqSliderScale } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -18,19 +19,21 @@ const priceStops = priceZones
 /** @title Price filter with a piecewise-linear scale */
 @Component({
     selector: 'slider-price-filter-example',
-    imports: [KbqSlider],
+    imports: [KbqFormFieldModule, KbqSlider],
     template: `
-        <kbq-slider
-            thumbAlignment="center"
-            showTooltip
-            [aria-label]="t().priceLimit"
-            [max]="maxPrice"
-            [step]="null"
-            [marks]="marks()"
-            [scale]="scale"
-            [displayWith]="formatPrice"
-            [value]="150000"
-        />
+        <kbq-form-field>
+            <kbq-label>{{ t().priceLimit }}</kbq-label>
+            <kbq-slider
+                thumbAlignment="center"
+                showTooltip
+                [max]="maxPrice"
+                [step]="null"
+                [marks]="marks()"
+                [scale]="scale"
+                [displayWith]="formatPrice"
+                [value]="150000"
+            />
+        </kbq-form-field>
     `,
     styles: `
         :host {
@@ -55,7 +58,14 @@ export class SliderPriceFilterExample {
 
     protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly maxPrice = largestZone.max;
-    protected readonly marks = computed(() => priceStops.map((value) => ({ value, label: this.t().landmarks[value] })));
+
+    protected readonly formatPrice = (value: number): string => this.decimalPipe.transform(value) ?? String(value);
+    protected readonly marks = computed(() =>
+        priceStops.map((value) => ({
+            value,
+            label: value === 0 || priceZones.some((zone) => zone.max === value) ? this.formatPrice(value) : undefined
+        }))
+    );
     protected readonly scale: KbqSliderScale = {
         toPosition: (value) => {
             const { min, max, start, end } = priceZones.find((zone) => value <= zone.max) ?? largestZone;
@@ -68,6 +78,4 @@ export class SliderPriceFilterExample {
             return min + ((position - start) / (end - start)) * (max - min);
         }
     };
-
-    protected readonly formatPrice = (value: number): string => this.decimalPipe.transform(value) ?? String(value);
 }
