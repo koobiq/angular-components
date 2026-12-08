@@ -1577,6 +1577,45 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: true, width: 800 });
     });
 
+    it('writes a dragged width once the drag settles', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        ref.containerInstance.resizeFromPointer({ width: 700, height: 0 });
+        expect(store.getState(key)).toEqual({ opened: true });
+
+        await vi.advanceTimersByTimeAsync(300);
+        expect(store.getState(key)).toEqual({ opened: true, width: 700 });
+    });
+
+    it('stores the last width when the panel closes during the debounce', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        ref.containerInstance.resizeFromPointer({ width: 710, height: 0 });
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(store.getState(key)).toEqual({ opened: false, width: 710 });
+    });
+
+    it('stores a double-click reset without waiting', () => {
+        vi.useFakeTimers();
+        store.setState(key, { opened: true, width: 700 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            resizable: true,
+            size: KbqSidepanelSize.Medium
+        });
+
+        ref.containerInstance.resetWidth(new MouseEvent('dblclick'));
+
+        expect(store.getState(key)).toEqual({ opened: true, width: 640 });
+    });
+
     it('records the sidepanel as closed once it is closed on its own', async () => {
         vi.useFakeTimers();
 
