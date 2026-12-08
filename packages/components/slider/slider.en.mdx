@@ -100,7 +100,7 @@ Place a numeric field beside a slider for precise input.
 
 <Example id="slider-input" />
 
-The compact `kbq-input-slider` combines a numeric field with a track along its bottom edge.
+The compact `kbq-input-slider` combines a numeric field with a track along its bottom edge. At either end of the track, the thumb always extends beyond it by half its width.
 
 <Example id="slider-input-compact" />
 
@@ -112,7 +112,7 @@ The `vertical` attribute displays a vertical scale. Values increase from bottom 
 
 ### Committing a change
 
-`valueChange` reports the current value as it changes. When the interaction ends, `valueCommit` reports the final `value` and the input method `source`. For example, a price filter can update its range label on `valueChange` and fetch search results on `valueCommit`.
+`valueChange` reports the current value as it changes. When the interaction ends, `valueCommit` reports the final `value` and the input method `source`. If you cancel a change with Esc, the slider does not emit `valueCommit`. For example, a price filter can update its range label on `valueChange` and fetch search results on `valueCommit`.
 
 In the example, the number updates immediately. The color changes with a delay after the interaction ends.
 
@@ -137,14 +137,14 @@ Place the slider and its `kbq-label` in the same `kbq-form-field`. Screen reader
 
 ### Keyboard interaction
 
-| Key                                                                                           | Action                                                                    |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| <span class="docs-hot-key-button">Tab</span>                                                  | Moves focus to the next range thumb or the next focusable element         |
-| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>   | Moves focus to the previous range thumb or the previous focusable element |
-| <span class="docs-hot-key-button">Esc</span>                                                  | Cancels the current change without `valueCommit` and hides the tooltip    |
-| <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>        | Increases the value by one step                                           |
-| <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>        | Decreases the value by one step                                           |
-| <span class="docs-hot-key-button">Home</span>                                                 | Selects the lowest available value                                        |
-| <span class="docs-hot-key-button">End</span>                                                  | Selects the highest available value                                       |
-| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span>  | Changes the value by `largeStepMultiplier` steps, 10 by default           |
-| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">arrow</span> | Changes the value by `largeStepMultiplier` steps                          |
+| Key                                                                                          | Action                                                                     |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| <span class="docs-hot-key-button">Tab</span>                                                 | Moves focus to the next range thumb or the next focusable element          |
+| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>  | Moves focus to the previous range thumb or the previous focusable element  |
+| <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>       | Increases the value by one step                                            |
+| <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>       | Decreases the value by one step                                            |
+| <span class="docs-hot-key-button">Shift</span>+arrow                                         | Changes the value by `largeStepMultiplier` steps                           |
+| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Changes the value by `largeStepMultiplier` steps, 10 by default            |
+| <span class="docs-hot-key-button">Home</span>                                                | Selects the lowest available value                                         |
+| <span class="docs-hot-key-button">End</span>                                                 | Selects the highest available value                                        |
+| <span class="docs-hot-key-button">Esc</span>                                                 | Hides the tooltip. Restores the previous value if a change is in progress. |

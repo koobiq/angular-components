@@ -100,7 +100,7 @@
 
 <Example id="slider-input" />
 
-У компактного `kbq-input-slider` шкала располагается вдоль нижней границы числового поля.
+У компактного `kbq-input-slider` шкала располагается вдоль нижней границы числового поля. В крайних положениях бегунок всегда выступает за шкалу на половину своей ширины.
 
 <Example id="slider-input-compact" />
 
@@ -112,7 +112,7 @@
 
 ### Событие завершения изменения
 
-Событие `valueChange` передает текущее значение при каждом изменении. По завершении изменения `valueCommit` передает значение `value` и способ ввода `source`. Например, в фильтре по цене можно обновлять подпись диапазона по `valueChange`, а запрашивать результаты поиска по `valueCommit`.
+Событие `valueChange` передает текущее значение при каждом изменении. По завершении изменения `valueCommit` передает значение `value` и способ ввода `source`. При отмене изменения клавишей Esc событие `valueCommit` не возникает. Например, в фильтре по цене можно обновлять подпись диапазона по `valueChange`, а запрашивать результаты поиска по `valueCommit`.
 
 В примере число обновляется сразу. Цвет меняется с задержкой после завершения изменения.
 
@@ -137,14 +137,14 @@ export const appConfig: ApplicationConfig = {
 
 ### Управление с клавиатуры
 
-| Клавиша                                                                                         | Действие                                                                                       |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| <span class="docs-hot-key-button">Tab</span>                                                    | Переводит фокус на следующий бегунок диапазона или на следующий доступный для фокуса элемент   |
-| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>     | Переводит фокус на предыдущий бегунок диапазона или на предыдущий доступный для фокуса элемент |
-| <span class="docs-hot-key-button">Esc</span>                                                    | Отменяет текущее изменение без `valueCommit` и скрывает подсказку                              |
-| <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>          | Увеличивает значение на один шаг                                                               |
-| <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>          | Уменьшает значение на один шаг                                                                 |
-| <span class="docs-hot-key-button">Home</span>                                                   | Выбирает наименьшее доступное значение                                                         |
-| <span class="docs-hot-key-button">End</span>                                                    | Выбирает наибольшее доступное значение                                                         |
-| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span>    | Изменяет значение на `largeStepMultiplier` шагов, по умолчанию на 10                           |
-| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">стрелка</span> | Изменяет значение на `largeStepMultiplier` шагов                                               |
+| Клавиша                                                                                      | Действие                                                                                       |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| <span class="docs-hot-key-button">Tab</span>                                                 | Переводит фокус на следующий бегунок диапазона или на следующий доступный для фокуса элемент   |
+| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>  | Переводит фокус на предыдущий бегунок диапазона или на предыдущий доступный для фокуса элемент |
+| <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>       | Увеличивает значение на один шаг                                                               |
+| <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>       | Уменьшает значение на один шаг                                                                 |
+| <span class="docs-hot-key-button">Shift</span>+стрелка                                       | Изменяет значение на `largeStepMultiplier` шагов                                               |
+| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Изменяет значение на `largeStepMultiplier` шагов, по умолчанию на 10                           |
+| <span class="docs-hot-key-button">Home</span>                                                | Выбирает наименьшее доступное значение                                                         |
+| <span class="docs-hot-key-button">End</span>                                                 | Выбирает наибольшее доступное значение                                                         |
+| <span class="docs-hot-key-button">Esc</span>                                                 | Скрывает подсказку. Если изменение еще не завершено, возвращает прежнее значение.              |

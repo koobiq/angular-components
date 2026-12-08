@@ -256,6 +256,25 @@ test.describe('Slider interactions', () => {
         await expect(thumbs.last()).toHaveAttribute('aria-valuenow', '50');
     });
 
+    test('centers compact slider thumbs on the track endpoints with and without marks', async ({ page }) => {
+        for (const id of ['hybrid', 'hybrid-range', 'hybrid-marks']) {
+            const slider = page.getByTestId(id);
+            const thumbs = slider.getByRole('slider');
+            const shapes = slider.locator('.kbq-slider__thumb-shape');
+            const track = await slider.locator('.kbq-slider__track').boundingBox();
+            const center = async (shape: Locator) => {
+                const box = await shape.boundingBox();
+
+                return box!.x + box!.width / 2;
+            };
+
+            await thumbs.first().press(keyName[HOME]);
+            await expect.poll(() => center(shapes.first())).toBeCloseTo(track!.x);
+            await thumbs.last().press(keyName[END]);
+            await expect.poll(() => center(shapes.last())).toBeCloseTo(track!.x + track!.width);
+        }
+    });
+
     test('keeps each numeric editor clickable even directly above its thumb', async ({ page }) => {
         const hybrid = page.getByTestId('hybrid-range');
         const upper = hybrid.getByRole('spinbutton').last();

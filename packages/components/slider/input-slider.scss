@@ -58,10 +58,6 @@
 
     pointer-events: none;
 
-    &:has(.kbq-slider__mark) {
-        --kbq-slider-inset: 0px;
-    }
-
     .kbq-slider__surface {
         pointer-events: none;
 
