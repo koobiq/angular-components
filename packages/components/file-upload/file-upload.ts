@@ -288,18 +288,22 @@ export abstract class KbqFileUploadBase {
     }
 
     /**
-     * Copies the visible invalid state and the required validator into signals `describedBy` can read.
+     * Re-evaluates matcher state and mirrors `errorState` / `required` into signals the template can read.
      *
      * @docs-private
      */
-    protected syncFieldState(errorState: boolean): void {
-        this.describedByInvalid.set(errorState);
-        this.requiredByValidator.set(!!this.ngControl?.control?.hasValidator(Validators.required));
+    protected synchronizeFormFieldSignals(required: boolean): void {
+        if (this.ngControl) {
+            this.updateErrorState();
+        }
+
+        this.#mirrorFormFieldSignals(required, this.errorState);
     }
 
-    /** @docs-private */
-    protected syncRequiredFromHost(required: boolean): void {
+    #mirrorFormFieldSignals(required: boolean, errorState: boolean): void {
         this.requiredByAttribute.set(required);
+        this.describedByInvalid.set(errorState);
+        this.requiredByValidator.set(!!this.ngControl?.control?.hasValidator(Validators.required));
     }
 
     /** @docs-private */

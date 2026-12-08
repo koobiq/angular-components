@@ -1545,9 +1545,22 @@ describe(KbqSingleFileUploadComponent.name, () => {
             const label: HTMLLabelElement = labelFixture.nativeElement.querySelector('label.kbq-file-upload__label');
 
             expect(host.id).toBe('attachments');
-            expect(input.id).toBe('attachments-file');
+            expect(input.id).not.toBe(host.id);
             expect(label.htmlFor).toBe(input.id);
             expect(document.getElementById(input.id)).toBe(input);
+        });
+
+        it('should treat ngModel with the required attribute like Validators.required', () => {
+            const requiredFixture = TestBed.createComponent(SingleFileUploadWithNgModelRequired);
+
+            requiredFixture.detectChanges();
+            requiredFixture.detectChanges();
+
+            const input: HTMLInputElement = requiredFixture.componentInstance.fileUpload().input!.nativeElement;
+            const label: HTMLLabelElement = requiredFixture.nativeElement.querySelector('label.kbq-file-upload__label');
+
+            expect(input.getAttribute('aria-required')).toBe('true');
+            expect(label.classList.contains('kbq-file-upload__label_required')).toBe(true);
         });
 
         it('should treat the required attribute like Validators.required for marker and aria-required', () => {
@@ -3122,6 +3135,21 @@ class SingleFileUploadWithRequiredAttribute {
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
 
     readonly control = new FormControl<KbqFileItem | null>(null);
+}
+
+@Component({
+    selector: 'single-file-upload-with-ngmodel-required',
+    imports: [KbqFileUploadModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-single-file-upload #fileUpload required showRequiredMarker [(ngModel)]="model">
+            <kbq-label>Attachment</kbq-label>
+        </kbq-single-file-upload>
+    `
+})
+class SingleFileUploadWithNgModelRequired {
+    readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    model: KbqFileItem | null = null;
 }
 
 @Component({

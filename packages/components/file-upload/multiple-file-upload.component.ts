@@ -350,15 +350,8 @@ export class KbqMultipleFileUploadComponent
     }
 
     ngDoCheck() {
-        if (this.ngControl) {
-            // We need to re-evaluate this on every change detection cycle, because there are some
-            // error triggers that we can't subscribe to (e.g. parent form submissions). This means
-            // that whatever logic is in here has to be super lean or we risk destroying the performance.
-            this.updateErrorState();
-        }
-
-        this.syncRequiredFromHost(this.required());
-        this.syncFieldState(this.errorState);
+        // Re-evaluated every change detection cycle: some error triggers (e.g. parent form submit) are not observable.
+        this.synchronizeFormFieldSignals(this.required());
     }
 
     ngAfterViewInit() {
@@ -367,9 +360,7 @@ export class KbqMultipleFileUploadComponent
 
     /** Id of the file input the projected label points at. @docs-private */
     protected fileInputId(): string {
-        const hostId = this.fileUploadContext.id();
-
-        return hostId ? `${hostId}-file` : this.inputId();
+        return this.inputId();
     }
 
     /** Id of the projected label, or `null` when there is none. @docs-private */

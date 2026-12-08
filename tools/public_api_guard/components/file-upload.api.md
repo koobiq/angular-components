@@ -227,8 +227,7 @@ export abstract class KbqFileUploadBase {
     protected setFileList(items: KbqFileItem[]): void;
     readonly showRequiredMarker: Signal<boolean>;
     readonly stateChanges: Subject<void>;
-    protected syncFieldState(errorState: boolean): void;
-    protected syncRequiredFromHost(required: boolean): void;
+    protected synchronizeFormFieldSignals(required: boolean): void;
     updateErrorState(): void;
     protected uploadProgress(item: KbqFileItem): number;
     protected withFileName(template: string, fileName: string): string;
