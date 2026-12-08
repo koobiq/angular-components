@@ -265,7 +265,7 @@ export const DOCS_SEO_DESCRIPTIONS = {
     },
     "slider": {
         "en": "A slider selects a numeric value or range. It suits approximate adjustments with immediate visual feedback. A numeric input can accompany the slider when an exact value matters.",
-        "ru": "Слайдер позволяет выбрать числовое значение или диапазон. Он подходит для приблизительной настройки с мгновенной визуальной обратной связью. Для точного значения слайдер можно дополнить числовым…"
+        "ru": "Слайдер задает значение положением бегунка на шкале. Для точного ввода слайдер можно дополнить числовым полем."
     },
     "split-button": {
         "en": "A split button combines several related actions into a single control. The primary action is immediately accessible, while additional options are hidden in a dropdown menu.",

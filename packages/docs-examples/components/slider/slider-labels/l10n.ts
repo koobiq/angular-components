@@ -10,7 +10,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     default: {
         limit: 'Лимит',
         unit: 'запросов в секунду',
-        hint: 'Сверх лимита запросы встают в очередь и обрабатываются, когда нагрузка спадёт.'
+        hint: 'Запросы сверх лимита остаются в очереди до снижения нагрузки.'
     },
     'en-US': {
         limit: 'Limit',

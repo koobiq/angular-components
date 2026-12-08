@@ -1,8 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule, type NgModel } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { KbqDecimalPipe } from '@koobiq/components/core';
-import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { KbqInputModule } from '@koobiq/components/input';
 import { KbqSlider, type KbqSliderScale } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -21,52 +18,29 @@ const priceStops = priceZones
 /** @title Price filter with a piecewise-linear scale */
 @Component({
     selector: 'slider-price-filter-example',
-    imports: [FormsModule, KbqFormFieldModule, KbqInputModule, KbqSlider],
+    imports: [KbqSlider],
     template: `
-        <div class="example-price-fields">
-            @for (index of bounds; track index) {
-                <kbq-form-field>
-                    <kbq-label>{{ t().bounds[index] }}</kbq-label>
-                    <input
-                        #editor="ngModel"
-                        kbqNumberInput
-                        integer
-                        [ngModel]="priceRange()[index]"
-                        [ngModelOptions]="{ updateOn: 'blur' }"
-                        (ngModelChange)="setPriceBound(index, $event, editor)"
-                    />
-                    <span kbqSuffix>{{ t().currency }}</span>
-                </kbq-form-field>
-            }
-        </div>
-
         <kbq-slider
-            [aria-label]="t().range"
-            [thumbAriaLabels]="t().bounds"
+            thumbAlignment="center"
+            showTooltip
+            [aria-label]="t().priceLimit"
             [max]="maxPrice"
             [step]="null"
             [marks]="marks()"
             [scale]="scale"
             [displayWith]="formatPrice"
-            [(value)]="priceRange"
+            [value]="150000"
         />
     `,
     styles: `
         :host {
             display: grid;
             align-content: center;
-            gap: var(--kbq-size-xs);
             width: min(100%, 360px);
             margin: auto;
             min-height: 120px;
             box-sizing: border-box;
             padding-block: var(--kbq-size-l);
-        }
-
-        .example-price-fields {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: var(--kbq-size-l);
         }
 
         kbq-slider {
@@ -80,9 +54,7 @@ export class SliderPriceFilterExample {
     private readonly decimalPipe = inject(KbqDecimalPipe);
 
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly bounds = [0, 1] as const;
     protected readonly maxPrice = largestZone.max;
-    protected readonly priceRange = signal<[number, number]>([5_000, 150_000]);
     protected readonly marks = computed(() => priceStops.map((value) => ({ value, label: this.t().landmarks[value] })));
     protected readonly scale: KbqSliderScale = {
         toPosition: (value) => {
@@ -97,19 +69,5 @@ export class SliderPriceFilterExample {
         }
     };
 
-    protected readonly formatPrice = (value: number): string =>
-        this.t().formatPrice(this.decimalPipe.transform(value) ?? String(value));
-
-    protected setPriceBound(index: 0 | 1, value: number | null, editor: NgModel): void {
-        const [low, high] = this.priceRange();
-        const price = value ?? this.priceRange()[index];
-        const snapped = priceStops.reduce((nearest, stop) =>
-            Math.abs(stop - price) <= Math.abs(nearest - price) ? stop : nearest
-        );
-        const next = index === 0 ? Math.min(snapped, high) : Math.max(snapped, low);
-
-        if (value !== next) editor.control.setValue(next, { emitViewToModelChange: false });
-
-        this.priceRange.set(index === 0 ? [next, high] : [low, next]);
-    }
+    protected readonly formatPrice = (value: number): string => this.decimalPipe.transform(value) ?? String(value);
 }

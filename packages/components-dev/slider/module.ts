@@ -9,14 +9,10 @@ import { DevInputSliderVariants } from './input-slider-variants';
     template: `
         <h2>Overview</h2>
         <slider-overview-example />
-        <h2>Scan settings</h2>
-        <slider-settings-example />
         <h2>Step and bounds</h2>
         <slider-step-example />
         <h2>States</h2>
         <slider-states-example />
-        <h2>Invalid</h2>
-        <slider-invalid-example />
         <h2>Marks</h2>
         <slider-marks-example />
         <slider-presets-example />
@@ -34,8 +30,6 @@ import { DevInputSliderVariants } from './input-slider-variants';
         <slider-fill-example />
         <h2>Commit a color change</h2>
         <slider-color-commit-example />
-        <h2>Map zoom</h2>
-        <slider-commit-example />
         <h2>Tooltip</h2>
         <slider-tooltip-example />
         <h2>Alignment</h2>

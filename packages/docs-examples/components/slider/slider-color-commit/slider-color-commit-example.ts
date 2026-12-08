@@ -10,32 +10,53 @@ import { TRANSLATIONS } from './l10n';
     selector: 'slider-color-commit-example',
     imports: [KbqSlider],
     template: `
-        <kbq-slider [max]="359" [aria-label]="t().hue" [(value)]="hue" (valueCommit)="updateColor($event)" />
-        <output aria-hidden="true" [style.--example-hue]="appliedHue()">{{ hue() }}°</output>
+        <kbq-slider
+            [max]="359"
+            [aria-label]="t().hue"
+            [displayWith]="formatHue"
+            [(value)]="hue"
+            (valueCommit)="updateColor($event)"
+        />
+        <div class="example-value" aria-hidden="true">
+            <output class="kbq-tabular-normal">{{ formatHue(hue()) }}</output>
+            <span class="example-swatch" [style.--example-hue]="appliedHue()"></span>
+        </div>
     `,
     styles: `
         :host {
             display: flex;
             align-items: center;
-            gap: var(--kbq-size-m);
-            width: min(100%, 320px);
+            gap: var(--kbq-size-l);
+            width: min(100%, 270px);
             margin: auto;
             min-height: 120px;
             box-sizing: border-box;
             padding-block: var(--kbq-size-l);
         }
+        kbq-slider {
+            flex: 1;
+        }
+        .example-value {
+            display: flex;
+            flex: none;
+            align-items: center;
+            gap: var(--kbq-size-xxs);
+        }
         output {
-            display: grid;
-            place-items: center;
-            flex: 0 0 4ch;
-            min-height: var(--kbq-size-3xl);
-            padding-inline: var(--kbq-size-xs);
-            border-radius: var(--kbq-size-border-radius);
-            background-color: hsl(var(--example-hue) 65% 30%);
-            color: white;
+            width: 34px;
+            text-align: end;
+            white-space: nowrap;
+            color: var(--kbq-foreground-contrast);
+        }
+        .example-swatch {
+            width: var(--kbq-size-l);
+            height: var(--kbq-size-l);
+            border-radius: var(--kbq-size-xxs);
+            background-color: oklch(65% 0.23 var(--example-hue));
+            box-shadow: inset 0 0 0 1px var(--kbq-shadow-outline);
         }
         @media (prefers-reduced-motion: no-preference) {
-            output {
+            .example-swatch {
                 transition: background-color 200ms ease-out;
             }
         }
@@ -50,6 +71,8 @@ export class SliderColorCommitExample {
     protected readonly appliedHue = toSignal(this.committedHue.pipe(switchMap((value) => of(value).pipe(delay(500)))), {
         initialValue: this.hue()
     });
+
+    protected readonly formatHue = (value: number): string => `${value}°`;
 
     protected updateColor({ value }: KbqSliderCommit): void {
         if (typeof value === 'number') this.committedHue.next(value);

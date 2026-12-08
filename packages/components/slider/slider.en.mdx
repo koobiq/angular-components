@@ -10,19 +10,15 @@ A slider selects a numeric value or range. It suits approximate adjustments with
 
 ### Marks and labels on the track
 
-`marks` adds marks to the track. Marks can have labels. Clicking a label selects its value.
+`marks` adds marks to the track. Each mark has a `value` and an optional `label`.
 
 <Example id="slider-marks" />
 
 ### States
 
-`disabled` prevents changes and removes thumbs from the focus sequence. `readonly` allows focus and reading the value while preventing changes.
+The `disabled` attribute locks the slider. Pressing Tab skips it. With `readonly`, the thumb can receive focus and the value is read-only.
 
 <Example id="slider-states" />
-
-The scale allows up to 60 minutes, while `Validators.max(45)` limits the timeout that can be saved. The example uses `errorStateMatcher` to show the error immediately, including for the initial value.
-
-<Example id="slider-invalid" />
 
 ### Range
 
@@ -59,7 +55,7 @@ The `fill` attribute determines which part of the track is highlighted.
 | `start`   | From the start of the scale to the selected value. This is the default. |
 | `end`     | From the selected value to the end of the scale.                        |
 | `outside` | Outside the selected range. For a single value, behaves like `end`.     |
-| `origin`  | From `fillOrigin` to the selected value. `fillOrigin` defaults to 0.    |
+| `origin`  | From `fillOrigin` to the selected value. The default origin is 0.       |
 | `none`    | No fill.                                                                |
 
 <Example id="slider-fill" />
@@ -69,6 +65,8 @@ The `fill` attribute determines which part of the track is highlighted.
 The component supports `[(value)]`, reactive forms and `[(ngModel)]`. A `kbq-form-field` wrapper associates the label, hint and error message with the slider.
 
 For Angular Forms, use a `nonNullable` control initialized with a number or a pair. Writing `null` displays the lower bound of the scale or the full range. The form retains `null` until the user changes the value.
+
+When an HTML form is submitted, the slider value is included under the `name` attribute. Ranges use `name[0]` and `name[1]` for their bounds.
 
 <Example id="slider-forms" />
 
@@ -80,7 +78,7 @@ You can show the current value and its unit next to the label.
 
 ### Value tooltip
 
-The tooltip is off by default. Add the `showTooltip` attribute to enable it. Use `displayWith` to format the value.
+The `showTooltip` attribute enables a tooltip that displays the thumb value. The `displayWith` function formats the value. The tooltip is off by default.
 
 <Example id="slider-tooltip" />
 
@@ -92,13 +90,13 @@ The default `thumbAlignment="contain"` keeps thumbs inside the slider. The `cent
 
 ### Reversed scale
 
-`reversed` changes the direction in which values increase along the scale.
+The `reversed` attribute swaps the minimum and maximum ends of the scale.
 
 <Example id="slider-keyboard" />
 
 ### Slider and input
 
-Place a numeric field beside a slider for precise input. For a range, place one field on each side of the track.
+Place a numeric field beside a slider for precise input.
 
 <Example id="slider-input" />
 
@@ -108,17 +106,15 @@ The compact `kbq-input-slider` combines a numeric field with a track along its b
 
 ### Vertical layout
 
-`vertical` displays a vertical scale. Values increase from bottom to top.
+The `vertical` attribute displays a vertical scale. Values increase from bottom to top.
 
 <Example id="slider-vertical" />
 
 ### Committing a change
 
-`valueChange` reports the live value. When a value changes, `valueCommit` fires at the end of the interaction and reports `value` and `source` (`pointer`, `keyboard` or `input`). Use `valueCommit` for updates that can wait until the interaction ends.
+`valueChange` reports the current value as it changes. When the interaction ends, `valueCommit` reports the final `value` and the input method `source`. For example, a price filter can update its range label on `valueChange` and fetch search results on `valueCommit`.
 
-Set `name` to include the current value in the submitted form data. Ranges use `name[0]` and `name[1]`.
-
-In the example, the number updates immediately. The color changes 500 ms after the interaction ends to simulate waiting for a server response.
+In the example, the number updates immediately. The color changes with a delay after the interaction ends.
 
 <Example id="slider-color-commit" />
 
@@ -152,5 +148,3 @@ Place the slider and its `kbq-label` in the same `kbq-form-field`. Screen reader
 | <span class="docs-hot-key-button">End</span>                                                  | Selects the highest available value                                       |
 | <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span>  | Changes the value by `largeStepMultiplier` steps, 10 by default           |
 | <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">arrow</span> | Changes the value by `largeStepMultiplier` steps                          |
-
-With `step=null`, arrows move between marks. Standard text editing commands in the numeric field are preserved.

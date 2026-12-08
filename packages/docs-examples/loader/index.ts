@@ -987,8 +987,6 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderAlignmentExample);
         case 'slider-color-commit':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderColorCommitExample);
-        case 'slider-commit':
-            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderCommitExample);
         case 'slider-custom':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderCustomExample);
         case 'slider-distance':
@@ -1001,8 +999,6 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInputCompactExample);
         case 'slider-input':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInputExample);
-        case 'slider-invalid':
-            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInvalidExample);
         case 'slider-keyboard':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderKeyboardExample);
         case 'slider-labels':
@@ -1021,8 +1017,6 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeOverviewExample);
         case 'slider-range':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeExample);
-        case 'slider-settings':
-            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderSettingsExample);
         case 'slider-states':
             return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderStatesExample);
         case 'slider-step':

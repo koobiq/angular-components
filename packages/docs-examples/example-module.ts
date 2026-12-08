@@ -7346,21 +7346,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "slider-color-commit-example.ts",
     "importPath": "components/slider"
   },
-  "slider-commit": {
-    "packagePath": "components/slider/slider-commit",
-    "title": "Preview a map zoom and redraw its tiles on commit",
-    "componentName": "SliderCommitExample",
-    "files": [
-      "slider-commit-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "slider-commit-example",
-    "primaryFile": "slider-commit-example.ts",
-    "importPath": "components/slider"
-  },
   "slider-custom": {
     "packagePath": "components/slider/slider-custom",
     "title": "Custom slider appearance",
@@ -7449,21 +7434,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "slider-input-example",
     "primaryFile": "slider-input-example.ts",
-    "importPath": "components/slider"
-  },
-  "slider-invalid": {
-    "packagePath": "components/slider/slider-invalid",
-    "title": "Invalid slider value",
-    "componentName": "SliderInvalidExample",
-    "files": [
-      "slider-invalid-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "slider-invalid-example",
-    "primaryFile": "slider-invalid-example.ts",
     "importPath": "components/slider"
   },
   "slider-keyboard": {
@@ -7596,21 +7566,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "slider-range-example",
     "primaryFile": "slider-range-example.ts",
-    "importPath": "components/slider"
-  },
-  "slider-settings": {
-    "packagePath": "components/slider/slider-settings",
-    "title": "Scan settings",
-    "componentName": "SliderSettingsExample",
-    "files": [
-      "slider-settings-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "slider-settings-example",
-    "primaryFile": "slider-settings-example.ts",
     "importPath": "components/slider"
   },
   "slider-states": {
@@ -10924,14 +10879,12 @@ export type LiveExampleId =
   | 'skeleton-typography'
   | 'slider-alignment'
   | 'slider-color-commit'
-  | 'slider-commit'
   | 'slider-custom'
   | 'slider-distance'
   | 'slider-fill'
   | 'slider-forms'
   | 'slider-input-compact'
   | 'slider-input'
-  | 'slider-invalid'
   | 'slider-keyboard'
   | 'slider-labels'
   | 'slider-marks'
@@ -10941,7 +10894,6 @@ export type LiveExampleId =
   | 'slider-price-filter'
   | 'slider-range-overview'
   | 'slider-range'
-  | 'slider-settings'
   | 'slider-states'
   | 'slider-step'
   | 'slider-tooltip'

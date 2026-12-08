@@ -41,7 +41,7 @@ import { TRANSLATIONS } from './l10n';
                 [thumbAriaLabels]="t().bounds"
             />
         </kbq-form-field>
-        <div>
+        <div class="example-balance">
             <kbq-form-field>
                 <kbq-label>{{ t().balance }}</kbq-label>
                 <kbq-slider
@@ -55,14 +55,14 @@ import { TRANSLATIONS } from './l10n';
             </kbq-form-field>
             <div class="example-balance-values">
                 <span>{{ t().left }}</span>
-                <output>{{ signed(balanceSlider.value()) }}</output>
+                <output class="kbq-tabular-normal">{{ signed(balanceSlider.value()) }}</output>
                 <span>{{ t().right }}</span>
             </div>
         </div>
         <kbq-form-field>
             <kbq-label class="example-heading">
                 <span>{{ t().thermal }}</span>
-                <output aria-hidden="true">{{ temperatureSlider.value() }}&nbsp;°C</output>
+                <output aria-hidden="true">{{ formatTemperature(temperatureSlider.value()) }}</output>
             </kbq-label>
             <kbq-slider
                 #temperatureSlider="kbqSlider"
@@ -72,6 +72,7 @@ import { TRANSLATIONS } from './l10n';
                 [fillOrigin]="20"
                 [value]="35"
                 [marks]="temperatureMarks"
+                [displayWith]="formatTemperature"
             />
         </kbq-form-field>
     `,
@@ -89,17 +90,20 @@ import { TRANSLATIONS } from './l10n';
             padding-block: var(--kbq-size-l);
         }
         .example-heading {
-            display: flex;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) max-content;
             align-items: baseline;
             column-gap: var(--kbq-size-s);
             width: 100%;
         }
-        .example-heading output {
-            margin-inline-start: auto;
+        .example-heading span {
+            overflow-wrap: anywhere;
         }
         output {
             white-space: nowrap;
+        }
+        .example-balance {
+            display: grid;
         }
         .example-balance-values {
             display: grid;
@@ -124,7 +128,11 @@ export class SliderFillExample {
         return this.adapter.format(this.adapter.createDateTime(2020, 0, 1, hour, minute, 0, 0), 'HH:mm');
     };
 
-    protected readonly signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+    private readonly formatMinus = (value: number): string => String(value).replace(/^-/, '−');
+
+    protected readonly formatTemperature = (value: number): string => `${this.formatMinus(value)}\u00a0°C`;
+
+    protected readonly signed = (value: number): string => (value > 0 ? `+${value}` : this.formatMinus(value));
     protected readonly hours = Array.from({ length: 9 }, (_, index) => ({
         value: index * 3,
         label: index % 2 === 0 ? this.time(index * 3) : undefined

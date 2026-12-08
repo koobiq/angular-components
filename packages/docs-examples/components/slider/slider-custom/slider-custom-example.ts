@@ -82,7 +82,7 @@ import { TRANSLATIONS } from './l10n';
         }
         slider-custom-example .example-slider-dot.kbq-slider {
             --kbq-slider-track-size: var(--kbq-size-3xs);
-            --kbq-slider-thumb-pressed-scale: 1.3;
+            --kbq-slider-thumb-pressed-scale: 1.25;
             --kbq-slider-thumb-width: var(--kbq-size-l);
             --kbq-slider-thumb-height: var(--kbq-size-l);
             --kbq-slider-thumb-corner-shape: round;
@@ -105,6 +105,22 @@ import { TRANSLATIONS } from './l10n';
             }
             slider-custom-example .example-slider-dot.kbq-slider {
                 --kbq-slider-thumb-background: var(--kbq-slider-fill);
+            }
+            slider-custom-example .example-slider-dot .kbq-slider__thumb-shape {
+                &::before,
+                &::after {
+                    content: none;
+                }
+
+                @media (prefers-reduced-motion: no-preference) {
+                    transition: scale 100ms ease-out;
+                }
+            }
+            slider-custom-example
+                .example-slider-dot:is(.cdk-keyboard-focused, .kbq-slider_label-focused)
+                .kbq-slider__input:focus
+                ~ .kbq-slider__thumb-shape {
+                scale: var(--kbq-slider-thumb-pressed-scale);
             }
         }
     `,

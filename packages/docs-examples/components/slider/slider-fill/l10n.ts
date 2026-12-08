@@ -19,7 +19,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         balance: 'Баланс звука',
         left: 'Слева',
         right: 'Справа',
-        thermal: 'Относительно нормы 20 градусов',
+        thermal: 'Температура (норма 20 °C)',
         bounds: ['Конец тихих часов', 'Начало тихих часов']
     },
     'en-US': {
