@@ -24,14 +24,20 @@ import {
     kbqCodeBlockHighlightJsConfigProvider
 } from '@koobiq/components/code-block';
 import { KbqContentPanelModule } from '@koobiq/components/content-panel';
+import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
 import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
 import { KbqPopoverModule } from '@koobiq/components/popover';
+import { KbqProgressBarModule } from '@koobiq/components/progress-bar';
+import { KbqProgressSpinnerModule } from '@koobiq/components/progress-spinner';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
+import { KbqSkeleton } from '@koobiq/components/skeleton';
+import { KbqTable } from '@koobiq/components/table';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import {
     kbqToastConfigurationProvider,
@@ -145,13 +151,19 @@ class DevMotionToastAfter {
         KbqButtonModule,
         KbqCodeBlock,
         KbqContentPanelModule,
+        KbqDatepickerModule,
         KbqDropdownModule,
+        KbqFormFieldModule,
         KbqIconModule,
         KbqModalModule,
         KbqOverflowItemsModule,
         KbqPopoverModule,
+        KbqProgressBarModule,
+        KbqProgressSpinnerModule,
         KbqSelectModule,
         KbqSidepanelModule,
+        KbqSkeleton,
+        KbqTable,
         KbqTabsModule,
         KbqToolTipModule,
         KbqToastModule,
