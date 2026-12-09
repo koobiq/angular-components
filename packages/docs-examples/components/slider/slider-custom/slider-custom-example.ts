@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, ViewEncapsulation } from '@angular/core';
+import { KbqDecimalPipe } from '@koobiq/components/core';
 import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -14,7 +15,7 @@ import { TRANSLATIONS } from './l10n';
             [min]="0"
             [max]="1"
             [step]="0.01"
-            [marks]="marks"
+            [marks]="marks()"
             [aria-label]="t().value"
         />
         <kbq-slider class="example-slider-round" [value]="[16, 67]" [thumbAriaLabels]="t().bounds" />
@@ -24,9 +25,8 @@ import { TRANSLATIONS } from './l10n';
         slider-custom-example {
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-xxl);
-            width: 100%;
-            max-width: 400px;
+            gap: var(--kbq-size-l);
+            inline-size: min(100%, 320px);
             margin: 0 auto;
             justify-content: center;
             min-height: 120px;
@@ -44,9 +44,45 @@ import { TRANSLATIONS } from './l10n';
             --kbq-slider-thumb-corner-shape: round;
             --kbq-slider-thumb-radius: var(--kbq-size-xxs);
             --kbq-slider-thumb-border: transparent;
+
+            &.kbq-slider_with-labels {
+                padding-block-end: var(--kbq-size-l);
+            }
         }
-        slider-custom-example .example-slider-wide .kbq-slider__thumb-shape {
+        slider-custom-example .example-slider-wide.kbq-slider .kbq-slider__thumb-shape {
             border-radius: var(--kbq-slider-thumb-radius);
+            transition: none;
+
+            &::before,
+            &::after {
+                scale: 1;
+                outline: none;
+                transition: none;
+            }
+
+            &::after {
+                border: 2px solid var(--kbq-slider-focus-color);
+            }
+
+            @media (forced-colors: none) {
+                width: var(--kbq-size-3xl);
+                height: var(--kbq-size-xxl);
+                flex-shrink: 0;
+                border-radius: var(--kbq-size-border-radius);
+                background: transparent;
+
+                &::before {
+                    background: var(--kbq-slider-thumb-background);
+                    opacity: 1;
+                    clip-path: inset(var(--kbq-size-xxs) round var(--kbq-size-xxs));
+                }
+
+                @media (prefers-reduced-motion: no-preference) {
+                    &:not(.kbq-animations-disabled)::before {
+                        transition: clip-path var(--example-thumb-resize-duration, 100ms) cubic-bezier(0.23, 1, 0.32, 1);
+                    }
+                }
+            }
         }
         slider-custom-example .example-slider-wide .kbq-slider__mark-label {
             top: calc(50% + var(--kbq-slider-track-size) / 2 + var(--kbq-size-xs));
@@ -59,19 +95,20 @@ import { TRANSLATIONS } from './l10n';
             .example-slider-wide.kbq-slider_dragging
             .kbq-slider__thumb_active
             .kbq-slider__thumb-shape {
-            --kbq-slider-thumb-width: var(--kbq-size-3xl);
-            --kbq-slider-thumb-height: var(--kbq-size-xxl);
-            --kbq-slider-thumb-radius: var(--kbq-size-border-radius);
+            @media (forced-colors: none) {
+                --example-thumb-resize-duration: 120ms;
 
-            flex-shrink: 0;
-
-            &::before {
-                outline: none;
+                &::before {
+                    clip-path: inset(0 round var(--kbq-size-border-radius));
+                }
             }
 
-            &::after {
-                border: 2px solid var(--kbq-slider-focus-color);
-                outline: none;
+            @media (forced-colors: active) {
+                --kbq-slider-thumb-width: var(--kbq-size-3xl);
+                --kbq-slider-thumb-height: var(--kbq-size-xxl);
+                --kbq-slider-thumb-radius: var(--kbq-size-border-radius);
+
+                flex-shrink: 0;
             }
         }
         slider-custom-example .example-slider-round.kbq-slider {
@@ -124,13 +161,20 @@ import { TRANSLATIONS } from './l10n';
             }
         }
     `,
+    providers: [KbqDecimalPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None
 })
 export class SliderCustomExample {
+    private readonly decimalPipe = inject(KbqDecimalPipe);
+
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly marks = Array.from({ length: 9 }, (_, index) => ({
-        value: index / 8,
-        label: index % 2 === 0 ? String(index / 8) : undefined
-    }));
+    protected readonly marks = computed(() =>
+        Array.from({ length: 9 }, (_, index) => {
+            const value = index / 8;
+            const label = index % 2 === 0 ? this.decimalPipe.transform(value) : null;
+
+            return { value, label: label ?? undefined };
+        })
+    );
 }

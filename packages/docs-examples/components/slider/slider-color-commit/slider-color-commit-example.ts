@@ -27,7 +27,7 @@ import { TRANSLATIONS } from './l10n';
             display: flex;
             align-items: center;
             gap: var(--kbq-size-l);
-            width: min(100%, 270px);
+            inline-size: min(100%, 320px);
             margin: auto;
             min-height: 120px;
             box-sizing: border-box;

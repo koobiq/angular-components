@@ -25,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
                 <output aria-hidden="true">
                     @let quietHours = quietSlider.value();
                     @if (typeof quietHours !== 'number') {
-                        {{ time(quietHours[1]) }}–{{ time(quietHours[0]) }}
+                        {{ time(quietHours[1]) }}‒{{ time(quietHours[0]) }}
                     }
                 </output>
             </kbq-label>
@@ -114,10 +114,12 @@ import { TRANSLATIONS } from './l10n';
             text-align: end;
         }
     `,
+    providers: [KbqDecimalPipe],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SliderFillExample {
     private readonly adapter = inject<DateAdapter<DateTime>>(DateAdapter);
+    private readonly decimalPipe = inject(KbqDecimalPipe);
 
     protected readonly t = injectTranslation(TRANSLATIONS);
 
@@ -128,11 +130,15 @@ export class SliderFillExample {
         return this.adapter.format(this.adapter.createDateTime(2020, 0, 1, hour, minute, 0, 0), 'HH:mm');
     };
 
-    private readonly formatMinus = (value: number): string => String(value).replace(/^-/, '−');
+    private readonly formatMinus = (value: number | string): string => String(value).replace(/^-/, '−');
 
     protected readonly formatTemperature = (value: number): string => `${this.formatMinus(value)}\u00a0°C`;
 
-    protected readonly signed = (value: number): string => (value > 0 ? `+${value}` : this.formatMinus(value));
+    protected readonly signed = (value: number): string => {
+        const formatted = this.decimalPipe.transform(value) ?? String(value);
+
+        return value > 0 ? `+${formatted}` : this.formatMinus(formatted);
+    };
     protected readonly hours = Array.from({ length: 9 }, (_, index) => ({
         value: index * 3,
         label: index % 2 === 0 ? this.time(index * 3) : undefined

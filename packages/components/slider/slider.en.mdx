@@ -4,13 +4,13 @@ A slider selects a numeric value or range. It suits approximate adjustments with
 
 ### Step and bounds
 
-`min` and `max` set the bounds of the track, and `step` sets how far the thumb moves in one step.
+`min` and `max` set the bounds of the track, and `step` sets how far the thumb moves in one step. Use `scale` for a [nonlinear scale](/en/components/slider/examples#nonlinear-scale).
 
 <Example id="slider-step" />
 
 ### Marks and labels on the track
 
-`marks` adds marks to the track. Each mark has a `value` and an optional `label`.
+`marks` adds marks to the track. Each mark has a `value` and an optional `label`. With `[step]="null"`, users can [choose from presets](/en/components/slider/examples#choosing-from-presets).
 
 <Example id="slider-marks" />
 
@@ -40,9 +40,7 @@ A slider with two thumbs lets you choose the lower and upper bounds of a range. 
 
 #### Minimum distance
 
-`minDistance` sets the minimum difference between the upper and lower values of the selected range.
-
-When the thumbs reach that separation, `thumbCollisionBehavior` determines how they move.
+`minDistance` sets the minimum difference between the upper and lower values of the selected range. When the thumbs reach that separation, `thumbCollisionBehavior` determines how they move.
 
 <Example id="slider-distance" />
 
@@ -84,7 +82,7 @@ The `showTooltip` attribute enables a tooltip that displays the thumb value. The
 
 ### Thumb alignment
 
-The default `thumbAlignment="contain"` keeps thumbs inside the slider. The `center` value aligns the center of the thumb with the selected point. Leave room for the thumb beyond the scale endpoints.
+The default `thumbAlignment="contain"` keeps thumbs inside the slider. The `center` value aligns the center of the thumb with the selected point. Leave room for the thumb beyond the scale endpoints. Use [CSS custom properties](/en/components/slider/examples#styling) to change the thumb size or shape.
 
 <Example id="slider-alignment" />
 
@@ -100,7 +98,7 @@ Place a numeric field beside a slider for precise input.
 
 <Example id="slider-input" />
 
-The compact `kbq-input-slider` combines a numeric field with a track along its bottom edge. At either end of the track, the thumb always extends beyond it by half its width.
+The compact `kbq-input-slider` combines a numeric field with a track along its bottom edge.
 
 <Example id="slider-input-compact" />
 
@@ -120,7 +118,7 @@ In the example, the number updates immediately. The color changes with a delay a
 
 ### Application defaults
 
-Register `kbqSliderOptionsProvider` in the application `providers` to set shared slider defaults. This example centers every `kbq-slider` thumb on its selected value by default.
+`kbqSliderOptionsProvider` sets shared slider defaults in the application configuration.
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
