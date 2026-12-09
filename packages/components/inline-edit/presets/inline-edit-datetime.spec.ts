@@ -1,10 +1,10 @@
 import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
-import { Component, inject, type Type } from '@angular/core';
+import { Component, inject, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { type AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import type { DateTime } from 'luxon';
-import { Subject } from 'rxjs';
+import { DateTime } from 'luxon';
+import { of, Subject } from 'rxjs';
 import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import {
     DateAdapter,
@@ -12,6 +12,7 @@ import {
     dispatchKeyboardEvent,
     KBQ_DATE_LOCALE,
     KBQ_LOCALE_ID,
+    kbqDateTimezoneProvider,
     kbqLocaleServiceProvider
 } from '@koobiq/components/core';
 import { KbqDatepicker } from '@koobiq/components/datepicker';
@@ -24,13 +25,14 @@ const NBSP = ' ';
 let adapter: DateAdapter<DateTime>;
 let formatter: DateFormatter<DateTime>;
 
-const setup = <T>(component: Type<T>): ComponentFixture<T> => {
+const setup = <T>(component: Type<T>, providers: Provider[] = []): ComponentFixture<T> => {
     TestBed.configureTestingModule({
         imports: [component, KbqLuxonDateModule],
         providers: [
             kbqLocaleServiceProvider(),
             { provide: KBQ_LOCALE_ID, useValue: 'ru-RU' },
-            { provide: DateFormatter, deps: [DateAdapter, KBQ_DATE_LOCALE] }
+            { provide: DateFormatter, deps: [DateAdapter, KBQ_DATE_LOCALE] },
+            ...providers
         ]
     });
 
@@ -95,8 +97,13 @@ const pickDay = async (fixture: ComponentFixture<unknown>, date: DateTime): Prom
     await settle(fixture);
 };
 
-const press = async (fixture: ComponentFixture<unknown>, keyCode: number, key: string): Promise<void> => {
-    const input = panelInput('time');
+const press = async (
+    fixture: ComponentFixture<unknown>,
+    keyCode: number,
+    key: string,
+    part: 'date' | 'time' = 'time'
+): Promise<void> => {
+    const input = panelInput(part);
 
     dispatchKeyboardEvent(input, 'keydown', keyCode, input, key);
     await settle(fixture);
@@ -160,7 +167,7 @@ describe('KbqInlineEditDateTime', () => {
 
         const fixture = setup(ValueHost);
         const { control, opened } = fixture.componentInstance;
-        const read = () => inlineEdit(fixture).getValueHandler()?.();
+        const read = () => inlineEdit(fixture).getValueHandler()?.() as DateTime;
 
         await openEditMode(fixture);
         await typeTime(fixture, '');
@@ -248,6 +255,122 @@ describe('KbqInlineEditDateTime', () => {
         expect(placeholderText(fixture)).toBe('Не заполнено');
     });
 
+    it('should keep edit mode open for a value the validators of the form control reject', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const fixture = setup(OuterValidatorHost);
+        const { control, saveHandler } = fixture.componentInstance;
+
+        await openEditMode(fixture);
+        await typeTime(fixture, '14:30');
+        await press(fixture, ENTER, 'Enter');
+
+        expect(inlineEdit(fixture).mode()).toBe('edit');
+        expect(saveHandler).not.toHaveBeenCalled();
+
+        await typeTime(fixture, '10:00');
+        await press(fixture, ENTER, 'Enter');
+
+        expect(inlineEdit(fixture).mode()).toBe('view');
+        expect(saveHandler).toHaveBeenCalledTimes(1);
+        expect(adapter.getHours(control.value!)).toBe(10);
+    });
+
+    it('should keep edit mode open for a value the async validators of the form control reject', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const fixture = setup(OuterAsyncValidatorHost);
+
+        await openEditMode(fixture);
+        await typeTime(fixture, '14:30');
+        await press(fixture, ENTER, 'Enter');
+
+        expect(inlineEdit(fixture).mode()).toBe('edit');
+        expect(fixture.componentInstance.saveHandler).not.toHaveBeenCalled();
+    });
+
+    it('should check the validators of the form control again when only the date changes', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const fixture = setup(OuterValidatorHost);
+
+        await openEditMode(fixture);
+        await pickDay(fixture, adapter.createDate(2015, 2, 9));
+        await press(fixture, ENTER, 'Enter', 'date');
+
+        expect(inlineEdit(fixture).mode()).toBe('edit');
+        expect(fixture.componentInstance.saveHandler).not.toHaveBeenCalled();
+    });
+
+    it('should show the rejected value until rollback restores the saved one', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const fixture = setup(SaveHandlerHost);
+        const { control, opened, request$ } = fixture.componentInstance;
+
+        await openEditMode(fixture);
+        await typeTime(fixture, '14:30');
+        await press(fixture, ENTER, 'Enter');
+
+        request$.error(new Error('Server error'));
+        await settle(fixture);
+
+        expect(viewText(fixture)).toBe(`7${NBSP}марта 2015, 14:30`);
+
+        inlineEdit(fixture).rollback();
+        await settle(fixture);
+
+        expect(viewText(fixture)).toBe(`7${NBSP}марта 2015, 09:05`);
+        expect(control.value).toBe(opened);
+    });
+
+    describe('with a value in another zone than the adapter', () => {
+        // 09:05 UTC is 18:05 in Tokyo, the zone the adapter works in.
+        const zoned = () => setup(ZonedHost, kbqDateTimezoneProvider('Asia/Tokyo'));
+
+        it('should render the instant of the value', () => {
+            const fixture = zoned();
+            const { opened } = fixture.componentInstance;
+
+            expect(viewText(fixture)).toBe(formatter.absoluteLongDateTime(opened));
+            expect(viewText(fixture)).toBe(`7${NBSP}марта 2015, 18:05`);
+        });
+
+        it('should hand the very value back on cancel', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+            const fixture = zoned();
+            const { control, opened } = fixture.componentInstance;
+
+            await openEditMode(fixture);
+
+            expect(panelInput('time').value).toBe('18:05');
+
+            await press(fixture, ESCAPE, 'Escape');
+
+            expect(inlineEdit(fixture).mode()).toBe('view');
+            expect(control.value).toBe(opened);
+            expect(viewText(fixture)).toBe(`7${NBSP}марта 2015, 18:05`);
+        });
+
+        it('should keep the time of day when only the date changes', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+            const fixture = zoned();
+            const { control } = fixture.componentInstance;
+
+            await openEditMode(fixture);
+            await pickDay(fixture, adapter.createDate(2015, 2, 9));
+            // In the date part: a key in the time part makes the timepicker parse its text again.
+            await press(fixture, ENTER, 'Enter', 'date');
+
+            expect(inlineEdit(fixture).mode()).toBe('view');
+            // The instant: `compareDateTime` compares the wall clock of each value in its own zone.
+            expect(control.value!.toMillis()).toBe(DateTime.utc(2015, 3, 9, 9, 5, 3, 45).toMillis());
+            expect(viewText(fixture)).toBe(`9${NBSP}марта 2015, 18:05`);
+        });
+    });
+
     it('should not send the opened date and time typed again', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
@@ -315,4 +438,50 @@ class SaveHandlerHost {
     readonly control = new FormControl<DateTime | null>(this.opened);
     readonly request$ = new Subject<void>();
     readonly saveHandler = vi.fn(() => this.request$);
+}
+
+@Component({
+    selector: 'outer-validator-inline-edit-datetime-host',
+    imports: [ReactiveFormsModule, KbqInlineEditDateTime],
+    template: `
+        <kbq-inline-edit-datetime [formControl]="control" [saveHandler]="saveHandler" />
+    `
+})
+class OuterValidatorHost {
+    readonly control = new FormControl<DateTime | null>(
+        inject(DateAdapter<DateTime>).createDateTime(2015, 2, 7, 9, 5, 0, 0),
+        (control: AbstractControl<DateTime | null>) =>
+            control.value?.hour === 14 || control.value?.day === 9 ? { rejected: true } : null
+    );
+    readonly saveHandler = vi.fn(() => new Subject<void>());
+}
+
+@Component({
+    selector: 'outer-async-validator-inline-edit-datetime-host',
+    imports: [ReactiveFormsModule, KbqInlineEditDateTime],
+    template: `
+        <kbq-inline-edit-datetime [formControl]="control" [saveHandler]="saveHandler" />
+    `
+})
+class OuterAsyncValidatorHost {
+    readonly control = new FormControl<DateTime | null>(
+        inject(DateAdapter<DateTime>).createDateTime(2015, 2, 7, 9, 5, 0, 0),
+        {
+            asyncValidators: (control: AbstractControl<DateTime | null>) =>
+                of(control.value?.hour === 14 ? { rejected: true } : null)
+        }
+    );
+    readonly saveHandler = vi.fn(() => new Subject<void>());
+}
+
+@Component({
+    selector: 'zoned-inline-edit-datetime-host',
+    imports: [ReactiveFormsModule, KbqInlineEditDateTime],
+    template: `
+        <kbq-inline-edit-datetime [formControl]="control" />
+    `
+})
+class ZonedHost {
+    readonly opened = DateTime.utc(2015, 3, 7, 9, 5, 3, 45);
+    readonly control = new FormControl<DateTime | null>(this.opened);
 }
