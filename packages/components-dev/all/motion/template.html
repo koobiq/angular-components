@@ -494,6 +494,71 @@
         </div>
     </section>
 
+    <section class="dev-motion-card" aria-labelledby="dev-motion-clamped-list-title">
+        <h2 class="kbq-title" id="dev-motion-clamped-list-title">Clamped List</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_inline">
+                        <ul
+                            #list="kbqClampedList"
+                            kbqClampedList
+                            class="dev-motion-clamped dev-motion-clamped-items layout-column"
+                            [items]="clampedListItems"
+                            [collapsedVisibleCount]="3"
+                            [hiddenThreshold]="1"
+                            [scrollOnCollapse]="false"
+                        >
+                            @if (version.name === 'after') {
+                                @for (item of list.items(); track item) {
+                                    <li [kbqOverflowItem]="$index">{{ item }}</li>
+                                }
+                            } @else {
+                                @for (item of list.visibleItems(); track item) {
+                                    <li>{{ item }}</li>
+                                }
+                            }
+                            @if (list.hasToggle()) {
+                                <li class="dev-motion-clamped-items__trigger" role="presentation">
+                                    <a kbqLink kbqClampedListTrigger pseudo>
+                                        {{
+                                            list.isCollapsed()
+                                                ? list.showMoreCountText()
+                                                : list.localeConfiguration().closeText
+                                        }}
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <dev-motion-captions [captions]="captions.clampedList[version.name]" />
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" aria-labelledby="dev-motion-clamped-text-title">
+        <h2 class="kbq-title" id="dev-motion-clamped-text-title">Clamped Text</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_inline">
+                        <kbq-clamped-text class="dev-motion-clamped" [rows]="2" [scrollOnCollapse]="false">
+                            Команда подготовила материалы для демонстрации проекта. В обзоре собраны ссылки на макеты,
+                            рабочую сборку и результаты проверки. Перед встречей участники пройдут сценарии и сверят
+                            настройки примеров. После встречи команда запишет замечания в карточки задач и договорится о
+                            сроках доработки. Если результаты проверки изменятся, ответственный обновит статусы и укажет
+                            дату следующего показа. Ссылки на материалы и решения встречи останутся в истории проекта.
+                        </kbq-clamped-text>
+                    </div>
+                    <dev-motion-captions [captions]="captions.clamped[version.name]" />
+                </div>
+            }
+        </div>
+    </section>
+
     <section class="dev-motion-card" aria-labelledby="dev-motion-tabs-title">
         <h2 class="kbq-title" id="dev-motion-tabs-title">Tabs underlined</h2>
         <div class="dev-motion-comparison">

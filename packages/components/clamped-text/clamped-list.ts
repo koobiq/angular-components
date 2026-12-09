@@ -21,6 +21,7 @@ import {
     type KbqOrientation
 } from '@koobiq/components/core';
 import { KbqOverflowItem, KbqOverflowItemsResult } from '@koobiq/components/overflow-items';
+import { kbqInjectClampedListExit } from './clamped-list-exit';
 import { kbqInjectClampedListOverflow } from './clamped-list-overflow';
 import { kbqInjectCollapseAnimation } from './collapse-animation';
 import {
@@ -51,6 +52,7 @@ import {
 export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
     private readonly nativeElement = kbqInjectNativeElement();
     private readonly animateCollapse = kbqInjectCollapseAnimation();
+    private readonly exit = kbqInjectClampedListExit();
 
     /** Clamped text locale configuration. */
     readonly localeConfiguration = kbqInjectClampedTextLocaleConfiguration();
@@ -101,6 +103,7 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
     private readonly overflowResult = contentChild(KbqOverflowItemsResult);
 
     private durationWasSupplied = false;
+    private toggleRun = 0;
 
     /** What the hidden set depends on besides the geometry: data items, item ids/`alwaysVisible`, result, layout and collapse state. */
     private readonly overflowDependencies = computed<readonly unknown[]>(() => [
@@ -133,7 +136,9 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
         hiddenThreshold: this.hiddenThreshold,
         isCollapsed: this.isCollapsed,
         hasToggle: () => this.hasToggle(),
-        visibleMap: () => this.visibleMap()
+        visibleMap: () => this.visibleMap(),
+        beforeApplyVisibility: this.exit.cancelIfStale,
+        keepsVisible: this.exit.keepsVisible
     });
 
     /**
@@ -210,18 +215,58 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
         // Untracked: called from a consumer's `effect()`, the collapsed state read here would make the effect toggle
         // again on every change it makes.
         untracked(() => {
+            this.exit.cancel();
+            const run = ++this.toggleRun;
             const duration = this.durationWasSupplied ? this.duration() : undefined;
+            const prepare = this.exit.prepare(this.nativeElement, this.exitingItems(event), duration, event);
+            let exitSettled: Promise<void> | undefined;
+            let current = () => this.toggleRun === run && this.isCollapsed();
             const settled = this.animateCollapse(this.nativeElement, duration, () => {
                 this.isCollapsed.update((state) => !state);
                 // The animation measures the host right after the change, so the visibility lands here rather
                 // than in the debounced recalculation the state flip also schedules.
                 this.overflow.applyVisibility();
+
+                if (prepare) {
+                    const dependencies = this.overflowDependencies();
+
+                    current = () => this.toggleRun === run && this.overflowDependencies() === dependencies;
+                    exitSettled = prepare(current);
+                }
             });
 
             if (this.scrollOnCollapse() && this.isCollapsed()) {
-                void settled.then(() => this.nativeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+                void Promise.all([settled, exitSettled]).then(() => {
+                    if (current() && this.nativeElement.isConnected) {
+                        this.nativeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    }
+                });
             }
         });
+    }
+
+    private exitingItems(event: Event): readonly KbqOverflowItem[] {
+        if (
+            this.mode() !== 'count' ||
+            this.isCollapsed() ||
+            !this.hasToggle() ||
+            event.type !== 'click' ||
+            !((event as MouseEvent).detail > 0)
+        ) {
+            return [];
+        }
+
+        const items = this.overflowItems();
+
+        if (items.length !== this.items().length || items.some((item, index) => item.id() !== index)) return [];
+
+        return items.filter(
+            (item, index) =>
+                this.hiddenIDs().has(index) &&
+                !item.alwaysVisible() &&
+                !item.hidden() &&
+                item.element.parentElement === this.nativeElement
+        );
     }
 }
 

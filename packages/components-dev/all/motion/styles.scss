@@ -349,6 +349,23 @@ dev-motion-app {
     place-items: start stretch;
 }
 
+.dev-motion-sample_before .dev-motion-clamped {
+    --kbq-duration-quick: 100ms;
+    --kbq-easing-standard: ease-in-out;
+}
+
+.dev-motion-clamped-items {
+    position: relative;
+    margin: 0;
+    padding-inline-start: var(--kbq-size-l);
+}
+
+.dev-motion-clamped-items__trigger {
+    margin-block-start: var(--kbq-size-s);
+    margin-inline-start: calc(-1 * var(--kbq-size-l));
+    list-style: none;
+}
+
 .dev-motion-stage_tabs {
     padding: var(--kbq-size-xxl);
 }

@@ -18,6 +18,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqClampedList, KbqClampedListTrigger, KbqClampedText } from '@koobiq/components/clamped-text';
 import {
     KbqCodeBlock,
     type KbqCodeBlockFile,
@@ -28,6 +29,7 @@ import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqLink } from '@koobiq/components/link';
 import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
 import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
 import { KbqPopoverModule } from '@koobiq/components/popover';
@@ -149,12 +151,16 @@ class DevMotionToastAfter {
     imports: [
         KbqAccordionModule,
         KbqButtonModule,
+        KbqClampedList,
+        KbqClampedListTrigger,
+        KbqClampedText,
         KbqCodeBlock,
         KbqContentPanelModule,
         KbqDatepickerModule,
         KbqDropdownModule,
         KbqFormFieldModule,
         KbqIconModule,
+        KbqLink,
         KbqModalModule,
         KbqOverflowItemsModule,
         KbqPopoverModule,
@@ -198,6 +204,16 @@ export class DevMotionApp {
     private nextToastPair = 0;
 
     protected readonly captions = devMotionCaptions;
+    protected readonly clampedListItems = [
+        'Собрать требования',
+        'Согласовать сценарии',
+        'Подготовить макеты',
+        'Обновить компоненты',
+        'Проверить сборку',
+        'Подготовить демонстрацию',
+        'Записать результаты',
+        'Собрать замечания'
+    ];
     protected readonly motionTokenFiles: KbqCodeBlockFile[] = [
         {
             language: 'css',
