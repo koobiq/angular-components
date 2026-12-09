@@ -1,6 +1,14 @@
 ﻿import { FocusMonitor } from '@angular/cdk/a11y';
 import { DOWN_ARROW, ENTER, SPACE } from '@angular/cdk/keycodes';
-import { Component, ElementRef, type Provider, type Type, viewChild, viewChildren } from '@angular/core';
+import {
+    type AfterContentInit,
+    Component,
+    ElementRef,
+    type Provider,
+    type Type,
+    viewChild,
+    viewChildren
+} from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, RouterLink } from '@angular/router';
@@ -19,6 +27,7 @@ import {
     buttonRightIconClassName,
     KbqButton,
     type KbqButtonColor,
+    KbqButtonCssStyler,
     KbqButtonGroupRoot,
     KbqButtonModule,
     type KbqButtonStyleInput,
@@ -873,6 +882,73 @@ describe('Button with icon', () => {
         expect(debugElement.nativeElement.classList.contains('kbq-button')).toBeFalsy();
     });
 
+    it('provides the legacy styler when only the standalone button is imported', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const fixture = TestBed.createComponent(KbqButtonIconNgIfCaseTestApp);
+
+        fixture.detectChanges();
+
+        const host = fixture.debugElement.query(By.directive(KbqButton));
+        const styler = host.injector.get(KbqButtonCssStyler);
+
+        expect(fixture.componentInstance.legacyStyler()).toBe(styler);
+        expect(styler.nativeElement).toBe(host.nativeElement);
+        expect(styler.icons()).toHaveLength(1);
+        expect(styler.isIconButton).toBe(true);
+        expect(styler.hasNoLabel).toBe(true);
+
+        fixture.componentInstance.visible = false;
+        fixture.detectChanges();
+
+        expect(styler.isIconButton).toBe(false);
+    });
+
+    it('keeps the protected styler and a consumer lifecycle hook with legacy imports', () => {
+        @Component({
+            selector: 'button[legacy-button]',
+            template: '<span class="kbq-button-wrapper"><span class="kbq-button-text"><ng-content /></span></span>'
+        })
+        class CustomButton extends KbqButton implements AfterContentInit {
+            readonly legacyStyler = this.styler;
+            initialized = false;
+
+            ngAfterContentInit() {
+                this.initialized = true;
+            }
+        }
+
+        @Component({
+            imports: [CustomButton, KbqButtonCssStyler, KbqIconModule],
+            template: '<button kbq-button legacy-button aria-label="Settings"><i kbq-icon="kbq-gear_16"></i></button>'
+        })
+        class Host {
+            readonly legacyQuery = viewChild.required(KbqButtonCssStyler);
+        }
+
+        const fixture = TestBed.createComponent(Host);
+
+        fixture.detectChanges();
+
+        const host = fixture.debugElement.query(By.directive(CustomButton));
+        const button = host.injector.get(CustomButton);
+        const styler = fixture.componentInstance.legacyQuery();
+
+        expect(button.initialized).toBe(true);
+        expect(button.legacyStyler).toBe(styler);
+        expect(styler.isIconButton).toBe(true);
+        expect(styler.hasNoLabel).toBe(true);
+        expect(styler.icons()).toHaveLength(1);
+        expect(styler.nativeElement).toBe(host.nativeElement);
+
+        host.nativeElement.querySelector('.kbq-button-text').append('Settings');
+        button.legacyStyler.updateClassModifierForIcons();
+        fixture.detectChanges();
+
+        expect(styler.isIconButton).toBe(false);
+        expect(styler.hasNoLabel).toBe(false);
+        expect(host.nativeElement.classList.contains('kbq-button_no-label')).toBe(false);
+    });
+
     it('should detect an icon-only button when whitespace is preserved', () => {
         const fixture = TestBed.createComponent(KbqButtonPreserveWhitespacesTestApp);
         const debugElement = fixture.debugElement.query(By.directive(KbqButton));
@@ -1706,6 +1782,8 @@ class KbqButtonThreeIconsCaseTestApp {}
     `
 })
 class KbqButtonIconNgIfCaseTestApp {
+    readonly legacyStyler = viewChild.required(KbqButtonCssStyler);
+
     visible = true;
 }
 

@@ -309,7 +309,7 @@ const structure: DocsStructure = makeStructure({
                     isGuide: true,
                     hasApi: false,
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-21')
+                    isUpdated: expiresAt('2026-12-23')
                 }
             ]
         }

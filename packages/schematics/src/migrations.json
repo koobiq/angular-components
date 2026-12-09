@@ -38,7 +38,7 @@
         },
         "button-badge-stylers": {
             "version": "21.3.0-0",
-            "description": "Removes redundant KbqButtonCssStyler and KbqBadgeCssStyler imports when the corresponding component is already present in the same Angular imports or exports array. Reports other uses for manual migration.",
+            "description": "Removes redundant KbqButtonCssStyler and KbqBadgeCssStyler imports when the corresponding component is already present in the same Angular imports array. Preserves public re-exports and reports remaining uses for review before 22.0.0.",
             "factory": "./migrations/button-badge-stylers/index"
         },
         "button-toggle-signals-and-aria": {

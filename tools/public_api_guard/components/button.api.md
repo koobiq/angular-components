@@ -16,6 +16,7 @@ import { KbqColorDirective } from '@koobiq/components/core';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqDropdownTrigger } from '@koobiq/components/dropdown';
 import { KbqEnumValues } from '@koobiq/components/core';
+import { KbqIcon } from '@koobiq/components/icon';
 import { KbqOrientation } from '@koobiq/components/core';
 import { KbqTitleTextRef } from '@koobiq/components/core';
 import { OnChanges } from '@angular/core';
@@ -29,7 +30,7 @@ export const buttonLeftIconClassName = "kbq-button-icon_left";
 export const buttonRightIconClassName = "kbq-button-icon_right";
 
 // @public (undocumented)
-export class KbqButton extends KbqColorDirective<KbqButtonColor> implements AfterContentInit, OnChanges, OnDestroy, AfterViewInit, AfterViewChecked, KbqTitleTextRef {
+export class KbqButton extends KbqColorDirective<KbqButtonColor> implements OnChanges, OnDestroy, AfterViewInit, AfterViewChecked, KbqTitleTextRef {
     constructor();
     protected get ariaDisabledAttribute(): true | null;
     get disabled(): boolean;
@@ -46,14 +47,10 @@ export class KbqButton extends KbqColorDirective<KbqButtonColor> implements Afte
     haltDisabledEvents: (event: Event) => void;
     // (undocumented)
     hasFocus: boolean;
-    protected readonly hasNoLabel: i0.WritableSignal<boolean>;
-    protected readonly isIconButton: i0.WritableSignal<boolean>;
     get kbqStyle(): string;
     set kbqStyle(value: KbqButtonStyleInput | null | undefined);
     readonly kbqStyleInput: i0.InputSignal<KbqButtonStyleInput | null | undefined>;
     protected get nativeDisabledAttribute(): true | null;
-    // (undocumented)
-    ngAfterContentInit(): void;
     // (undocumented)
     ngAfterViewChecked(): void;
     // (undocumented)
@@ -67,10 +64,13 @@ export class KbqButton extends KbqColorDirective<KbqButtonColor> implements Afte
     // (undocumented)
     onFocus(): void;
     get parentTextElement(): ElementRef<HTMLElement>;
+    // (undocumented)
     projectContentChanged(): void;
     setColorFromGroup(value: KbqButtonColor | null | undefined): void;
     setDisabledFromGroup(value: boolean): void;
     setKbqStyleFromGroup(value: KbqButtonStyleInput): void;
+    // @deprecated (undocumented)
+    protected styler: KbqButtonCssStyler;
     // (undocumented)
     get tabIndex(): number;
     set tabIndex(value: number);
@@ -79,13 +79,32 @@ export class KbqButton extends KbqColorDirective<KbqButtonColor> implements Afte
     get textElement(): ElementRef<HTMLElement>;
     updateRole(): void;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqButton, "[kbq-button]", never, { "kbqStyleInput": { "alias": "kbqStyle"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, {}, ["icons"], ["[kbqButtonPrefix]", "*", "[kbqButtonSuffix]"], true, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqButton, "[kbq-button]", never, { "kbqStyleInput": { "alias": "kbqStyle"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, {}, never, ["[kbqButtonPrefix]", "*", "[kbqButtonSuffix]"], true, [{ directive: typeof KbqButtonStyling; inputs: {}; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqButton, never>;
 }
 
 // @public
 export type KbqButtonColor = KbqEnumValues<KbqComponentColors.Theme | KbqComponentColors.ThemeFade | KbqComponentColors.Contrast | KbqComponentColors.ContrastFade>;
+
+// @public @deprecated
+export class KbqButtonCssStyler implements AfterContentInit {
+    constructor();
+    get hasNoLabel(): boolean;
+    // (undocumented)
+    readonly icons: i0.Signal<readonly KbqIcon[]>;
+    get isIconButton(): boolean;
+    // (undocumented)
+    readonly nativeElement: HTMLElement;
+    // (undocumented)
+    ngAfterContentInit(): void;
+    // (undocumented)
+    updateClassModifierForIcons(): void;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqButtonCssStyler, "[kbq-button]", never, {}, {}, ["icons"], never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqButtonCssStyler, never>;
+}
 
 // @public
 export class KbqButtonDropdownTrigger {
@@ -131,7 +150,7 @@ export class KbqButtonModule {
     // (undocumented)
     static ɵinj: i0.ɵɵInjectorDeclaration<KbqButtonModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqButtonModule, never, [typeof i1.A11yModule, typeof i2.PlatformModule, typeof i3.ObserversModule, typeof KbqButtonDropdownTrigger, typeof KbqButton, typeof KbqButtonPrefix, typeof KbqButtonSuffix, typeof KbqButtonGroup, typeof KbqButtonGroupRoot], [typeof KbqButton, typeof KbqButtonPrefix, typeof KbqButtonSuffix, typeof KbqButtonDropdownTrigger, typeof KbqButtonGroup, typeof KbqButtonGroupRoot]>;
+    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqButtonModule, never, [typeof i1.A11yModule, typeof i2.PlatformModule, typeof i3.ObserversModule, typeof KbqButtonDropdownTrigger, typeof KbqButton, typeof KbqButtonCssStyler, typeof KbqButtonPrefix, typeof KbqButtonSuffix, typeof KbqButtonGroup, typeof KbqButtonGroupRoot], [typeof KbqButton, typeof KbqButtonCssStyler, typeof KbqButtonPrefix, typeof KbqButtonSuffix, typeof KbqButtonDropdownTrigger, typeof KbqButtonGroup, typeof KbqButtonGroupRoot]>;
 }
 
 // @public
@@ -156,6 +175,14 @@ export enum KbqButtonStyles {
     Outline = "outline",
     // (undocumented)
     Transparent = "transparent"
+}
+
+// @public
+export class KbqButtonStyling extends KbqButtonCssStyler {
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqButtonStyling, never, never, {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqButtonStyling, never>;
 }
 
 // @public

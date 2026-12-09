@@ -3638,7 +3638,9 @@ changes nothing. `hasModifierKey` and the koobiq-only key helpers (`isVerticalMo
 
 Import `KbqButton` from `@koobiq/components/button` for `[kbq-button]` and `KbqBadge` from `@koobiq/components/badge` for `<kbq-badge>`. Each component now applies its own host and icon classes. Templates and consumers of `KbqButtonModule` and `KbqBadgeModule` need no changes.
 
-`ng update` removes `KbqButtonCssStyler` and `KbqBadgeCssStyler` from paired imports and exports. For reported uses, remove the styling directive from shared arrays and re-exports, import the component wherever the directive was used alone, and query or inject the component directly. `KbqNavbarRectangleElement.button()` now returns the projected button. To refresh its icon classes, call `projectContentChanged()`. Subclasses of `KbqButton` that called `this.styler.updateClassModifierForIcons()` can call `super.projectContentChanged()`.
+Both styling directives remain exported and deprecated throughout 21.x. Their removal is planned for 22.0.0. Existing imports, re-exports, queries and injection continue to work. `KbqNavbarRectangleElement.button()` still returns the styler with its boolean getters `isIconButton` and `hasNoLabel`. On a `KbqButton`, the corresponding host classes are `kbq-button-icon` and `kbq-button_no-label`.
+
+`ng update` removes redundant styler imports from literal Angular `imports` arrays that already include the component. Public NgModule exports are preserved for downstream templates. It reports other uses for review before 22.0.0. Button subclasses retain `this.styler`. To refresh icon classes from a subclass, call `super.projectContentChanged()`. The styling directive owns content initialization, so existing subclass lifecycle hooks need no changes.
 
 ```bash
 ng g @koobiq/components:button-badge-stylers --project "<your project>"

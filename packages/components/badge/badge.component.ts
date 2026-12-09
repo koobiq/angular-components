@@ -50,46 +50,26 @@ export const badgeLeftIconClassName = 'kbq-badge-icon_left';
 /** @internal */
 export const badgeRightIconClassName = 'kbq-badge-icon_right';
 
-/** Component used to highlight the status, count or another important characteristic of an object. */
-@Component({
-    selector: 'kbq-badge',
-    template: '<ng-content />',
-    styleUrls: ['./badge.component.scss', './badge-tokens.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    encapsulation: ViewEncapsulation.None,
-    host: {
-        class: 'kbq-badge',
-        '[class.kbq-badge_compact]': 'compact()',
-        '[class.kbq-badge-filled]': '!outline()',
-        '[class.kbq-badge-outline]': 'outline()',
-        '[class]': 'badgeColorClass()'
-    }
+/**
+ * Applies the icon spacing modifiers to the badge and to the icons projected into it.
+ *
+ * @deprecated Import KbqBadge alone. This compatibility directive will be removed in 22.0.0.
+ *
+ * @docs-private
+ */
+@Directive({
+    selector: 'kbq-badge'
 })
-export class KbqBadge {
+export class KbqBadgeCssStyler {
     private readonly renderer = inject(Renderer2);
     private readonly nativeElement = kbqInjectNativeElement();
 
-    /** Whether the badge uses the compact size. */
-    readonly compact = input(false, { transform: booleanAttribute });
-
-    /** Whether the badge is outlined instead of filled. */
-    readonly outline = input(false, { transform: booleanAttribute });
-
-    /**
-     * Color of the badge. An empty, `null` or `undefined` value falls back to the default, so a read of the
-     * signal reports the color the badge actually renders in. Defaults to `'fade-contrast'`.
-     */
-    readonly badgeColor = input(KbqBadgeColors.FadeContrast as string | KbqBadgeColors, {
-        transform: (value: string | KbqBadgeColors | null | undefined): string | KbqBadgeColors =>
-            value || KbqBadgeColors.FadeContrast
-    });
-
     private readonly icons = contentChildren(forwardRef(() => KbqIcon));
 
-    /** @docs-private */
-    protected readonly badgeColorClass = computed(() => `kbq-badge_${this.badgeColor()}`);
-
     constructor() {
+        // A legacy import also matches the badge host. The component already observes its icons.
+        if (!(this instanceof KbqBadgeStyling) && inject(KbqBadgeStyling, { optional: true, self: true })) return;
+
         // Icons projected asynchronously (e.g. behind an `@if`) update the `icons` signal
         // after content init, so class assignment must react to the signal, not just run once.
         effect(() => this.updateClassModifierForIcons());
@@ -123,4 +103,46 @@ export class KbqBadge {
                 });
         }
     }
+}
+
+/** Applies badge styling when only the component is imported. @docs-private */
+@Directive({
+    providers: [{ provide: KbqBadgeCssStyler, useExisting: forwardRef(() => KbqBadgeStyling) }]
+})
+export class KbqBadgeStyling extends KbqBadgeCssStyler {}
+
+/** Component used to highlight the status, count or another important characteristic of an object. */
+@Component({
+    selector: 'kbq-badge',
+    template: '<ng-content />',
+    styleUrls: ['./badge.component.scss', './badge-tokens.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None,
+    host: {
+        class: 'kbq-badge',
+        '[class.kbq-badge_compact]': 'compact()',
+        '[class.kbq-badge-filled]': '!outline()',
+        '[class.kbq-badge-outline]': 'outline()',
+        '[class]': 'badgeColorClass()'
+    },
+    hostDirectives: [KbqBadgeStyling]
+})
+export class KbqBadge {
+    /** Whether the badge uses the compact size. */
+    readonly compact = input(false, { transform: booleanAttribute });
+
+    /** Whether the badge is outlined instead of filled. */
+    readonly outline = input(false, { transform: booleanAttribute });
+
+    /**
+     * Color of the badge. An empty, `null` or `undefined` value falls back to the default, so a read of the
+     * signal reports the color the badge actually renders in. Defaults to `'fade-contrast'`.
+     */
+    readonly badgeColor = input(KbqBadgeColors.FadeContrast as string | KbqBadgeColors, {
+        transform: (value: string | KbqBadgeColors | null | undefined): string | KbqBadgeColors =>
+            value || KbqBadgeColors.FadeContrast
+    });
+
+    /** @docs-private */
+    protected readonly badgeColorClass = computed(() => `kbq-badge_${this.badgeColor()}`);
 }

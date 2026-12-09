@@ -4,13 +4,7 @@ import { logMessage } from '../../utils/messages';
 import { setupOptions } from '../../utils/package-config';
 import { visitProjectFiles } from '../../utils/project-files';
 import type { ReplacementMigrationOptions } from '../../utils/replacement-driver';
-import {
-    type Binding,
-    collectAllReceivers,
-    collectBindings,
-    resolveBinding,
-    resolveReceiver
-} from '../../utils/signal-members-migration';
+import { type Binding, collectBindings, resolveBinding } from '../../utils/signal-members-migration';
 
 /** Removes one list item with its separator, preserving the remaining source verbatim. */
 function removalRange(items: readonly ts.Node[], item: ts.Node): [number, number] {
@@ -39,14 +33,15 @@ function isImportedValue(node: ts.Node, bindings: Binding[], from: string, ...na
     );
 }
 
-function isMetadataArray(node: ts.Node, bindings: Binding[]): node is ts.ArrayLiteralExpression {
+function isImportsArray(node: ts.Node, bindings: Binding[]): node is ts.ArrayLiteralExpression {
     if (!ts.isArrayLiteralExpression(node)) return false;
 
     const property = node.parent;
 
     if (!ts.isPropertyAssignment(property) || (!ts.isIdentifier(property.name) && !ts.isStringLiteral(property.name)))
         return false;
-    if (!['imports', 'exports'].includes(property.name.text)) return false;
+    // NgModule exports define the template scope of downstream consumers.
+    if (property.name.text !== 'imports') return false;
 
     const call = property.parent.parent;
 
@@ -62,47 +57,56 @@ function isMetadataArray(node: ts.Node, bindings: Binding[]): node is ts.ArrayLi
     );
 }
 
-function reportIndirectUses(content: string, file: string, report: (message: string) => void): void {
-    const checkSubclass = content.includes('@koobiq/components/button') && content.includes('styler');
-    const checkNavbar = content.includes('@koobiq/components/navbar') && content.includes('KbqNavbarRectangleElement');
-
-    if (!checkSubclass && !checkNavbar) return;
+function usesInheritedStyler(content: string, file: string): boolean {
+    if (!content.includes('styler')) return false;
 
     const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
-    const bindings = collectBindings(source);
-    const rectangles = checkNavbar ? collectAllReceivers(source, ['KbqNavbarRectangleElement']) : [];
-    const messages = new Set<string>();
 
-    function visit(node: ts.Node): void {
-        if (ts.isPropertyAccessExpression(node)) {
-            if (checkSubclass && node.name.text === 'styler' && node.expression.kind === ts.SyntaxKind.ThisKeyword) {
-                const owner = ts.findAncestor(node, ts.isClassLike);
-                const base = owner?.heritageClauses?.find((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)
-                    ?.types[0];
+    function visit(node: ts.Node): boolean {
+        if (
+            ts.isPropertyAccessExpression(node) &&
+            node.name.text === 'styler' &&
+            node.expression.kind === ts.SyntaxKind.ThisKeyword
+        ) {
+            const owner = ts.findAncestor(node, ts.isClassLike);
 
-                if (base && isImportedValue(base.expression, bindings, '@koobiq/components/button', 'KbqButton')) {
-                    messages.add(
-                        'KbqButton.styler was removed. Replace this.styler.updateClassModifierForIcons() with super.projectContentChanged() and review other styler accesses.'
-                    );
-                }
-            }
-
-            if (checkNavbar && node.name.text === 'button') {
-                const target = ts.isCallExpression(node.expression) ? node.expression.expression : node.expression;
-
-                if (resolveReceiver(target, node, source, rectangles, bindings)) {
-                    messages.add(
-                        'KbqNavbarRectangleElement.button() now returns KbqButton. Use getHostElement() for its element and projectContentChanged() to refresh its icon classes.'
-                    );
-                }
-            }
+            return !!owner?.heritageClauses?.some((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword);
         }
 
-        ts.forEachChild(node, visit);
+        return !!ts.forEachChild(node, (child) => visit(child) || undefined);
     }
 
-    visit(source);
-    messages.forEach(report);
+    return visit(source);
+}
+
+function referencesStyler(source: ts.SourceFile, bindings: Binding[], styler: string): boolean {
+    function visit(node: ts.Node): boolean {
+        if (ts.isExportSpecifier(node) && (node.propertyName ?? node.name).text === styler) return true;
+
+        let namespace: ts.Node | undefined;
+
+        if (ts.isPropertyAccessExpression(node) && node.name.text === styler) {
+            namespace = node.expression;
+        } else if (ts.isQualifiedName(node) && node.right.text === styler) {
+            namespace = node.left;
+        } else if (
+            ts.isElementAccessExpression(node) &&
+            ts.isStringLiteral(node.argumentExpression) &&
+            node.argumentExpression.text === styler
+        ) {
+            namespace = node.expression;
+        }
+
+        if (namespace && ts.isIdentifier(namespace)) {
+            const binding = resolveBinding(bindings, namespace.text, namespace.getStart());
+
+            if (binding && ts.isNamespaceImport(binding)) return true;
+        }
+
+        return !!ts.forEachChild(node, (child) => visit(child) || undefined);
+    }
+
+    return visit(source);
 }
 
 function migrate(content: string, file: string, entryPoint: string, component: string) {
@@ -121,7 +125,7 @@ function migrate(content: string, file: string, entryPoint: string, component: s
     // Re-exports, namespace uses and multiple local names need individual review.
     const [specifier] = imports;
 
-    if (!specifier) return { content, manual: content.includes(moduleName) };
+    if (!specifier) return { content, manual: referencesStyler(source, localBindings, styler) };
     if (imports.length !== 1) return { content, manual: true };
 
     const module = specifier.parent.parent.parent.moduleSpecifier;
@@ -142,7 +146,7 @@ function migrate(content: string, file: string, entryPoint: string, component: s
 
             if (
                 node.text === localName &&
-                isMetadataArray(array, localBindings) &&
+                isImportsArray(array, localBindings) &&
                 array.elements.some((item) => isImportedValue(item, localBindings, moduleName, component)) &&
                 array.elements.filter((item) => ts.isIdentifier(item) && item.text === localName).length === 1
             ) {
@@ -166,7 +170,12 @@ function migrate(content: string, file: string, entryPoint: string, component: s
     } else if (bindings.parent.name) {
         ranges.push([bindings.parent.name.end, bindings.end]);
     } else {
-        ranges.push([declaration.getStart(), declaration.end]);
+        const start = declaration.getStart();
+        const lineStart = content.lastIndexOf('\n', start - 1) + 1;
+        const lineBreak = /^[ \t]*\r?\n/.exec(content.slice(declaration.end));
+        const wholeLine = lineBreak && /^[ \t]*$/.test(content.slice(lineStart, start));
+
+        ranges.push(wholeLine ? [lineStart, declaration.end + lineBreak[0].length] : [start, declaration.end]);
     }
 
     // A separator can carry a comment about the neighbouring import. Leave that edit to its author.
@@ -192,7 +201,11 @@ export default function (options: ReplacementMigrationOptions): Rule {
             const report = (message: string) =>
                 logMessage(context.logger, [`[button-badge-stylers] ${file}: ${message}`]);
 
-            reportIndirectUses(original, file, report);
+            if (usesInheritedStyler(original, file)) {
+                report(
+                    'If this.styler is inherited from KbqButton, it is deprecated and will be removed in 22.0.0. Use super.projectContentChanged() to refresh icon classes.'
+                );
+            }
 
             for (const [entryPoint, component] of [
                 ['button', 'KbqButton'],
@@ -208,7 +221,7 @@ export default function (options: ReplacementMigrationOptions): Rule {
                     );
                 } else if (result.manual) {
                     report(
-                        `replace ${component}CssStyler manually. Use ${component} for standalone imports, queries and injection.`
+                        `review ${component}CssStyler before 22.0.0. Use ${component} for standalone imports. Coordinate public re-exports with consumers.`
                     );
                 }
             }

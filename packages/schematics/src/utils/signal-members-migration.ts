@@ -212,7 +212,7 @@ export function collectBindings(sourceFile: ts.SourceFile): Binding[] {
             add(node.name.text, node, findAncestor(node, opensScope));
         } else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) {
             add(node.name.text, node, findAncestor(node, opensScope));
-        } else if ((ts.isImportSpecifier(node) || ts.isImportClause(node)) && node.name) {
+        } else if ((ts.isImportSpecifier(node) || ts.isNamespaceImport(node) || ts.isImportClause(node)) && node.name) {
             add(node.name.text, node, sourceFile);
         }
 

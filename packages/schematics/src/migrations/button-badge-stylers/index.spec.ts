@@ -8,7 +8,7 @@ const schematic = 'button-badge-stylers';
 describe(schematic, () => {
     const runner = new SchematicTestRunner('schematics', join(__dirname, '../../migrations.json'));
 
-    it('removes paired button and badge imports and exports, including local aliases', async () => {
+    it.each(['\n', '\r\n'])('removes redundant imports including the entire import line (%j)', async (newline) => {
         const tree = new HostTree();
 
         const original = [
@@ -16,9 +16,9 @@ describe(schematic, () => {
             "import { KbqButtonCssStyler as Styler, KbqButton as Button } from '@koobiq/components/button';",
             "import { KbqBadge } from '@koobiq/components/badge';",
             "import { KbqBadgeCssStyler } from '@koobiq/components/badge';",
-            '@Module({ imports: [Styler, Button, KbqBadge, KbqBadgeCssStyler], exports: [KbqBadgeCssStyler, KbqBadge] })',
+            '@Module({ imports: [Styler, Button, KbqBadge, KbqBadgeCssStyler], exports: [KbqBadge] })',
             'class Shared {}'
-        ].join('\n');
+        ].join(newline);
 
         tree.create(file, original);
 
@@ -29,10 +29,28 @@ describe(schematic, () => {
         const result = await runner.runSchematic(schematic, {}, tree);
         const updated = result.readText(file);
 
-        expect(updated).toContain('import { KbqButton as Button }');
-        expect(updated).toContain('imports: [Button, KbqBadge], exports: [KbqBadge]');
-        expect(updated).not.toContain('Styler');
+        expect(updated).toBe(
+            [
+                "import { NgModule as Module } from '@angular/core';",
+                "import { KbqButton as Button } from '@koobiq/components/button';",
+                "import { KbqBadge } from '@koobiq/components/badge';",
+                '@Module({ imports: [Button, KbqBadge], exports: [KbqBadge] })',
+                'class Shared {}'
+            ].join(newline)
+        );
         expect((await runner.runSchematic(schematic, {}, result)).readText(file)).toBe(updated);
+    });
+
+    it('preserves a shared module that exports the legacy styler to downstream templates', async () => {
+        const tree = new HostTree();
+        const original = [
+            "import { NgModule } from '@angular/core';",
+            "import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';",
+            '@NgModule({ imports: [KbqButton, KbqButtonCssStyler], exports: [KbqButton, KbqButtonCssStyler] }) class Shared {}'
+        ].join('\n');
+
+        tree.create(file, original);
+        expect((await runner.runSchematic(schematic, {}, tree)).readText(file)).toBe(original);
     });
 
     it.each([
@@ -91,9 +109,14 @@ describe(schematic, () => {
             'super.projectContentChanged()'
         ],
         [
-            "import { KbqNavbarRectangleElement } from '@koobiq/components/navbar';",
-            'function refresh(item: KbqNavbarRectangleElement) { item.button()?.updateClassModifierForIcons(); }',
-            'KbqNavbarRectangleElement.button()'
+            "import { MyButton } from './custom-button';",
+            'class Child extends MyButton { refresh() { this.styler.updateClassModifierForIcons(); } }',
+            'super.projectContentChanged()'
+        ],
+        [
+            "import { KbqButton } from './ui';",
+            'class Child extends KbqButton { get icons() { return this.styler.icons(); } }',
+            'super.projectContentChanged()'
         ]
     ])('reports implicit styler access in %s', async (declaration, usage, hint) => {
         const tree = new HostTree();
@@ -106,6 +129,32 @@ describe(schematic, () => {
         try {
             expect((await runner.runSchematic(schematic, {}, tree)).readText(file)).toBe(original);
             expect(messages.join('\n')).toContain(hint);
+        } finally {
+            subscription.unsubscribe();
+        }
+    });
+
+    it.each([
+        ["import * as ui from './ui';", 'const styler = ui.KbqButtonCssStyler;', true],
+        ["import type * as ui from './ui';", 'type Styler = ui.KbqBadgeCssStyler;', true],
+        ["export { KbqBadgeCssStyler as Styler } from './ui';", '', true],
+        [
+            "import { KbqButton } from '@koobiq/components/button';",
+            "// KbqButtonCssStyler\nconst label = 'KbqButtonCssStyler';",
+            false
+        ],
+        ["import * as ui from './ui';", 'function read(ui: Other) { return ui.KbqButtonCssStyler; }', false]
+    ] as const)('checks references in %s %s', async (declaration, usage, shouldWarn) => {
+        const tree = new HostTree();
+        const original = [declaration, usage].join('\n');
+        const messages: string[] = [];
+        const subscription = runner.logger.subscribe(({ message }) => messages.push(message));
+
+        tree.create(file, original);
+
+        try {
+            expect((await runner.runSchematic(schematic, {}, tree)).readText(file)).toBe(original);
+            expect(messages.some((message) => message.includes('/app.ts:'))).toBe(shouldWarn);
         } finally {
             subscription.unsubscribe();
         }
@@ -125,7 +174,7 @@ describe(schematic, () => {
 
         try {
             expect((await runner.runSchematic(schematic, {}, tree)).readText(file)).toBe(original);
-            expect(messages.join('\n')).toContain('/app.ts: replace KbqButtonCssStyler manually');
+            expect(messages.join('\n')).toContain('/app.ts: review KbqButtonCssStyler before 22.0.0');
         } finally {
             subscription.unsubscribe();
         }

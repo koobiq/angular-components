@@ -3642,7 +3642,9 @@ ng g @koobiq/components:keycodes-import-path --project "<your project>"
 
 Для `[kbq-button]` импортируйте `KbqButton` из `@koobiq/components/button`, для `<kbq-badge>` — `KbqBadge` из `@koobiq/components/badge`. Каждый компонент сам назначает классы хосту и иконкам. Шаблоны и код, использующий `KbqButtonModule` и `KbqBadgeModule`, менять не требуется.
 
-`ng update` удаляет `KbqButtonCssStyler` и `KbqBadgeCssStyler` из парных импортов и экспортов. Для остальных случаев миграция выводит предупреждение. Удалите директиву из общих массивов и реэкспортов. Там, где импортировалась только директива, импортируйте компонент. В запросах и DI обращайтесь к самому компоненту. Теперь `KbqNavbarRectangleElement.button()` возвращает вложенную кнопку. Чтобы пересчитать классы её иконок, вызовите `projectContentChanged()`. В подклассах `KbqButton` замените вызов `this.styler.updateClassModifierForIcons()` на `super.projectContentChanged()`.
+Обе директивы стилей остаются доступны в 21.x и помечены как устаревшие. Удаление запланировано на 22.0.0. Существующие импорты, реэкспорты, запросы и инъекции продолжают работать. Метод `KbqNavbarRectangleElement.button()` по-прежнему возвращает стайлер с булевыми геттерами `isIconButton` и `hasNoLabel`. У `KbqButton` этим признакам соответствуют классы хоста `kbq-button-icon` и `kbq-button_no-label`.
+
+`ng update` убирает избыточные импорты стайлеров из явно заданных массивов `imports`, где уже указан компонент. Публичные экспорты NgModule сохраняются для шаблонов потребителей. Другие обращения миграция предлагает проверить до перехода на 22.0.0. В подклассах кнопки сохраняется `this.styler`. Для пересчёта классов иконок можно вызвать `super.projectContentChanged()`. Инициализацией контента управляет директива стилей, поэтому методы жизненного цикла подклассов менять не требуется.
 
 ```bash
 ng g @koobiq/components:button-badge-stylers --project "<your project>"

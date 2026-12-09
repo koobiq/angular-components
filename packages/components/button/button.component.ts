@@ -11,8 +11,9 @@ import {
     ChangeDetectorRef,
     Component,
     contentChildren,
+    Directive,
     effect,
-    type ElementRef,
+    ElementRef,
     forwardRef,
     inject,
     Injector,
@@ -109,6 +110,207 @@ export const buttonRightIconClassName = 'kbq-button-icon_right';
 /** A button containing more icons than this keeps regular (non icon-button) styling. */
 const maxIconsForIconButton = 2;
 
+/**
+ * Applies the `kbq-button`/`kbq-button-icon` host class and the left/right icon modifier classes.
+ *
+ * A button is treated as an icon button when its projected content consists only of `KbqIcon`s
+ * and there are at most 2 of them. When icons are mixed with other content, only the outermost
+ * icons receive the left/right classes.
+ *
+ * @deprecated Import KbqButton alone. This compatibility directive will be removed in 22.0.0.
+ */
+@Directive({
+    selector: '[kbq-button]',
+    host: {
+        '[class.kbq-button]': '!isIconButton',
+        '[class.kbq-button-icon]': 'isIconButton',
+        '[class.kbq-button_no-label]': 'hasNoLabel'
+    }
+})
+export class KbqButtonCssStyler implements AfterContentInit {
+    private renderer = inject(Renderer2);
+    private readonly injector = inject(Injector);
+
+    readonly icons = contentChildren<KbqIcon>(forwardRef(() => KbqIcon));
+
+    // A legacy template can match this directive alongside the button's composed styler.
+    // Only the composed instance observes content and writes classes on that host.
+    readonly #composed: KbqButtonStyling | null =
+        this instanceof KbqButtonStyling ? null : inject(KbqButtonStyling, { self: true, optional: true });
+    private readonly _isIconButton = signal(false);
+    private readonly _hasNoLabel = signal(false);
+    private leftIcon: HTMLElement | null = null;
+    private rightIcon: HTMLElement | null = null;
+
+    /** Memoized `.kbq-button-wrapper`; stable for the lifetime of the host component. */
+    private wrapperElement: HTMLElement | null = null;
+
+    /** Whether the missing-accessible-name warning has already been emitted for this host. */
+    private accessibleNameWarned = false;
+
+    readonly nativeElement: HTMLElement;
+
+    /** Whether the button contains only icons (at most 2). */
+    get isIconButton(): boolean {
+        return this.#composed?.isIconButton ?? this._isIconButton();
+    }
+
+    /** Whether the projected label holds no text at all, e.g. an icon-only button. */
+    get hasNoLabel(): boolean {
+        return this.#composed?.hasNoLabel ?? this._hasNoLabel();
+    }
+
+    constructor() {
+        const elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+        this.nativeElement = elementRef.nativeElement;
+
+        if (this.#composed) return;
+
+        // The contentChildren query tracks only KbqIcon instances, and only direct ones, while icon
+        // placement and `hasNoLabel` also depend on text nodes and on content a consumer nested in
+        // its own element — all invisible to the query. Those are covered by the MutationObserver in
+        // the component template, which is why it stays enabled even for icon-less buttons. This
+        // effect covers icon creation and removal (e.g. via @if) without waiting for the observer.
+        effect(() => {
+            this.icons();
+
+            untracked(() => this.updateClassModifierForIcons());
+        });
+    }
+
+    ngAfterContentInit() {
+        if (!this.#composed) this.updateClassModifierForIcons();
+    }
+
+    updateClassModifierForIcons(): void {
+        if (this.#composed) {
+            this.#composed.updateClassModifierForIcons();
+
+            return;
+        }
+
+        const wrapper = this.getWrapperElement();
+
+        if (!wrapper) {
+            if (isDevMode()) {
+                // eslint-disable-next-line no-console
+                console.warn('KbqButtonCssStyler should be imported together with KbqButton.');
+            }
+
+            return;
+        }
+
+        const icons = this.icons();
+        const textElement = wrapper.querySelector('.kbq-button-text');
+
+        // CSS cannot see text nodes, so it can never tell an icon-only label from a text label that
+        // happens to contain an icon — the label box has to be told. `textContent` walks nested
+        // elements, which also covers content a consumer wrapped in its own element before
+        // projecting it (e.g. KbqButtonToggle), where the icon is not a direct child at all.
+        this._hasNoLabel.set(!textElement?.textContent?.trim());
+
+        // Build an ordered list of "effective" content nodes: the left-slot content, then the
+        // default-slot content flattened out of `.kbq-button-text`, then the right-slot content.
+        // Flattening the text span keeps legacy `<i kbq-icon> Text` markup (projected into the
+        // default slot) working: those icons live inside `.kbq-button-text`, but for placement
+        // they must be treated as direct siblings of the text, exactly as before the text span
+        // existed. With no marker slots this list equals the old wrapper children.
+        const effectiveNodes: Node[] = [];
+
+        for (const node of getContentNodes(wrapper)) {
+            if (node === textElement) {
+                effectiveNodes.push(...getContentNodes(node));
+            } else {
+                effectiveNodes.push(node);
+            }
+        }
+
+        this._isIconButton.set(
+            !!icons.length && icons.length === effectiveNodes.length && icons.length <= maxIconsForIconButton
+        );
+
+        let leftIcon: HTMLElement | null = null;
+        let rightIcon: HTMLElement | null = null;
+
+        if (icons.length && effectiveNodes.length > 1) {
+            for (const icon of icons) {
+                const iconHostElement = icon.getHostElement();
+                const iconIndex = effectiveNodes.indexOf(iconHostElement);
+
+                if (iconIndex === 0) leftIcon = iconHostElement;
+
+                if (iconIndex === effectiveNodes.length - 1) rightIcon = iconHostElement;
+            }
+        }
+
+        this.updateIconClass(this.leftIcon, leftIcon, leftIconClassName, buttonLeftIconClassName);
+        this.updateIconClass(this.rightIcon, rightIcon, rightIconClassName, buttonRightIconClassName);
+
+        this.leftIcon = leftIcon;
+        this.rightIcon = rightIcon;
+
+        // A label bound inside an @if block is still an empty text node here, so the button would look
+        // icon-only; judge the name once the content has rendered.
+        afterNextRender(() => this.warnIfIconButtonHasNoAccessibleName(), { injector: this.injector });
+    }
+
+    private updateIconClass(
+        previous: HTMLElement | null,
+        current: HTMLElement | null,
+        iconClassName: string,
+        buttonClassName: string
+    ) {
+        if (previous === current) return;
+
+        if (previous) {
+            this.renderer.removeClass(previous, iconClassName);
+        }
+
+        if (current) {
+            this.renderer.addClass(current, iconClassName);
+            this.renderer.addClass(this.nativeElement, buttonClassName);
+        } else {
+            this.renderer.removeClass(this.nativeElement, buttonClassName);
+        }
+    }
+
+    private getWrapperElement(): HTMLElement | null {
+        return (this.wrapperElement ??= this.nativeElement.querySelector('.kbq-button-wrapper'));
+    }
+
+    /**
+     * `KbqIcon` renders a decorative glyph, so an icon-only button carries no text. Without an
+     * `aria-label`/`aria-labelledby`/`title` it has no accessible name at all (AXE `button-name`).
+     */
+    private warnIfIconButtonHasNoAccessibleName(): void {
+        if (!isDevMode() || this.accessibleNameWarned || !this.isIconButton) return;
+
+        const host = this.nativeElement;
+        const hasAccessibleName =
+            !!host.textContent?.trim() ||
+            host.hasAttribute('aria-label') ||
+            host.hasAttribute('aria-labelledby') ||
+            host.hasAttribute('title');
+
+        if (hasAccessibleName) return;
+
+        this.accessibleNameWarned = true;
+
+        // eslint-disable-next-line no-console
+        console.warn(
+            'KbqButton: icon-only button has no accessible name. Add [aria-label] or [aria-labelledby] to it.',
+            host
+        );
+    }
+}
+
+/** Styles the button even when its compatibility directive is absent from the template scope. @docs-private */
+@Directive({
+    providers: [{ provide: KbqButtonCssStyler, useExisting: forwardRef(() => KbqButtonStyling) }]
+})
+export class KbqButtonStyling extends KbqButtonCssStyler {}
+
 @Component({
     selector: '[kbq-button]',
     imports: [
@@ -122,9 +324,6 @@ const maxIconsForIconButton = 2;
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[class.kbq-button]': '!isIconButton()',
-        '[class.kbq-button-icon]': 'isIconButton()',
-        '[class.kbq-button_no-label]': 'hasNoLabel()',
         '[attr.disabled]': 'nativeDisabledAttribute',
         '[attr.aria-disabled]': 'ariaDisabledAttribute',
         '[class.kbq-disabled]': 'disabled',
@@ -132,33 +331,19 @@ const maxIconsForIconButton = 2;
         '[class]': 'kbqStyle',
         '(focus)': 'onFocus()',
         '(blur)': 'onBlur()'
-    }
+    },
+    hostDirectives: [KbqButtonStyling]
 })
 export class KbqButton
     extends KbqColorDirective<KbqButtonColor>
-    implements AfterContentInit, OnChanges, OnDestroy, AfterViewInit, AfterViewChecked, KbqTitleTextRef
+    implements OnChanges, OnDestroy, AfterViewInit, AfterViewChecked, KbqTitleTextRef
 {
     private focusMonitor = inject(FocusMonitor);
+
+    /** @deprecated Use projectContentChanged() to refresh icon classes. Removed in 22.0.0. */
+    protected styler = inject(KbqButtonCssStyler, { self: true });
     private readonly changeDetectorRef = inject(ChangeDetectorRef);
     private readonly renderer = inject(Renderer2);
-    private readonly injector = inject(Injector);
-
-    private readonly icons = contentChildren<KbqIcon>(forwardRef(() => KbqIcon));
-
-    private leftIcon: HTMLElement | null = null;
-    private rightIcon: HTMLElement | null = null;
-
-    /** Memoized `.kbq-button-wrapper`; stable for the lifetime of the host component. */
-    private wrapperElement: HTMLElement | null = null;
-
-    /** Whether the missing-accessible-name warning has already been emitted for this host. */
-    private accessibleNameWarned = false;
-
-    /** Whether the button contains only one or two icons. @docs-private */
-    protected readonly isIconButton = signal(false);
-
-    /** Whether the projected label is empty, including text in nested elements. @docs-private */
-    protected readonly hasNoLabel = signal(false);
 
     /** Lower-cased tag name of the host element. */
     private readonly hostTagName = this.elementRef.nativeElement.nodeName.toLowerCase();
@@ -279,17 +464,6 @@ export class KbqButton
     constructor() {
         super();
 
-        // The contentChildren query tracks only KbqIcon instances, and only direct ones, while icon
-        // placement and `hasNoLabel` also depend on text nodes and on content a consumer nested in
-        // its own element — all invisible to the query. Those are covered by the MutationObserver in
-        // the component template, which is why it stays enabled even for icon-less buttons. This
-        // effect covers icon creation and removal (e.g. via @if) without waiting for the observer.
-        effect(() => {
-            this.icons();
-
-            untracked(() => this.updateIconStyles());
-        });
-
         this.applyDefaultColor();
 
         // Native capture-phase listeners instead of host listeners: Angular coalesces listeners
@@ -315,10 +489,6 @@ export class KbqButton
         }
 
         if (changes['tabIndexInput']) this.tabIndex = this.tabIndexInput() ?? 0;
-    }
-
-    ngAfterContentInit(): void {
-        this.updateIconStyles();
     }
 
     ngAfterViewInit(): void {
@@ -448,117 +618,8 @@ export class KbqButton
         }
     };
 
-    /** Recalculates icon placement and label spacing after the projected content changes. */
     projectContentChanged() {
-        this.updateIconStyles();
-    }
-
-    private updateIconStyles(): void {
-        const wrapper = this.getWrapperElement();
-
-        if (!wrapper) return;
-
-        const icons = this.icons();
-        const textElement = wrapper.querySelector('.kbq-button-text');
-
-        // CSS cannot see text nodes, so it can never tell an icon-only label from a text label that
-        // happens to contain an icon — the label box has to be told. `textContent` walks nested
-        // elements, which also covers content a consumer wrapped in its own element before
-        // projecting it (e.g. KbqButtonToggle), where the icon is not a direct child at all.
-        this.hasNoLabel.set(!textElement?.textContent?.trim());
-
-        // Build an ordered list of "effective" content nodes: the left-slot content, then the
-        // default-slot content flattened out of `.kbq-button-text`, then the right-slot content.
-        // Flattening the text span keeps legacy `<i kbq-icon> Text` markup (projected into the
-        // default slot) working: those icons live inside `.kbq-button-text`, but for placement
-        // they must be treated as direct siblings of the text, exactly as before the text span
-        // existed. With no marker slots this list equals the old wrapper children.
-        const effectiveNodes: Node[] = [];
-
-        for (const node of getContentNodes(wrapper)) {
-            if (node === textElement) {
-                effectiveNodes.push(...getContentNodes(node));
-            } else {
-                effectiveNodes.push(node);
-            }
-        }
-
-        this.isIconButton.set(
-            !!icons.length && icons.length === effectiveNodes.length && icons.length <= maxIconsForIconButton
-        );
-
-        let leftIcon: HTMLElement | null = null;
-        let rightIcon: HTMLElement | null = null;
-
-        if (icons.length && effectiveNodes.length > 1) {
-            for (const icon of icons) {
-                const iconHostElement = icon.getHostElement();
-                const iconIndex = effectiveNodes.indexOf(iconHostElement);
-
-                if (iconIndex === 0) leftIcon = iconHostElement;
-
-                if (iconIndex === effectiveNodes.length - 1) rightIcon = iconHostElement;
-            }
-        }
-
-        this.updateIconClass(this.leftIcon, leftIcon, leftIconClassName, buttonLeftIconClassName);
-        this.updateIconClass(this.rightIcon, rightIcon, rightIconClassName, buttonRightIconClassName);
-
-        this.leftIcon = leftIcon;
-        this.rightIcon = rightIcon;
-
-        // A label bound inside an @if block is still an empty text node here, so the button would look
-        // icon-only; judge the name once the content has rendered.
-        afterNextRender(() => this.warnIfIconButtonHasNoAccessibleName(), { injector: this.injector });
-    }
-
-    private updateIconClass(
-        previous: HTMLElement | null,
-        current: HTMLElement | null,
-        iconClassName: string,
-        buttonClassName: string
-    ) {
-        if (previous === current) return;
-
-        if (previous) {
-            this.renderer.removeClass(previous, iconClassName);
-        }
-
-        if (current) {
-            this.renderer.addClass(current, iconClassName);
-            this.renderer.addClass(this.getHostElement(), buttonClassName);
-        } else {
-            this.renderer.removeClass(this.getHostElement(), buttonClassName);
-        }
-    }
-
-    private getWrapperElement(): HTMLElement | null {
-        return (this.wrapperElement ??= this.getHostElement().querySelector('.kbq-button-wrapper'));
-    }
-
-    /**
-     * `KbqIcon` renders a decorative glyph, so an icon-only button carries no text. Without an
-     * `aria-label`/`aria-labelledby`/`title` it has no accessible name at all (AXE `button-name`).
-     */
-    private warnIfIconButtonHasNoAccessibleName(): void {
-        if (!isDevMode() || this.accessibleNameWarned || !this.isIconButton()) return;
-
-        const host = this.getHostElement();
-        const hasAccessibleName =
-            !!host.textContent?.trim() ||
-            host.hasAttribute('aria-label') ||
-            host.hasAttribute('aria-labelledby') ||
-            host.hasAttribute('title');
-
-        if (hasAccessibleName) return;
-
-        this.accessibleNameWarned = true;
-
-        // eslint-disable-next-line no-console
-        console.warn(
-            'KbqButton: icon-only button has no accessible name. Add [aria-label] or [aria-labelledby] to it.',
-            host
-        );
+        this.styler.updateClassModifierForIcons();
     }
 
     private applyKbqStyle(value: KbqButtonStyleInput | null | undefined): void {
