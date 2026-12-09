@@ -10982,6 +10982,7 @@ describe('KbqSelect', () => {
             const clientWidth = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280);
             const clientHeight = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(320);
             // Installed before `open` so the scroll subscription records this trigger, not the jsdom box.
+            // A real `DOMRect` makes `top` and `bottom` read-only, and the scroll test moves both.
             const triggerRect = {
                 top: 40,
                 bottom: 80,
@@ -10992,8 +10993,10 @@ describe('KbqSelect', () => {
                 x: 0,
                 y: 40,
                 toJSON: () => ({})
-            } as DOMRect;
-            const rect = vi.spyOn(origin, 'getBoundingClientRect').mockImplementation(whenConnected(triggerRect));
+            };
+            const rect = vi
+                .spyOn(origin, 'getBoundingClientRect')
+                .mockImplementation(whenConnected(triggerRect as DOMRect));
 
             select.open();
             fixture.detectChanges();
