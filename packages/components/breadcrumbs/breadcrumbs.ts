@@ -152,6 +152,13 @@ export class KbqBreadcrumbItem {
     readonly current = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
+     * Template of this item as a row of the collapsed-items dropdown.
+     * When unset, the dropdown uses `customTemplateRef`, then `text`.
+     * Defaults to `undefined`.
+     */
+    readonly dropdownItemTemplate = input<TemplateRef<void> | undefined>();
+
+    /**
      * A reference to a custom template provided for the breadcrumb item content.
      * The template can be used to override the default appearance of the breadcrumb.
      */
