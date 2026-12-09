@@ -392,6 +392,15 @@ test.describe('KbqModalModule', () => {
             await expect(page.locator('.kbq-modal-body')).toHaveCSS('isolation', 'isolate');
             await expect(page.locator('.kbq-modal-body')).toHaveCSS('z-index', 'auto');
         });
+
+        test('should stack confirm footer above the isolated scrolling body', async ({ page }) => {
+            await openModal(page, '/E2eModalDynamicContent', 'e2eOpenConfirmModal');
+
+            await expect(page.locator('.kbq-confirm-footer')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-confirm-footer')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-modal-body')).toHaveCSS('isolation', 'isolate');
+            await expect(page.locator('.kbq-modal-body')).toHaveCSS('z-index', 'auto');
+        });
     });
 
     test.describe('overflow shadow (full custom content)', () => {
