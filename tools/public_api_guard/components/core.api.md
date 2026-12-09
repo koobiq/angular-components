@@ -2992,6 +2992,9 @@ export interface KbqConnectedOverlayOriginProvider {
 export const kbqCreateCaretOrigin: (measure: () => KbqCaretRect) => Readonly<KbqCaretRect>;
 
 // @public
+export function kbqCreateDateTimeMask(format: string, mode: KbqDateTimeMaskMode, placeholder?: string): KbqDateTimeMask;
+
+// @public
 export const kbqCreateTextMirror: (field: HTMLInputElement | HTMLTextAreaElement, className: string) => KbqTextMirror;
 
 // @public (undocumented)
@@ -3011,6 +3014,37 @@ export type KbqDatepickerLocaleConfiguration = {
     placeholder: string;
     dateInput?: string;
 };
+
+// @public
+export interface KbqDateTimeMask {
+    readonly digitCapacity: number;
+    readonly format: string;
+    getDigitIndexAt(position: number): number;
+    getDigits(value: string): string;
+    getDisplayValue(digits: string): string;
+    getNextSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
+    getPositionAtDigitIndex(index: number): number;
+    getPreviousSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
+    getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined;
+    isComplete(value: string): boolean;
+    readonly segments: readonly KbqDateTimeMaskSegment[];
+    readonly separatorPositions: readonly number[];
+    readonly template: string;
+}
+
+// @public
+export type KbqDateTimeMaskMode = 'date' | 'time';
+
+// @public
+export interface KbqDateTimeMaskSegment {
+    readonly end: number;
+    readonly kind: KbqDateTimeMaskSegmentKind;
+    readonly placeholder: string;
+    readonly start: number;
+}
+
+// @public
+export type KbqDateTimeMaskSegmentKind = 'day' | 'month' | 'year' | 'hours' | 'minutes' | 'seconds';
 
 // @public
 export const kbqDateTimezoneProvider: (timezone: KbqTimezoneLike) => Provider[];
@@ -4406,6 +4440,11 @@ export function kbqResolvePanelMaxHeightToken(panelMaxHeight: KbqPanelMaxHeight 
 
 // @public
 export function kbqResolvePanelWidth(panelWidth: KbqPanelWidth | undefined, panelMinWidth: KbqPanelMinWidth | undefined, triggerWidth: number): KbqResolvedPanelWidth;
+
+// @public
+export function kbqResolveTimeFormat(variables: {
+    [name: string]: string;
+} | undefined, withSeconds: boolean): string;
 
 // @public
 export const kbqResolveTimezoneOffset: (timezone: KbqTimezoneLike, timestamp: number) => number | null;
