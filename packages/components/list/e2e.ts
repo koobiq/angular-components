@@ -587,3 +587,65 @@ export class E2eListSelectAllStates {
     protected fullySelected = ['Option 1', 'Option 2', 'Option 4'];
     protected disabledSelected = ['Option 1'];
 }
+
+/** Interactive link and button list items next to a plain static item inside `kbq-list`. */
+@Component({
+    selector: 'e2e-list-navigation',
+    imports: [KbqListModule],
+    template: `
+        <div style="width: 300px">
+            <kbq-list data-testid="e2eNavList">
+                <a kbq-list-item data-testid="linkNormal" href="#normal">Link normal</a>
+                <a kbq-list-item class="kbq-selected" data-testid="linkSelected" href="#selected">Link selected</a>
+                <a kbq-list-item disabled data-testid="linkDisabled" href="#disabled">Link disabled</a>
+                <button kbq-list-item data-testid="buttonNormal" type="button">Button normal</button>
+                <button kbq-list-item disabled data-testid="buttonDisabled" type="button">Button disabled</button>
+                <kbq-list-item data-testid="plainItem">Plain item</kbq-list-item>
+            </kbq-list>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eListNavigation'
+    }
+})
+export class E2eListNavigation {}
+
+/** Visual states of interactive link and button list items (and a plain static item) for screenshot baselines. */
+@Component({
+    selector: 'e2e-list-navigation-states',
+    imports: [KbqListModule],
+    template: `
+        <div data-testid="e2eScreenshotTarget" style="display: flex; gap: 16px; width: 616px">
+            <kbq-list style="width: 300px">
+                <a kbq-list-item href="#normal">Link normal</a>
+                <a kbq-list-item class="kbq-hovered" href="#hovered">Link hovered</a>
+                <a kbq-list-item class="kbq-active" href="#active">Link active</a>
+                <a kbq-list-item class="cdk-keyboard-focused" href="#focused">Link keyboard focused</a>
+                <a kbq-list-item class="kbq-selected" href="#selected">Link selected</a>
+                <a kbq-list-item class="kbq-selected kbq-hovered" href="#selected-hovered">Link selected + hover</a>
+                <a kbq-list-item class="kbq-selected kbq-active" href="#selected-active">Link selected + active</a>
+                <a kbq-list-item disabled href="#disabled">Link disabled</a>
+                <a kbq-list-item class="kbq-selected" disabled href="#selected-disabled">Link selected + disabled</a>
+            </kbq-list>
+
+            <kbq-list style="width: 300px">
+                <button kbq-list-item type="button">Button normal</button>
+                <button kbq-list-item class="kbq-hovered" type="button">Button hovered</button>
+                <button kbq-list-item class="kbq-active" type="button">Button active</button>
+                <button kbq-list-item class="cdk-keyboard-focused" type="button">Button keyboard focused</button>
+                <button kbq-list-item class="kbq-selected" type="button">Button selected</button>
+                <button kbq-list-item class="kbq-selected kbq-hovered" type="button">Button selected + hover</button>
+                <button kbq-list-item class="kbq-selected kbq-active" type="button">Button selected + active</button>
+                <button kbq-list-item disabled type="button">Button disabled</button>
+                <button kbq-list-item class="kbq-selected" disabled type="button">Button selected + disabled</button>
+                <kbq-list-item>Plain item</kbq-list-item>
+            </kbq-list>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eListNavigationStates'
+    }
+})
+export class E2eListNavigationStates {}

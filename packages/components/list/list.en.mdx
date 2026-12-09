@@ -108,13 +108,32 @@ expression that builds a new function on every change detection pass makes the l
 
 <Example id="list-action-button" />
 
+### Navigation and actions
+
+Use `kbq-list` with `<a kbq-list-item>` for navigation links and `<button kbq-list-item>` for actions such as opening a dialog. Both support hover, pressed, keyboard focus and `disabled` states (blocking activation and removing disabled links from the tab order), and `.kbq-selected` highlights the active item (for example, via `routerLinkActive="kbq-selected"`). Each interactive row is a separate tab stop with no arrow-key navigation; plain `<kbq-list-item>` stays non-interactive.
+
+{/* prettier-ignore */}
+```html
+<nav aria-label="Sections">
+    <kbq-list>
+        <a kbq-list-item routerLink="/overview" routerLinkActive="kbq-selected" ariaCurrentWhenActive="page">
+            Overview
+        </a>
+        <a kbq-list-item routerLink="/settings" routerLinkActive="kbq-selected" ariaCurrentWhenActive="page">
+            Settings
+        </a>
+        <button kbq-list-item type="button" (click)="openDialog()">Open dialog</button>
+    </kbq-list>
+</nav>
+```
+
 ### Virtual scroll
 
 <Example id="list-virtual-scroll" />
 
 ### Keyboard
 
-The list is a single tab stop. Tabbing into it focuses the first selected option, or the first item of the
+`kbq-list-selection` is a single tab stop. Tabbing into it focuses the first selected option, or the first item of the
 list when nothing is selected. Inside it the arrows move the active option, `Home` and `End` jump to the
 ends, `PageUp` and `PageDown` move by a page, `Space` and `Enter` toggle the active option, and typing
 letters jumps to the option that starts with them.

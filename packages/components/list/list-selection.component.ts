@@ -1193,8 +1193,15 @@ export class KbqListSelection<T = any>
     /** Handles keydown events on the list. */
     onKeyDown(event: KeyboardEvent): void {
         const keyCode = event.keyCode;
+        const target = event.target as HTMLElement | null;
+        const isListOrOption =
+            !target || target === this.elementRef.nativeElement || target.classList.contains('kbq-list-option');
 
-        if ([SPACE, ENTER, LEFT_ARROW, RIGHT_ARROW].includes(keyCode) || isVerticalMovement(event)) {
+        if (
+            ([SPACE, ENTER].includes(keyCode) && isListOrOption) ||
+            [LEFT_ARROW, RIGHT_ARROW].includes(keyCode) ||
+            isVerticalMovement(event)
+        ) {
             event.preventDefault();
         }
 
@@ -1207,7 +1214,9 @@ export class KbqListSelection<T = any>
 
             return;
         } else if ([SPACE, ENTER].includes(keyCode)) {
-            this.toggleFocusedOption();
+            if (isListOrOption) {
+                this.toggleFocusedOption();
+            }
 
             return;
         } else if (keyCode === TAB) {
