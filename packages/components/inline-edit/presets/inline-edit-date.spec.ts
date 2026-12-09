@@ -1,7 +1,7 @@
 import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
 import { Component, inject, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { type AbstractControl, FormControl, ReactiveFormsModule, type ValidatorFn } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import type { DateTime } from 'luxon';
 import { Subject } from 'rxjs';
@@ -195,6 +195,30 @@ describe('KbqInlineEditDate', () => {
         expect(control.value).toBe(written);
     });
 
+    it('should drop a validator the form control replaced', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(ReplacedValidatorHost);
+        const { control } = fixture.componentInstance;
+
+        control.setValidators(rejectDay(10));
+        control.setValue(adapter.createDate(2015, 2, 7));
+        fixture.detectChanges();
+
+        let input = await openEditMode(fixture);
+
+        await pick(fixture, adapter.createDate(2015, 2, 9));
+        await press(fixture, input, ENTER, 'Enter');
+
+        expect(inlineEdit(fixture).mode()).toBe('view');
+
+        input = await openEditMode(fixture);
+        await pick(fixture, adapter.createDate(2015, 2, 10));
+        await press(fixture, input, ENTER, 'Enter');
+
+        expect(inlineEdit(fixture).mode()).toBe('edit');
+    });
+
     it('should send every time with a null compareWith', async () => {
         vi.useFakeTimers();
 
@@ -277,4 +301,23 @@ class SendAlwaysHost {
     readonly control = new FormControl<DateTime | null>(inject(DateAdapter<DateTime>).createDate(2015, 2, 7));
     readonly request$ = new Subject<void>();
     readonly saveHandler = vi.fn(() => this.request$);
+}
+
+const rejectDay =
+    (day: number): ValidatorFn =>
+    (control: AbstractControl<DateTime | null>) =>
+        control.value?.day === day ? { rejected: true } : null;
+
+@Component({
+    selector: 'replaced-validator-inline-edit-date-host',
+    imports: [ReactiveFormsModule, KbqInlineEditDate],
+    template: `
+        <kbq-inline-edit-date [formControl]="control" />
+    `
+})
+class ReplacedValidatorHost {
+    readonly control = new FormControl<DateTime | null>(
+        inject(DateAdapter<DateTime>).createDate(2015, 2, 7),
+        rejectDay(9)
+    );
 }
