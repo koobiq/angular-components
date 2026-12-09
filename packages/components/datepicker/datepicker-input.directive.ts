@@ -820,7 +820,7 @@ export class KbqDatepickerInput<D>
         }
     }
 
-    /** Normalizes a click into an empty template so typing starts at the first segment. */
+    /** @docs-private */
     onClick(): void {
         if (this.isEmpty()) {
             this.selectFirstSegment();
