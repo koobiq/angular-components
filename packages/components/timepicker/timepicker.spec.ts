@@ -270,6 +270,62 @@ describe(KbqTimepicker.name, () => {
             expect(fixture.componentInstance.control.value).toBeNull();
         });
 
+        it('selects the first segment when focus reaches an empty input', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+        });
+
+        it('selects the first segment on click in an empty input', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            dispatchFakeEvent(input, 'click');
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+        });
+
+        it('does not override the selection when clicking a value that already has digits', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.select();
+
+            for (const key of '1230') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            input.setSelectionRange(0, 2);
+            dispatchFakeEvent(input, 'click');
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+        });
+
+        it('selects the next segment after typing the last digit of a segment', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.select();
+
+            for (const key of '12') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
         it('should replace placeholders with typed digits and insert the separator automatically', async () => {
             vi.useFakeTimers();
 
