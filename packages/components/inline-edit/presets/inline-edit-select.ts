@@ -369,9 +369,7 @@ export class KbqInlineEditSelect<T = unknown> implements ControlValueAccessor, O
     }
 
     private coerce(value: unknown): T | T[] | null {
-        if (this.multiple()) return Array.isArray(value) ? (value as T[]) : [];
-
-        return (value ?? null) as T | null;
+        return (value ?? null) as T | T[] | null;
     }
 
     /** The primitive's invalid check reads the inner control, so it has to carry the parent's validators. */
