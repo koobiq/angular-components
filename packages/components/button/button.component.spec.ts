@@ -903,7 +903,7 @@ describe('Button with icon', () => {
         expect(styler.isIconButton).toBe(false);
     });
 
-    it('keeps the protected styler and a consumer lifecycle hook with legacy imports', () => {
+    it.each([true, false])('styles a button subclass with the legacy styler imported: %s', (importLegacyStyler) => {
         @Component({
             selector: 'button[legacy-button]',
             template: '<span class="kbq-button-wrapper"><span class="kbq-button-text"><ng-content /></span></span>'
@@ -925,6 +925,8 @@ describe('Button with icon', () => {
             readonly legacyQuery = viewChild.required(KbqButtonCssStyler);
         }
 
+        if (!importLegacyStyler) TestBed.overrideComponent(Host, { remove: { imports: [KbqButtonCssStyler] } });
+
         const fixture = TestBed.createComponent(Host);
 
         fixture.detectChanges();
@@ -935,6 +937,7 @@ describe('Button with icon', () => {
 
         expect(button.initialized).toBe(true);
         expect(button.legacyStyler).toBe(styler);
+        expect(host.nativeElement.classList.contains('kbq-button-icon')).toBe(true);
         expect(styler.isIconButton).toBe(true);
         expect(styler.hasNoLabel).toBe(true);
         expect(styler.icons()).toHaveLength(1);

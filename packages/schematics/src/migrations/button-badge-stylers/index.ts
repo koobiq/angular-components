@@ -33,6 +33,31 @@ function isImportedValue(node: ts.Node, bindings: Binding[], from: string, ...na
     );
 }
 
+function canPreserveExports(
+    metadata: ts.ObjectLiteralExpression,
+    imports: ts.ArrayLiteralExpression,
+    bindings: Binding[]
+): boolean {
+    return metadata.properties.every((property) => {
+        // A spread or a computed key may supply the module's exports.
+        if (ts.isSpreadAssignment(property) || ts.isComputedPropertyName(property.name)) return false;
+        if (property.name.text !== 'exports') return true;
+        if (!ts.isPropertyAssignment(property) || !ts.isArrayLiteralExpression(property.initializer)) return false;
+
+        return property.initializer.elements.every((item) => {
+            if (!ts.isIdentifier(item)) return false;
+
+            const declaration = resolveBinding(bindings, item.text, item.getStart());
+
+            // An imported list can itself export the styler. It is safe if the list stays in imports too.
+            return (
+                (declaration && ts.isClassDeclaration(declaration)) ||
+                imports.elements.some((imported) => ts.isIdentifier(imported) && imported.text === item.text)
+            );
+        });
+    });
+}
+
 function isImportsArray(node: ts.Node, bindings: Binding[]): node is ts.ArrayLiteralExpression {
     if (!ts.isArrayLiteralExpression(node)) return false;
 
@@ -40,15 +65,19 @@ function isImportsArray(node: ts.Node, bindings: Binding[]): node is ts.ArrayLit
 
     if (!ts.isPropertyAssignment(property) || (!ts.isIdentifier(property.name) && !ts.isStringLiteral(property.name)))
         return false;
-    // NgModule exports define the template scope of downstream consumers.
     if (property.name.text !== 'imports') return false;
 
     const call = property.parent.parent;
 
     if (!ts.isCallExpression(call) || call.arguments[0] !== property.parent) return false;
 
-    if (ts.isDecorator(call.parent))
-        return isImportedValue(call.expression, bindings, '@angular/core', 'Component', 'NgModule');
+    if (ts.isDecorator(call.parent)) {
+        if (isImportedValue(call.expression, bindings, '@angular/core', 'NgModule')) {
+            return canPreserveExports(property.parent, node, bindings);
+        }
+
+        return isImportedValue(call.expression, bindings, '@angular/core', 'Component');
+    }
 
     return (
         ts.isPropertyAccessExpression(call.expression) &&
@@ -215,13 +244,17 @@ export default function (options: ReplacementMigrationOptions): Rule {
 
                 content = result.content;
 
-                if (result.via) {
+                if (result.via || result.manual) {
+                    const reason = result.via
+                        ? `imported from ${result.via}. Check whether it re-exports the Koobiq directive`
+                        : 'before 22.0.0';
+                    const subclassHint =
+                        component === 'KbqButton'
+                            ? ' For a button rendered by a KbqButton subclass, keep the subclass and remove only the styler from imports.'
+                            : '';
+
                     report(
-                        `review ${component}CssStyler imported from ${result.via}. If it re-exports the Koobiq directive, remove the styler and use ${component}.`
-                    );
-                } else if (result.manual) {
-                    report(
-                        `review ${component}CssStyler before 22.0.0. Use ${component} for standalone imports. Coordinate public re-exports with consumers.`
+                        `review ${component}CssStyler ${reason}. Import ${component} for templates that render it.${subclassHint} Keep the styler in NgModule imports when it is re-exported, including through a shared list.`
                     );
                 }
             }

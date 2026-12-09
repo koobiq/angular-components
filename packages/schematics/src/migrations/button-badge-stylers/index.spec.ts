@@ -54,6 +54,79 @@ describe(schematic, () => {
     });
 
     it.each([
+        ['exports: BUTTON_EXPORTS', 'BUTTON_EXPORTS'],
+        ['exports: [...BUTTON_EXPORTS]', 'BUTTON_EXPORTS'],
+        ['exports: [BUTTON_EXPORTS]', 'BUTTON_EXPORTS'],
+        ['exports', 'BUTTON_EXPORTS as exports'],
+        ['...metadata', 'metadata']
+    ])('keeps the styler in NgModule imports for indirect exports via %s', async (exportsProperty, imported) => {
+        const tree = new HostTree();
+        const shared = [
+            "import { KbqButtonCssStyler } from '@koobiq/components/button';",
+            'export const BUTTON_EXPORTS = [KbqButtonCssStyler];',
+            'export const metadata = { exports: BUTTON_EXPORTS };'
+        ].join('\n');
+        const original = [
+            "import { NgModule } from '@angular/core';",
+            "import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';",
+            `import { ${imported} } from './shared';`,
+            `@NgModule({ imports: [KbqButton, KbqButtonCssStyler], ${exportsProperty} }) class Shared {}`
+        ].join('\n');
+        const messages: string[] = [];
+        const subscription = runner.logger.subscribe(({ message }) => messages.push(message));
+
+        tree.create('/shared.ts', shared);
+        tree.create(file, original);
+
+        try {
+            const result = await runner.runSchematic(schematic, {}, tree);
+
+            expect(result.readText(file)).toBe(original);
+            expect(result.readText('/shared.ts')).toBe(shared);
+            expect(messages.find((message) => message.includes('/app.ts:'))).toContain('NgModule imports');
+        } finally {
+            subscription.unsubscribe();
+        }
+    });
+
+    it.each(['@koobiq/components/button', './ui'])(
+        'explains how to migrate a button subclass with a styler from %s',
+        async (from) => {
+            const tree = new HostTree();
+            const original = [
+                "import { Component } from '@angular/core';",
+                "import { CustomButton } from './custom-button';",
+                `import { KbqButtonCssStyler } from '${from}';`,
+                `@Component({ imports: [CustomButton, KbqButtonCssStyler], template: '<button kbq-button legacy-button></button>' }) class Host {}`
+            ].join('\n');
+            const messages: string[] = [];
+            const subscription = runner.logger.subscribe(({ message }) => messages.push(message));
+
+            tree.create(file, original);
+            tree.create('/ui.ts', "export { KbqButtonCssStyler } from '@koobiq/components/button';");
+            tree.create(
+                '/custom-button.ts',
+                [
+                    "import { Component } from '@angular/core';",
+                    "import { KbqButton } from '@koobiq/components/button';",
+                    `@Component({ selector: 'button[legacy-button]', template: '<ng-content />' }) export class CustomButton extends KbqButton {}`
+                ].join('\n')
+            );
+
+            try {
+                const result = await runner.runSchematic(schematic, {}, tree);
+
+                expect(result.readText(file)).toBe(original);
+                expect(messages.find((message) => message.includes('/app.ts:'))).toContain(
+                    'keep the subclass and remove only the styler from imports'
+                );
+            } finally {
+                subscription.unsubscribe();
+            }
+        }
+    );
+
+    it.each([
         ['button', 'KbqButton'],
         ['badge', 'KbqBadge']
     ])('reports a named styler imported through a local %s barrel', async (entryPoint, component) => {
