@@ -46,6 +46,11 @@ const press = async (fixture: ComponentFixture<unknown>, key: string, keyCode: n
     const input = fixture.nativeElement.ownerDocument.activeElement as HTMLInputElement;
     const printable = key.length === 1;
 
+    // A masked input shows its template as the value; typing must start from the first slot, not the end.
+    if (printable && /^\D+$/.test(input.value)) {
+        input.select();
+    }
+
     if (!dispatchKeyboardEvent(input, 'keydown', keyCode, undefined, key).defaultPrevented && printable) {
         input.setRangeText(key, input.selectionStart!, input.selectionEnd!, 'end');
         dispatchFakeEvent(input, 'input');
@@ -181,8 +186,8 @@ describe('KbqDatetime', () => {
             control.reset();
             await settle(fixture);
 
-            expect(getDateInput(fixture).value).toBe('');
-            expect(getTimeInput(fixture).value).toBe('');
+            expect(getDateInput(fixture).value).toBe('дд.мм.гггг');
+            expect(getTimeInput(fixture).value).toBe('чч:мм');
             expect(datetime().empty()).toBe(true);
         });
 
@@ -225,6 +230,15 @@ describe('KbqDatetime', () => {
             expect(value()).toBe('2026-11-11T00:00:00.000');
         });
 
+        it('should keep the time template while only the date is complete', async () => {
+            getDateInput(fixture).focus();
+            await type(fixture, '11112026');
+
+            expect(getDateInput(fixture).value).toBe('11.11.2026');
+            expect(getTimeInput(fixture).value).toBe('00:00');
+            expect(document.activeElement).toBe(getTimeInput(fixture));
+        });
+
         it('should keep the date when the time is typed', async () => {
             getDateInput(fixture).focus();
             await type(fixture, '11112026');
@@ -264,7 +278,7 @@ describe('KbqDatetime', () => {
             await type(fixture, '2035');
 
             expect(getTimeInput(fixture).value).toBe('20:35');
-            expect(getDateInput(fixture).value).toBe('');
+            expect(getDateInput(fixture).value).toBe('дд.мм.гггг');
             expect(control.value).toBeNull();
 
             getDateInput(fixture).focus();
@@ -410,6 +424,15 @@ describe('KbqDatetime', () => {
             expect(value()).toBe('2026-11-15T14:45:00.000');
         });
 
+        it('should paste a combined date and time through both masks', async () => {
+            const event = await paste(fixture, getDateInput(fixture), '11.11.2026 20:35');
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(getDateInput(fixture).value).toBe('11.11.2026');
+            expect(getTimeInput(fixture).value).toBe('20:35');
+            expect(value()).toBe('2026-11-11T20:35:00.000');
+        });
+
         it('should split a date and time pasted into the time part, seconds included', async () => {
             fixture.componentInstance.format.set(TimeFormats.HHmmss);
             await settle(fixture);
@@ -423,7 +446,7 @@ describe('KbqDatetime', () => {
             const event = await paste(fixture, getTimeInput(fixture), '14:45');
 
             expect(getTimeInput(fixture).value).toBe('14:45');
-            expect(getDateInput(fixture).value).toBe('');
+            expect(getDateInput(fixture).value).toBe('дд.мм.гггг');
             expect(event.defaultPrevented).toBe(true);
             expect(control.value).toBeNull();
         });

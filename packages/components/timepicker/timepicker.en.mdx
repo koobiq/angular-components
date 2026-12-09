@@ -16,6 +16,10 @@ The input mask comes in two variations, with different time formats:
 
 <Example id="timepicker-variations" />
 
+#### Input mask
+
+The displayed masks `HH:mm` and `HH:mm:ss` are taken from the `TIME` and `SECONDS` formats of the active date adapter. Separators are inserted automatically, characters that do not fit the mask are rejected, and pasted values are formatted against the adapter.
+
 ### Read-only
 
 In `readonly` mode, the value of the field cannot be changed, but the text can be selected and copied to the clipboard, and the field receives focus. Typing, pasting and clearing change nothing, and the cleaner is switched off.
