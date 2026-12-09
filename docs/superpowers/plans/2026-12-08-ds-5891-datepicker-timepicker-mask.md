@@ -428,7 +428,7 @@ it('should replace placeholders with typed digits and insert the separator autom
 - `uses the full adapter-derived mask for HH:mm:ss`: `timeFormat = TimeFormats.HHmmss`, пустое поле показывает `чч:мм:сс`, ввод `123045` даёт `12:30:45`.
 - `rejects letters without changing the masked value`.
 - `restores placeholders when digits are deleted`.
-- `keeps the existing am/pm paste behavior`: paste `1:3 am` даёт display `01:30` и control value `01:30`.
+- `keeps the existing am/pm paste behavior`: paste `1:30 am` даёт display `01:30` и control value `01:30`.
 - `does not emit the template as a form value`: после пустого blur control остаётся `null`, parse error отсутствует.
 
 - [ ] **Step 2: Запустить targeted spec и подтвердить падение**
@@ -499,6 +499,7 @@ Expected: staged только два файла; коммит после под�
 
 **Files:**
 
+- Modify: `packages/components/datetime/datetime.ts`
 - Modify: `packages/components/datetime/datetime.spec.ts`
 - Modify: `packages/components/datepicker/datepicker.en.mdx`
 - Modify: `packages/components/datepicker/datepicker.ru.mdx`
@@ -600,7 +601,7 @@ Run:
 
 ```bash
 npx eslint packages/components/datetime/datetime.spec.ts apps/docs/src/app/structure.ts --max-warnings=0
-npx prettier --check packages/components/datetime/datetime.spec.ts packages/components/datepicker/datepicker.en.mdx packages/components/datepicker/datepicker.ru.mdx packages/components/timepicker/timepicker.en.mdx packages/components/timepicker/timepicker.ru.mdx apps/docs/src/app/structure.ts apps/docs/src/llms.txt apps/docs/src/sitemap.xml apps/docs/src/prerender-routes.txt
+npx prettier --check --ignore-unknown packages/components/datetime/datetime.ts packages/components/datetime/datetime.spec.ts packages/components/datepicker/datepicker.en.mdx packages/components/datepicker/datepicker.ru.mdx packages/components/timepicker/timepicker.en.mdx packages/components/timepicker/timepicker.ru.mdx apps/docs/src/app/structure.ts apps/docs/src/llms.txt apps/docs/src/sitemap.xml apps/docs/src/prerender-routes.txt
 ```
 
 Expected: PASS.
@@ -608,7 +609,7 @@ Expected: PASS.
 - [ ] **Step 8: Зафиксировать datetime и docs**
 
 ```bash
-git add packages/components/datetime/datetime.spec.ts packages/components/datepicker/datepicker.en.mdx packages/components/datepicker/datepicker.ru.mdx packages/components/timepicker/timepicker.en.mdx packages/components/timepicker/timepicker.ru.mdx apps/docs/src/app/structure.ts apps/docs/src/llms.txt apps/docs/src/sitemap.xml apps/docs/src/prerender-routes.txt
+git add packages/components/datetime/datetime.ts packages/components/datetime/datetime.spec.ts packages/components/datepicker/datepicker.en.mdx packages/components/datepicker/datepicker.ru.mdx packages/components/timepicker/timepicker.en.mdx packages/components/timepicker/timepicker.ru.mdx apps/docs/src/app/structure.ts apps/docs/src/llms.txt apps/docs/src/sitemap.xml apps/docs/src/prerender-routes.txt
 git diff --cached --name-only
 git commit -m "docs(components): describe date and time input masks (#DS-5891)"
 ```
