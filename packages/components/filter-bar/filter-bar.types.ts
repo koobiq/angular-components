@@ -200,6 +200,12 @@ export interface KbqFilter {
     saved: boolean;
 }
 
+/**
+ * How a `multi-tree-select` pipe counts selected nodes in the trigger badge.
+ * See {@link KbqPipe.selectionCount}.
+ */
+export type KbqPipeSelectionCount = 'leaves' | 'branches';
+
 export interface KbqPipe {
     name: string;
     /** Optional key a name resolver can use to localize the pipe name. */
@@ -225,6 +231,20 @@ export interface KbqPipe {
      */
     defaultExpanded?: boolean;
 
+    /**
+     * `multi-tree-select` pipes only: which selected nodes the trigger badge counts.
+     *
+     * `'leaves'` counts each selected leaf and does not add its parent branch.
+     * `'branches'` counts a branch whose every enabled leaf is selected as one item. A partly selected
+     * branch counts each fully selected nested branch as one and counts the other selected leaves. A
+     * selected branch with none of its leaves selected counts as one. An empty branch counts as nothing.
+     * Disabled nodes are excluded from both counts. Neither mode changes the selected nodes or the pipe
+     * value. A single node that counts as 0 is omitted from the trigger. The same field on the pipe
+     * template supplies the mode when the pipe omits it; a value set on the pipe wins. Ignored by other
+     * pipe types. Defaults to counting every selected node, branches and leaves alike.
+     */
+    selectionCount?: KbqPipeSelectionCount;
+
     openOnAdd?: boolean;
     openOnReset?: boolean;
 
@@ -243,9 +263,9 @@ export interface KbqPipe {
  * One pipe as it is persisted: what identifies it, and what the user put in it.
  *
  * Deliberately not the pipe itself. A pipe built from a template keeps whatever that template carried
- * (`pipe-add.ts` strips only `values` and `valueTemplate`), so it can hold a `compareWith` function or a
- * `DateTime` bound — things `JSON.stringify` drops silently rather than rejecting. Everything but the
- * value is rebuilt from the application's own filters and templates while restoring.
+ * (`pipe-add.ts` strips only `values`, `valueTemplate`, and `selectionCount`), so it can hold a `compareWith`
+ * function or a `DateTime` bound — things `JSON.stringify` drops silently rather than rejecting. Everything
+ * but the value is rebuilt from the application's own filters and templates while restoring.
  */
 export interface KbqFilterBarPipeState {
     /** `getId(pipe)` — the pipe's `id`, or its `name` when it has none. */

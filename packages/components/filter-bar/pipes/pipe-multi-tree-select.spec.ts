@@ -12,7 +12,13 @@ import {
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { BehaviorSubject } from 'rxjs';
-import { KBQ_LOCALE_SERVICE, type KbqFilterBarLocaleConfiguration, KbqHighlightModule } from '@koobiq/components/core';
+import {
+    KBQ_LOCALE_SERVICE,
+    KBQ_STATE_STORE,
+    type KbqFilterBarLocaleConfiguration,
+    KbqHighlightModule,
+    type KbqStateStore
+} from '@koobiq/components/core';
 import {
     KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION,
     kbqBuildTree,
@@ -22,6 +28,7 @@ import {
     type KbqFilterBarNameResolver,
     kbqFilterBarNameResolverProvider,
     type KbqPipe,
+    KbqPipeAdd,
     type KbqPipeTemplate,
     KbqPipeTypes,
     type KbqSelectValue,
@@ -1197,6 +1204,656 @@ describe('KbqPipeMultiTreeSelectComponent', () => {
         });
     });
 
+    describe('selectionCount', () => {
+        const SHOP = 'shop';
+        const SAUSAGE = 'sausage';
+        const CHEESE = 'cheese';
+        const FOLDER = 'folder';
+        const FILE_1 = 'file-1';
+        const FILE_2 = 'file-2';
+
+        const COUNT_TREE: KbqTreeSelectNode[] = [
+            {
+                name: 'Shop 1',
+                value: SHOP,
+                children: [
+                    { name: 'Sausage', value: SAUSAGE, children: null },
+                    { name: 'Cheese', value: CHEESE, children: null }
+                ]
+            },
+            {
+                name: 'Folder 1',
+                value: FOLDER,
+                children: [
+                    { name: 'File 1', value: FILE_1, children: null },
+                    { name: 'File 2', value: FILE_2, children: null }
+                ]
+            }
+        ];
+
+        const NESTED_TREE: KbqTreeSelectNode[] = [
+            {
+                name: 'Root',
+                value: 'root',
+                children: [
+                    {
+                        name: 'Branch A',
+                        value: 'branch-a',
+                        children: [
+                            { name: 'A1', value: 'a1', children: null },
+                            { name: 'A2', value: 'a2', children: null }
+                        ]
+                    },
+                    {
+                        name: 'Branch B',
+                        value: 'branch-b',
+                        children: [
+                            { name: 'B1', value: 'b1', children: null },
+                            { name: 'B2', value: 'b2', children: null }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        const setTree = (values: KbqTreeSelectNode[], lockedValues?: unknown[]) => {
+            fixture.componentInstance.pipeTemplates = [
+                {
+                    name: 'MultiTreeSelect',
+                    id: PIPE_TEMPLATE_ID,
+                    type: KbqPipeTypes.MultiTreeSelect,
+                    values,
+                    lockedValues,
+                    cleanable: false,
+                    removable: false,
+                    disabled: false
+                }
+            ];
+        };
+
+        const openWith = async (value: unknown[], selectionCount?: 'leaves' | 'branches') => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.activeFilter = createFilter([
+                createPipe({ name: 'test', value, selectionCount })
+            ]);
+            fixture.detectChanges();
+
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            return getPipeComponent();
+        };
+
+        const badgeText = (): string | null =>
+            fixture.nativeElement.querySelector('kbq-badge')?.textContent?.trim() ?? null;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(TestComponent);
+            filterBarDebugElement = fixture.debugElement.query(By.directive(KbqFilterBar));
+            setTree(COUNT_TREE);
+        });
+
+        it('should keep counting every selected node when the option is omitted', async () => {
+            const component = await openWith([SHOP, SAUSAGE, CHEESE]);
+
+            expect(component.numberOfSelectedLeaves).toBe(3);
+            expect(badgeText()).toBe('3');
+        });
+
+        it('should count the two leaves of a fully selected branch and skip the branch', async () => {
+            const component = await openWith([SHOP, SAUSAGE, CHEESE], 'leaves');
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should count a fully selected branch as one item', async () => {
+            const component = await openWith([FOLDER, FILE_1, FILE_2], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should count a fully selected branch as one item when only its leaves are selected', async () => {
+            const component = await openWith([FILE_1, FILE_2], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should count the selected leaves of a partly selected branch', async () => {
+            const component = await openWith([FOLDER, FILE_1], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should count one collapsed branch and the loose leaf of another', async () => {
+            const component = await openWith([SHOP, SAUSAGE, CHEESE, FILE_1], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should collapse each fully selected root on its own', async () => {
+            fixture.componentInstance.selectedAllEqualsSelectedNothing = false;
+
+            const component = await openWith([SHOP, SAUSAGE, CHEESE, FOLDER, FILE_1, FILE_2], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should collapse the outermost fully selected branch', async () => {
+            setTree(NESTED_TREE);
+            fixture.componentInstance.selectedAllEqualsSelectedNothing = false;
+
+            const leaves = await openWith(['root', 'branch-a', 'a1', 'a2', 'branch-b', 'b1', 'b2'], 'leaves');
+
+            expect(leaves.numberOfSelectedLeaves).toBe(4);
+            expect(badgeText()).toBe('4');
+
+            leaves.data.selectionCount = 'branches';
+
+            expect(leaves.numberOfSelectedLeaves).toBe(1);
+        });
+
+        it('should show one badge for a fully selected nested tree', async () => {
+            setTree(NESTED_TREE);
+            fixture.componentInstance.selectedAllEqualsSelectedNothing = false;
+
+            const component = await openWith(['root', 'branch-a', 'a1', 'a2', 'branch-b', 'b1', 'b2'], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should collapse only the fully selected nested branch', async () => {
+            setTree(NESTED_TREE);
+
+            const component = await openWith(['branch-a', 'a1', 'a2', 'b1'], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should leave a locked leaf out of the count', async () => {
+            setTree(COUNT_TREE, [FILE_2]);
+
+            const component = await openWith([FILE_1], 'leaves');
+
+            expect(component.data.value).toEqual(expect.arrayContaining([FILE_1, FILE_2]));
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+
+            component.data.selectionCount = 'branches';
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+        });
+
+        it('should not count a locked branch or its subtree', async () => {
+            setTree(COUNT_TREE, [FOLDER]);
+
+            const component = await openWith([SAUSAGE], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+
+            component.data.selectionCount = 'leaves';
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+        });
+
+        it('should hide the badge when only locked nodes are selected', async () => {
+            setTree(COUNT_TREE, [FILE_1, FILE_2]);
+
+            await openWith([], 'leaves');
+
+            expect(getPipeComponent().numberOfSelectedLeaves).toBe(0);
+            expect(badgeText()).toBeNull();
+        });
+
+        it('should show the counted badge before the panel opens', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.activeFilter = createFilter([
+                createPipe({ name: 'test', value: [SHOP, SAUSAGE, CHEESE], selectionCount: 'leaves' })
+            ]);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(getPipeComponent().select().panelOpen).toBe(false);
+            expect(getPipeComponent().numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should apply a selectionCount from pipeTemplates without touching the value', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'leaves' }
+            ];
+            fixture.componentInstance.activeFilter = createFilter([
+                createPipe({ name: 'test', value: [SHOP, SAUSAGE, CHEESE] })
+            ]);
+            fixture.detectChanges();
+
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const component = getPipeComponent();
+            const value = [...(component.data.value ?? [])];
+            const selected = [...component.select().selectedValues];
+
+            expect('selectionCount' in component.data).toBe(false);
+            expect(badgeText()).toBe('2');
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect('selectionCount' in component.data).toBe(false);
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+            expect(component.data.value).toEqual(value);
+            expect(component.select().selectedValues).toEqual(selected);
+        });
+
+        it('should keep an explicit pipe mode when the template starts on that mode and then changes', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'leaves' }
+            ];
+            fixture.componentInstance.activeFilter = createFilter([
+                createPipe({ name: 'test', value: [SHOP, SAUSAGE, CHEESE], selectionCount: 'leaves' })
+            ]);
+            fixture.detectChanges();
+
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(badgeText()).toBe('2');
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(getPipeComponent().data.selectionCount).toBe('leaves');
+            expect(getPipeComponent().numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should count every selected node again when the template drops selectionCount', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+            const pipe = createPipe({ name: 'test', value: [SHOP, SAUSAGE, CHEESE] });
+
+            fixture.componentInstance.activeFilter = createFilter([pipe]);
+            fixture.detectChanges();
+
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(badgeText()).toBe('1');
+            expect('selectionCount' in pipe).toBe(false);
+
+            const template = { ...fixture.componentInstance.pipeTemplates[0] };
+
+            delete template.selectionCount;
+            fixture.componentInstance.pipeTemplates = [template];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect('selectionCount' in pipe).toBe(false);
+            expect(getPipeComponent().numberOfSelectedLeaves).toBe(3);
+            expect(badgeText()).toBe('3');
+        });
+
+        it('should follow a template mode across save and restore without writing the pipe', async () => {
+            vi.useFakeTimers();
+
+            const pipe = Object.freeze(createPipe({ name: 'test', value: [SHOP, SAUSAGE, CHEESE] }));
+
+            expect('selectionCount' in pipe).toBe(false);
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'leaves' }
+            ];
+            fixture.componentInstance.activeFilter = createFilter([pipe]);
+            fixture.detectChanges();
+
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(badgeText()).toBe('2');
+            expect('selectionCount' in pipe).toBe(false);
+
+            getFilterBar().saveFilterState();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(badgeText()).toBe('1');
+
+            fixture.componentInstance.activeFilter = createFilter([]);
+            fixture.detectChanges();
+
+            getFilterBar().restoreFilterState();
+            fixture.componentInstance.activeFilter = getFilterBar().filter();
+            fixture.detectChanges();
+
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const restored = getFilterBar().filter()!.pipes[0];
+
+            expect('selectionCount' in pipe).toBe(false);
+            expect('selectionCount' in restored).toBe(false);
+            expect(getPipeComponent().numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should follow a later template mode after pipe-add strips selectionCount', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'leaves' }
+            ];
+            fixture.componentInstance.activeFilter = createFilter([]);
+            fixture.detectChanges();
+
+            const pipeAdd: KbqPipeAdd = fixture.debugElement.query(By.directive(KbqPipeAdd)).componentInstance;
+
+            pipeAdd.select().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            (document.querySelector('.kbq-option') as HTMLElement).click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const added = getFilterBar().filter()!.pipes[0];
+
+            expect(added.selectionCount).toBeUndefined();
+
+            const component = getPipeComponent();
+            const option = (value: unknown) => component.tree().renderedOptions.find((item) => item.value === value)!;
+
+            option(SAUSAGE).getHostElement().click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+            option(CHEESE).getHostElement().click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(badgeText()).toBe('2');
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(getFilterBar().filter()!.pipes[0].selectionCount).toBeUndefined();
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should keep a selectionCount set on the pipe when the template names another mode', async () => {
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+
+            const component = await openWith([SHOP, SAUSAGE, CHEESE], 'leaves');
+
+            expect(component.data.selectionCount).toBe('leaves');
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should count an empty branch as nothing in both modes', async () => {
+            setTree([
+                { name: 'Empty', value: 'empty', children: [] },
+                {
+                    name: 'Outer',
+                    value: 'outer',
+                    children: [{ name: 'Nested empty', value: 'nested-empty', children: [] }]
+                }
+            ]);
+
+            const leaves = await openWith(['empty', 'outer', 'nested-empty'], 'leaves');
+
+            expect(leaves.numberOfSelectedLeaves).toBe(0);
+            expect(badgeText()).toBeNull();
+
+            leaves.data.selectionCount = 'branches';
+
+            expect(leaves.numberOfSelectedLeaves).toBe(0);
+        });
+
+        it('should ignore an empty branch nested beside a selected leaf', async () => {
+            setTree([
+                {
+                    name: 'Holder',
+                    value: 'holder',
+                    children: [
+                        { name: 'Empty', value: 'empty', children: [] },
+                        { name: 'Leaf', value: 'leaf', children: null }
+                    ]
+                }
+            ]);
+            fixture.componentInstance.selectedAllEqualsSelectedNothing = false;
+
+            const branches = await openWith(['holder', 'empty', 'leaf'], 'branches');
+
+            expect(branches.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+
+            branches.data.selectionCount = 'leaves';
+
+            expect(branches.numberOfSelectedLeaves).toBe(1);
+        });
+
+        it('should not count an enabled branch whose children are all locked', async () => {
+            setTree(COUNT_TREE, [FILE_1, FILE_2]);
+
+            const component = await openWith([FOLDER], 'branches');
+
+            expect(component.data.value).toEqual(expect.arrayContaining([FOLDER, FILE_1, FILE_2]));
+            expect(component.numberOfSelectedLeaves).toBe(0);
+            expect(badgeText()).toBeNull();
+        });
+
+        it('should count enabled children of a disabled parent and ignore an unselected disabled leaf', async () => {
+            const component = await openWith([FOLDER, FILE_1, FILE_2], 'branches');
+
+            component.treeControl.isDisabled = (node) => node.value === FOLDER;
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+
+            component.treeControl.isDisabled = (node) => node.value === FILE_2;
+            component
+                .select()
+                .selectionModel!.deselect(
+                    ...component.select().selectionModel!.selected.filter((node) => node.value === FILE_2)
+                );
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+        });
+
+        it('should fall back to enabled leaves when the branch tree has not been built', async () => {
+            const component = await openWith([FOLDER, FILE_1, FILE_2], 'branches');
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+
+            component.treeControl.dataNodes = [];
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+        });
+
+        it('should hide the badge when only locked nodes are selected in branches mode', async () => {
+            setTree(COUNT_TREE, [FILE_1, FILE_2]);
+
+            await openWith([], 'branches');
+
+            expect(getPipeComponent().numberOfSelectedLeaves).toBe(0);
+            expect(badgeText()).toBeNull();
+            expect(fixture.nativeElement.querySelector('.kbq-pipe__value')).toBeNull();
+        });
+
+        it('should hide the label of a single locked node when a counting mode is set', async () => {
+            setTree(COUNT_TREE, [FILE_1]);
+
+            const component = await openWith([], 'branches');
+
+            expect(component.select().selectionModel!.selected).toHaveLength(1);
+            expect(component.numberOfSelectedLeaves).toBe(0);
+            expect(badgeText()).toBeNull();
+            expect(fixture.nativeElement.querySelector('.kbq-pipe__value')).toBeNull();
+            expect((component as unknown as { displayValue: string }).displayValue).toBe('');
+        });
+
+        it('should keep the legacy label for a single locked node when the mode is omitted', async () => {
+            setTree(COUNT_TREE, [FILE_1]);
+
+            const component = await openWith([]);
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(fixture.nativeElement.querySelector('.kbq-pipe__value').textContent.trim()).toBe('File 1');
+            expect(badgeText()).toBeNull();
+        });
+
+        it('should match selected branches with a custom compareValues', async () => {
+            const component = await openWith([FILE_1, FILE_2], 'branches');
+            const selected = component.select().selectionModel!.selected.map((node) => ({ ...node }));
+            const compare = vi.fn((first: unknown, second: unknown) => first === second);
+
+            component.treeControl.compareValues = compare;
+            component.select().selectionModel!.clear();
+            component.select().selectionModel!.select(...selected);
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(compare).toHaveBeenCalled();
+
+            const compared = compare.mock.calls.length;
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(compare).toHaveBeenCalledTimes(compared);
+        });
+
+        it('should show the name of a selected branch whose leaves are not selected', async () => {
+            const component = await openWith([FOLDER], 'branches');
+
+            expect(component.data.value).toEqual([FOLDER]);
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBeNull();
+            expect(fixture.nativeElement.querySelector('.kbq-pipe__value').textContent.trim()).toBe('Folder 1');
+        });
+
+        it('should count a selected branch with no selected leaves next to a loose leaf', async () => {
+            const component = await openWith([SHOP, FILE_1], 'branches');
+
+            expect(component.data.value).toEqual([SHOP, FILE_1]);
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should count a selected parent once when a nested branch is selected without its leaves', async () => {
+            setTree(NESTED_TREE);
+
+            const component = await openWith(['root', 'branch-a'], 'branches');
+
+            expect(component.data.value).toEqual(['root', 'branch-a']);
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should count a searched select-all as the branches it actually checks', async () => {
+            fixture.componentInstance.selectedAllEqualsSelectedNothing = false;
+
+            const component = await openWith([], 'branches');
+
+            component.data.selectAll = true;
+            component.updateTemplates(fixture.componentInstance.pipeTemplates);
+            openSelect();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            component.searchControl.setValue('File');
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            component.toggleSelectAllNode();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(component.data.value).toEqual(expect.arrayContaining([FOLDER, FILE_1, FILE_2]));
+            expect(component.data.value).not.toContain(SAUSAGE);
+            expect(component.data.value).not.toContain(CHEESE);
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
+        it('should update the badge from a click and from select all', async () => {
+            fixture.componentInstance.selectedAllEqualsSelectedNothing = false;
+
+            const component = await openWith([], 'branches');
+            const option = (value: unknown) => component.tree().renderedOptions.find((item) => item.value === value)!;
+
+            option(FILE_1).getHostElement().click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            option(FILE_2).getHostElement().click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+
+            component.data.selectAll = true;
+            component.updateTemplates(fixture.componentInstance.pipeTemplates);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            component
+                .tree()
+                .renderedOptions.find((item) => item.value === kbqTreeSelectAllValue)!
+                .getHostElement()
+                .click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+    });
+
     describe('hasChild / isNodeSelectAll', () => {
         beforeEach(() => {
             fixture = TestBed.createComponent(TestComponent);
@@ -1933,5 +2590,143 @@ describe('KbqPipeMultiTreeSelectComponent', () => {
             expect(component.treeControl.getViewValue(node)).toBe('Plain');
             expect(resolver).not.toHaveBeenCalled();
         });
+    });
+});
+
+const PERSISTED_KEY = 'multi-tree-selection-count';
+
+const PERSISTED_TREE: KbqTreeSelectNode[] = [
+    {
+        name: 'Shop 1',
+        value: 'shop',
+        children: [
+            { name: 'Sausage', value: 'sausage', children: null },
+            { name: 'Cheese', value: 'cheese', children: null }
+        ]
+    },
+    {
+        name: 'Folder 1',
+        value: 'folder',
+        children: [{ name: 'File 1', value: 'file-1', children: null }]
+    }
+];
+
+/** Store the persisted-restore spec seeds before the bar reads it. */
+class MemoryStateStore implements KbqStateStore {
+    private readonly values = new Map<string, unknown>();
+
+    getState(key: string): unknown {
+        return this.values.has(key) ? JSON.parse(JSON.stringify(this.values.get(key))) : null;
+    }
+
+    setState(key: string, state: unknown): void {
+        this.values.set(key, JSON.parse(JSON.stringify(state)));
+    }
+
+    removeState(key: string): void {
+        this.values.delete(key);
+    }
+}
+
+@Component({
+    selector: 'test-persisted-multi-tree',
+    imports: [KbqFilterBarModule],
+    template: `
+        <kbq-filter-bar
+            [pipeTemplates]="pipeTemplates"
+            [stateSavingKey]="stateSavingKey"
+            [useStateSaving]="true"
+            [(filter)]="activeFilter"
+        >
+            <kbq-filters [filters]="filters" />
+            @for (pipe of renderedPipes; track pipe) {
+                <ng-container *kbqPipe="pipe" />
+            }
+        </kbq-filter-bar>
+    `
+})
+class PersistedMultiTree {
+    stateSavingKey = PERSISTED_KEY;
+    activeFilter: KbqFilter | null = null;
+
+    /** Pipes drawn after restore, so the first check does not render a filter that arrives mid-cycle. */
+    renderedPipes: KbqPipe[] = [];
+    filters: KbqFilter[] = [
+        {
+            name: 'TestFilter',
+            readonly: false,
+            disabled: false,
+            changed: false,
+            saved: true,
+            pipes: []
+        }
+    ];
+    pipeTemplates: KbqPipeTemplate[] = [
+        {
+            name: 'MultiTreeSelect',
+            id: PIPE_TEMPLATE_ID,
+            type: KbqPipeTypes.MultiTreeSelect,
+            values: PERSISTED_TREE,
+            selectionCount: 'leaves',
+            cleanable: false,
+            removable: false,
+            disabled: false
+        }
+    ];
+}
+
+describe('KbqPipeMultiTreeSelectComponent persisted selectionCount', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [KbqFilterBarModule, PersistedMultiTree]
+        })
+            .overrideComponent(KbqPipeMultiTreeSelectComponent, {
+                set: {
+                    providers: [{ provide: KbqBasePipe, useExisting: KbqPipeMultiTreeSelectComponent }]
+                }
+            })
+            .compileComponents();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('should follow a later template mode after applyPendingState strips selectionCount', async () => {
+        vi.useFakeTimers();
+
+        const store = new MemoryStateStore();
+
+        store.setState(PERSISTED_KEY, {
+            name: 'TestFilter',
+            changed: true,
+            pipes: [{ id: PIPE_TEMPLATE_ID, value: ['shop', 'sausage', 'cheese'] }]
+        });
+        TestBed.overrideProvider(KBQ_STATE_STORE, { useValue: store });
+
+        const fixture = TestBed.createComponent(PersistedMultiTree);
+
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+
+        const bar: KbqFilterBar = fixture.debugElement.query(By.directive(KbqFilterBar)).componentInstance;
+        const restored = bar.filter()!.pipes[0];
+
+        expect(restored.selectionCount).toBeUndefined();
+
+        fixture.componentInstance.renderedPipes = bar.filter()!.pipes;
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('kbq-badge').textContent.trim()).toBe('2');
+
+        fixture.componentInstance.pipeTemplates = [
+            { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+        ];
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+        fixture.detectChanges();
+
+        expect(bar.filter()!.pipes[0].selectionCount).toBeUndefined();
+        expect(fixture.nativeElement.querySelector('kbq-badge').textContent.trim()).toBe('1');
     });
 });
