@@ -6,6 +6,7 @@ import { bootstrapApplication, By } from '@angular/platform-browser';
 import { renderApplication } from '@angular/platform-server';
 import {
     dispatchKeyboardEvent,
+    KBQ_ANIMATIONS_CONFIG,
     type KbqFlexWrap,
     kbqLocaleIDProvider,
     kbqLocaleServiceProvider,
@@ -223,15 +224,18 @@ class TestOverflowDuplicateIndexHostComponent {
 describe('KbqClampedList', () => {
     let fixture: ComponentFixture<TestHostComponent>;
     let debugElement: DebugElement;
+    const animations = { animationsDisabled: false };
 
     beforeEach(() => {
+        animations.animationsDisabled = false;
         // Before any Clamped List constructs its recalculation triggers and subscribes the shared resize observer,
         // so the overflow specs can emit resizes through `emitResize`.
         installResizeObserverMock();
         // jsdom does not implement scrollIntoView; collapsing through the toggle scrolls after the animation.
         vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
         TestBed.configureTestingModule({
-            imports: [TestHostComponent]
+            imports: [TestHostComponent],
+            providers: [{ provide: KBQ_ANIMATIONS_CONFIG, useValue: animations }]
         });
 
         fixture = TestBed.createComponent(TestHostComponent);
@@ -509,6 +513,119 @@ describe('KbqClampedList', () => {
 
             expect(animate).not.toHaveBeenCalled();
             expect(getItems(debugElement).length).toBe(fixture.componentInstance.items().length);
+        });
+    });
+
+    describe('Count-based exit fade', () => {
+        let markedFixture: ComponentFixture<TestOverflowHostComponent>;
+        let trigger: HTMLElement;
+        let row: HTMLElement;
+        let finish: () => void;
+
+        const pointerClick = () => trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+        beforeEach(async () => {
+            markedFixture = TestBed.createComponent(TestOverflowHostComponent);
+            markedFixture.componentInstance.mode.set('count');
+            markedFixture.detectChanges();
+            await markedFixture.whenStable();
+
+            trigger = getTrigger(markedFixture.debugElement).nativeElement;
+            row = getItems(markedFixture.debugElement)[10].nativeElement;
+
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            Object.defineProperty(row, 'getAnimations', {
+                value: () => [{ transitionProperty: 'opacity', finished }]
+            });
+
+            pointerClick();
+            await markedFixture.whenStable();
+        });
+
+        afterEach(restoreAnimationEnvironment);
+
+        it('keeps outgoing nodes visible and inert until the opacity transition settles', async () => {
+            const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+            mockReducedMotion();
+            row.style.opacity = '0.8';
+            row.tabIndex = 0;
+            row.focus();
+            pointerClick();
+            await markedFixture.whenStable();
+
+            expect(getItems(markedFixture.debugElement)[10].nativeElement).toBe(row);
+            expect(row.style.position).toBe('absolute');
+            expect(row.style.visibility).toBe('visible');
+            expect(row.style.transitionProperty).toBe('opacity');
+            expect(row.style.opacity).toBe('0');
+            expect(row.hasAttribute('inert')).toBe(true);
+            expect(row.getAttribute('aria-hidden')).toBe('true');
+            expect(document.activeElement).toBe(trigger);
+            expect(scroll).not.toHaveBeenCalled();
+
+            finish();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(row.hasAttribute('inert')).toBe(false);
+            expect(row.style.opacity).toBe('0.8');
+            expect(row.style.visibility).toBe('hidden');
+            expect(scroll).toHaveBeenCalledOnce();
+        });
+
+        it('cancels the fade on reopening and ignores its old completion', async () => {
+            pointerClick();
+            await markedFixture.whenStable();
+            expect(row.hasAttribute('inert')).toBe(true);
+
+            pointerClick();
+            finish();
+            await markedFixture.whenStable();
+
+            expect(row.hasAttribute('inert')).toBe(false);
+            expect(row.getAttribute('aria-hidden')).toBe('false');
+            expect(row.style.visibility).toBe('');
+            expect(row.style.opacity).toBe('');
+        });
+
+        it('clears temporary styles when the item data changes', async () => {
+            pointerClick();
+            await markedFixture.whenStable();
+            expect(row.hasAttribute('inert')).toBe(true);
+
+            markedFixture.componentInstance.items.update((items) => items.slice(0, 3));
+            await markedFixture.whenStable();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(row.isConnected).toBe(false);
+            expect(row.hasAttribute('inert')).toBe(false);
+            expect(row.style.opacity).toBe('');
+        });
+
+        it('skips the fade when animations are disabled', () => {
+            animations.animationsDisabled = true;
+            pointerClick();
+
+            expect(row.hasAttribute('inert')).toBe(false);
+            expect(row.style.visibility).toBe('hidden');
+        });
+
+        it('skips the fade when the trigger is activated with the keyboard', () => {
+            dispatchKeyboardEvent(trigger, 'keydown', ENTER, undefined, 'Enter');
+
+            expect(row.hasAttribute('inert')).toBe(false);
+            expect(row.style.visibility).toBe('hidden');
+        });
+
+        it('skips the fade when collapsing in Overflow mode', async () => {
+            markedFixture.componentInstance.mode.set('overflow');
+            markedFixture.detectChanges();
+            await markedFixture.whenStable();
+            pointerClick();
+
+            expect(row.hasAttribute('inert')).toBe(false);
+            expect(row.style.visibility).toBe('hidden');
         });
     });
 

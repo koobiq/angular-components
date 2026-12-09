@@ -25,6 +25,16 @@ const popoverProperties = 'translate(0px, -3px), scale(0.97), opacity';
 const backdropEnter = 'Появление затемнения';
 const backdropExit = 'Снятие затемнения';
 const accordionRotation = 'Поворот стрелки при раскрытии и сворачивании';
+const clampedExpand = 'Раскрытие вниз';
+const clampedCollapse = 'Сворачивание вверх';
+const clampedBefore = [
+    animate(clampedExpand, 'block-size', '100ms', 'ease-in-out'),
+    animate(clampedCollapse, 'block-size', '100ms', 'ease-in-out')
+];
+const clampedAfter = [
+    animate(clampedExpand, 'block-size', '100ms (quick)', 'Standard'),
+    animate(clampedCollapse, 'block-size', '100ms (quick)', 'Standard')
+];
 const tabsUnderline = 'Сдвиг подчёркивания влево или вправо и изменение его ширины';
 const tabsHover = 'Изменение цвета подчёркивания при наведении';
 const panelEnter = 'Появление со сдвигом влево от правого края';
@@ -155,6 +165,14 @@ export const devMotionCaptions = {
             animate('Сворачивание секции', 'height', '200ms (transition)', 'Exit'),
             animate('Исчезновение содержимого', 'opacity', '200ms (transition)', 'Exit')
         ]
+    },
+    clamped: {
+        before: clampedBefore,
+        after: clampedAfter
+    },
+    clampedList: {
+        before: clampedBefore,
+        after: [...clampedAfter, animate('Затухание скрываемых строк', 'opacity', '50ms (minimal)', 'Exit')]
     },
     tabs: {
         before: [
