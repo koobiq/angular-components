@@ -33,6 +33,9 @@ const setup = <T>(component: Type<T>, localeId = 'ru-RU'): ComponentFixture<T> =
 const viewText = (fixture: ComponentFixture<unknown>): string =>
     fixture.nativeElement.querySelector('.kbq-inline-edit-select__text')?.textContent?.trim() ?? '';
 
+const placeholderText = (fixture: ComponentFixture<unknown>): string =>
+    fixture.nativeElement.querySelector('[kbqInlineEditPlaceholder]')?.textContent?.trim() ?? '';
+
 const badges = (fixture: ComponentFixture<unknown>): string[] =>
     Array.from(
         fixture.nativeElement.querySelectorAll('.kbq-inline-edit-select__badges kbq-badge'),
@@ -89,21 +92,20 @@ describe('KbqInlineEditSelect', () => {
         it('should show the localized empty label for null', () => {
             const fixture = setup(EmptyHost);
 
-            expect(fixture.nativeElement.textContent).toContain('Не заполнено');
+            expect(placeholderText(fixture)).toBe('Не заполнено');
         });
 
         it('should show the placeholder instead of the empty label', () => {
             const fixture = setup(PlaceholderHost);
 
-            expect(fixture.nativeElement.textContent).toContain('Not assigned');
-            expect(fixture.nativeElement.textContent).not.toContain('Не заполнено');
+            expect(placeholderText(fixture)).toBe('Not assigned');
         });
 
         it('should show the placeholder when no option matches', () => {
             const fixture = setup(MissingHost);
 
-            expect(fixture.nativeElement.textContent).toContain('Not assigned');
-            expect(fixture.nativeElement.textContent).not.toContain('missing');
+            expect(placeholderText(fixture)).toBe('Not assigned');
+            expect(viewText(fixture)).not.toContain('missing');
         });
 
         it('should render the edit form field without borders', () => {
@@ -124,7 +126,7 @@ describe('KbqInlineEditSelect', () => {
             const fixture = setup(MultipleEmptyHost);
 
             expect(badges(fixture)).toEqual([]);
-            expect(fixture.nativeElement.textContent).toContain('Не заполнено');
+            expect(placeholderText(fixture)).toBe('Не заполнено');
         });
 
         it('should stay in edit mode after a choice and commit on the outside click', async () => {
@@ -202,6 +204,8 @@ describe('KbqInlineEditSelect', () => {
             await openEditMode(fixture);
             await choose(fixture, 'Beta');
 
+            expect(fixture.componentInstance.control.value).toContain('Beta');
+
             const trigger = document.querySelector<HTMLElement>('.cdk-overlay-pane kbq-select');
 
             // The first Escape closes the select panel, the second cancels the edit.
@@ -217,6 +221,26 @@ describe('KbqInlineEditSelect', () => {
             expect(fixture.componentInstance.control.value).toEqual(['Alpha', 'nope']);
         });
 
+        it('should keep null on escape in multiple mode', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(MultipleNullHost);
+
+            expect(placeholderText(fixture)).toBe('Не заполнено');
+
+            await openEditMode(fixture);
+
+            const trigger = document.querySelector<HTMLElement>('.cdk-overlay-pane kbq-select');
+
+            for (let i = 0; i < 2; i++) {
+                dispatchKeyboardEvent(trigger!, 'keydown', ESCAPE, trigger!, 'Escape');
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+            }
+
+            expect(fixture.componentInstance.control.value).toBeNull();
+        });
+
         it('should restore the last saved value when rollback follows a failed save', async () => {
             vi.useFakeTimers();
 
@@ -227,6 +251,8 @@ describe('KbqInlineEditSelect', () => {
 
             fixture.componentInstance.request$.error(new Error('Server error'));
             fixture.detectChanges();
+
+            expect(viewText(fixture)).toBe('Beta');
 
             inlineEdit(fixture).rollback();
             fixture.detectChanges();
@@ -295,6 +321,18 @@ class MissingHost {
 class MultipleHost {
     readonly options = OPTIONS;
     readonly control = new FormControl<string[]>(['Alpha', 'nope'], { nonNullable: true });
+}
+
+@Component({
+    selector: 'multiple-null-inline-edit-select-host',
+    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    template: `
+        <kbq-inline-edit-select multiple [options]="options" [formControl]="control" />
+    `
+})
+class MultipleNullHost {
+    readonly options = OPTIONS;
+    readonly control = new FormControl<string[] | null>(null);
 }
 
 @Component({
