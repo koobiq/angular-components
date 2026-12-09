@@ -44,11 +44,11 @@ In the disabled state, the component does not receive focus and drag-and-drop fu
 
 When an invalid file is selected, only the corresponding item in the list receives the error state, not the entire component. Error messages are displayed below the uploader.
 
-Show a form error with `kbq-error` inside the upload. The element is mounted while the upload is invalid, and its id is added to the file input's `aria-describedby`. A message for one validator key can still be a `kbq-hint` with `color="error"`.
+You can show a form error with `kbq-error` inside the upload. It appears while the field is invalid. A message for one error can still be a `kbq-hint` with `color="error"`.
 
-`kbq-label` names the field. It sits above the dropzone and is associated with the file input.
+`kbq-label` names the field and sits above the dropzone.
 
-The `required` attribute or `Validators.required` on the form control sets `aria-required` on the file input. The label asterisk is `showRequiredMarker`, the same switch as on `kbq-form-field`, and it follows `KBQ_FORM_FIELD_DEFAULT_OPTIONS`.
+When the field is required, `showRequiredMarker` adds the `*` marker to the label, the same way as on a [form field](/en/components/form-field#label). The marker is hidden by default.
 
 <Example id="file-upload-multiple-error-filled" />
 
