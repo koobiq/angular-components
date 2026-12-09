@@ -31,8 +31,10 @@ import { KbqDeepPartial } from '@koobiq/components/core';
 import { KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqEmptyState } from '@koobiq/components/empty-state';
 import { KbqEnumValues } from '@koobiq/components/core';
+import { KbqError } from '@koobiq/components/form-field';
 import { KbqFileUploadLocaleConfiguration } from '@koobiq/components/core';
 import { KbqHint } from '@koobiq/components/form-field';
+import { KbqLabel } from '@koobiq/components/form-field';
 import { KbqMultipleFileUploadLocaleConfiguration } from '@koobiq/components/core';
 import * as _koobiq_components_core from '@koobiq/components/core';
 import { NgControl } from '@angular/forms';
@@ -165,10 +167,12 @@ export class KbqFileLoader {
     protected readonly innerOnlyDirectory: _angular_core.Signal<boolean | null>;
     readonly input: _angular_core.Signal<ElementRef<HTMLInputElement>>;
     readonly invalid: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly labelledBy: _angular_core.InputSignal<string | null>;
     readonly multiple: _angular_core.InputSignal<boolean | null>;
     readonly onlyDirectory: _angular_core.InputSignal<boolean | null>;
+    readonly required: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqFileLoader, "[kbqFileLoader]", ["kbqFileLoader"], { "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "multiple": { "alias": "multiple"; "required": false; "isSignal": true; }; "accept": { "alias": "accept"; "required": false; "isSignal": true; }; "for": { "alias": "for"; "required": false; "isSignal": true; }; "onlyDirectory": { "alias": "onlyDirectory"; "required": false; "isSignal": true; }; "describedBy": { "alias": "describedBy"; "required": false; "isSignal": true; }; "invalid": { "alias": "invalid"; "required": false; "isSignal": true; }; }, { "fileChange": "fileChange"; }, never, ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqFileLoader, "[kbqFileLoader]", ["kbqFileLoader"], { "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "multiple": { "alias": "multiple"; "required": false; "isSignal": true; }; "accept": { "alias": "accept"; "required": false; "isSignal": true; }; "for": { "alias": "for"; "required": false; "isSignal": true; }; "onlyDirectory": { "alias": "onlyDirectory"; "required": false; "isSignal": true; }; "describedBy": { "alias": "describedBy"; "required": false; "isSignal": true; }; "labelledBy": { "alias": "labelledBy"; "required": false; "isSignal": true; }; "invalid": { "alias": "invalid"; "required": false; "isSignal": true; }; "required": { "alias": "required"; "required": false; "isSignal": true; }; }, { "fileChange": "fileChange"; }, never, ["*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqFileLoader, never>;
 }
@@ -203,6 +207,7 @@ export abstract class KbqFileUploadBase {
     protected readonly announcement: WritableSignal<string>;
     protected readonly cdr: ChangeDetectorRef;
     protected readonly defaultErrorStateMatcher: ErrorStateMatcher;
+    protected readonly describedByInvalid: WritableSignal<boolean>;
     protected readonly destroyRef: DestroyRef;
     get disabled(): boolean;
     protected readonly dropzoneService: KbqFullScreenDropzoneService;
@@ -211,14 +216,18 @@ export abstract class KbqFileUploadBase {
     abstract errorStateMatcher: ErrorStateMatcher;
     protected readonly fileList: KbqFileList<KbqFileItem>;
     protected readonly fileUploadContext: KbqFileUploadContext;
+    protected readonly hasRequiredMarker: Signal<boolean>;
     protected isLoading(item: KbqFileItem): boolean;
+    protected readonly isRequired: Signal<boolean>;
     readonly localeConfiguration: Signal<KbqFileUploadLocaleConfiguration>;
     protected readonly ngControl: NgControl | null;
     protected readonly parentForm: NgForm | null;
     protected readonly parentFormGroup: FormGroupDirective | null;
     protected readonly renderer: Renderer2;
     protected setFileList(items: KbqFileItem[]): void;
+    readonly showRequiredMarker: Signal<boolean>;
     readonly stateChanges: Subject<void>;
+    protected synchronizeFormFieldSignals(required: boolean): void;
     updateErrorState(): void;
     protected uploadProgress(item: KbqFileItem): number;
     protected withFileName(template: string, fileName: string): string;
@@ -314,8 +323,10 @@ export class KbqMultipleFileUploadComponent extends KbqFileUploadBase implements
     cvaOnChange: (_: KbqFileItem[]) => void;
     deleteFile(index: number, event?: Event, origin?: FocusOrigin): void;
     protected readonly describedBy: _angular_core.Signal<string | null>;
+    protected readonly error: _angular_core.Signal<readonly KbqError[]>;
     errorStateMatcher: ErrorStateMatcher;
     readonly errorStateMatcherInput: _angular_core.InputSignal<ErrorStateMatcher | undefined>;
+    protected fileInputId(): string;
     protected readonly fileLoader: _angular_core.Signal<KbqFileLoader | undefined>;
     readonly fileRemoved: _angular_core.OutputEmitterRef<[KbqFileItem, number]>;
     get files(): KbqFileItem[];
@@ -334,6 +345,8 @@ export class KbqMultipleFileUploadComponent extends KbqFileUploadBase implements
     get input(): ElementRef<HTMLInputElement> | undefined;
     readonly inputId: _angular_core.InputSignal<string>;
     get invalid(): boolean;
+    protected readonly label: _angular_core.Signal<KbqLabel | undefined>;
+    protected labelId(): string | null;
     // (undocumented)
     ngAfterViewInit(): void;
     // (undocumented)
@@ -348,12 +361,14 @@ export class KbqMultipleFileUploadComponent extends KbqFileUploadBase implements
     registerOnChange(fn: any): void;
     registerOnTouched(fn: any): void;
     readonly rejected: _angular_core.OutputEmitterRef<File[]>;
+    readonly required: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     setDisabledState(isDisabled: boolean): void;
+    readonly showRequiredMarker: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     // (undocumented)
     readonly size: _angular_core.InputSignal<"compact" | "default">;
     writeValue(files: FileList | KbqFileItem[] | null): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqMultipleFileUploadComponent, "kbq-multiple-file-upload,kbq-file-upload[multiple]", never, { "progressMode": { "alias": "progressMode"; "required": false; "isSignal": true; }; "accept": { "alias": "accept"; "required": false; "isSignal": true; }; "size": { "alias": "size"; "required": false; "isSignal": true; }; "inputId": { "alias": "inputId"; "required": false; "isSignal": true; }; "allowed": { "alias": "allowed"; "required": false; "isSignal": true; }; "fullScreenDropZone": { "alias": "fullScreenDropZone"; "required": false; "isSignal": true; }; "addStrategy": { "alias": "addStrategy"; "required": false; "isSignal": true; }; "errorStateMatcherInput": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "filesInput": { "alias": "files"; "required": false; "isSignal": true; }; }, { "filesChange": "filesChange"; "filesAdded": "filesAdded"; "fileRemoved": "fileRemoved"; "rejected": "rejected"; }, ["customFileIcon", "hint"], ["kbq-hint"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }, { directive: typeof KbqFileUploadContext; inputs: { "id": "id"; "disabled": "disabled"; }; outputs: {}; }, { directive: typeof KbqFileList; inputs: {}; outputs: { "itemsAdded": "itemsAdded"; "itemRemoved": "itemRemoved"; }; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqMultipleFileUploadComponent, "kbq-multiple-file-upload,kbq-file-upload[multiple]", never, { "progressMode": { "alias": "progressMode"; "required": false; "isSignal": true; }; "accept": { "alias": "accept"; "required": false; "isSignal": true; }; "size": { "alias": "size"; "required": false; "isSignal": true; }; "inputId": { "alias": "inputId"; "required": false; "isSignal": true; }; "allowed": { "alias": "allowed"; "required": false; "isSignal": true; }; "fullScreenDropZone": { "alias": "fullScreenDropZone"; "required": false; "isSignal": true; }; "addStrategy": { "alias": "addStrategy"; "required": false; "isSignal": true; }; "errorStateMatcherInput": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "required": { "alias": "required"; "required": false; "isSignal": true; }; "showRequiredMarker": { "alias": "showRequiredMarker"; "required": false; "isSignal": true; }; "filesInput": { "alias": "files"; "required": false; "isSignal": true; }; }, { "filesChange": "filesChange"; "filesAdded": "filesAdded"; "fileRemoved": "fileRemoved"; "rejected": "rejected"; }, ["customFileIcon", "hint", "error", "label"], ["kbq-label", "kbq-error", "kbq-hint"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }, { directive: typeof KbqFileUploadContext; inputs: { "id": "id"; "disabled": "disabled"; }; outputs: {}; }, { directive: typeof KbqFileList; inputs: {}; outputs: { "itemsAdded": "itemsAdded"; "itemRemoved": "itemRemoved"; }; }]>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqMultipleFileUploadComponent, never>;
 }
@@ -368,12 +383,14 @@ export class KbqSingleFileUploadComponent extends KbqFileUploadBase implements O
     cvaOnChange: (_: KbqFileItem | null) => void;
     deleteItem(event?: Event, origin?: FocusOrigin): void;
     protected readonly describedBy: _angular_core.Signal<string | null>;
+    protected readonly error: _angular_core.Signal<readonly KbqError[]>;
     errorStateMatcher: ErrorStateMatcher;
     readonly errorStateMatcherInput: _angular_core.InputSignal<ErrorStateMatcher | undefined>;
     get file(): KbqFileItem | null;
     set file(currentFile: KbqFileItem | null);
     readonly fileChange: _angular_core.OutputEmitterRef<KbqFileItem | null>;
     readonly fileInput: _angular_core.InputSignal<KbqFileItem | null | undefined>;
+    protected fileInputId(): string;
     protected readonly fileLoader: _angular_core.Signal<KbqFileLoader | undefined>;
     readonly fullScreenDropZone: _angular_core.InputSignal<boolean | Partial<{
         caption: string;
@@ -387,6 +404,8 @@ export class KbqSingleFileUploadComponent extends KbqFileUploadBase implements O
     // (undocumented)
     readonly inputId: _angular_core.InputSignal<string>;
     get invalid(): boolean;
+    protected readonly label: _angular_core.Signal<KbqLabel | undefined>;
+    protected labelId(): string | null;
     // (undocumented)
     ngAfterViewInit(): void;
     // (undocumented)
@@ -401,11 +420,13 @@ export class KbqSingleFileUploadComponent extends KbqFileUploadBase implements O
     registerOnChange(fn: any): void;
     registerOnTouched(fn: any): void;
     readonly rejected: _angular_core.OutputEmitterRef<File[]>;
+    readonly required: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     setDisabledState(isDisabled: boolean): void;
     readonly showFileSize: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly showRequiredMarker: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     writeValue(file: File | KbqFileItem | null): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSingleFileUploadComponent, "kbq-single-file-upload,kbq-file-upload:not([multiple])", never, { "progressMode": { "alias": "progressMode"; "required": false; "isSignal": true; }; "accept": { "alias": "accept"; "required": false; "isSignal": true; }; "inputId": { "alias": "inputId"; "required": false; "isSignal": true; }; "showFileSize": { "alias": "showFileSize"; "required": false; "isSignal": true; }; "allowed": { "alias": "allowed"; "required": false; "isSignal": true; }; "fullScreenDropZone": { "alias": "fullScreenDropZone"; "required": false; "isSignal": true; }; "errorStateMatcherInput": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "fileInput": { "alias": "file"; "required": false; "isSignal": true; }; }, { "fileChange": "fileChange"; "rejected": "rejected"; }, ["hint"], ["[kbq-icon]", "kbq-hint"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }, { directive: typeof KbqFileUploadContext; inputs: { "id": "id"; "disabled": "disabled"; }; outputs: {}; }, { directive: typeof KbqFileList; inputs: {}; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSingleFileUploadComponent, "kbq-single-file-upload,kbq-file-upload:not([multiple])", never, { "progressMode": { "alias": "progressMode"; "required": false; "isSignal": true; }; "accept": { "alias": "accept"; "required": false; "isSignal": true; }; "inputId": { "alias": "inputId"; "required": false; "isSignal": true; }; "showFileSize": { "alias": "showFileSize"; "required": false; "isSignal": true; }; "allowed": { "alias": "allowed"; "required": false; "isSignal": true; }; "fullScreenDropZone": { "alias": "fullScreenDropZone"; "required": false; "isSignal": true; }; "errorStateMatcherInput": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "required": { "alias": "required"; "required": false; "isSignal": true; }; "showRequiredMarker": { "alias": "showRequiredMarker"; "required": false; "isSignal": true; }; "fileInput": { "alias": "file"; "required": false; "isSignal": true; }; }, { "fileChange": "fileChange"; "rejected": "rejected"; }, ["hint", "error", "label"], ["kbq-label", "[kbq-icon]", "kbq-error", "kbq-hint"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }, { directive: typeof KbqFileUploadContext; inputs: { "id": "id"; "disabled": "disabled"; }; outputs: {}; }, { directive: typeof KbqFileList; inputs: {}; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSingleFileUploadComponent, never>;
 }

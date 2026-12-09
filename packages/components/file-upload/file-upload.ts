@@ -10,7 +10,7 @@ import {
     signal,
     type WritableSignal
 } from '@angular/core';
-import { FormGroupDirective, NgControl, NgForm, type UntypedFormControl } from '@angular/forms';
+import { FormGroupDirective, NgControl, NgForm, type UntypedFormControl, Validators } from '@angular/forms';
 import { type BehaviorSubject, combineLatest, of, Subject, type Subscription } from 'rxjs';
 import {
     ErrorStateMatcher,
@@ -170,6 +170,24 @@ export abstract class KbqFileUploadBase {
     private readonly itemStatuses = signal<ReadonlyMap<KbqFileItem, KbqFileItemTracker>>(new Map());
 
     /**
+     * Whether `Validators.required` is set on the bound control. Re-read in `ngDoCheck`: validators
+     * notify nothing a signal could follow.
+     */
+    private readonly requiredByValidator = signal(false);
+    private readonly requiredByAttribute = signal(false);
+
+    /** Whether the upload is required by attribute or by `Validators.required`. @docs-private */
+    protected readonly isRequired: Signal<boolean> = computed(
+        () => this.requiredByAttribute() || this.requiredByValidator()
+    );
+
+    /**
+     * Whether the label of a required upload ends with the `*` marker.
+     * Same switch as on `kbq-form-field`, including `KBQ_FORM_FIELD_DEFAULT_OPTIONS`. Defaults to `false`.
+     */
+    readonly showRequiredMarker: Signal<boolean> = signal(false);
+
+    /**
      * Tracks whether the component is in an error state based on the control, parent form,
      * and `errorStateMatcher`, triggering visual updates and state changes if needed.
      */
@@ -177,6 +195,12 @@ export abstract class KbqFileUploadBase {
 
     /** An object used to control the error state of the component. */
     abstract errorStateMatcher: ErrorStateMatcher;
+
+    /**
+     * Whether the projected `kbq-error` is showing. `errorState` stays a field — it is the published
+     * state — and a computed cannot read it, so `ngDoCheck` copies the visible invalid state here.
+     */
+    protected readonly describedByInvalid = signal(false);
 
     /**
      * Emits whenever the component state changes and should cause the parent
@@ -188,6 +212,9 @@ export abstract class KbqFileUploadBase {
 
     /** Text of the live region that announces changes of the file list. @docs-private */
     protected readonly announcement = signal('');
+
+    /** Whether the label ends with the required marker. @docs-private */
+    protected readonly hasRequiredMarker = computed(() => !!this.showRequiredMarker() && this.isRequired());
 
     /** @docs-private */
     get disabled(): boolean {
@@ -258,6 +285,21 @@ export abstract class KbqFileUploadBase {
     /** @docs-private */
     protected withFileName(template: string, fileName: string): string {
         return template.replace('{{ fileName }}', fileName);
+    }
+
+    /**
+     * Re-evaluates matcher state and mirrors `errorState` / `required` into signals the template can read.
+     *
+     * @docs-private
+     */
+    protected synchronizeFormFieldSignals(required: boolean): void {
+        if (this.ngControl) {
+            this.updateErrorState();
+        }
+
+        this.requiredByAttribute.set(required);
+        this.describedByInvalid.set(this.errorState);
+        this.requiredByValidator.set(!!this.ngControl?.control?.hasValidator(Validators.required));
     }
 
     /** @docs-private */

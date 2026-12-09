@@ -3021,7 +3021,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "file-upload-multiple-error-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "file-upload-multiple-error-example",
     "primaryFile": "file-upload-multiple-error-example.ts",
     "importPath": "components/file-upload"

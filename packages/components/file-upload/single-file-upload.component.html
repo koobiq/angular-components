@@ -1,3 +1,14 @@
+@if (label()) {
+    <label
+        class="kbq-file-upload__label"
+        [class.kbq-file-upload__label_required]="hasRequiredMarker()"
+        [id]="labelId()"
+        [attr.for]="fileInputId()"
+    >
+        <ng-content select="kbq-label" />
+    </label>
+}
+
 <div
     kbqFileDrop
     class="kbq-file-upload"
@@ -15,8 +26,10 @@
                     [accept]="acceptedFiles"
                     [disabled]="disabled"
                     [describedBy]="describedBy()"
+                    [labelledBy]="labelId()"
+                    [required]="isRequired()"
                     [invalid]="invalid"
-                    [inputId]="fileUploadContext.id() || inputId()"
+                    [inputId]="fileInputId()"
                     (fileChange)="onFileSelectedViaClick($event)"
                 />
             </span>
@@ -56,6 +69,9 @@
 
 @if (hasHint) {
     <div class="kbq-file-upload__hint">
+        @if (errorState) {
+            <ng-content select="kbq-error" />
+        }
         <ng-content select="kbq-hint" />
     </div>
 }

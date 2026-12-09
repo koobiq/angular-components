@@ -10,10 +10,12 @@ import {
 } from '@angular/core';
 import {
     type AbstractControl,
+    FormControl,
     type FormGroupDirective,
     FormsModule,
     type NgForm,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    Validators
 } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
 import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
@@ -26,7 +28,7 @@ import {
     KbqFullScreenDropzoneService,
     KbqLocalDropzone
 } from '@koobiq/components/file-upload';
-import { KbqHint } from '@koobiq/components/form-field';
+import { KbqError, KbqHint, KbqLabel } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { kbqScrollbarOptionsProvider } from '@koobiq/components/scrollbar';
 
@@ -502,6 +504,66 @@ export class E2eFileUploadDropzone {
 })
 export class E2eFileUploadWithHint {
     protected readonly states = ['normal', 'disabled'] as const;
+}
+
+@Component({
+    selector: 'e2e-file-upload-field',
+    imports: [
+        KbqFileUploadModule,
+        KbqError,
+        KbqHint,
+        KbqLabel,
+        ReactiveFormsModule
+    ],
+    template: `
+        <div class="e2e-grid" data-testid="e2eScreenshotTarget">
+            <kbq-single-file-upload showRequiredMarker [formControl]="requiredSingle">
+                <kbq-label>Attachment</kbq-label>
+                <kbq-hint>Up to 5 MB</kbq-hint>
+            </kbq-single-file-upload>
+
+            <kbq-single-file-upload showRequiredMarker [formControl]="invalidSingle">
+                <kbq-label>Attachment</kbq-label>
+                <kbq-error>File required</kbq-error>
+                <kbq-hint>Up to 5 MB</kbq-hint>
+            </kbq-single-file-upload>
+
+            <kbq-multiple-file-upload showRequiredMarker size="compact" [formControl]="requiredMultiple">
+                <kbq-label>Attachments</kbq-label>
+                <kbq-hint>Up to 5 MB</kbq-hint>
+            </kbq-multiple-file-upload>
+
+            <kbq-multiple-file-upload showRequiredMarker size="compact" [formControl]="invalidMultiple">
+                <kbq-label>Attachments</kbq-label>
+                <kbq-error>File required</kbq-error>
+                <kbq-hint>Up to 5 MB</kbq-hint>
+            </kbq-multiple-file-upload>
+        </div>
+    `,
+    styles: `
+        .e2e-grid {
+            display: inline-grid;
+            grid-template-columns: repeat(2, 280px);
+            gap: var(--kbq-size-l);
+            align-items: start;
+            padding: var(--kbq-size-xs);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eFileUploadField'
+    }
+})
+export class E2eFileUploadField {
+    protected readonly requiredSingle = new FormControl<KbqFileItem | null>(null, Validators.required);
+    protected readonly requiredMultiple = new FormControl<KbqFileItem[] | null>(null, Validators.required);
+    protected readonly invalidSingle = new FormControl<KbqFileItem | null>(null, Validators.required);
+    protected readonly invalidMultiple = new FormControl<KbqFileItem[] | null>(null, Validators.required);
+
+    constructor() {
+        this.invalidSingle.markAsTouched();
+        this.invalidMultiple.markAsTouched();
+    }
 }
 
 @Component({
