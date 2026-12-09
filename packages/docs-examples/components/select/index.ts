@@ -3,11 +3,13 @@ import { SelectAddNewOptionExample } from './select-add-new-option/select-add-ne
 import { SelectAutoHideScrollStrategyExample } from './select-auto-hide-scroll-strategy/select-auto-hide-scroll-strategy-example';
 import { SelectCleanerWithDisabledExample } from './select-cleaner-with-disabled/select-cleaner-with-disabled-example';
 import { SelectCustomMatcherExample } from './select-custom-matcher/select-custom-matcher-example';
+import { SelectCustomOptionExample } from './select-custom-option/select-custom-option-example';
 import { SelectCustomTagContentExample } from './select-custom-tag-content/select-custom-tag-content-example';
 import { SelectCustomTriggerExample } from './select-custom-trigger/select-custom-trigger-example';
 import { SelectDisabledExample } from './select-disabled/select-disabled-example';
 import { SelectFooterExample } from './select-footer/select-footer-example';
 import { SelectGroupsExample } from './select-groups/select-groups-example';
+import { SelectGroupsLabelExample } from './select-groups-label/select-groups-label-example';
 import { SelectHeightExample } from './select-height/select-height-example';
 import { SelectIconExample } from './select-icon/select-icon-example';
 import { SelectLoadingExample } from './select-loading/select-loading-example';
@@ -40,11 +42,13 @@ export {
     SelectAutoHideScrollStrategyExample,
     SelectCleanerWithDisabledExample,
     SelectCustomMatcherExample,
+    SelectCustomOptionExample,
     SelectCustomTagContentExample,
     SelectCustomTriggerExample,
     SelectDisabledExample,
     SelectFooterExample,
     SelectGroupsExample,
+    SelectGroupsLabelExample,
     SelectHeightExample,
     SelectIconExample,
     SelectLoadingErrorCustomExample,
@@ -85,6 +89,7 @@ const EXAMPLES = [
     SelectSelectAllLabelExample,
     SelectPreselectedValuesExample,
     SelectGroupsExample,
+    SelectGroupsLabelExample,
     SelectHeightExample,
     SelectIconExample,
     SelectFooterExample,
@@ -92,6 +97,7 @@ const EXAMPLES = [
     SelectVirtualScrollExample,
     SelectWithPanelWidthDefaultExample,
     SelectCustomMatcherExample,
+    SelectCustomOptionExample,
     SelectCustomTriggerExample,
     SelectCustomTagContentExample,
     SelectWithMultilineMatcherExample,

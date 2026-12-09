@@ -132,9 +132,7 @@ export const DATA_OBJECT = {
 export class TreeFilteringExample {
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
-
     modelValue: any = '';
     filterValue: string = '';
 
@@ -160,16 +158,14 @@ export class TreeFilteringExample {
         return nodeData.expandable;
     }
 
-    private transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => {

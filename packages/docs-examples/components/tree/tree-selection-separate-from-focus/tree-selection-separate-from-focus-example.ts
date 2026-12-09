@@ -160,9 +160,7 @@ export const DATA_OBJECT = [
 export class TreeSelectionSeparateFromFocusExample {
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
-
     modelValue: FileFlatNode | undefined;
 
     constructor() {
@@ -184,17 +182,15 @@ export class TreeSelectionSeparateFromFocusExample {
         return nodeData.expandable;
     }
 
-    private transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.description = node.description;
-        flatNode.parent = parent;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-        flatNode.checked = false;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            description: node.description,
+            parent,
+            level,
+            expandable: !!node.children,
+            checked: false
+        };
     };
 
     private getLevel = (node: FileFlatNode) => {

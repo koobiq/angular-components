@@ -65,6 +65,20 @@ import { TRANSLATIONS } from './l10n';
                 </div>
 
                 <div class="kbq-form__row">
+                    <label class="kbq-form__label flex-40" for="number-fraction-digits">{{ t().fractionDigits }}</label>
+                    <kbq-form-field class="kbq-form__control flex-60">
+                        <input
+                            id="number-fraction-digits"
+                            kbqNumberInput
+                            kbqNormalizeWhitespace
+                            [maxFractionDigits]="2"
+                            [(ngModel)]="value"
+                        />
+                        <kbq-stepper />
+                    </kbq-form-field>
+                </div>
+
+                <div class="kbq-form__row">
                     <label class="kbq-form__label flex-40" for="number-integer">{{ t().integer }}</label>
                     <kbq-form-field class="kbq-form__control flex-60">
                         <input
@@ -80,11 +94,13 @@ import { TRANSLATIONS } from './l10n';
             </div>
         </div>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        class: 'layout-margin-5xl layout-align-center-center layout-row'
+    }
 })
 export class InputNumberOverviewExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
-    value = '';
-    integerValue = '';
+    protected value = 10000.7;
+    protected integerValue = 10000;
 }

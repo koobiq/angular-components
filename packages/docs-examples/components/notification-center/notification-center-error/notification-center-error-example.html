@@ -128,7 +128,13 @@
 
             <div kbqTopBarContainer placement="end">
                 @for (action of actions(); track action.id) {
-                    <button kbq-button type="button" [kbqStyle]="action.style" [color]="action.color">
+                    <button
+                        kbq-button
+                        type="button"
+                        [kbqStyle]="action.style"
+                        [color]="action.color"
+                        [attr.aria-label]="action.text || action.ariaLabel"
+                    >
                         @if (action.icon) {
                             <i kbq-icon="" [class]="action.icon"></i>
                         }

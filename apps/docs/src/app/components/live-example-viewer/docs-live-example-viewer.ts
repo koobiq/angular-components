@@ -85,6 +85,18 @@ const isLoader = (component: Type<unknown> | DocsExampleLoader): component is Do
     }
 })
 export class DocsLiveExampleViewerComponent extends DocsLocaleState {
+    private readonly documentLoader = inject(DocsDocumentLoader);
+    private readonly cdr = inject(ChangeDetectorRef);
+    private readonly host = kbqInjectNativeElement();
+    private readonly fullscreen = inject(DocsFullscreenService);
+    private readonly sidepanelService = inject(KbqSidepanelService, { optional: true });
+    private readonly modalService = inject(KbqModalService, { optional: true });
+    private readonly toastService = inject(KbqToastService, { optional: true });
+    private readonly injector = inject(Injector);
+    private readonly stateSaving = inject(KbqStateSavingService);
+    private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
+
     /**
      * Key of the example to display, resolved against `EXAMPLE_COMPONENTS`. Pages pass only keys the catalogue has:
      * their compiler fails the build on any other.
@@ -101,8 +113,6 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     /** Code to mark in the source of the example, wherever it occurs: what the section that shows it is about. */
     readonly marks = input<readonly string[]>([]);
 
-    protected readonly isSourceShown = signal(false);
-
     /** The source files of the example, once they have loaded. */
     private readonly sourceFiles = signal<KbqCodeBlockFile[]>([]);
 
@@ -114,9 +124,6 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             return markedText.length ? { ...file, markedText } : file;
         })
     );
-
-    private readonly router = inject(Router);
-    private readonly route = inject(ActivatedRoute);
     private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
 
     /** The file, by its extension, and the lines of the source that the address names, when it names this example. */
@@ -135,6 +142,8 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         return link ? this.sourceFiles().findIndex(({ language }) => language?.toLowerCase() === link.file) : -1;
     });
+
+    protected readonly isSourceShown = signal(false);
 
     /** The source files, with their marked code and the lines the address names. */
     readonly files = computed(() => {
@@ -166,24 +175,14 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         }
     });
 
+    private readonly sourceCode = viewChild<unknown, ElementRef<HTMLElement>>('sourceCode', { read: ElementRef });
+    readonly exampleElement = viewChild.required<ElementRef<HTMLElement>>('exampleElement');
+
     /** The lines the reader has selected last: the address that names them next does not scroll to them. */
     private sharedLines: string | null = null;
 
     /** Set while the source scrolls to the lines the address names once they are marked. */
     private scrollsToLinkedLines = false;
-
-    private readonly sourceCode = viewChild<unknown, ElementRef<HTMLElement>>('sourceCode', { read: ElementRef });
-
-    /** Data for the currently selected example: the example-page routes only accept a known example id. */
-    readonly exampleData = computed(() => EXAMPLE_COMPONENTS[this.example()]!);
-
-    protected readonly exampleId = computed(() => this.exampleData().selector.replace('-example', ''));
-
-    /**
-     * A plain `href` rather than a `routerLink`: the router does not open a new tab, and before hydration event
-     * replay would swallow the click on a router link.
-     */
-    protected readonly examplePageUrl = computed(() => docsExamplePageUrl(this.example()));
 
     /** Set to `false` by `reload()` to tear the example down. */
     private readonly isExampleAttached = signal(true);
@@ -193,6 +192,16 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
     /** Set when the loader rejects, so a chunk that never arrives does not leave the reader waiting. */
     private readonly hasFailedToLoad = signal(false);
+
+    /** Data for the currently selected example: the example-page routes only accept a known example id. */
+    readonly exampleData = computed(() => EXAMPLE_COMPONENTS[this.example()]!);
+    protected readonly exampleId = computed(() => this.exampleData().selector.replace('-example', ''));
+
+    /**
+     * A plain `href` rather than a `routerLink`: the router does not open a new tab, and before hydration event
+     * replay would swallow the click on a router link.
+     */
+    protected readonly examplePageUrl = computed(() => docsExamplePageUrl(this.example()));
 
     /** Whether the example waits for its class to load, which a skeleton shows. */
     protected readonly isLoading = computed(
@@ -207,19 +216,6 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         return isLoader(component) ? this.loadedComponent() : component;
     });
-
-    readonly exampleElement = viewChild.required<ElementRef<HTMLElement>>('exampleElement');
-
-    private readonly documentLoader = inject(DocsDocumentLoader);
-    private readonly cdr = inject(ChangeDetectorRef);
-    private readonly host = kbqInjectNativeElement();
-    private readonly fullscreen = inject(DocsFullscreenService);
-    private readonly sidepanelService = inject(KbqSidepanelService, { optional: true });
-    private readonly modalService = inject(KbqModalService, { optional: true });
-    private readonly toastService = inject(KbqToastService, { optional: true });
-    private readonly stateSaving = inject(KbqStateSavingService);
-    private readonly injector = inject(Injector);
-
     protected readonly fullscreenAvailable = this.fullscreen.available;
     protected readonly isFullscreen = computed(() => this.fullscreen.element() === this.host);
 

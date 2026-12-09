@@ -127,6 +127,13 @@ export const kbqLocaleServiceLangAttrNameProvider = (attrName: string): Provider
 
 @Injectable({ providedIn: 'root' })
 export class KbqLocaleService {
+    private readonly document = inject(DOCUMENT);
+    private readonly langAttrName = inject(KBQ_LOCALE_SERVICE_LANG_ATTR_NAME);
+
+    private readonly _localeId = signal<KbqLocaleIdLike>(KBQ_DEFAULT_LOCALE_ID);
+    private readonly _data = signal<KbqLocaleData>(DEFAULT_LOCALE_DATA);
+    private readonly _items = signal<KbqLocaleItem[]>(SHIPPED_LOCALE_DATA.items);
+
     /**
      * Emits the active locale id on every change.
      *
@@ -147,8 +154,6 @@ export class KbqLocaleService {
     /** Registered locales, for rendering a locale picker. */
     readonly items: Signal<KbqLocaleItem[]>;
 
-    private readonly document = inject(DOCUMENT);
-
     /** @deprecated Use the {@link localeId} signal. Will be removed in 22.0.0. */
     get id(): string {
         return this._localeId();
@@ -166,12 +171,6 @@ export class KbqLocaleService {
     set current(value: KbqLocaleData) {
         this._data.set(value);
     }
-
-    private readonly _localeId = signal<KbqLocaleIdLike>(KBQ_DEFAULT_LOCALE_ID);
-    private readonly _data = signal<KbqLocaleData>(DEFAULT_LOCALE_DATA);
-    private readonly _items = signal<KbqLocaleItem[]>(SHIPPED_LOCALE_DATA.items);
-
-    private readonly langAttrName = inject(KBQ_LOCALE_SERVICE_LANG_ATTR_NAME);
 
     constructor() {
         const id = inject(KBQ_LOCALE_ID, { optional: true });
@@ -305,6 +304,25 @@ export function numberByParts(
 
     const isNegative = parsedValue.startsWith('-');
     const numberByParts = parsedValue.split(fractionSeparator).filter(Boolean);
+
+    if (numberByParts.length > 2) {
+        const lastPartIndex = numberByParts.length - 1;
+        const firstGroup = (numberByParts[0] ?? '').replace(/\D/g, '');
+        let integerPartsCount = 1;
+
+        if (firstGroup.length >= 1 && firstGroup.length <= 3) {
+            while (integerPartsCount < lastPartIndex && /^\d{3}$/.test(numberByParts[integerPartsCount] ?? '')) {
+                integerPartsCount++;
+            }
+        }
+
+        result.integer = numberByParts.slice(0, integerPartsCount).join('').replace(/\D/g, '');
+        result.fraction = numberByParts.slice(integerPartsCount).join('').replace(/\D/g, '');
+
+        if (isNegative) result.integer = `-${result.integer}`;
+
+        return result;
+    }
 
     if (numberByParts.length > 1) {
         result.fraction = numberByParts.pop() || '';

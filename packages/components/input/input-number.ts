@@ -1,5 +1,24 @@
 ﻿import { coerceNumberProperty, type NumberInput } from '@angular/cdk/coercion';
 import {
+    BACKSPACE,
+    DASH,
+    DELETE,
+    DOWN_ARROW,
+    END,
+    ENTER,
+    ESCAPE,
+    FF_MINUS,
+    HOME,
+    LEFT_ARROW,
+    NUMPAD_MINUS,
+    RIGHT_ARROW,
+    TAB,
+    UP_ARROW,
+    V,
+    X,
+    Z
+} from '@angular/cdk/keycodes';
+import {
     booleanAttribute,
     computed,
     DestroyRef,
@@ -20,17 +39,8 @@ import {
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Subject } from 'rxjs';
 import {
-    BACKSPACE,
     checkAndNormalizeLocalizedNumber,
-    DASH,
-    DELETE,
-    DOWN_ARROW,
-    END,
-    ENTER,
-    ESCAPE,
-    FF_MINUS,
     formatNumberWithLocale,
-    HOME,
     isCopy,
     isFunctionKey,
     isNumberKey,
@@ -45,17 +55,10 @@ import {
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
     type KbqLocaleService,
-    LEFT_ARROW,
     normalizeNumber,
-    NUMPAD_MINUS,
-    RIGHT_ARROW,
-    ruRUFormattersData,
-    TAB,
-    UP_ARROW,
-    V,
-    X,
-    Z
+    ruRUFormattersData
 } from '@koobiq/components/core';
+import type { KbqStepperControl } from '@koobiq/components/form-field';
 
 /**
  * @deprecated Use {@link KBQ_INPUT_DEFAULT_LOCALE_CONFIGURATION}, which carries the whole `input`
@@ -170,6 +173,7 @@ export const KBQ_NUMBER_INPUT_VALUE_ACCESSOR: any = {
     selector: `input[kbqNumberInput]`,
     providers: [KBQ_NUMBER_INPUT_VALUE_ACCESSOR],
     host: {
+        class: 'kbq-number-input',
         role: 'spinbutton',
         '[attr.inputmode]': "integer() ? 'numeric' : 'decimal'",
         '[attr.aria-valuenow]': 'value',
@@ -188,12 +192,69 @@ export const KBQ_NUMBER_INPUT_VALUE_ACCESSOR: any = {
     ],
     exportAs: 'kbqNumberInput, kbqNumericalInput'
 })
-export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
+export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepperControl {
     private elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
     private readonly renderer = inject(Renderer2);
     private readonly ngZone = inject(NgZone);
     private readonly destroyRef = inject(DestroyRef);
     private localeService = inject<KbqLocaleService>(KBQ_LOCALE_SERVICE, { optional: true });
+    private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
+        'input',
+        KBQ_INPUT_LOCALE_CONFIGURATION
+    );
+
+    /**
+     * Allows input and pasting of integers only.
+     */
+    readonly integer = input<boolean, unknown>(false, { transform: booleanAttribute });
+
+    /**
+     * Maximum number of fraction digits accepted during typing and shown in the field.
+     * Values are clamped to the range from 0 to 100. Defaults to `20`.
+     */
+    readonly maxFractionDigits = input<number, NumberInput>(20, { transform: numberAttribute(20) });
+
+    /** Step applied when `Shift` is held. */
+    readonly bigStep = input<number, NumberInput>(BIG_STEP, { transform: numberAttribute(BIG_STEP) });
+
+    /** Step applied by the arrow keys and by `kbq-stepper`. */
+    readonly step = input<number, NumberInput>(SMALL_STEP, { transform: numberAttribute(SMALL_STEP) });
+
+    /** Lower bound the value is clamped to when stepping. */
+    readonly min = input<number, NumberInput>(-Infinity, { transform: numberAttribute(-Infinity) });
+
+    /** Upper bound the value is clamped to when stepping. */
+    readonly max = input<number, NumberInput>(Infinity, { transform: numberAttribute(Infinity) });
+    readonly withThousandSeparator = input<boolean, unknown>(true, { transform: booleanAttribute });
+
+    /**
+     * Adds the thousand separator only from this power of ten. For example, `4` keeps `1234`
+     * un-grouped and groups `12345`. Defaults to the active locale's own value.
+     */
+    readonly startFormattingFrom = input<number>();
+
+    /** @docs-private */
+    readonly valueInput = input<number | null | undefined>(undefined, { alias: 'value' });
+
+    /** @docs-private */
+    readonly disabledInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
+        alias: 'disabled',
+        transform: booleanAttribute
+    });
+
+    /**
+     * Whether the field is read-only: the arrow keys, `kbq-stepper` and a paste leave the value as it is.
+     * `KbqInput` on the same element binds the native attribute. Defaults to `false`.
+     */
+    readonly readonly = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
+
+    private readonly valueState = signal<number | null | undefined>(undefined);
+    private readonly disabledState = signal(false);
+    private valueFromPaste?: number | null;
+
+    /** Pending `onInput` reformats by timer handle: cancelled on destroy, run at once before a step. */
+    private readonly pendingReformats = new Map<ReturnType<typeof setTimeout>, (correctCaret: boolean) => void>();
+
     /** Emits when the value changes (either due to user input or programmatic change). */
     readonly valueChange = new Subject<number | null>();
 
@@ -209,62 +270,27 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
      * @docs-private
      */
     controlType: string = 'input-number';
+    focused: boolean = false;
 
     /**
-     * Allows input and pasting of integers only.
+     * An unbounded end reports no `aria-value*`: `Infinity` is not a valid ARIA attribute value.
+     * A `computed()` rather than a getter so the value is cached between checks — the host binding
+     * itself lives in the declaring view and repaints either way.
      */
-    readonly integer = input<boolean, unknown>(false, { transform: booleanAttribute });
+    protected readonly ariaValueMin = computed(() => (Number.isFinite(this.min()) ? this.min() : null));
 
-    /** Step applied when `Shift` is held. */
-    readonly bigStep = input<number, NumberInput>(BIG_STEP, { transform: numberAttribute(BIG_STEP) });
-
-    /** Step applied by the arrow keys and by `kbq-stepper`. */
-    readonly step = input<number, NumberInput>(SMALL_STEP, { transform: numberAttribute(SMALL_STEP) });
-
-    /** Lower bound the value is clamped to when stepping. */
-    readonly min = input<number, NumberInput>(-Infinity, { transform: numberAttribute(-Infinity) });
-
-    /** Upper bound the value is clamped to when stepping. */
-    readonly max = input<number, NumberInput>(Infinity, { transform: numberAttribute(Infinity) });
-
-    readonly withThousandSeparator = input<boolean, unknown>(true, { transform: booleanAttribute });
-
-    /**
-     * Adds the thousand separator only from this power of ten. For example, `4` keeps `1234`
-     * un-grouped and groups `12345`. Defaults to the active locale's own value.
-     */
-    readonly startFormattingFrom = input<number>();
-
-    /** @docs-private */
-    readonly valueInput = input<number | null | undefined>(undefined, { alias: 'value' });
+    /** The upper bound, reported the way `ariaValueMin` reports the lower one. */
+    protected readonly ariaValueMax = computed(() => (Number.isFinite(this.max()) ? this.max() : null));
 
     /** The numeric value of the field, bound with `[value]` or written by a form control. */
     get value(): number | null {
         return this.valueState() ?? null;
     }
 
-    private readonly valueState = signal<number | null | undefined>(undefined);
-
-    /** @docs-private */
-    readonly disabledInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
-        alias: 'disabled',
-        transform: booleanAttribute
-    });
-
     /** Whether the field is disabled, bound with `[disabled]` or set by a form control. */
     get disabled(): boolean {
         return this.disabledState();
     }
-
-    private readonly disabledState = signal(false);
-
-    /**
-     * Whether the field is read-only: the arrow keys, `kbq-stepper` and a paste leave the value as it is.
-     * `KbqInput` on the same element binds the native attribute. Defaults to `false`.
-     */
-    readonly readonly = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
-
-    focused: boolean = false;
 
     get nativeElement(): HTMLInputElement {
         return this.elementRef.nativeElement;
@@ -290,16 +316,6 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
         return Number.isNaN(parsed) ? null : parsed;
     }
 
-    /**
-     * An unbounded end reports no `aria-value*`: `Infinity` is not a valid ARIA attribute value.
-     * A `computed()` rather than a getter so the value is cached between checks — the host binding
-     * itself lives in the declaring view and repaints either way.
-     */
-    protected readonly ariaValueMin = computed(() => (Number.isFinite(this.min()) ? this.min() : null));
-
-    /** The upper bound, reported the way `ariaValueMin` reports the lower one. */
-    protected readonly ariaValueMax = computed(() => (Number.isFinite(this.max()) ? this.max() : null));
-
     protected get fractionSeparator(): KbqInputNumberLocaleConfiguration['fractionSeparator'] {
         return this.config.fractionSeparator;
     }
@@ -312,6 +328,10 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
         return this.localeConfiguration().number;
     }
 
+    private get fractionSplitSeparator(): string | RegExp {
+        return this.groupSeparator.includes(' ') && this.fractionSeparator === ',' ? /[,.]/ : this.fractionSeparator;
+    }
+
     private get stepMin(): number {
         return Math.max(this.min(), -Number.MAX_SAFE_INTEGER);
     }
@@ -319,16 +339,6 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
     private get stepMax(): number {
         return Math.min(this.max(), Number.MAX_SAFE_INTEGER);
     }
-
-    private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'input',
-        KBQ_INPUT_LOCALE_CONFIGURATION
-    );
-
-    private valueFromPaste?: number | null;
-
-    /** Pending `onInput` reformats by timer handle: cancelled on destroy, run at once before a step. */
-    private readonly pendingReformats = new Map<ReturnType<typeof setTimeout>, (correctCaret: boolean) => void>();
 
     constructor() {
         // The inputs stay `undefined` until a template binds them, so an unbound one does not override what a
@@ -351,13 +361,21 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
             if (disabled !== undefined) untracked(() => this.setDisabled(disabled));
         });
 
-        // Re-render the value in the separators of the new locale. `untracked` keeps the configuration the
-        // only dependency: formatting also reads the `withThousandSeparator` input, which must not rewrite
-        // what the user is typing on its own.
+        // The current view may still use the previous locale's separators, so locale changes repaint the model.
         effect(() => {
             this.localeConfiguration();
 
             untracked(() => this.setViewValue(this.formatNumber(this.value)));
+        });
+
+        // Display-only input changes reformat in-progress text without replacing it with the committed model.
+        effect(() => {
+            this.integer();
+            this.maxFractionDigits();
+
+            untracked(() => {
+                this.setViewValue(this.focused ? this.formatViewValue() : this.formatNumber(this.value));
+            });
         });
 
         this.destroyRef.onDestroy(() => {
@@ -370,6 +388,10 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
         this.valueChange.complete();
         this.disabledChange.complete();
         this.stateChanges.complete();
+    }
+
+    private fractionDigitsLimit(): number {
+        return this.integer() ? 0 : Math.min(100, Math.max(0, Math.floor(this.maxFractionDigits())));
     }
 
     onContainerClick(): void {
@@ -408,6 +430,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
 
         if (!isFocused) {
             this.clampToSafeRange();
+            this.syncModelWithView();
             this.onTouched();
         }
     }
@@ -430,13 +453,39 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
         const viewValueToBeChecked = normalizeNumber(this.viewValue, this.config);
 
         const shouldSkipForIntegerMode = this.integer() && this.isPeriod(event);
-        const shouldBlockMinus = minuses.includes(keyCode) && (this.viewValue.includes(event.key) || this.min() >= 0);
+        const selectionStart = this.nativeElement.selectionStart ?? 0;
+        const selectionEnd = this.nativeElement.selectionEnd ?? selectionStart;
+        const valueOutsideSelection = this.viewValue.slice(0, selectionStart) + this.viewValue.slice(selectionEnd);
+        const shouldBlockMinus =
+            minuses.includes(keyCode) &&
+            (this.min() >= 0 || selectionStart !== 0 || valueOutsideSelection.includes(event.key));
         const isSignAndFractionSepAlreadyExists =
             this.isPeriod(event) &&
             [this.fractionSeparator, KBQ_DEFAULT_PRECISION_SEPARATOR].includes(event.key) &&
             viewValueToBeChecked.indexOf(KBQ_DEFAULT_PRECISION_SEPARATOR) !== -1;
 
-        if (shouldSkipForIntegerMode || shouldBlockMinus || isSignAndFractionSepAlreadyExists) {
+        let shouldBlockFractionInput = false;
+
+        if (
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            (isNumberKey(event) || isNumpadKey(event) || this.isPeriod(event))
+        ) {
+            const valueAfterInput =
+                this.viewValue.slice(0, selectionStart) + event.key + this.viewValue.slice(selectionEnd);
+            const fraction = valueAfterInput.split(this.fractionSplitSeparator)[1];
+
+            shouldBlockFractionInput =
+                fraction !== undefined && fraction.replace(/\D/g, '').length > this.fractionDigitsLimit();
+        }
+
+        if (
+            shouldSkipForIntegerMode ||
+            shouldBlockMinus ||
+            isSignAndFractionSepAlreadyExists ||
+            shouldBlockFractionInput
+        ) {
             event.preventDefault();
 
             return;
@@ -529,6 +578,9 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
             event.preventDefault();
 
             const parsedValue = Number.parseInt(this.valueFromPaste.toString());
+
+            // The pending `onInput` reformat must see the parsed integer, not the raw float it would round.
+            this.valueFromPaste = parsedValue;
 
             this.setViewValue(this.formatNumber(parsedValue));
             this.viewToModelUpdate(parsedValue.toString());
@@ -652,6 +704,14 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
         this.viewToModelUpdate(formatted);
     }
 
+    private syncModelWithView(): void {
+        const normalizedValue = normalizeNumber(this.viewValue, this.config);
+
+        if (normalizedValue && Number.isFinite(+normalizedValue)) {
+            this.viewToModelUpdate(this.viewValue);
+        }
+    }
+
     /** Writes a value from outside the field: reformats it and reports the change. */
     private setValue(value: number | null): void {
         const oldValue = this.valueState();
@@ -704,17 +764,18 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
             return null;
         }
 
-        const separator =
-            this.groupSeparator.includes(' ') && this.fractionSeparator === ',' ? /[,.]/ : this.fractionSeparator;
-
         const [intPart, fractionPart] = this.viewValue
-            .split(separator)
+            .split(this.fractionSplitSeparator)
             .map((valuePart) => normalizeNumber(valuePart, this.config));
 
         const integer = Number(intPart);
 
         // A lone sign before the decimal separator (`-,5`) is no number yet: clear the field, do not print NaN.
         if (!Number.isFinite(integer)) return null;
+
+        if (fractionPart !== undefined && fractionPart.replace(/\D/g, '').length > this.fractionDigitsLimit()) {
+            return this.formatNumber(Number(normalizeNumber(this.viewValue, this.config)));
+        }
 
         return this.createLocalizedNumberFromParts(integer, fractionPart);
     }
@@ -729,7 +790,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy {
     private createLocalizedNumberFromParts(intPart: number, fractionPart?: string): string {
         const formatOptions = {
             useGrouping: this.withThousandSeparator(),
-            maximumFractionDigits: 20
+            maximumFractionDigits: this.fractionDigitsLimit()
         };
 
         const startFormattingFrom = this.startFormattingFrom() ?? this.config.startFormattingFrom;

@@ -2,7 +2,26 @@ import { FocusMonitor } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { SelectionModel } from '@angular/cdk/collections';
+import {
+    A,
+    DOWN_ARROW,
+    END,
+    ENTER,
+    hasModifierKey,
+    HOME,
+    LEFT_ARROW,
+    NINE,
+    PAGE_DOWN,
+    PAGE_UP,
+    RIGHT_ARROW,
+    SPACE,
+    TAB,
+    UP_ARROW,
+    Z,
+    ZERO
+} from '@angular/cdk/keycodes';
 import { Platform } from '@angular/cdk/platform';
+import { DOCUMENT } from '@angular/common';
 import {
     type AfterContentInit,
     afterNextRender,
@@ -36,14 +55,9 @@ import { delay, filter, map, merge, type Observable, Subject, type Subscription 
 // eslint-disable-next-line rxjs-x/no-internal -- the published tree module provides the scheduler under this token
 import { AsyncScheduler } from 'rxjs/internal/scheduler/AsyncScheduler';
 import {
-    DOWN_ARROW,
-    END,
-    ENTER,
     FocusKeyManager,
     getKbqSelectNonArrayValueError,
     getSelectAllState,
-    hasModifierKey,
-    HOME,
     isCopy,
     isSelectAll,
     isVerticalMovement,
@@ -59,16 +73,9 @@ import {
     type KbqSelectAllAdapter,
     kbqSelectAllHandlerTransform,
     KbqStateSaving,
-    LEFT_ARROW,
     MultipleMode,
-    PAGE_DOWN,
-    PAGE_UP,
     resolveMultipleMode,
-    RIGHT_ARROW,
-    SPACE,
-    TAB,
-    toggleSelectAll,
-    UP_ARROW
+    toggleSelectAll
 } from '@koobiq/components/core';
 import { KBQ_FORM_FIELD } from '@koobiq/components/form-field';
 import type { FlatTreeControl } from './control/flat-tree-control';
@@ -86,6 +93,17 @@ export const KBQ_SELECTION_TREE_VALUE_ACCESSOR: Provider = {
 
 /** How long the key manager collects keystrokes before matching them against the option labels. */
 const typeAheadDebounce = 200;
+
+/** Matches the key manager's letter input, excluding application shortcuts and pure modifiers. */
+const isTypeAheadInput = (event: KeyboardEvent): boolean => {
+    if (hasModifierKey(event)) return false;
+
+    return (
+        event.key?.length === 1 ||
+        (event.keyCode >= A && event.keyCode <= Z) ||
+        (event.keyCode >= ZERO && event.keyCode <= NINE)
+    );
+};
 
 export class KbqTreeSelectAllEvent<T, N = any, K = N> {
     constructor(
@@ -195,6 +213,7 @@ export class KbqTreeSelection<T = any, K = T>
     implements ControlValueAccessor, AfterContentInit, AfterViewInit, OnDestroy
 {
     private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly document = inject(DOCUMENT);
     private scheduler = inject(AsyncScheduler);
     private clipboard = inject(Clipboard, { optional: true });
     private readonly platform = inject(Platform);
@@ -208,9 +227,7 @@ export class KbqTreeSelection<T = any, K = T>
      * wrapper (e.g. the filter-bar pipes render the tree-select bare).
      */
     inSelect = !!inject(KBQ_FORM_FIELD, { optional: true, host: true });
-
     renderedOptions = new QueryList<KbqTreeOption<T>>();
-
     keyManager: FocusKeyManager<KbqTreeOption<T>> = new FocusKeyManager<KbqTreeOption<T>>(this.renderedOptions)
         .withVerticalOrientation(true)
         .withHorizontalOrientation(null);
@@ -224,58 +241,11 @@ export class KbqTreeSelection<T = any, K = T>
     /** Id of the element that labels the tree, for when the label is rendered next to it. */
     readonly ariaLabelledby = input<string>(undefined!, { alias: 'aria-labelledby' });
 
-    /**
-     * Accessible name written to the host.
-     *
-     * The host is the very element the consumer writes, and a host binding runs after their own
-     * `[attr.aria-label]` binding on that element — an unset input reporting `null` would erase the name
-     * they just set, because `[attr.]` never reaches the aliased input. Whatever is already on the
-     * element therefore stands in for an unset input.
-     */
-    protected get resolvedAriaLabel(): string | null {
-        return this.ariaLabel() || this.elementRef.nativeElement.getAttribute('aria-label');
-    }
-
-    /** Labelling element of the host. Falls back to the element's own attribute, see `resolvedAriaLabel`. */
-    protected get resolvedAriaLabelledby(): string | null {
-        return this.ariaLabelledby() || this.elementRef.nativeElement.getAttribute('aria-labelledby');
-    }
-
-    /**
-     * Model backing the selection.
-     *
-     * The instance is replaced whenever {@link multiple} changes the multiplicity, because CDK freezes that
-     * flag at construction. Subscribe to {@link selectionChange} rather than to `selectionModel.changed`:
-     * a subscription taken on the model directly is left behind on the discarded instance.
-     *
-     * `T` is the type of the data nodes, inferred from `[treeControl]` in a template. A query names it:
-     * `viewChild.required<KbqTreeSelection<Node>>(KbqTreeSelection)`, and a tree whose control has a `trackBy`
-     * names the key type too: `KbqTreeSelection<Node, string>`.
-     */
-    selectionModel: SelectionModel<T>;
-
-    resetFocusedItemOnBlur: boolean = true;
-
-    userTabIndex: number | null = null;
-
-    // this parameter used when select has a search field
-    optionShouldHoldFocusOnBlur: boolean = false;
-
-    /**
-     * Whether the tree acts on keyboard input itself. Turned off by an embedding host that owns the
-     * keyboard, such as `KbqTreeSelect`.
-     */
-    ownsKeyboard: boolean = true;
-
-    /** Reference to the built-in "select all" row, rendered only while `selectAll` is on. */
-    readonly selectAllOption = viewChild<KbqTreeOption<T>>(KbqTreeOption);
-
-    private readonly unorderedOptionsQuery = contentChildren(KbqTreeOption);
-    private readonly unorderedOptionsList = kbqQueryListFrom(this.unorderedOptionsQuery);
-
-    get unorderedOptions(): QueryList<KbqTreeOption<T>> {
-        return this.unorderedOptionsList();
-    }
+    /** @docs-private */
+    readonly autoSelectInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
+        alias: 'autoSelect',
+        transform: booleanAttribute
+    });
 
     readonly navigationChange = output<KbqTreeNavigationChange<KbqTreeOption<T>, T, K>>();
 
@@ -310,18 +280,176 @@ export class KbqTreeSelection<T = any, K = T>
     /** @docs-private */
     readonly onCopyOutput = outputFromObservable(this.onCopy, { alias: 'onCopy' });
 
-    private sortedNodes: T[] = [];
+    /** Reference to the built-in "select all" row, rendered only while `selectAll` is on. */
+    readonly selectAllOption = viewChild<KbqTreeOption<T>>(KbqTreeOption);
+    private readonly unorderedOptionsQuery = contentChildren(KbqTreeOption);
 
+    /**
+     * The active option after it left `renderedOptions`, kept so ArrowLeft can still reach its ancestor.
+     * Cleared once another key navigates the rendered list.
+     */
+    private detachedActiveOption: KbqTreeOption<T> | null = null;
+
+    /** Ancestors captured while the option's node was still present in the data, scoped to that data array. */
+    private readonly optionAncestors = new WeakMap<KbqTreeOption<T>, { data: T; dataNodes: T[]; ancestors: T[] }>();
+
+    /** Set while putting DOM focus back on the host, so `focus()` does not retarget the active option. */
+    private restoringHostFocus = false;
+    private readonly unorderedOptionsList = kbqQueryListFrom(this.unorderedOptionsQuery);
+    private sortedNodes: T[] = [];
     private lastSyncedDataNodes: readonly T[] | null = null;
 
-    /** @docs-private */
-    readonly autoSelectInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
-        alias: 'autoSelect',
-        transform: booleanAttribute
-    });
+    /**
+     * Model backing the selection.
+     *
+     * The instance is replaced whenever {@link multiple} changes the multiplicity, because CDK freezes that
+     * flag at construction. Subscribe to {@link selectionChange} rather than to `selectionModel.changed`:
+     * a subscription taken on the model directly is left behind on the discarded instance.
+     *
+     * `T` is the type of the data nodes, inferred from `[treeControl]` in a template. A query names it:
+     * `viewChild.required<KbqTreeSelection<Node>>(KbqTreeSelection)`, and a tree whose control has a `trackBy`
+     * names the key type too: `KbqTreeSelection<Node, string>`.
+     */
+    selectionModel: SelectionModel<T>;
+    resetFocusedItemOnBlur: boolean = true;
+    userTabIndex: number | null = null;
+
+    // this parameter used when select has a search field
+    optionShouldHoldFocusOnBlur: boolean = false;
+
+    /**
+     * Whether the tree acts on keyboard input itself. Turned off by an embedding host that owns the
+     * keyboard, such as `KbqTreeSelect`.
+     */
+    ownsKeyboard: boolean = true;
 
     /** `undefined` while the value is derived from the mode. Written by `KbqTreeSelect` as well. */
     private readonly autoSelectState = linkedSignal(() => this.autoSelectInput());
+
+    /** @docs-private */
+    readonly multipleInput = input<KbqMultipleInput | undefined>(undefined, { alias: 'multiple' });
+
+    /** @docs-private */
+    readonly noUnselectLastInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
+        alias: 'noUnselectLast',
+        transform: booleanAttribute
+    });
+
+    // Options report here, so a subscriber also hears the rows rendered after it subscribed.
+    private readonly optionFocusEvents = new Subject<KbqTreeOptionEvent>();
+    private readonly optionBlurEvents = new Subject<KbqTreeOptionEvent>();
+
+    /**
+     * Backing signal of {@link multipleMode}. A signal rather than a field because the mode is also written
+     * from inside the component and by `KbqTreeSelect`: options read it through `multiple` and
+     * `showCheckbox`, and only a signal read re-runs their `OnPush` views and host bindings.
+     */
+    private readonly mode = signal<MultipleMode | null>(null);
+
+    /** `undefined` while the value is derived from the mode. Written by `KbqTreeSelect` as well. */
+    private readonly noUnselectLastState = linkedSignal(() => this.noUnselectLastInput());
+
+    /** @docs-private */
+    readonly typeAheadInput = input<boolean, boolean | string | null | undefined>(true, {
+        alias: 'typeAhead',
+        transform: booleanAttribute
+    });
+
+    private readonly typeAheadState = linkedSignal(() => this.typeAheadInput());
+
+    /** When `true`, a repeated Ctrl/Cmd+A deselects all options. Off by default (Ctrl+A only selects). */
+    readonly selectAllToggle = input(false, { transform: booleanAttribute });
+
+    /** @docs-private */
+    readonly selectAllInput = input<boolean, boolean | string | null | undefined>(false, {
+        alias: 'selectAll',
+        transform: booleanAttribute
+    });
+
+    private readonly selectAllEnabled = linkedSignal(() => this.selectAllInput());
+
+    private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
+        'select',
+        KBQ_SELECT_LOCALE_CONFIGURATION
+    );
+
+    /** @docs-private */
+    readonly disabledInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
+        alias: 'disabled',
+        transform: booleanAttribute
+    });
+
+    /** @docs-private */
+    readonly tabIndexInput = input<number | undefined, number | string | null | undefined>(undefined, {
+        alias: 'tabIndex',
+        transform: kbqOptionalNumberAttribute
+    });
+
+    /** @docs-private */
+    readonly selectAllHandlerInput = input<
+        ((event: KeyboardEvent, tree: KbqTreeSelection<T, K>) => void) | undefined,
+        ((event: KeyboardEvent, tree: KbqTreeSelection<T, K>) => void) | undefined
+    >(undefined, {
+        alias: 'selectAllHandler',
+        transform: kbqSelectAllHandlerTransform
+    });
+
+    private readonly disabledState = signal(false);
+    private readonly tabIndexState = signal(0);
+    private selectionModelSubscription: Subscription | null = null;
+
+    // A selection change asks for a sweep here, not through `renderedOptions.changes`: the key manager and an
+    // embedding select listen to that, and no row changed.
+    private readonly selectionSweeps = new Subject<void>();
+
+    /** Whether a value report is queued for the end of the current tick. Cleared by `writeValue` to cancel it. */
+    private pendingValueReport = false;
+
+    /** The `multiple` binding the mode was last set from, see `applyMultipleInput`. */
+    private appliedMultipleInput: KbqMultipleInput | undefined;
+
+    /** The `disabled` binding the state was last set from, see `applyDisabledInput`. */
+    private appliedDisabledInput: boolean | undefined;
+
+    /** Backs {@link syncingSelection}: a change of the selection made by code is no change to report back. */
+    private writingValue = false;
+
+    /**
+     * The last value the form wrote while some of the nodes it names were not in the data yet. Applied again as the
+     * data changes, until every node is found or the selection is reported to the form.
+     */
+    private unresolvedValue: { value: any } | null = null;
+    private destroyed = false;
+
+    /** `treeControl.dataNodes` the options' checkbox states were last recomputed against. */
+    private checkboxSyncedDataNodes: T[] | null = null;
+
+    /**
+     * The model this tree built for itself. `KbqTreeSelect` overwrites {@link selectionModel} with one it
+     * shares with the tree, and the two diverging is how a mode change knows the model is not ours to swap.
+     */
+    private ownSelectionModel: SelectionModel<T>;
+
+    /**
+     * Accessible name written to the host.
+     *
+     * The host is the very element the consumer writes, and a host binding runs after their own
+     * `[attr.aria-label]` binding on that element — an unset input reporting `null` would erase the name
+     * they just set, because `[attr.]` never reaches the aliased input. Whatever is already on the
+     * element therefore stands in for an unset input.
+     */
+    protected get resolvedAriaLabel(): string | null {
+        return this.ariaLabel() || this.elementRef.nativeElement.getAttribute('aria-label');
+    }
+
+    /** Labelling element of the host. Falls back to the element's own attribute, see `resolvedAriaLabel`. */
+    protected get resolvedAriaLabelledby(): string | null {
+        return this.ariaLabelledby() || this.elementRef.nativeElement.getAttribute('aria-labelledby');
+    }
+
+    get unorderedOptions(): QueryList<KbqTreeOption<T>> {
+        return this.unorderedOptionsList();
+    }
 
     /**
      * Whether clicking a node clears the rest of the selection. Defaults to `true`, and to `false` for
@@ -337,11 +465,6 @@ export class KbqTreeSelection<T = any, K = T>
     set autoSelect(value: boolean) {
         this.autoSelectState.set(coerceBooleanProperty(value));
     }
-
-    // Options report here, so a subscriber also hears the rows rendered after it subscribed.
-    private readonly optionFocusEvents = new Subject<KbqTreeOptionEvent>();
-
-    private readonly optionBlurEvents = new Subject<KbqTreeOptionEvent>();
 
     /** Emits when an option of the tree takes focus. */
     get optionFocusChanges(): Observable<KbqTreeOptionEvent> {
@@ -373,9 +496,6 @@ export class KbqTreeSelection<T = any, K = T>
         return !!this.mode();
     }
 
-    /** @docs-private */
-    readonly multipleInput = input<KbqMultipleInput | undefined>(undefined, { alias: 'multiple' });
-
     /** Resolved selection mode, or `null` when only one node can be selected. */
     get multipleMode(): MultipleMode | null {
         return this.mode();
@@ -384,22 +504,6 @@ export class KbqTreeSelection<T = any, K = T>
     set multipleMode(value: MultipleMode | null) {
         this.setMultipleMode(value);
     }
-
-    /**
-     * Backing signal of {@link multipleMode}. A signal rather than a field because the mode is also written
-     * from inside the component and by `KbqTreeSelect`: options read it through `multiple` and
-     * `showCheckbox`, and only a signal read re-runs their `OnPush` views and host bindings.
-     */
-    private readonly mode = signal<MultipleMode | null>(null);
-
-    /** @docs-private */
-    readonly noUnselectLastInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
-        alias: 'noUnselectLast',
-        transform: booleanAttribute
-    });
-
-    /** `undefined` while the value is derived from the mode. Written by `KbqTreeSelect` as well. */
-    private readonly noUnselectLastState = linkedSignal(() => this.noUnselectLastInput());
 
     /**
      * Whether the last selected node can be deselected.
@@ -430,17 +534,6 @@ export class KbqTreeSelection<T = any, K = T>
         this.typeAheadState.set(value);
     }
 
-    /** @docs-private */
-    readonly typeAheadInput = input<boolean, boolean | string | null | undefined>(true, {
-        alias: 'typeAhead',
-        transform: booleanAttribute
-    });
-
-    private readonly typeAheadState = linkedSignal(() => this.typeAheadInput());
-
-    /** When `true`, a repeated Ctrl/Cmd+A deselects all options. Off by default (Ctrl+A only selects). */
-    readonly selectAllToggle = input(false, { transform: booleanAttribute });
-
     /**
      * Whether to render the "select all" master checkbox above the nodes. Multiple selection only.
      *
@@ -455,14 +548,6 @@ export class KbqTreeSelection<T = any, K = T>
     set selectAll(value: boolean) {
         this.selectAllEnabled.set(value);
     }
-
-    /** @docs-private */
-    readonly selectAllInput = input<boolean, boolean | string | null | undefined>(false, {
-        alias: 'selectAll',
-        transform: booleanAttribute
-    });
-
-    private readonly selectAllEnabled = linkedSignal(() => this.selectAllInput());
 
     /** Whether the "select all" row is currently rendered. */
     protected get showSelectAll(): boolean {
@@ -487,11 +572,6 @@ export class KbqTreeSelection<T = any, K = T>
     protected get selectAllText(): string {
         return this.localeConfiguration().selectAll;
     }
-
-    private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'select',
-        KBQ_SELECT_LOCALE_CONFIGURATION
-    );
 
     /**
      * Data nodes "select all" acts on, and the ones its checkbox state is derived from.
@@ -538,31 +618,15 @@ export class KbqTreeSelection<T = any, K = T>
         };
     }
 
-    /** @docs-private */
-    readonly disabledInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
-        alias: 'disabled',
-        transform: booleanAttribute
-    });
-
     /** Whether the tree is disabled, bound with `[disabled]` or set by a form control. */
     get disabled(): boolean {
         return this.disabledState();
     }
 
-    private readonly disabledState = signal(false);
-
-    /** @docs-private */
-    readonly tabIndexInput = input<number | undefined, number | string | null | undefined>(undefined, {
-        alias: 'tabIndex',
-        transform: kbqOptionalNumberAttribute
-    });
-
     /** Tab index of the tree, `-1` while it is disabled. */
     get tabIndex(): number {
         return this.disabled ? -1 : this.tabIndexState();
     }
-
-    private readonly tabIndexState = signal(0);
 
     get showCheckbox(): boolean {
         return this.mode() === MultipleMode.CHECKBOX;
@@ -581,24 +645,6 @@ export class KbqTreeSelection<T = any, K = T>
         return this.sortedNodes.length;
     }
 
-    private selectionModelSubscription: Subscription | null = null;
-
-    // A selection change asks for a sweep here, not through `renderedOptions.changes`: the key manager and an
-    // embedding select listen to that, and no row changed.
-    private readonly selectionSweeps = new Subject<void>();
-
-    /** Whether a value report is queued for the end of the current tick. Cleared by `writeValue` to cancel it. */
-    private pendingValueReport = false;
-
-    /** The `multiple` binding the mode was last set from, see `applyMultipleInput`. */
-    private appliedMultipleInput: KbqMultipleInput | undefined;
-
-    /** The `disabled` binding the state was last set from, see `applyDisabledInput`. */
-    private appliedDisabledInput: boolean | undefined;
-
-    /** Backs {@link syncingSelection}: a change of the selection made by code is no change to report back. */
-    private writingValue = false;
-
     /**
      * Whether the tree is changing the selection model itself — to a value the form wrote, or onto the nodes of
      * reloaded data — rather than acting on the user. A host sharing the model, such as `KbqTreeSelect`, reports
@@ -611,21 +657,12 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     /**
-     * The last value the form wrote while some of the nodes it names were not in the data yet. Applied again as the
-     * data changes, until every node is found or the selection is reported to the form.
+     * Function for handling the combination Ctrl + A (select all). By default, the internal handler is used,
+     * which toggles the selection of all non-disabled, selectable options.
      */
-    private unresolvedValue: { value: any } | null = null;
-
-    private destroyed = false;
-
-    /** `treeControl.dataNodes` the options' checkbox states were last recomputed against. */
-    private checkboxSyncedDataNodes: T[] | null = null;
-
-    /**
-     * The model this tree built for itself. `KbqTreeSelect` overwrites {@link selectionModel} with one it
-     * shares with the tree, and the two diverging is how a mode change knows the model is not ours to swap.
-     */
-    private ownSelectionModel: SelectionModel<T>;
+    get selectAllHandler(): (event: KeyboardEvent, tree: KbqTreeSelection<T, K>) => void {
+        return this.selectAllHandlerInput() ?? this.defaultSelectAllHandler;
+    }
 
     constructor() {
         super();
@@ -681,6 +718,105 @@ export class KbqTreeSelection<T = any, K = T>
                 untracked(() => this.updateRenderedOptions());
             }
         });
+    }
+
+    override ngAfterContentInit(): void {
+        super.ngAfterContentInit();
+
+        this.unorderedOptions.changes.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.updateRenderedOptions);
+
+        this.applyTypeAhead();
+
+        this.keyManager.change.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+            // `aria-activedescendant` is bound to the active option, and nothing else in this view
+            // changes when the key manager moves.
+            this.changeDetectorRef.markForCheck();
+
+            if (this.keyManager.activeItem) {
+                const active = this.keyManager.activeItem;
+
+                if (this.renderedOptions.toArray().includes(active)) {
+                    this.detachedActiveOption = null;
+                }
+
+                this.captureOptionAncestors(active);
+                this.emitNavigationEvent(active);
+
+                // todo need check this logic
+                if (this.autoSelect && !active.disabled) {
+                    this.updateOptionsFocus();
+                }
+            }
+        });
+
+        kbqLeaveTabOrderOnTabOut(
+            this.keyManager.tabOut,
+            this.elementRef.nativeElement,
+            () => this.tabIndex,
+            this.destroyRef
+        );
+
+        this.bindSelectionModel();
+
+        this.listenToOptionsFocus();
+
+        // A render and the selection changes of one task each notify, each with its own timer: the first to fire sweeps
+        // for all of them and the rest are dropped. `auditTime` would tie the later ones to the first one's timer.
+        let sweeps = 0;
+
+        merge(this.renderedOptions.changes, this.selectionSweeps)
+            .pipe(
+                map(() => sweeps),
+                delay(0, this.scheduler),
+                filter((sweepsWhenNotified) => sweepsWhenNotified === sweeps),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe(() => {
+                sweeps++;
+
+                // Check to see if we need to update our tab index
+                this.updateTabIndex();
+
+                this.syncSelectionModelToDataNodes();
+
+                this.renderedOptions.forEach((option) => {
+                    // By node rather than by value: rows may share a value.
+                    if (option.data !== undefined && this.selectionModel.isSelected(option.data)) {
+                        option.select(false);
+                    } else {
+                        option.deselect();
+                    }
+
+                    option.markForCheck();
+                });
+            });
+    }
+
+    override ngAfterContentChecked(): void {
+        // Syncs the list here so `changes` emits after the projected items are bound and before the host bindings.
+        this.unorderedOptionsList();
+
+        super.ngAfterContentChecked();
+    }
+
+    ngAfterViewInit(): void {
+        // Reports the focus leaving only when it lands outside the tree (or nowhere): the host hands it to an option
+        // on entry, and options hand it on to each other or to their action buttons, none of which blurs the tree.
+        this.focusMonitor
+            .monitor(this.elementRef, true)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((origin) => {
+                if (!origin) this.blur();
+            });
+    }
+
+    override ngOnDestroy(): void {
+        super.ngOnDestroy();
+
+        this.optionFocusEvents.complete();
+        this.optionBlurEvents.complete();
+
+        this.focusMonitor.stopMonitoring(this.elementRef);
     }
 
     /** Selects every node "select all" can act on, or deselects them all when they are already selected. */
@@ -841,71 +977,6 @@ export class KbqTreeSelection<T = any, K = T>
             });
     }
 
-    override ngAfterContentInit(): void {
-        super.ngAfterContentInit();
-
-        this.unorderedOptions.changes.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.updateRenderedOptions);
-
-        this.applyTypeAhead();
-
-        this.keyManager.change.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-            // `aria-activedescendant` is bound to the active option, and nothing else in this view
-            // changes when the key manager moves.
-            this.changeDetectorRef.markForCheck();
-
-            if (this.keyManager.activeItem) {
-                this.emitNavigationEvent(this.keyManager.activeItem);
-
-                // todo need check this logic
-                if (this.autoSelect && !this.keyManager.activeItem.disabled) {
-                    this.updateOptionsFocus();
-                }
-            }
-        });
-
-        kbqLeaveTabOrderOnTabOut(
-            this.keyManager.tabOut,
-            this.elementRef.nativeElement,
-            () => this.tabIndex,
-            this.destroyRef
-        );
-
-        this.bindSelectionModel();
-
-        this.listenToOptionsFocus();
-
-        // A render and the selection changes of one task each notify, each with its own timer: the first to fire sweeps
-        // for all of them and the rest are dropped. `auditTime` would tie the later ones to the first one's timer.
-        let sweeps = 0;
-
-        merge(this.renderedOptions.changes, this.selectionSweeps)
-            .pipe(
-                map(() => sweeps),
-                delay(0, this.scheduler),
-                filter((sweepsWhenNotified) => sweepsWhenNotified === sweeps),
-                takeUntilDestroyed(this.destroyRef)
-            )
-            .subscribe(() => {
-                sweeps++;
-
-                // Check to see if we need to update our tab index
-                this.updateTabIndex();
-
-                this.syncSelectionModelToDataNodes();
-
-                this.renderedOptions.forEach((option) => {
-                    // By node rather than by value: rows may share a value.
-                    if (option.data !== undefined && this.selectionModel.isSelected(option.data)) {
-                        option.select(false);
-                    } else {
-                        option.deselect();
-                    }
-
-                    option.markForCheck();
-                });
-            });
-    }
-
     /**
      * Rebuilds the tree around a selection model owned by an embedding host, such as `KbqTreeSelect`.
      *
@@ -921,34 +992,9 @@ export class KbqTreeSelection<T = any, K = T>
         this.bindSelectionModel();
     }
 
-    override ngAfterContentChecked(): void {
-        // Syncs the list here so `changes` emits after the projected items are bound and before the host bindings.
-        this.unorderedOptionsList();
-
-        super.ngAfterContentChecked();
-    }
-
-    ngAfterViewInit(): void {
-        // Reports the focus leaving only when it lands outside the tree (or nowhere): the host hands it to an option
-        // on entry, and options hand it on to each other or to their action buttons, none of which blurs the tree.
-        this.focusMonitor
-            .monitor(this.elementRef, true)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((origin) => {
-                if (!origin) this.blur();
-            });
-    }
-
-    override ngOnDestroy(): void {
-        super.ngOnDestroy();
-
-        this.optionFocusEvents.complete();
-        this.optionBlurEvents.complete();
-
-        this.focusMonitor.stopMonitoring(this.elementRef);
-    }
-
     focus(event?: Event | null): void {
+        if (this.restoringHostFocus) return;
+
         if (this.renderedOptions.length === 0 || this.isFocusReceivedFromNestedOption(event)) {
             return;
         }
@@ -1015,6 +1061,23 @@ export class KbqTreeSelection<T = any, K = T>
             event.preventDefault();
         }
 
+        const navigates = [LEFT_ARROW, RIGHT_ARROW, DOWN_ARROW, UP_ARROW, HOME, END, PAGE_UP, PAGE_DOWN].includes(
+            keyCode
+        );
+        const typeAhead = isTypeAheadInput(event);
+
+        // Adoption moves DOM focus, so keys the tree does not navigate with must leave the recreated row alone.
+        if (navigates || typeAhead || [SPACE, ENTER].includes(keyCode)) {
+            this.adoptUnrenderedActiveOption();
+        }
+
+        const keepsDetachedOrigin = keyCode === LEFT_ARROW || keyCode === RIGHT_ARROW;
+        const option = this.keyManager.activeItem ?? (keepsDetachedOrigin ? this.detachedActiveOption : null);
+
+        if ((navigates && !keepsDetachedOrigin) || typeAhead) {
+            this.detachedActiveOption = null;
+        }
+
         if (this.multiple && isSelectAll(event)) {
             this.selectAllHandler(event, this);
 
@@ -1027,36 +1090,47 @@ export class KbqTreeSelection<T = any, K = T>
             this.keyManager.tabOut.next();
 
             return;
-        } else if (keyCode === LEFT_ARROW && this.keyManager.activeItem) {
-            const activeItem = this.keyManager.activeItem;
-            const { data } = activeItem;
+        } else if (keyCode === LEFT_ARROW) {
+            if (option) {
+                const inList = this.renderedOptions.toArray().includes(option);
 
-            // An option with no node is not expandable either.
-            if (activeItem.isExpandable && activeItem.isExpanded && data !== undefined) {
-                this.treeControl.collapse(data);
-                this.saveState();
-            } else {
-                this.setActiveParentOption(activeItem);
+                // A removed option still reports expanded: collapsing it would hide a row that is already gone
+                // and never move the focus. ArrowLeft on it walks to the rendered ancestor instead.
+                if (inList && option.isExpandable && option.isExpanded && option.data !== undefined) {
+                    this.treeControl.collapse(option.data);
+                    this.saveState();
+                } else {
+                    this.setActiveParentOption(option);
+                }
             }
 
-            return;
-        } else if (keyCode === RIGHT_ARROW && this.keyManager.activeItem) {
-            const activeItem = this.keyManager.activeItem;
-            const { data } = activeItem;
+            this.detachedActiveOption = null;
 
-            // An option with no node is not expandable either.
-            if (activeItem.isExpandable && !activeItem.isExpanded && data !== undefined) {
-                this.treeControl.expand(data);
-                this.saveState();
-            } else if (activeItem.isExpandable) {
-                this.setActiveFirstChildOption(activeItem);
+            return;
+        } else if (keyCode === RIGHT_ARROW) {
+            if (option && this.renderedOptions.toArray().includes(option)) {
+                const { data } = option;
+
+                // An option with no node is not expandable either.
+                if (option.isExpandable && !option.isExpanded && data !== undefined) {
+                    this.treeControl.expand(data);
+                    this.saveState();
+                } else if (option.isExpandable) {
+                    this.setActiveFirstChildOption(option);
+                }
+
+                this.detachedActiveOption = null;
             }
 
             return;
         } else if (keyCode === DOWN_ARROW) {
             this.keyManager.setNextItemActive();
         } else if (keyCode === UP_ARROW) {
-            this.keyManager.setPreviousItemActive();
+            if (this.keyManager.activeItemIndex < 0) {
+                this.keyManager.setLastItemActive();
+            } else {
+                this.keyManager.setPreviousItemActive();
+            }
         } else if ([SPACE, ENTER].includes(keyCode)) {
             this.toggleFocusedOption();
 
@@ -1300,23 +1374,6 @@ export class KbqTreeSelection<T = any, K = T>
     /** @docs-private */
     protected emitChangeEvent(option: KbqTreeOption<T>): void {
         this.selectionChange.emit(new KbqTreeSelectionChange(this, option, [option]));
-    }
-
-    /** @docs-private */
-    readonly selectAllHandlerInput = input<
-        ((event: KeyboardEvent, tree: KbqTreeSelection<T, K>) => void) | undefined,
-        ((event: KeyboardEvent, tree: KbqTreeSelection<T, K>) => void) | undefined
-    >(undefined, {
-        alias: 'selectAllHandler',
-        transform: kbqSelectAllHandlerTransform
-    });
-
-    /**
-     * Function for handling the combination Ctrl + A (select all). By default, the internal handler is used,
-     * which toggles the selection of all non-disabled, selectable options.
-     */
-    get selectAllHandler(): (event: KeyboardEvent, tree: KbqTreeSelection<T, K>) => void {
-        return this.selectAllHandlerInput() ?? this.defaultSelectAllHandler;
     }
 
     private defaultSelectAllHandler(event: KeyboardEvent, tree: KbqTreeSelection<T, K>): void {
@@ -1567,21 +1624,31 @@ export class KbqTreeSelection<T = any, K = T>
      * Moves focus to the closest enabled ancestor of the active option — ArrowLeft on a leaf, on an
      * already-collapsed node, or on a node whose toggle is disabled.
      *
-     * Ancestors are resolved against `renderedOptions` rather than `treeControl.dataNodes`: every
-     * ancestor of a visible option is itself visible, options are rendered depth-first, and these are
-     * the indices `keyManager` navigates — so the walk starts from `keyManager.activeItemIndex`.
-     * Scanning backwards, the first option with a smaller level is the parent.
+     * Ancestors of a visible option are themselves visible and options are rendered depth-first, so scanning
+     * backwards from the option's own position, the first option with a smaller level is the parent. The walk
+     * starts there rather than at `keyManager.activeItemIndex`: the key manager moves its index only while the
+     * active option is still listed. A recreated row is resolved by node identity, then by `trackBy`, then by
+     * value, and walked the same way. An option the list no longer holds keeps its node, so its ancestors come
+     * from `treeControl` instead.
      *
      * A disabled option cannot take focus (`KbqTreeOption.focus` refuses it), so the walk steps over a
      * disabled ancestor and narrows `level` to that ancestor's level. Without narrowing, the scan would
-     * continue against the original level and land on a preceding sibling of the parent.
+     * continue against the original level and land on a preceding sibling of the parent. When the option is
+     * gone and no enabled ancestor is rendered, the active item is cleared so the next arrow can start again.
      */
     private setActiveParentOption(activeOption: KbqTreeOption<T>): void {
         const options = this.renderedOptions.toArray();
+        const activeIndex = this.renderedIndexOfOption(activeOption, options);
 
-        let level = activeOption.level;
+        if (activeIndex === -1) {
+            this.setActiveRenderedAncestor(activeOption, options);
 
-        for (let index = this.keyManager.activeItemIndex - 1; index >= 0; index--) {
+            return;
+        }
+
+        let level = options[activeIndex]!.level;
+
+        for (let index = activeIndex - 1; index >= 0; index--) {
             const option = options[index];
 
             if (!option || option.level >= level) {
@@ -1598,6 +1665,185 @@ export class KbqTreeSelection<T = any, K = T>
         }
     }
 
+    /**
+     * Moves focus to the closest rendered enabled ancestor of an option the rendered list no longer holds.
+     *
+     * The live chain comes from `treeControl.getParents`. A data refresh may already have removed the node,
+     * so an empty live result falls back to the chain captured while the option was active and resolvable.
+     * A disabled ancestor is skipped, as in the visible walk. With none left, the active item is cleared:
+     * leaving it on the detached option makes the next arrow a no-op, since its index is past the list.
+     */
+    private setActiveRenderedAncestor(activeOption: KbqTreeOption<T>, options: KbqTreeOption<T>[]): void {
+        const { data } = activeOption;
+
+        if (data !== undefined) {
+            const liveAncestors = this.treeControl.getParents(data);
+            const ancestors = liveAncestors.length
+                ? liveAncestors
+                : (this.optionAncestors.get(activeOption)?.ancestors ?? []);
+
+            for (const ancestor of [...ancestors].reverse()) {
+                const index = this.renderedIndexOfNode(ancestor, options);
+
+                if (index > -1 && !options[index]!.disabled) {
+                    this.keyManager.setActiveItem(index);
+
+                    return;
+                }
+            }
+        }
+
+        this.keyManager.setActiveItem(-1);
+    }
+
+    /**
+     * Position of an option in the rendered list: the instance itself, or the row that now stands for its node
+     * after the view was recreated. `-1` when the node is no longer rendered.
+     */
+    private renderedIndexOfOption(option: KbqTreeOption<T>, options: KbqTreeOption<T>[]): number {
+        const byInstance = options.indexOf(option);
+
+        if (byInstance > -1) return byInstance;
+
+        const { data } = option;
+
+        return data === undefined ? -1 : this.renderedIndexOfNode(data, options);
+    }
+
+    /**
+     * Position of the rendered option for a data node: by identity, then — only after the node left the data —
+     * by `trackBy` key and by value. Value lookup uses a Map, as `updateRenderedOptions` does, including its
+     * SameValueZero handling of `NaN` and first-row-wins behavior for duplicate values.
+     */
+    private renderedIndexOfNode(node: T, options: KbqTreeOption<T>[]): number {
+        const byNode = options.findIndex((option) => option.data === node);
+
+        if (byNode > -1) return byNode;
+
+        // A node still in the data is hidden, not recreated: it has no stand-in, and the ancestor walk must run.
+        if (this.treeControl.dataNodes.includes(node)) return -1;
+
+        const { trackBy } = this.treeControl;
+
+        if (trackBy) {
+            const key = trackBy(node);
+            const byKey = options.findIndex((option) => option.data !== undefined && trackBy(option.data) === key);
+
+            if (byKey > -1) return byKey;
+        }
+
+        const indexesByValue = new Map<unknown, number>();
+
+        options.forEach((option, index) => {
+            if (option.data !== undefined && !indexesByValue.has(option.value)) {
+                indexesByValue.set(option.value, index);
+            }
+        });
+
+        return indexesByValue.get(this.treeControl.getValue(node)) ?? -1;
+    }
+
+    /** Saves the chain once per option and `dataNodes` array, before a replacement can remove the node. */
+    private captureOptionAncestors(option: KbqTreeOption<T>): void {
+        const { data } = option;
+
+        if (data === undefined) return;
+
+        const { dataNodes } = this.treeControl;
+        const cached = this.optionAncestors.get(option);
+
+        if (cached && cached.data === data && cached.dataNodes === dataNodes) return;
+        if (!dataNodes.includes(data)) return;
+
+        this.optionAncestors.set(option, { data, dataNodes, ancestors: this.treeControl.getParents(data) });
+    }
+
+    /** Follows an enabled replacement row, or remembers the removed option and drops its stale index. */
+    private followOrDetachUnrenderedOption(
+        option: KbqTreeOption<T>,
+        options: KbqTreeOption<T>[],
+        moveFocus: boolean
+    ): void {
+        const standIn = this.renderedIndexOfOption(option, options);
+
+        if (standIn > -1 && !options[standIn]!.disabled) {
+            this.detachedActiveOption = null;
+            this.captureOptionAncestors(options[standIn]!);
+
+            if (moveFocus) {
+                this.keyManager.setActiveItem(standIn);
+            } else {
+                // Render and deferred blur have no reliable focus origin: update the active row without
+                // emitting `change` or moving DOM focus; the caller restores the host when focus was lost.
+                this.keyManager.updateActiveItem(standIn);
+                this.changeDetectorRef.markForCheck();
+            }
+
+            return;
+        }
+
+        this.detachActiveOption(option);
+    }
+
+    private detachActiveOption(option: KbqTreeOption<T>): void {
+        this.detachedActiveOption = option;
+
+        if (this.keyManager.activeItem === option) {
+            this.keyManager.updateActiveItem(-1);
+            this.changeDetectorRef.markForCheck();
+        }
+    }
+
+    /**
+     * When the active option has left the list, follow its replacement row, or remember it and drop the stale
+     * index. The key manager keeps that index once the option is gone, and every other key reads it.
+     */
+    private adoptUnrenderedActiveOption(): void {
+        const active = this.keyManager.activeItem;
+
+        if (!active) return;
+
+        const options = this.renderedOptions.toArray();
+
+        if (options.includes(active)) {
+            this.detachedActiveOption = null;
+            this.captureOptionAncestors(active);
+
+            return;
+        }
+
+        this.followOrDetachUnrenderedOption(active, options, true);
+    }
+
+    /** Whether focus is on a live control outside this tree, rather than lost to the document body. */
+    private hasExternalFocus(): boolean {
+        const active = this.document.activeElement;
+
+        return !!active && active !== this.document.body && !this.elementRef.nativeElement.contains(active);
+    }
+
+    /**
+     * Puts DOM focus on the host only when removing an option left it on the document body.
+     * In an embedded tree the host keeps the event inside the panel, whose keydown handler owns navigation.
+     */
+    private restoreHostFocus(): void {
+        if (!this.platform.isBrowser) return;
+
+        const host = this.elementRef.nativeElement;
+        const active = this.document.activeElement;
+
+        // Focus already inside the tree needs no restoration; focus on an outside control belongs to that control.
+        if (active && active !== this.document.body) return;
+
+        this.restoringHostFocus = true;
+
+        try {
+            host.focus();
+        } finally {
+            this.restoringHostFocus = false;
+        }
+    }
+
     /** `-1` is the key manager's way of keeping the letter stream running but never matching on it. */
     private applyTypeAhead(): void {
         this.keyManager.withTypeAhead(typeAheadDebounce, this.typeAhead ? 0 : -1);
@@ -1609,15 +1855,22 @@ export class KbqTreeSelection<T = any, K = T>
      * The mirror of `setActiveParentOption`: the first rendered option after the active one is its
      * first child whenever its level is greater, so nothing has to be re-derived from `treeControl`.
      * A disabled child cannot take focus, so the walk continues while the options stay inside the
-     * subtree, and stops as soon as the level falls back to the active option's own.
+     * subtree, and stops as soon as the level falls back to the active option's own. A recreated row is
+     * resolved the same way as in `setActiveParentOption`; an option the list no longer holds has no
+     * rendered children.
      */
     private setActiveFirstChildOption(activeOption: KbqTreeOption<T>): void {
         const options = this.renderedOptions.toArray();
+        const activeIndex = this.renderedIndexOfOption(activeOption, options);
 
-        for (let index = this.keyManager.activeItemIndex + 1; index < options.length; index++) {
+        if (activeIndex === -1) return;
+
+        const level = options[activeIndex]!.level;
+
+        for (let index = activeIndex + 1; index < options.length; index++) {
             const option = options[index]!;
 
-            if (option.level <= activeOption.level) {
+            if (option.level <= level) {
                 return;
             }
 
@@ -1687,6 +1940,7 @@ export class KbqTreeSelection<T = any, K = T>
 
         this.renderedOptions.reset(orderedOptions);
         this.renderedOptions.notifyOnChanges();
+        this.rememberActiveOptionIfUnrendered();
 
         // The list above is for the server too: an embedding `KbqTreeSelect` reads it for the tags it renders.
         if (this.platform.isBrowser) {
@@ -1714,6 +1968,8 @@ export class KbqTreeSelection<T = any, K = T>
             this.renderedOptions.filter((option) => option.hasFocus).forEach((option) => (option.hasFocus = false));
 
             if (this.isValidIndex(index)) {
+                this.detachedActiveOption = null;
+                this.captureOptionAncestors(event.option as KbqTreeOption<T>);
                 this.keyManager.updateActiveItem(index);
             }
         });
@@ -1723,11 +1979,80 @@ export class KbqTreeSelection<T = any, K = T>
         // set, because `KbqTreeOption.hasFocus` is cleared synchronously but only raised a microtask later, so
         // `hasFocusedOption()` reports nothing focused for the whole move. Only a blur of the option the
         // key manager still points at is the focus actually leaving the options.
+        //
+        // A removed option is remembered during the render, which also restores host focus in browsers that
+        // do not blur a removed element. A deferred blur follows its enabled replacement without changing DOM
+        // focus, or keeps it as the origin for ArrowLeft. A blur of any other row must not undo newer navigation.
         this.optionBlurEvents.subscribe(({ option }) => {
-            if (option === this.keyManager.activeItem && !this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
+            const options = this.renderedOptions.toArray();
+            const active = this.keyManager.activeItem;
+            const isActive = option === active || (!active && option === this.detachedActiveOption);
+
+            if (!isActive) return;
+
+            if (!options.includes(option)) {
+                if (this.hasExternalFocus()) {
+                    this.detachedActiveOption = null;
+
+                    if (option === active && this.resetFocusedItemOnBlur) {
+                        this.keyManager.updateActiveItem(-1);
+                        this.changeDetectorRef.markForCheck();
+                    }
+
+                    return;
+                }
+
+                this.followOrDetachUnrenderedOption(option, options, false);
+                this.restoreHostFocus();
+
+                return;
+            }
+
+            if (option === active && !this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
+                this.detachedActiveOption = null;
                 this.keyManager.setActiveItem(-1);
             }
         });
+    }
+
+    /**
+     * Remembers a removed active option and clears its stale index for every keyboard owner, including tree-select.
+     * A render that lists either the active instance or the detached option again drops the memory.
+     */
+    private rememberActiveOptionIfUnrendered(): void {
+        const options = this.renderedOptions.toArray();
+        const active = this.keyManager.activeItem;
+
+        if (active && options.includes(active)) {
+            this.detachedActiveOption = null;
+
+            return;
+        }
+
+        if (this.ownsKeyboard && this.hasExternalFocus()) {
+            this.detachedActiveOption = null;
+
+            if (active && this.resetFocusedItemOnBlur) {
+                this.keyManager.updateActiveItem(-1);
+                this.changeDetectorRef.markForCheck();
+            }
+
+            return;
+        }
+
+        if (!active) {
+            if (this.detachedActiveOption && this.renderedIndexOfOption(this.detachedActiveOption, options) > -1) {
+                this.detachedActiveOption = null;
+            }
+
+            return;
+        }
+
+        this.followOrDetachUnrenderedOption(active, options, false);
+
+        // Firefox and WebKit do not blur a removed focused row. Restoration belongs here as well as in the blur
+        // handler; the body-only guard keeps a legitimate outside or embedded-host focus where it is.
+        this.restoreHostFocus();
     }
 
     /**

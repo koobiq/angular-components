@@ -5,6 +5,8 @@ import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { type KbqTagEditChange, type KbqTagEvent, KbqTagsModule } from '@koobiq/components/tags';
 import { KbqTitleModule } from '@koobiq/components/title';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Editable tag ${i}` }));
 
@@ -21,14 +23,31 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Editable ta
                     {{ tag.value }}
                     <input kbqInput kbqTagEditInput [(ngModel)]="editInputModel" />
                     @if (editInputModel().length === 0) {
-                        <i kbq-icon-button="kbq-xmark-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                        <i
+                            kbq-icon-button="kbq-xmark-s_16"
+                            kbqTagEditSubmit
+                            [color]="color.Theme"
+                            [attr.aria-label]="t().remove"
+                        ></i>
                     } @else {
-                        <i kbq-icon-button="kbq-check-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                        <i
+                            kbq-icon-button="kbq-check-s_16"
+                            kbqTagEditSubmit
+                            [color]="color.Theme"
+                            [attr.aria-label]="t().save"
+                        ></i>
                     }
                     <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
                 </kbq-tag>
             } @empty {
-                <i kbq-icon-button="kbq-arrow-rotate-left_16" [color]="color.ContrastFade" (click)="restart()"></i>
+                <i
+                    kbq-icon-button="kbq-arrow-rotate-left_16"
+                    [color]="color.ContrastFade"
+                    [attr.aria-label]="t().restore"
+                    (click)="restart()"
+                    (keydown.enter)="restart()"
+                    (keydown.space)="$event.preventDefault(); restart()"
+                ></i>
             }
         </kbq-tag-list>
     `,
@@ -49,9 +68,11 @@ const getTags = () => Array.from({ length: 3 }, (_, i) => ({ value: `Editable ta
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TagListEditableExample {
-    protected readonly color = KbqComponentColors;
     protected readonly tags = model(getTags());
     protected readonly editInputModel = model<string>('');
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly color = KbqComponentColors;
 
     protected editChange({ reason, type, tag }: KbqTagEditChange, index: number): void {
         switch (type) {

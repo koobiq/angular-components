@@ -1,3 +1,81 @@
+# 21.2.0 (2026-12-03)
+
+### Components
+
+ * bug fix  disable browser autocomplete on fields by default (#DS-5863) ([#2394](https://github.com/koobiq/angular-components/issues/2394)) ([30ecf05](https://github.com/koobiq/angular-components/commit/30ecf0584cc9aceb1072aa186b4030ab1b8b1fa8))
+
+### Cli
+
+ * bug fix  bundle chalk so CJS error paths print the CLI message (#DS-5876) ([#2483](https://github.com/koobiq/angular-components/issues/2483)) ([7d0f47d](https://github.com/koobiq/angular-components/commit/7d0f47dc3b1d0538af0a49ee8861b0fa7dfdf5f8))
+ * bug fix  fallback to minor-specific lts tag when major lts is newer ([#2390](https://github.com/koobiq/angular-components/issues/2390)) ([94b9ce1](https://github.com/koobiq/angular-components/commit/94b9ce1130753289e102aa8dcb021b403129a389))
+
+### Mcp
+
+ * bug fix  read design-tokens v4 and resolve token values in get_token (#DS-5854) ([#2412](https://github.com/koobiq/angular-components/issues/2412)) ([164ed28](https://github.com/koobiq/angular-components/commit/164ed28315745e8cc465a459eb927536eee8b6c0))
+
+### Koobiq
+
+ * bug fix  **breadcrumbs:** show tooltip for items hidden in the dropdown (#DS-5849) ([#2415](https://github.com/koobiq/angular-components/issues/2415)) ([ce9f39e](https://github.com/koobiq/angular-components/commit/ce9f39ebe42325f05ed7d2f1c7dcf4ffd9ff7eca))
+ * bug fix  **clamped-text:** proper localization of show-more label with count (#DS-5865) ([#2413](https://github.com/koobiq/angular-components/issues/2413)) ([ac78f38](https://github.com/koobiq/angular-components/commit/ac78f38264f9977c2fc1423f816a23582c5c8a64))
+ * bug fix  **content-panel:** close on Escape after a click inside and confirm closing with `beforeClose` (#DS-5484) ([#2367](https://github.com/koobiq/angular-components/issues/2367)) ([a83d26b](https://github.com/koobiq/angular-components/commit/a83d26b13b4d8aa75dd99e1f63384fded1422914))
+ * bug fix  **content-panel:** pad the bottom of the body when the panel has no footer (#DS-5502) ([#2376](https://github.com/koobiq/angular-components/issues/2376)) ([c467556](https://github.com/koobiq/angular-components/commit/c46755631d58e1c8c818671906c673ce13d462cf))
+ * bug fix  **core:** relocate the shadow DOM overlay container when the resolved host changes (#DS-5922) ([#2484](https://github.com/koobiq/angular-components/issues/2484)) ([7a02314](https://github.com/koobiq/angular-components/commit/7a0231415d102484166294f3f3cb5684d0ed202c))
+ * bug fix  **core:** replace the ad-hoc kbqPopoverPreventHide event flag with a WeakSet marker (#DS-5828) ([#2396](https://github.com/koobiq/angular-components/issues/2396)) ([813331e](https://github.com/koobiq/angular-components/commit/813331e2edcbf25d809a50a646041ad59e39daef))
+ * bug fix  **datepicker, timepicker:** end the valueChanges subscription with the field and rebind on a swapped control (#DS-5902) ([#2461](https://github.com/koobiq/angular-components/issues/2461)) ([688350f](https://github.com/koobiq/angular-components/commit/688350f252e4b270f0cb3b26d95c828efb05a1b2))
+ * bug fix  **datepicker,filter-bar:** name month and year lists, announce select-all state in multi-select pipe (#DS-5472) ([#2388](https://github.com/koobiq/angular-components/issues/2388)) ([3872016](https://github.com/koobiq/angular-components/commit/387201603b3cccdd724853821d3fb43b71afd332))
+ * bug fix  **datepicker:** disable months past max when min and max share a year (#DS-5878) ([#2470](https://github.com/koobiq/angular-components/issues/2470)) ([4897863](https://github.com/koobiq/angular-components/commit/489786377b3e205a7bacfac9534e7677e6c8fc07))
+ * bug fix  **deps:** move cross-spawn past the Windows command injection advisory ([#2476](https://github.com/koobiq/angular-components/issues/2476)) ([e0c6fb8](https://github.com/koobiq/angular-components/commit/e0c6fb8fa575e83ffab859894ecad23f565ee7b1))
+ * bug fix  **examples:** add accessible names to icon-only buttons (#DS-5905) ([#2469](https://github.com/koobiq/angular-components/issues/2469)) ([10f9970](https://github.com/koobiq/angular-components/commit/10f9970e007baf6616a81d47c657b36295c40b64))
+ * bug fix  **examples:** unsubscribe docs examples from locale changes (#DS-5904) ([#2464](https://github.com/koobiq/angular-components/issues/2464)) ([027efbe](https://github.com/koobiq/angular-components/commit/027efbe741937c46ae48687e755b08a856f9b440))
+ * bug fix  **form-field:** dispose the tooltip overlay of `KbqPasswordToggle` and hide it with the parent pop-up (#DS-5829) ([#2389](https://github.com/koobiq/angular-components/issues/2389)) ([499206d](https://github.com/koobiq/angular-components/commit/499206d2ae6a16065a8602a54fd5f822373b52e1))
+ * bug fix  **form-field:** hide placeholder and stepper in disabled fields (#DS-5835) ([#2393](https://github.com/koobiq/angular-components/issues/2393)) ([ea5d2c9](https://github.com/koobiq/angular-components/commit/ea5d2c9ba6bd450059d0e78a0374772d98e74929))
+ * bug fix  **formatter:** stop `kbqRoundNumber` from showing tk-TM numbers 10 times larger (#DS-5831) ([#2416](https://github.com/koobiq/angular-components/issues/2416)) ([fefb9f7](https://github.com/koobiq/angular-components/commit/fefb9f7ff2836a1f0f3de27e92852d61fa3baa8e))
+ * bug fix  **input,datepicker,timepicker:** tabular digits in fields with steppers (#DS-5789) ([#2408](https://github.com/koobiq/angular-components/issues/2408)) ([0e7127b](https://github.com/koobiq/angular-components/commit/0e7127b78da92dfd27be50665d91139554d7cad5))
+ * bug fix  **input:** discard extra fraction separators on paste (#DS-5793) ([#2440](https://github.com/koobiq/angular-components/issues/2440)) ([20ba6b1](https://github.com/koobiq/angular-components/commit/20ba6b1a941f689b43b49fb97e96bd6491cd41fa))
+ * bug fix  **input:** ignore non-numeric min/max bounds on the numeric validators (#DS-5815) ([#2395](https://github.com/koobiq/angular-components/issues/2395)) ([3ac2cda](https://github.com/koobiq/angular-components/commit/3ac2cda0024c2c0543e27d168d24b24b7102b74d))
+ * bug fix  **input:** stop ellipsizing long values in one-line editable fields (#DS-5850) ([#2397](https://github.com/koobiq/angular-components/issues/2397)) ([e5d3183](https://github.com/koobiq/angular-components/commit/e5d318345f3bc7ceb41cb186015041c555c4d3d6))
+ * bug fix  **link:** use text color for underlines (#DS-5153) ([#2453](https://github.com/koobiq/angular-components/issues/2453)) ([cdc3669](https://github.com/koobiq/angular-components/commit/cdc3669a093e5f3a481df9836ff5b86414dd01bc))
+ * bug fix  **markdown:** preserve block layout in ordered lists (#DS-5414) ([#2443](https://github.com/koobiq/angular-components/issues/2443)) ([2296bb0](https://github.com/koobiq/angular-components/commit/2296bb01f6fbc6d9a98388f45135d377c1702c53))
+ * bug fix  **modal:** do not inert the ancestors of a shadow host that holds the dialog (#DS-5920) ([#2485](https://github.com/koobiq/angular-components/issues/2485)) ([0eee379](https://github.com/koobiq/angular-components/commit/0eee379e6248df90e98a2688e71907b24b55d2ec))
+ * bug fix  **modal:** emit afterClose when navigation closes the dialog (#DS-5924) ([#2486](https://github.com/koobiq/angular-components/issues/2486)) ([9a357be](https://github.com/koobiq/angular-components/commit/9a357bed46a623b6481d7fd992318076ba6a772e))
+ * bug fix  **modal:** skip focus and focus-monitor work during server-side rendering (#DS-5827) ([#2411](https://github.com/koobiq/angular-components/issues/2411)) ([aeb0321](https://github.com/koobiq/angular-components/commit/aeb0321cdc908a4b919295fde5994db47ea8ffb6))
+ * bug fix  **schematics:** icon replacement migration no longer corrupts current icon names (#DS-5833) ([#2372](https://github.com/koobiq/angular-components/issues/2372)) ([f785113](https://github.com/koobiq/angular-components/commit/f785113de1785d9d4cb7d9c10a46b3a06d16ab5c))
+ * bug fix  **select,dropdown:** point the search field at the highlighted item and name it for screen readers (#DS-5489) ([#2401](https://github.com/koobiq/angular-components/issues/2401)) ([929904b](https://github.com/koobiq/angular-components/commit/929904bfef9daed01cde1786bb7dd7410e98d373))
+ * bug fix  **select:** remove the selected-option background in multi-select dropdowns (#DS-5466) ([#2398](https://github.com/koobiq/angular-components/issues/2398)) ([0248ca4](https://github.com/koobiq/angular-components/commit/0248ca4ee4c27aba255690b633db0254c92becf8))
+ * bug fix  **tree-select:** name the tag remove button after its value ([#2444](https://github.com/koobiq/angular-components/issues/2444)) ([11dfbd9](https://github.com/koobiq/angular-components/commit/11dfbd9eaa856b66108ca643972dc51b1da27913))
+ * bug fix  **tree:** move focus to the rendered ancestor after a collapse from code (#DS-5877) ([#2463](https://github.com/koobiq/angular-components/issues/2463)) ([5c1fe01](https://github.com/koobiq/angular-components/commit/5c1fe01287728cbf96a7f5126513db5b48de2681))
+ * bug fix  **tree:** recompute the toggle space of kbqTreeNodePadding when a reused row gains or loses its toggle (#DS-5897) ([#2426](https://github.com/koobiq/angular-components/issues/2426)) ([bdd57e9](https://github.com/koobiq/angular-components/commit/bdd57e94c8a7e8bf72e65e9af3db857aa3427d5d))
+ * feature  **checkbox,toggle:** support two-way `checked` binding (#DS-5540) ([#2438](https://github.com/koobiq/angular-components/issues/2438)) ([011da80](https://github.com/koobiq/angular-components/commit/011da80fc165684851b61439bb2860342e37e970))
+ * feature  **core:** custom optgroup label projection with a selected count (#DS-5867) ([#2406](https://github.com/koobiq/angular-components/issues/2406)) ([ecbdc08](https://github.com/koobiq/angular-components/commit/ecbdc08742b3923667c2a686e3ef7f22e11aa8b8))
+ * feature  **datetime:** add `KbqDatetime` for entering a date and a time in one field (#DS-2549) ([#2378](https://github.com/koobiq/angular-components/issues/2378)) ([21e996b](https://github.com/koobiq/angular-components/commit/21e996b294bf91f267d9b2bd8e6585cfa79f904b))
+ * feature  **dl:** add `kbqDtCaption` to show a caption under a term (#DS-4876) ([#2423](https://github.com/koobiq/angular-components/issues/2423)) ([7ab96a7](https://github.com/koobiq/angular-components/commit/7ab96a782878064a27f3c2bf466b1606e6e1ae3c))
+ * feature  **examples:** validate that every docs example has an l10n.ts (#DS-4922) ([#2402](https://github.com/koobiq/angular-components/issues/2402)) ([f4733c8](https://github.com/koobiq/angular-components/commit/f4733c873635089b196a5928716ab77ad0c29533))
+ * feature  **filter-bar:** add nameKey and name resolver for runtime localization (#DS-5764) ([#2371](https://github.com/koobiq/angular-components/issues/2371)) ([14c0a1b](https://github.com/koobiq/angular-components/commit/14c0a1b6fc0658666231a03fcd065c307af2c0b1))
+ * feature  **form-field:** use fg-contrast for field and form labels (#DS-5258) ([#2404](https://github.com/koobiq/angular-components/issues/2404)) ([09197e1](https://github.com/koobiq/angular-components/commit/09197e13e64080ee3badc95247e248da61a5177c))
+ * feature  **inline-edit:** unify horizontal padding (#DS-4476) ([#2445](https://github.com/koobiq/angular-components/issues/2445)) ([df6190b](https://github.com/koobiq/angular-components/commit/df6190bea104cb64f9e94cadcdd9a54845b08d65))
+ * feature  **input:** add maxFractionDigits and fix minus handling (#DS-5792,#DS-5794) ([#2439](https://github.com/koobiq/angular-components/issues/2439)) ([907423d](https://github.com/koobiq/angular-components/commit/907423d19f1b5411e5cd1456986bdbe46f0d0022))
+ * feature  **navbar:** hide overflow items behind a More button (#DS-5721) ([#2407](https://github.com/koobiq/angular-components/issues/2407)) ([3449bae](https://github.com/koobiq/angular-components/commit/3449bae3d6940c89d1f46e4e994b5c38336e29b1))
+ * feature  **schematics:** map asset-android_24 to android_24 in deprecated-icons (#DS-3206) ([#2414](https://github.com/koobiq/angular-components/issues/2414)) ([950547d](https://github.com/koobiq/angular-components/commit/950547db48c26f75ffbc5b6088bc96cdd20d80da))
+ * feature  **sidepanel,modal:** add canClose close guard (#DS-5478) ([#2420](https://github.com/koobiq/angular-components/issues/2420)) ([9a4827b](https://github.com/koobiq/angular-components/commit/9a4827b65644b6f6d541d21faa67938ccd56d40d))
+ * feature  **skeleton:** add `animationDuration` input and `kbqSkeletonOptionsProvider` to set the wave speed (#DS-5433) ([#2409](https://github.com/koobiq/angular-components/issues/2409)) ([36eb09e](https://github.com/koobiq/angular-components/commit/36eb09e715e55de0f17fe126e636a9b02fa43928))
+
+### Documentation
+
+ * bug fix  pass the root tsconfig to the ts-node scripts ([#2487](https://github.com/koobiq/angular-components/issues/2487)) ([53aa944](https://github.com/koobiq/angular-components/commit/53aa944e1490cd74ac901d4d5efac3ef32f5e4cd))
+ * bug fix  remove inner focus border on live example icon buttons ([#2428](https://github.com/koobiq/angular-components/issues/2428)) ([31e8645](https://github.com/koobiq/angular-components/commit/31e8645a31254fba516ac37418a7a0c948cac33d))
+ * docs  **examples:** localized docs examples (#DS-4922) (#2354) ([undefined](https://github.com/koobiq/angular-components/commit/d907c4c5a412b010e5fca32d4bc1c4d3fd1f196f))
+ * docs  **examples:** use security incidents in AG Grid examples (#DS-5451) (#2442) ([undefined](https://github.com/koobiq/angular-components/commit/bc1b7451891257399803010c1683b404089a994b))
+ * docs  **input:** rewrite overview and examples (#DS-3564) (#2425) ([undefined](https://github.com/koobiq/angular-components/commit/4575009b6943cda3d427c6c4bbbbbf1fadd7c2f2))
+ * docs  **modal:** add button-loading example (#DS-2764) (#2421) ([undefined](https://github.com/koobiq/angular-components/commit/4600647eb2640f5d64f4fac901fbe176d726a3e5))
+ * docs  **modal:** add close confirmation to dirty form example (#DS-5478) (#2447) ([undefined](https://github.com/koobiq/angular-components/commit/3db622af787289798d31937331a837363f32abe0))
+ * docs  **select:** document a custom option example (#DS-2197) (#2482) ([undefined](https://github.com/koobiq/angular-components/commit/777517828b12d23abc8e84e9ff344d9a9f4cce19))
+ * docs  streamline agent and contributor guidance (#2479) ([undefined](https://github.com/koobiq/angular-components/commit/4250e2074e11e62df877dbb71a58c4dc2ae77444))
+ * docs  **tree-select:** bring the docs page to parity with select (#DS-1582) (#2431) ([undefined](https://github.com/koobiq/angular-components/commit/3c2f281cde8be19b62fcd801eeb47d6f654d254a))
+ * feature  add a header with theme and language switchers to the StackBlitz example (#DS-5889) ([#2405](https://github.com/koobiq/angular-components/issues/2405)) ([7d1fc27](https://github.com/koobiq/angular-components/commit/7d1fc27e796896fc22c517486bc7f83decc01214))
+ * feature  link Angular, CDK and RxJS types on the API tab to their documentation (#DS-5653) ([#2410](https://github.com/koobiq/angular-components/issues/2410)) ([2e45bab](https://github.com/koobiq/angular-components/commit/2e45babbcd0426bddc4b306da3ff2fc4670f4e2b))
+ * feature  search the next documentation in its own index (#DS-5841) ([#2455](https://github.com/koobiq/angular-components/issues/2455)) ([856fba7](https://github.com/koobiq/angular-components/commit/856fba7bc3d8ed4e230b102482feeb8d1b545c0c))
+ * feature  serve documentation pages as Markdown for agents (#DS-5845) ([#2437](https://github.com/koobiq/angular-components/issues/2437)) ([2a20024](https://github.com/koobiq/angular-components/commit/2a200248678638ac7395f27be39be9f9569ee787))
+
 # 21.1.0 (2026-11-13)
 
 ### Cli

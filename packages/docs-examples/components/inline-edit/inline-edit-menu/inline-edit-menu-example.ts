@@ -42,6 +42,7 @@ import { TRANSLATIONS } from './l10n';
                         kbqInlineEditMenu
                         kbq-icon-button="kbq-ellipsis-vertical_16"
                         color="contrast-fade"
+                        [attr.aria-label]="t().actions"
                         [kbqDropdownTriggerFor]="dropdown"
                     ></i>
                     <div kbqInlineEditViewMode class="example-inline-text__textarea-view">
@@ -68,8 +69,11 @@ import { TRANSLATIONS } from './l10n';
                         kbq-icon-button="kbq-undo_16"
                         kbqTooltip="Reset to default value: 1991"
                         color="contrast-fade"
+                        [attr.aria-label]="t().reset"
                         [kbqTooltipArrow]="false"
-                        (click)="form.controls.foundDate.setValue('1991')"
+                        (click)="resetFoundDate()"
+                        (keydown.enter)="resetFoundDate()"
+                        (keydown.space)="$event.preventDefault(); resetFoundDate()"
                     ></i>
                     <kbq-label>{{ t().founded }}</kbq-label>
                     <div class="example-inline-text" kbqInlineEditViewMode>
@@ -93,6 +97,7 @@ import { TRANSLATIONS } from './l10n';
                             kbqInlineEditMenu
                             kbq-icon-button="kbq-ellipsis-vertical_16"
                             color="contrast-fade"
+                            [attr.aria-label]="t().actions"
                             [kbqDropdownTriggerFor]="dropdown"
                         ></i>
                         <div kbqInlineEditViewMode class="example-inline-text__textarea-view">
@@ -121,8 +126,11 @@ import { TRANSLATIONS } from './l10n';
                             kbq-icon-button="kbq-undo_16"
                             kbqTooltip="Reset to default value: 1991"
                             color="contrast-fade"
+                            [attr.aria-label]="t().reset"
                             [kbqTooltipArrow]="false"
-                            (click)="form.controls.foundDate.setValue('1991')"
+                            (click)="resetFoundDate()"
+                            (keydown.enter)="resetFoundDate()"
+                            (keydown.space)="$event.preventDefault(); resetFoundDate()"
                         ></i>
                         <div class="example-inline-text" kbqInlineEditViewMode>
                             <ng-container
@@ -160,7 +168,6 @@ import { TRANSLATIONS } from './l10n';
 
         .kbq-dl {
             grid-template-columns: unset;
-            --kbq-description-list-size-horizontal-content-gap-horizontal: var(--kbq-size-xxs);
             --kbq-description-list-size-horizontal-gap-vertical: var(--kbq-size-3xs);
         }
 
@@ -196,14 +203,10 @@ import { TRANSLATIONS } from './l10n';
     }
 })
 export class InlineEditMenuExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
-
-    protected readonly maxRows = 20;
     protected readonly clipboard = inject(Clipboard);
-    protected get placeholder(): string {
-        return this.t().placeholder;
-    }
 
+    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly maxRows = 20;
     protected readonly form = new FormGroup({
         style: new FormControl(
             'Spanish football is characterized by technical skill, tactical innovation, and fierce regional rivalries.',
@@ -213,7 +216,15 @@ export class InlineEditMenuExample {
     });
     protected readonly displayValue = signal(this.form.controls.style.value);
 
+    protected get placeholder(): string {
+        return this.t().placeholder;
+    }
+
     protected update(): void {
         this.displayValue.set(this.form.controls.style.value);
+    }
+
+    protected resetFoundDate(): void {
+        this.form.controls.foundDate.setValue('1991');
     }
 }

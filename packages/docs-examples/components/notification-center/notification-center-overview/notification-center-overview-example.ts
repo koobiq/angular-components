@@ -35,6 +35,7 @@ type ExampleAction = {
     id: string;
     icon?: string;
     text?: string;
+    ariaLabel?: string;
     action?: () => void;
     style: KbqButtonStyleInput;
     color: KbqButtonColor;
@@ -76,16 +77,14 @@ enum NavbarIcItems {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class NotificationCenterOverviewExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
-
     notificationService = inject(KbqNotificationCenterService);
+    private readonly themeService = inject(KbqThemeService, { optional: true });
 
     private readonly actionsTemplate = viewChild<TemplateRef<unknown>>('actionsTemplate');
     private readonly captionTemplate = viewChild<TemplateRef<unknown>>('captionTemplate');
 
-    private readonly themeService = inject(KbqThemeService, { optional: true });
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly currentTheme = computed(() => this.themeService?.colorScheme() ?? 'light');
-
     readonly isDesktop = toSignal(
         inject(BreakpointObserver)
             .observe('(min-width: 900px)')
@@ -95,10 +94,8 @@ export class NotificationCenterOverviewExample {
             ),
         { initialValue: true }
     );
-
     protected items = NavbarIcItems;
     protected selected: NavbarIcItems = NavbarIcItems.Assets;
-
     protected readonly actions = computed<ExampleAction[]>(() => [
         {
             id: '1',
@@ -110,13 +107,14 @@ export class NotificationCenterOverviewExample {
             id: '2',
             color: KbqComponentColors.Contrast,
             style: KbqButtonStyles.Transparent,
-            icon: 'kbq-ellipsis-horizontal_16'
+            icon: 'kbq-ellipsis-horizontal_16',
+            ariaLabel: this.t().moreActions
         }
     ]);
-
     protected readonly KbqComponentColors = KbqComponentColors;
     protected readonly KbqButtonStyles = KbqButtonStyles;
     protected readonly PopUpPlacements = PopUpPlacements;
+    protected readonly popUpPlacements = PopUpPlacements;
 
     constructor() {
         // Rebuilt on a locale switch to follow the language; the stable ids keep the read state.
@@ -132,6 +130,4 @@ export class NotificationCenterOverviewExample {
             );
         });
     }
-
-    protected readonly popUpPlacements = PopUpPlacements;
 }

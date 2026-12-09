@@ -1,3 +1,4 @@
+import { DOWN_ARROW, LEFT_ARROW, ONE, SPACE, TWO, UP_ARROW } from '@angular/cdk/keycodes';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -32,18 +33,12 @@ import {
     dispatchEvent,
     dispatchFakeEvent,
     dispatchKeyboardEvent,
-    DOWN_ARROW,
     ErrorStateMatcher,
     KBQ_LOCALE_SERVICE,
     KbqDateTimezoneService,
     kbqErrorStateMatcherProvider,
-    LEFT_ARROW,
-    ONE,
     ShowOnControlDirtyErrorStateMatcher,
     ShowOnFormSubmitErrorStateMatcher,
-    SPACE,
-    TWO,
-    UP_ARROW,
     validationTooltipHideDelay
 } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
@@ -973,10 +968,10 @@ describe(KbqTimepicker.name, () => {
         `
     })
     class TimepickerWithLocaleChange {
+        readonly localeService = inject(KBQ_LOCALE_SERVICE);
+
         timeFormat: TimeFormats;
         model: any = null;
-
-        readonly localeService = inject(KBQ_LOCALE_SERVICE);
     }
 
     describe('with Locale change', () => {
@@ -1055,6 +1050,7 @@ describe(KbqTimepicker.name, () => {
     })
     class TimepickerWithErrorStateMatcher {
         readonly timepicker = viewChild.required(KbqTimepicker);
+
         readonly form = new FormGroup({ input: new FormControl<DateTime | null>(null, Validators.required) });
         errorStateMatcher: ErrorStateMatcher = new ErrorStateMatcher();
     }
@@ -1074,6 +1070,7 @@ describe(KbqTimepicker.name, () => {
     })
     class TimepickerWithDIErrorStateMatcher {
         readonly timepicker = viewChild.required(KbqTimepicker);
+
         readonly form = new FormGroup({ input: new FormControl<DateTime | null>(null, Validators.required) });
     }
 
@@ -1251,6 +1248,7 @@ describe(KbqTimepicker.name, () => {
     })
     class TimepickerControlWithAsyncValidators {
         readonly timepicker = viewChild.required(KbqTimepicker);
+
         readonly control = new FormControl<DateTime | null>(null, {
             asyncValidators: [getAsyncValidator()]
         });
@@ -1807,6 +1805,170 @@ describe(KbqTimepicker.name, () => {
             expect(host.runs).toBe(1);
         });
     });
+
+    describe('the subscription to a control the consumer owns', () => {
+        const LATER_TIME = DateTime.fromISO('2024-05-17T13:00:00');
+
+        it('should stop writing to the directive once the input is removed', async () => {
+            const fixture = createStandaloneComponent(TimepickerInsideConditional);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            const timepicker = host.timepicker();
+            const written = DateTime.fromISO('2024-05-17T10:00:00');
+
+            host.control.setValue(written, { emitModelToViewChange: false });
+
+            expect(timepicker.value()?.toISO()).toBe(written.toISO());
+
+            host.shown.set(false);
+            await fixture.whenStable();
+
+            host.control.setValue(DateTime.fromISO('2024-05-17T11:30:00'), { emitModelToViewChange: false });
+
+            expect(timepicker.value()?.toISO()).toBe(written.toISO());
+        });
+
+        it('should bind a swapped disabled control and keep the text on a model-only write', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+            TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
+
+            const second = new FormControl<DateTime | null>({
+                value: DateTime.fromISO('2024-05-17T01:30:00+03:00'),
+                disabled: true
+            });
+
+            host.control = second;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const textBefore = getTimepickerElement(fixture).value;
+
+            expect(textBefore).not.toBe('');
+
+            // 03:30+03 is 00:30 in UTC, a clock the field would render rather than repeat the old one.
+            const next = DateTime.fromISO('2024-05-18T03:30:00+03:00');
+
+            second.setValue(next, { emitModelToViewChange: false });
+
+            const value = host.timepicker().value();
+
+            expect(value?.toMillis()).toBe(next.toMillis());
+            expect(value?.zoneName).toBe('UTC');
+            expect(getTimepickerElement(fixture).value).toBe(textBefore);
+        });
+
+        it('should keep the control own date object when no zone rebase applies', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            host.control.setValue(LATER_TIME);
+
+            expect(host.timepicker().value()).toBe(LATER_TIME);
+        });
+
+        it('should not make an effect that writes the control depend on the time zone', async () => {
+            const fixture = createStandaloneComponent(TimepickerWrittenByEffect);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+            host.write.set(true);
+            await fixture.whenStable();
+
+            expect(host.runs).toBe(1);
+
+            TestBed.inject(KbqDateTimezoneService).setTimezone('utc');
+            await fixture.whenStable();
+
+            expect(host.runs).toBe(1);
+        });
+
+        it('should clear the error state when the swapped control is valid', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            host.control.setErrors({ invalid: true });
+            host.control.markAsTouched();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.timepicker().errorState()).toBe(true);
+
+            host.control = new FormControl<DateTime | null>(null);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.timepicker().errorState()).toBe(false);
+        });
+
+        it('should take the value from an ngModel binding', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithNgModel);
+            const host = fixture.componentInstance;
+
+            await fixture.whenStable();
+
+            host.model = LATER_TIME;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(host.timepicker().value()?.toMillis()).toBe(LATER_TIME.toMillis());
+        });
+
+        it('should follow the control the binding points at, not the one it pointed at', async () => {
+            const fixture = createStandaloneComponent(TimepickerWithReassignedControl);
+            const host = fixture.componentInstance;
+            const first = host.control;
+
+            await fixture.whenStable();
+
+            const second = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T12:00:00'));
+
+            host.control = second;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            first.setValue(DateTime.fromISO('2024-05-17T09:00:00'), { emitModelToViewChange: false });
+
+            expect(host.timepicker().value()?.toMillis()).toBe(second.value?.toMillis());
+
+            second.setValue(LATER_TIME, { emitModelToViewChange: false });
+
+            expect(host.timepicker().value()?.toMillis()).toBe(LATER_TIME.toMillis());
+        });
+
+        it('should keep the new control value when the old one emits before the next check', async () => {
+            const fixture = createStandaloneComponent(TimepickerInFormGroup);
+            const host = fixture.componentInstance;
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
+
+            await fixture.whenStable();
+
+            const previous = host.group.controls.time;
+
+            previous.setValue(DateTime.fromISO('2024-01-01T08:00:00'));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const next = new FormControl({ value: DateTime.fromISO('2024-05-17T12:00:00'), disabled: true });
+
+            host.group.setControl('time', next);
+            previous.setValue(DateTime.fromISO('2024-01-02T08:15:00'));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const adapted = adapter.deserialize(next.value);
+
+            expect(host.timepicker().value()?.toMillis()).toBe(adapted?.toMillis());
+        });
+    });
 });
 
 @Component({
@@ -1825,6 +1987,7 @@ describe(KbqTimepicker.name, () => {
 })
 class TimepickerWithCleaner {
     readonly timepickers = viewChildren(KbqTimepicker);
+
     readonly control = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T10:30:00'));
     readonly value = signal<DateTime | null>(DateTime.fromISO('2024-05-17T10:30:00'));
 }
@@ -1840,6 +2003,7 @@ class TimepickerWithCleaner {
 })
 class TimepickerWithFormControl {
     readonly timepicker = viewChild.required(KbqTimepicker);
+
     readonly control = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T10:30:00'));
 }
 
@@ -1854,6 +2018,7 @@ class TimepickerWithFormControl {
 })
 class TimepickerWithFormControlOnBlur {
     readonly timepicker = viewChild.required(KbqTimepicker);
+
     readonly control = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T10:30:00'), { updateOn: 'blur' });
 }
 
@@ -1870,6 +2035,7 @@ const EFFECT_RUN_LIMIT = 10;
 })
 class TimepickerWrittenByEffect {
     readonly timepicker = viewChild.required(KbqTimepicker);
+
     readonly control = new FormControl<DateTime | null>(null);
     readonly write = signal(false);
     runs = 0;
@@ -1959,5 +2125,52 @@ class TimepickerWithValidationTooltip {
     `
 })
 class TimepickerInFormGroup {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
     readonly group = new FormGroup({ time: new FormControl<DateTime | null>(null) });
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        @if (shown()) {
+            <kbq-form-field>
+                <input kbqTimepicker [formControl]="control" />
+            </kbq-form-field>
+        }
+    `
+})
+class TimepickerInsideConditional {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    readonly control = new FormControl<DateTime | null>(null);
+    readonly shown = signal(true);
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [formControl]="control" />
+        </kbq-form-field>
+    `
+})
+class TimepickerWithReassignedControl {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    control = new FormControl<DateTime | null>(null);
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, FormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [(ngModel)]="model" />
+        </kbq-form-field>
+    `
+})
+class TimepickerWithNgModel {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    model: DateTime | null = null;
 }

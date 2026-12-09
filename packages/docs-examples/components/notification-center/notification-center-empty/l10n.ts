@@ -15,6 +15,7 @@ export interface ExampleTranslation {
     securitySections: { identity: string; membersAndGuests: string; dataRetention: string };
     pageTitle: string;
     primaryAction: string;
+    moreActions: string;
     emptyState: { image: string; title: string; text: string };
 }
 
@@ -37,6 +38,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         },
         pageTitle: 'Заголовок страницы',
         primaryAction: 'Основное действие',
+        moreActions: 'Другие действия',
         emptyState: { image: 'Пустое состояние', title: 'Нет объектов', text: 'Здесь пока нет добавленных объектов' }
     },
     default: {
@@ -57,6 +59,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         },
         pageTitle: 'Page Title',
         primaryAction: 'Primary Action',
+        moreActions: 'More actions',
         emptyState: { image: 'Empty state', title: 'No items', text: 'No objects have been added here yet' }
     }
 };

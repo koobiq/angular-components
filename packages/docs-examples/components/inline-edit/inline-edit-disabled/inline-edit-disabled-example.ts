@@ -32,6 +32,7 @@ import { TRANSLATIONS } from './l10n';
                 kbqInlineEditMenu
                 kbq-icon-button="kbq-ellipsis-vertical_16"
                 color="contrast-fade"
+                [attr.aria-label]="t().actions"
                 [kbqDropdownTriggerFor]="dropdown"
             ></i>
             <div kbqInlineEditViewMode>
@@ -49,12 +50,13 @@ import { TRANSLATIONS } from './l10n';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class InlineEditDisabledExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
-
     protected readonly clipboard = inject(Clipboard);
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected value =
+        'Multi-factor authentication involves multiple identification forms before account access, reducing the risk of unauthorized access';
+
     protected get placeholder(): string {
         return this.t().placeholder;
     }
-    protected value =
-        'Multi-factor authentication involves multiple identification forms before account access, reducing the risk of unauthorized access';
 }

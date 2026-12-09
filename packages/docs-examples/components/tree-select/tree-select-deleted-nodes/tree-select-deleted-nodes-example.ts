@@ -141,14 +141,21 @@ export const DATA_OBJECT = {
             }
         </kbq-form-field>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    styles: `
+        .kbq-form-field {
+            width: 320px;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        class: 'layout-margin-5xl layout-column layout-align-center-center'
+    }
 })
 export class TreeSelectDeletedNodesExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
-
     private readonly changeDetectorRef = inject(ChangeDetectorRef);
     private readonly defaultErrorStateMatcher = inject(ErrorStateMatcher);
 
+    protected readonly t = injectTranslation(TRANSLATIONS);
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
@@ -175,6 +182,11 @@ export class TreeSelectDeletedNodesExample {
 
     // The explicit list of deleted ids as it would arrive from the backend.
     private readonly backendDeletedIds = ['Downloads/November', 'Downloads/October'];
+
+    /** Count of currently-selected values that are deleted — drives the explanatory hint. */
+    get deletedCount(): number {
+        return ((this.control.value as string[]) || []).filter((id) => this.deletedIds.has(id)).length;
+    }
 
     constructor() {
         this.treeFlattener = new KbqTreeFlattener(this.transformer, this.getLevel, this.isExpandable, this.getChildren);
@@ -204,11 +216,6 @@ export class TreeSelectDeletedNodesExample {
         this.changeDetectorRef.markForCheck();
     }
 
-    /** Count of currently-selected values that are deleted — drives the explanatory hint. */
-    get deletedCount(): number {
-        return ((this.control.value as string[]) || []).filter((id) => this.deletedIds.has(id)).length;
-    }
-
     // Hide a deleted node (and the whole subtree of a deleted parent) from the dropdown.
     isDeleted = (_: number, node: FileFlatNode): boolean => this.isDeletedNode(node);
 
@@ -226,17 +233,15 @@ export class TreeSelectDeletedNodesExample {
         return false;
     }
 
-    private transformer = (node: FileNode, level: number, parent: FileFlatNode | null) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.id = node.id;
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: FileFlatNode | null): FileFlatNode => {
+        return {
+            id: node.id,
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => node.level;

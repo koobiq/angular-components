@@ -1,5 +1,5 @@
-import { CdkMonitorFocus, FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
-import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
+import { isPlatformBrowser } from '@angular/common';
 import {
     afterNextRender,
     type AfterViewInit,
@@ -35,7 +35,6 @@ import {
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
 import { KbqHint } from '@koobiq/components/form-field';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
-import { KbqLink } from '@koobiq/components/link';
 import { KbqProgressSpinner, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
 import { type KbqDropzoneData, KbqFullScreenDropzoneService } from './dropzone';
 import {
@@ -45,9 +44,11 @@ import {
     type KbqFileUploadAllowedTypeValues,
     KbqFileUploadBase,
     type KbqFileUploadCaptionContext,
+    kbqFileUploadCaptionContext,
     kbqFileUploadHintParentProvider
 } from './file-upload';
-import { KbqFileDropDirective, KbqFileList, KbqFileLoader, KbqFileUploadContext } from './primitives';
+import { KbqFileUploadCaption } from './file-upload-caption';
+import { KbqFileDropDirective, KbqFileList, type KbqFileLoader, KbqFileUploadContext } from './primitives';
 
 let nextSingleFileUploadUniqueId = 0;
 
@@ -57,16 +58,13 @@ export const KBQ_SINGLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqFileUploadLocaleCo
 @Component({
     selector: 'kbq-single-file-upload,kbq-file-upload:not([multiple])',
     imports: [
-        CdkMonitorFocus,
         KbqFileDropDirective,
-        KbqLink,
         KbqIcon,
         KbqIconButton,
         KbqProgressSpinner,
         KbqEllipsisCenterDirective,
         KbqDataSizePipe,
-        KbqFileLoader,
-        NgTemplateOutlet
+        KbqFileUploadCaption
     ],
     templateUrl: './single-file-upload.component.html',
     styleUrls: ['./file-upload.scss', './file-upload-tokens.scss', './single-file-upload.component.scss'],
@@ -94,17 +92,76 @@ export class KbqSingleFileUploadComponent
     extends KbqFileUploadBase
     implements OnChanges, AfterViewInit, ControlValueAccessor, DoCheck
 {
+    private readonly focusMonitor = inject(FocusMonitor);
+    private readonly injector = inject(Injector);
+    private readonly platformId = inject(PLATFORM_ID);
+
     /**
      * A value responsible for progress spinner type.
      * Loading logic depends on selected mode
      */
     readonly progressMode = input<ProgressSpinnerMode>('determinate');
+
     /** Array of file type specifiers */
     readonly accept = input<string[]>();
     readonly inputId = input<string>(`kbq-single-file-upload-${nextSingleFileUploadUniqueId++}`);
 
+    /**
+     * Controls whether to display the file size information. Defaults to `true`.
+     */
+    readonly showFileSize = input<boolean, unknown>(true, { transform: booleanAttribute });
+
+    /**
+     * Determines which kind of items the upload component can accept. Defaults to `'file'`.
+     */
+    readonly allowed = input<KbqFileUploadAllowedTypeValues>(KbqFileUploadAllowedType.File);
+
+    /**
+     * Controls whether to display fullscreen dropzone.
+     * Provide configuration object to enable, or undefined to disable.
+     */
+    readonly fullScreenDropZone = input<KbqDropzoneData | boolean>();
+
+    /** @docs-private */
+    readonly errorStateMatcherInput = input<ErrorStateMatcher | undefined>(undefined, { alias: 'errorStateMatcher' });
+
+    /** @docs-private */
+    readonly fileInput = input<KbqFileItem | null | undefined>(undefined, { alias: 'file' });
+
+    /** Emits an event containing an updated file. */
+    readonly fileChange = output<KbqFileItem | null>();
+
+    /**
+     * Emits the files a selection or a drop discarded: everything past the first one, since the
+     * component holds a single file. `accept` is not part of this — it only filters the OS dialog.
+     */
+    readonly rejected = output<File[]>();
+
+    private readonly caption = viewChild(KbqFileUploadCaption);
+
+    /** @docs-private */
+    protected readonly hint = contentChildren(KbqHint);
+
+    /** @docs-private */
+    protected readonly fileLoader = computed<KbqFileLoader | undefined>(() => this.caption()?.fileLoader());
+
     /** An object used to control the error state of the component. Defaults to the injected `ErrorStateMatcher`. */
     errorStateMatcher: ErrorStateMatcher = this.defaultErrorStateMatcher;
+
+    /** @docs-private */
+    protected readonly describedBy = computed(
+        () =>
+            this.hint()
+                .map((hint) => hint.id())
+                .join(' ') || null
+    );
+
+    /** @docs-private */
+    protected readonly captionContext = computed<KbqFileUploadCaptionContext>(() => {
+        const config = this.localeConfiguration().single;
+
+        return kbqFileUploadCaptionContext(config, this.allowed(), config.captionTextWithFolder);
+    });
 
     /**
      * The selected file, or `null`.
@@ -125,59 +182,6 @@ export class KbqSingleFileUploadComponent
     set file(currentFile: KbqFileItem | null) {
         this.setFileList(currentFile === null ? [] : [currentFile]);
     }
-
-    /**
-     * Controls whether to display the file size information. Defaults to `true`.
-     */
-    readonly showFileSize = input<boolean, unknown>(true, { transform: booleanAttribute });
-
-    /**
-     * Determines which kind of items the upload component can accept. Defaults to `'file'`.
-     */
-    readonly allowed = input<KbqFileUploadAllowedTypeValues>(KbqFileUploadAllowedType.File);
-
-    /**
-     * Controls whether to display fullscreen dropzone.
-     * Provide configuration object to enable, or undefined to disable.
-     */
-    readonly fullScreenDropZone = input<KbqDropzoneData | boolean>();
-
-    /** Emits an event containing an updated file. */
-    readonly fileChange = output<KbqFileItem | null>();
-
-    /**
-     * Emits the files a selection or a drop discarded: everything past the first one, since the
-     * component holds a single file. `accept` is not part of this — it only filters the OS dialog.
-     */
-    readonly rejected = output<File[]>();
-
-    /** @docs-private */
-    protected readonly fileLoader = viewChild.required(KbqFileLoader);
-
-    /** @docs-private */
-    protected readonly hint = contentChildren(KbqHint);
-
-    /** @docs-private */
-    protected readonly describedBy = computed(
-        () =>
-            this.hint()
-                .map((hint) => hint.id())
-                .join(' ') || null
-    );
-
-    /**
-     * cvaOnChange function registered via registerOnChange (ControlValueAccessor).
-     *
-     * @docs-private
-     */
-    cvaOnChange = (_: KbqFileItem | null) => {};
-
-    /**
-     * onTouch function registered via registerOnTouch (ControlValueAccessor).
-     *
-     * @docs-private
-     */
-    onTouched = () => {};
 
     /** @docs-private */
     get input(): ElementRef<HTMLInputElement> | undefined {
@@ -202,57 +206,6 @@ export class KbqSingleFileUploadComponent
      */
     get invalid(): boolean {
         return !!this.file?.hasError || this.errorState;
-    }
-
-    /** @docs-private */
-    protected readonly captionContext = computed<KbqFileUploadCaptionContext>(() => {
-        const config = this.localeConfiguration().single;
-
-        switch (this.allowed()) {
-            case KbqFileUploadAllowedType.Mixed: {
-                const [before = '', after = ''] = config.captionTextWithFolder.split('{{ browseLink }}');
-
-                const [captionTextSeparator] = after.split('{{ browseLinkFolderMixed }}');
-
-                return {
-                    captionText: before,
-                    browseLink: config.browseLink,
-                    captionTextSeparator,
-                    browseLinkFolder: config.browseLinkFolderMixed
-                };
-            }
-            case KbqFileUploadAllowedType.Folder: {
-                const [before = ''] = config.captionTextOnlyFolder.split('{{ browseLinkFolder }}');
-
-                return { captionText: before, browseLinkFolder: config.browseLinkFolder };
-            }
-            case KbqFileUploadAllowedType.File:
-            default: {
-                const [before = ''] = config.captionTextWithFolder.split('{{ browseLink }}');
-
-                return { captionText: before, browseLink: config.browseLink };
-            }
-        }
-    });
-
-    private readonly focusMonitor = inject(FocusMonitor);
-    private readonly injector = inject(Injector);
-    private readonly platformId = inject(PLATFORM_ID);
-
-    /** @docs-private */
-    readonly errorStateMatcherInput = input<ErrorStateMatcher | undefined>(undefined, { alias: 'errorStateMatcher' });
-
-    /** @docs-private */
-    readonly fileInput = input<KbqFileItem | null | undefined>(undefined, { alias: 'file' });
-
-    ngOnChanges(changes: SimpleChanges): void {
-        // A bound input is handed to its member; unbound, it leaves what code wrote.
-        // A bound `undefined` falls back to the default matcher and clears the file.
-        if (changes['errorStateMatcherInput']) {
-            this.errorStateMatcher = this.errorStateMatcherInput() ?? this.defaultErrorStateMatcher;
-        }
-
-        if (changes['fileInput']) this.file = this.fileInput() ?? null;
     }
 
     constructor() {
@@ -281,6 +234,16 @@ export class KbqSingleFileUploadComponent
         });
     }
 
+    ngOnChanges(changes: SimpleChanges): void {
+        // A bound input is handed to its member; unbound, it leaves what code wrote.
+        // A bound `undefined` falls back to the default matcher and clears the file.
+        if (changes['errorStateMatcherInput']) {
+            this.errorStateMatcher = this.errorStateMatcherInput() ?? this.defaultErrorStateMatcher;
+        }
+
+        if (changes['fileInput']) this.file = this.fileInput() ?? null;
+    }
+
     ngDoCheck() {
         if (this.ngControl) {
             // We need to re-evaluate this on every change detection cycle, because there are some
@@ -306,6 +269,20 @@ export class KbqSingleFileUploadComponent
 
         this.stateChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
     }
+
+    /**
+     * cvaOnChange function registered via registerOnChange (ControlValueAccessor).
+     *
+     * @docs-private
+     */
+    cvaOnChange = (_: KbqFileItem | null) => {};
+
+    /**
+     * onTouch function registered via registerOnTouch (ControlValueAccessor).
+     *
+     * @docs-private
+     */
+    onTouched = () => {};
 
     /**
      * Implemented as part of ControlValueAccessor.

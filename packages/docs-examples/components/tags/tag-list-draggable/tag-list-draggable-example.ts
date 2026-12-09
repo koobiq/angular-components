@@ -5,6 +5,8 @@ import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { type KbqTagEvent, type KbqTagListDroppedEvent, KbqTagsModule } from '@koobiq/components/tags';
 import { KbqToggleModule } from '@koobiq/components/toggle';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const getTags = () => Array.from({ length: 6 }, (_, id) => ({ id, value: `Draggable tag ${id}` }));
 
@@ -24,7 +26,14 @@ const getTags = () => Array.from({ length: 6 }, (_, id) => ({ id, value: `Dragga
                     <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
                 </kbq-tag>
             } @empty {
-                <i kbq-icon-button="kbq-arrow-rotate-left_16" [color]="color.ContrastFade" (click)="restart()"></i>
+                <i
+                    kbq-icon-button="kbq-arrow-rotate-left_16"
+                    [color]="color.ContrastFade"
+                    [attr.aria-label]="t().restore"
+                    (click)="restart()"
+                    (keydown.enter)="restart()"
+                    (keydown.space)="$event.preventDefault(); restart()"
+                ></i>
             }
         </kbq-tag-list>
     `,
@@ -42,6 +51,8 @@ const getTags = () => Array.from({ length: 6 }, (_, id) => ({ id, value: `Dragga
 export class TagListDraggableExample {
     protected readonly tags = model(getTags());
     protected readonly draggable = model(true);
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly color = KbqComponentColors;
 
     protected dropped({ previousIndex, currentIndex, tag }: KbqTagListDroppedEvent): void {

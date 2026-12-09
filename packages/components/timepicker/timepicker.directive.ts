@@ -1,8 +1,24 @@
 ﻿import { _IdGenerator } from '@angular/cdk/a11y';
 import {
+    BACKSPACE,
+    DELETE,
+    DOWN_ARROW,
+    END,
+    hasModifierKey,
+    HOME,
+    LEFT_ARROW,
+    PAGE_DOWN,
+    PAGE_UP,
+    RIGHT_ARROW,
+    SPACE,
+    TAB,
+    UP_ARROW
+} from '@angular/cdk/keycodes';
+import {
     type AfterContentInit,
     booleanAttribute,
     computed,
+    DestroyRef,
     Directive,
     type DoCheck,
     effect,
@@ -10,6 +26,7 @@ import {
     forwardRef,
     inject,
     InjectionToken,
+    Injector,
     input,
     linkedSignal,
     type OnChanges,
@@ -27,26 +44,21 @@ import {
     FormGroupDirective,
     NG_VALIDATORS,
     NG_VALUE_ACCESSOR,
-    type NgControl,
+    NgControl,
     NgForm,
     type ValidationErrors,
     type Validator,
     type ValidatorFn,
     Validators
 } from '@angular/forms';
-import { noop } from 'rxjs';
+import { noop, Subscription } from 'rxjs';
 import {
-    BACKSPACE,
     DateAdapter,
-    DELETE,
-    DOWN_ARROW,
-    END,
     ErrorStateMatcher,
-    hasModifierKey,
-    HOME,
     isHorizontalMovement,
     isLetterKey,
     isVerticalMovement,
+    kbqAdaptControlDate,
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
@@ -55,14 +67,7 @@ import {
     kbqRevealSelection,
     kbqSetSelectionRange,
     type KbqTimepickerLocaleConfiguration,
-    LEFT_ARROW,
-    PAGE_DOWN,
-    PAGE_UP,
-    RIGHT_ARROW,
     ruRULocaleData,
-    SPACE,
-    TAB,
-    UP_ARROW,
     validationTooltipHideDelay,
     validationTooltipShowDelay
 } from '@koobiq/components/core';
@@ -172,7 +177,6 @@ export class KbqTimepicker<D>
     implements KbqFormFieldControl<D>, ControlValueAccessor, Validator, OnChanges, DoCheck, AfterContentInit
 {
     private readonly uid = inject(_IdGenerator).getId('kbq-timepicker-');
-
     private elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
     private readonly renderer = inject(Renderer2);
     private dateAdapter = inject<DateAdapter<any>>(DateAdapter, { optional: true })!;
@@ -181,17 +185,20 @@ export class KbqTimepicker<D>
         'timepicker',
         KBQ_TIMEPICKER_LOCALE_CONFIGURATION
     );
+    private readonly injector = inject(Injector);
+    private readonly destroyRef = inject(DestroyRef);
+
     private readonly errorStateTracker = new KbqErrorStateTracker(
         inject(ErrorStateMatcher),
         null,
         inject(FormGroupDirective, { optional: true }),
         inject(NgForm, { optional: true })
     );
+    private readonly focusedValue = signal(false);
+    private ngControlDirective: NgControl | null | undefined;
 
     /** @docs-private */
     readonly errorState = this.errorStateTracker.errorState;
-
-    private readonly focusedValue = signal(false);
 
     /**
      * Implemented as part of KbqFormFieldControl.
@@ -200,18 +207,24 @@ export class KbqTimepicker<D>
      */
     readonly focused = this.focusedValue.asReadonly();
 
+    /** Object used to control when error messages are shown. */
+    readonly errorStateMatcher = input<ErrorStateMatcher>();
+
+    /** @docs-private */
+    readonly placeholderInput = input<string | undefined>(undefined, { alias: 'placeholder' });
+
+    /** @docs-private */
+    readonly disabledInput = input<boolean, boolean | string | null | undefined>(false, {
+        alias: 'disabled',
+        transform: booleanAttribute
+    });
+
     /**
      * Implemented as part of KbqFormFieldControl.
      *
      * @docs-private
      */
     controlType: string = 'timepicker';
-
-    /** Object used to control when error messages are shown. */
-    readonly errorStateMatcher = input<ErrorStateMatcher>();
-
-    /** @docs-private */
-    readonly placeholderInput = input<string | undefined>(undefined, { alias: 'placeholder' });
 
     /**
      * Implemented as part of KbqFormFieldControl. Defaults to the localized pattern of `format`.
@@ -220,20 +233,11 @@ export class KbqTimepicker<D>
      */
     readonly placeholder = computed(() => this.placeholderInput() ?? this.timeFormatPlaceholder);
 
-    /** @docs-private */
-    readonly disabledInput = input<boolean, boolean | string | null | undefined>(false, {
-        alias: 'disabled',
-        transform: booleanAttribute
-    });
-
     /** Whether the timepicker is disabled. Also set by the bound form control. */
     readonly disabled = linkedSignal(() => this.disabledInput());
 
     /** @docs-private */
     readonly idInput = input<string | undefined>(undefined, { alias: 'id' });
-
-    /** Unique id of the element, generated when not provided. */
-    readonly id = computed(() => this.idInput() || this.uid);
 
     /**
      * Implemented as part of KbqFormFieldControl.
@@ -253,24 +257,58 @@ export class KbqTimepicker<D>
     /** Latest time the control accepts. Anything the date adapter cannot read is treated as unset. */
     readonly max = input<D | null>(null);
 
+    /** @docs-private */
+    readonly valueInput = input<D | null | undefined>(undefined, { alias: 'value' });
+
     /** `min` as the date adapter reads it, or null when it cannot. */
     private readonly minDate = computed(() => this.getValidDateOrNull(this.dateAdapter.deserialize(this.min())));
 
     /** `max` as the date adapter reads it, or null when it cannot. */
     private readonly maxDate = computed(() => this.getValidDateOrNull(this.dateAdapter.deserialize(this.max())));
-
-    /** @docs-private */
-    readonly valueInput = input<D | null | undefined>(undefined, { alias: 'value' });
-
     private readonly valueState = signal<D | null>(null);
+    private controlSubscription = Subscription.EMPTY;
 
-    /** The time the control holds: set with `[value]`, by the form control and by typing. */
+    /** Unique id of the element, generated when not provided. */
+    readonly id = computed(() => this.idInput() || this.uid);
+
+    /**
+     * The time the control holds: set with `[value]`, by the form control and by typing. The model value is
+     * adapted to the active zone, while the rendered text is owned by `writeValue` and by typing — a write made
+     * with `emitModelToViewChange: false` updates this signal without rewriting the text, and `(valueChange)`
+     * is not emitted for it.
+     */
     readonly value = this.valueState.asReadonly();
 
     /** Tooltip shown for a moment whenever a keystroke is rejected. */
     readonly kbqValidationTooltip = input<KbqTooltipTrigger | undefined>();
 
     readonly incorrectInput = output<void>();
+
+    private readonly emptyValue = signal(true);
+
+    /**
+     * Implemented as part of KbqFormFieldControl.
+     *
+     * @docs-private
+     */
+    readonly empty = this.emptyValue.asReadonly();
+
+    private readonly validator: ValidatorFn | null;
+    private lastValueValid = false;
+    private control?: AbstractControl;
+    private separator = ':';
+
+    /** Start of the part a caret key selects on a timer, until the selection lands there. */
+    private pendingCaret: { start: number } | null = null;
+    private onChange: (value: any) => void;
+    private onTouched: () => void;
+
+    /**
+     * Whether a drag started in this field, so that its drop here is the field's own text.
+     *
+     * @docs-private
+     */
+    protected draggingOwnText = false;
 
     // TODO: nothing in the library uses it; kept as public API at the DS-2196 review. Document or deprecate it.
     get hasSelection(): boolean {
@@ -292,15 +330,6 @@ export class KbqTimepicker<D>
     get ngControl(): any {
         return this.control;
     }
-
-    private readonly emptyValue = signal(true);
-
-    /**
-     * Implemented as part of KbqFormFieldControl.
-     *
-     * @docs-private
-     */
-    readonly empty = this.emptyValue.asReadonly();
 
     get selectionStart(): number | null {
         return this.elementRef.nativeElement.selectionStart;
@@ -329,27 +358,6 @@ export class KbqTimepicker<D>
             TIMEFORMAT_PLACEHOLDERS[this.format()]!
         );
     }
-
-    private readonly validator: ValidatorFn | null;
-
-    private lastValueValid = false;
-
-    /**
-     * Whether a drag started in this field, so that its drop here is the field's own text.
-     *
-     * @docs-private
-     */
-    protected draggingOwnText = false;
-
-    private control?: AbstractControl;
-
-    private separator = ':';
-
-    /** Start of the part a caret key selects on a timer, until the selection lands there. */
-    private pendingCaret: { start: number } | null = null;
-
-    private onChange: (value: any) => void;
-    private onTouched: () => void;
 
     constructor() {
         if (!this.dateAdapter) {
@@ -450,6 +458,18 @@ export class KbqTimepicker<D>
     }
 
     ngDoCheck() {
+        // A disabled control never runs its validators, so `validate()` never binds it, and the form directive on
+        // this element is the only source that knows which control this input is bound to. Resolved once, not at
+        // construction: `NgModel` provides both `NgControl` and this validator, so asking for it while this
+        // directive is being created is a cycle (NG0200).
+        if (this.ngControlDirective === undefined) {
+            this.ngControlDirective = this.injector.get(NgControl, null, { optional: true, self: true });
+        }
+
+        if (this.ngControlDirective?.control && this.ngControlDirective.control !== this.control) {
+            this.setControl(this.ngControlDirective.control);
+        }
+
         if (this.ngControl) {
             // We need to re-evaluate this on every change detection cycle, because there are some
             // error triggers that we can't subscribe to (e.g. parent form submissions). This means
@@ -1117,12 +1137,32 @@ export class KbqTimepicker<D>
         this.updateView();
     }
 
+    /**
+     * A control emission is the raw form value, not the date `setValue` stores. The shared helper adapts it,
+     * which keeps `value()` in the active zone while leaving the text alone: `writeValue` and the typed text
+     * own it, and a model write made with `emitModelToViewChange: false` asks for exactly that.
+     */
+    private applyControlValue(value: unknown): void {
+        // Untracked as a whole, not only the write: the adaptation reads the time zone signal, and a control
+        // written from an `effect()` would otherwise make that effect depend on it.
+        untracked(() => this.valueState.set(kbqAdaptControlDate(this.dateAdapter, value as D | null)));
+    }
+
     private setControl(control: AbstractControl) {
-        if (this.control) return;
+        // `validate()` runs on every revalidation, so the same control arrives again: only a different one rebinds.
+        if (this.control === control) return;
+
+        this.controlSubscription.unsubscribe();
 
         this.control = control;
 
-        this.control.valueChanges.subscribe((value) => this.valueState.set(value));
+        this.controlSubscription = control.valueChanges
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((value) => this.applyControlValue(value));
+
+        // `validate()` never runs for a disabled control, so this rebind waits until `ngDoCheck`. A write to the
+        // control just dropped can land in that gap and leave `value()` on it. Apply this control's value now.
+        this.applyControlValue(control.value);
 
         // @TODO resolve types
         this.errorStateTracker.ngControl = { control } as unknown as NgControl;

@@ -172,16 +172,14 @@ abstract class TreeParams {
 
     getChildren = (node: FileNode) => node.children;
 
-    transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children?.length;
-
-        return flatNode;
+    transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children?.length
+        };
     };
 }
 
@@ -217,12 +215,11 @@ abstract class TreeParams {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TreeAccessRightsExample extends TreeParams implements AfterViewInit, OnDestroy {
+    readonly tree = viewChild.required(KbqTreeSelection);
+
     modelValue: any = [];
     filteredModel: any = [];
-
     selectionChangeSubscription: Subscription = Subscription.EMPTY;
-
-    readonly tree = viewChild.required(KbqTreeSelection);
 
     ngAfterViewInit(): void {
         const handleSingleOption = (items: FileFlatNode[], cb: (item: FileFlatNode) => void) => {
