@@ -277,6 +277,7 @@ export class E2eTagInputStates {}
     imports: [KbqTagsModule, KbqIconModule, KbqInputModule, ReactiveFormsModule],
     template: `
         <kbq-form-field>
+            <i kbqPrefix kbq-icon="kbq-magnifying-glass_16"></i>
             <kbq-tag-list #tagList [formControl]="control">
                 @for (color of control.value; track color) {
                     <kbq-tag [color]="color" [value]="color">

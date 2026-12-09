@@ -116,10 +116,8 @@
                             var(--kbq-form-field-states-error-focused-focus-outline);
                     }
 
-                    // Inside a tag, the tag's own validation color also applies to its icons.
-                    & .kbq-form-field__container .kbq-icon.kbq-empty:not(:where(.kbq-tag *)) {
-                        -webkit-text-fill-color: var(--kbq-form-field-states-error-text);
-                        color: var(--kbq-form-field-states-error-text);
+                    .kbq-form-field__container {
+                        --kbq-icon-empty-color: var(--kbq-form-field-states-error-text);
                     }
                 }
             }
@@ -171,7 +169,7 @@
         .kbq-form-field__prefix,
         .kbq-form-field__suffix {
             .kbq-icon.kbq-empty {
-                color: var(--kbq-icon-contrast-fade);
+                color: var(--kbq-icon-empty-color, var(--kbq-icon-contrast-fade));
             }
         }
     }

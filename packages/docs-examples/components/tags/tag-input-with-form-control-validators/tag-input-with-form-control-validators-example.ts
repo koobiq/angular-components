@@ -77,7 +77,7 @@ export class TagInputWithFormControlValidatorsExample {
     private readonly input = viewChild.required(KbqTagInput, { read: ElementRef });
 
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly availableProtocols = AVAILABLE_PROTOCOLS;
+    protected readonly availableProtocols = [...KNOWN_PROTOCOLS];
     protected readonly warningProtocols = WARNING_PROTOCOLS;
     protected readonly formControl = new FormControl(['TLS 1.3', 'SSL', 'FTP'], protocolValidator);
 

@@ -96,7 +96,7 @@ export class TagAutocompleteWithFormControlValidatorsExample {
     private readonly tags = toSignal(this.formControl.valueChanges, { initialValue: this.formControl.value });
 
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly availableProtocols = AVAILABLE_PROTOCOLS;
+    protected readonly availableProtocols = [...KNOWN_PROTOCOLS];
     protected readonly warningProtocols = WARNING_PROTOCOLS;
     protected readonly query = signal('');
     protected readonly filteredOptions = computed(() => {
