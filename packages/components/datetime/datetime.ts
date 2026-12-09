@@ -340,11 +340,12 @@ export class KbqDatetime<D>
     /** Focuses the first part left empty, the date part when there is none. */
     focus(options?: FocusOptions): void {
         const dateInput = this.dateInput();
+        const timeInput = this.timeInput();
         const timeElement = this.timeElement()?.nativeElement;
 
-        if (!dateInput || !timeElement) return;
+        if (!dateInput || !timeInput || !timeElement) return;
 
-        const target = !dateInput.empty() && !timeElement.value ? timeElement : dateInput.elementRef.nativeElement;
+        const target = !dateInput.empty() && timeInput.empty() ? timeElement : dateInput.elementRef.nativeElement;
 
         target.focus(options);
     }
@@ -515,11 +516,11 @@ export class KbqDatetime<D>
      * it is the one being typed in.
      */
     private writeParts(value: D | null, force: boolean = false): void {
-        if (force || !this.sameDateTime(this.dateControl.value, value)) {
+        if (force || !this.sameDate(this.dateControl.value, value)) {
             this.dateControl.setValue(value, { emitEvent: false });
         }
 
-        if (force || !this.sameDateTime(this.timeControl.value, value)) {
+        if (force || !this.sameTime(this.timeControl.value, value)) {
             this.timeControl.setValue(value, { emitEvent: false });
         }
 
@@ -541,7 +542,7 @@ export class KbqDatetime<D>
             this.adapter.getDate(date),
             time ? this.adapter.getHours(time) : 0,
             time ? this.adapter.getMinutes(time) : 0,
-            time ? this.adapter.getSeconds(time) : 0,
+            current ? this.adapter.getSeconds(current) : time && this.hasSeconds() ? this.adapter.getSeconds(time) : 0,
             current ? this.adapter.getMilliseconds(current) : 0
         );
     }
@@ -553,11 +554,24 @@ export class KbqDatetime<D>
 
         if (!dateInput || !timeInput || this.focusedState()) return null;
 
-        // From the elements: the `empty` signals of the parts follow a text erased by the browser a render later.
-        const halfFilled = !dateInput.viewValue !== !timeInput.viewValue;
-        const unparsed = this.dateControl.hasError(DATE_PARSE_ERROR) || this.timeControl.hasError(TIME_PARSE_ERROR);
+        const dateError = this.dateControl.getError(DATE_PARSE_ERROR);
+        const timeError = this.timeControl.getError(TIME_PARSE_ERROR);
+        const dateFilled = this.isPartFilled(dateInput.viewValue) || !!dateError;
+        const timeFilled = this.isPartFilled(timeInput.viewValue) || !!timeError;
+        const halfFilled = dateFilled !== timeFilled;
+        const unparsed = !!dateError || !!timeError;
 
-        return halfFilled || unparsed ? `${dateInput.viewValue} ${timeInput.viewValue}`.trim() : null;
+        if (!halfFilled && !unparsed) return null;
+
+        const dateText = dateError?.text ?? (this.isPartFilled(dateInput.viewValue) ? dateInput.viewValue : '');
+        const timeText = timeError?.text ?? (this.isPartFilled(timeInput.viewValue) ? timeInput.viewValue : '');
+
+        return `${dateText} ${timeText}`.trim();
+    }
+
+    /** Whether a part shows real digits, as opposed to an empty string or a mask template. */
+    private isPartFilled(viewValue: string): boolean {
+        return /\d/.test(viewValue);
     }
 
     private revalidateOnParseErrorChange(): void {
@@ -565,8 +579,11 @@ export class KbqDatetime<D>
     }
 
     private onKeydown(event: KeyboardEvent): void {
-        const dateElement = this.dateInput()?.elementRef.nativeElement;
+        const dateInput = this.dateInput();
+        const timeInput = this.timeInput();
+        const dateElement = dateInput?.elementRef.nativeElement;
         const timeElement = this.timeElement()?.nativeElement;
+        const dateFormat = dateInput?.dateInputFormat ?? '';
 
         if (!dateElement || !timeElement || hasModifierKey(event)) return;
 
@@ -579,14 +596,18 @@ export class KbqDatetime<D>
             } else if (/^\d$/.test(event.key)) {
                 this.advanceToTimeOnceDateIsTyped(dateElement, timeElement);
             }
-        } else if (target === timeElement) {
+        } else if (target === timeElement && timeInput) {
             const leavesTime =
                 (keyCode === LEFT_ARROW && timeElement.selectionStart === 0) ||
-                (keyCode === BACKSPACE && !timeElement.value);
+                (keyCode === BACKSPACE && timeInput.empty());
 
             if (leavesTime) {
                 this.moveFocus(event, dateElement);
-                kbqSetSelectionRange(dateElement, this.lastPartStart(dateElement.value), dateElement.value.length);
+                kbqSetSelectionRange(
+                    dateElement,
+                    this.lastPartStart(dateElement.value, dateFormat),
+                    dateElement.value.length
+                );
             }
         }
     }
@@ -605,21 +626,27 @@ export class KbqDatetime<D>
      * timers from here run after both: each is queued behind the one the date input has set by then.
      */
     private advanceToTimeOnceDateIsTyped(dateElement: HTMLInputElement, timeElement: HTMLInputElement): void {
-        const { value, selectionStart } = dateElement;
-        const length = this.dateInput()!.dateInputFormat.length;
-        const typesLastPart = value.length < length && (selectionStart ?? 0) >= this.lastPartStart(value);
+        const format = this.dateInput()!.dateInputFormat;
+        const typesLastPart = (dateElement.selectionStart ?? 0) >= this.lastPartStart(dateElement.value, format);
 
-        // Two separators before the caret: the first digits of an empty field are its first part, not its last.
-        if (!typesLastPart || value.replace(/\d/g, '').length < 2) return;
+        if (!typesLastPart) return;
 
         const afterDateInput = (work: () => void) => setTimeout(() => setTimeout(() => setTimeout(work)));
 
         afterDateInput(() => {
-            if (dateElement.value.length !== length || this.document.activeElement !== dateElement) return;
+            if (this.document.activeElement !== dateElement) return;
+            if (!this.isDateInputComplete()) return;
 
             this.focusMonitor.focusVia(timeElement, this.modalityDetector.mostRecentModality ?? 'program');
-            this.selectHours(timeElement);
+            timeElement.select();
         });
+    }
+
+    /** Whether the date part has a complete, parseable value rather than a mask template. */
+    private isDateInputComplete(): boolean {
+        const dateInput = this.dateInput();
+
+        return !!dateInput && !dateInput.empty() && !/\p{L}/u.test(dateInput.viewValue);
     }
 
     private onPaste(event: ClipboardEvent): void {
@@ -682,12 +709,35 @@ export class KbqDatetime<D>
     }
 
     /** Index the last part of a rendered date starts at: the year of `11.11.2026`, the day of `2026-11-11`. */
-    private lastPartStart(text: string): number {
-        return text.search(/\d*$/);
+    private lastPartStart(text: string, format: string): number {
+        const separator = format.match(/[^a-zA-Z]/)?.[0] ?? '';
+        const lastSeparator = separator ? text.lastIndexOf(separator) : -1;
+
+        return lastSeparator >= 0 ? lastSeparator + 1 : 0;
     }
 
     private sameDateTime(first: D | null, second: D | null): boolean {
         return first !== null && second !== null ? this.adapter.compareDateTime(first, second) === 0 : first === second;
+    }
+
+    private sameDate(first: D | null, second: D | null): boolean {
+        if (first === null || second === null) return first === second;
+
+        return (
+            this.adapter.getYear(first) === this.adapter.getYear(second) &&
+            this.adapter.getMonth(first) === this.adapter.getMonth(second) &&
+            this.adapter.getDate(first) === this.adapter.getDate(second)
+        );
+    }
+
+    private sameTime(first: D | null, second: D | null): boolean {
+        if (first === null || second === null) return first === second;
+
+        return (
+            this.adapter.getHours(first) === this.adapter.getHours(second) &&
+            this.adapter.getMinutes(first) === this.adapter.getMinutes(second) &&
+            this.adapter.getSeconds(first) === this.adapter.getSeconds(second)
+        );
     }
 
     private validOrNull(value: unknown): D | null {
