@@ -341,6 +341,7 @@ interface DateTimeObject {
         '(change)': 'onChange()',
         '(focus)': 'focusChanged(true)',
         '(blur)': 'onBlur()',
+        '(click)': 'onClick()',
         '(keydown)': 'onKeyDown($event)'
     },
     // Covers the strings this input renders itself. The calendar is created through `<kbq-datepicker>`, a
@@ -812,6 +813,17 @@ export class KbqDatepickerInput<D>
         if (isFocused !== this.focused()) {
             this.focusedValue.set(isFocused);
             this.onTouched();
+
+            if (isFocused && this.isEmpty()) {
+                this.selectFirstSegment();
+            }
+        }
+    }
+
+    /** Normalizes a click into an empty template so typing starts at the first segment. */
+    onClick(): void {
+        if (this.isEmpty()) {
+            this.selectFirstSegment();
         }
     }
 
@@ -1305,9 +1317,21 @@ export class KbqDatepickerInput<D>
 
         this.setViewValue(value);
 
+        const segment = this.mask.getSegmentAt(position);
+
         const nextPosition = this.mask.getPositionAtDigitIndex(targetDigitIndex + 1);
 
-        this.setSelection(nextPosition, nextPosition);
+        if (segment && position === segment.end - 1) {
+            const nextSegment = this.mask.getNextSegment(segment);
+
+            if (nextSegment) {
+                this.setSelection(nextSegment.start, nextSegment.end);
+            } else {
+                this.setSelection(nextPosition, nextPosition);
+            }
+        } else {
+            this.setSelection(nextPosition, nextPosition);
+        }
 
         this.defer(this.onInput);
     }
@@ -1394,6 +1418,14 @@ export class KbqDatepickerInput<D>
             if (firstSegment) {
                 this.setSelection(firstSegment.start, firstSegment.end);
             }
+        }
+    }
+
+    private selectFirstSegment(): void {
+        const firstSegment = this.mask.segments[0];
+
+        if (firstSegment) {
+            this.setSelection(firstSegment.start, firstSegment.end);
         }
     }
 
