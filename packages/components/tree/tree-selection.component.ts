@@ -1132,7 +1132,9 @@ export class KbqTreeSelection<T = any, K = T>
                 this.keyManager.setPreviousItemActive();
             }
         } else if ([SPACE, ENTER].includes(keyCode)) {
-            this.toggleFocusedOption();
+            if (!this.activateActiveRowToggle(event)) {
+                this.toggleFocusedOption();
+            }
 
             return;
         } else if (keyCode === HOME) {
@@ -1309,6 +1311,28 @@ export class KbqTreeSelection<T = any, K = T>
             this.selectionModel.toggle(focusedOption.data);
             this.emitChangeEvent(focusedOption);
         }
+    }
+
+    /**
+     * Activates the toggle of the active row for a key the tree receives instead of the row itself: a searchable
+     * tree select keeps focus in its search field and delegates Enter and Space here.
+     *
+     * Returns whether the toggle was activated. A key pressed on the row or on a control inside it belongs to
+     * that element — the row's own handler covers it — so it is left alone.
+     */
+    private activateActiveRowToggle(event: KeyboardEvent): boolean {
+        const option = this.keyManager.activeItem;
+
+        if (!option?.isRowToggleActivatable(event)) return false;
+
+        const target = event.target as Node | null;
+
+        if (target && option.getHostElement().contains(target)) return false;
+
+        event.preventDefault();
+        option.activateRowToggle(event);
+
+        return true;
     }
 
     /** @docs-private */

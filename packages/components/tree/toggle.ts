@@ -35,7 +35,8 @@ export class KbqTreeNodeToggleBaseDirective<T> {
     /** Set while a filter is active: filtering already decides what is expanded. */
     private readonly filterDisabled = toSignal(
         this.tree.treeControl.filterModel.changed.pipe(map(() => this.tree.treeControl.hasActiveFilter)),
-        { initialValue: false }
+        // A row created after the filter was applied never sees the emission that would have set this.
+        { initialValue: this.tree.treeControl.hasActiveFilter }
     );
     private readonly disabledState = computed(() => this.disabledInput() || this.filterDisabled());
 
