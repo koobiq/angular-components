@@ -694,6 +694,48 @@ describe('KbqDatepicker', () => {
                 expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
             });
 
+            it('moves the caret to the segment after a separator instead of back to the first one', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+                input.setSelectionRange(2, 2);
+
+                // A real period key reports VK_OEM_PERIOD rather than the character code the digit
+                // helper uses, and must be taken as the separator it is.
+                dispatchKeyboardEvent(input, 'keydown', 190, undefined, '.');
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+            });
+
+            it('rebuilds the template when the placeholder input changes', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerWithDynamicPlaceholder, [KbqLuxonDateModule]);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.value).toBe('дд.мм.гггг');
+
+                fixture.componentInstance.placeholder.set('yy.mm.dd');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(input.placeholder).toBe('yy.mm.dd');
+                expect(input.value).toBe('yy.mm.dddd');
+            });
+
             it('selects the first segment when the empty mask is focused or clicked', () => {
                 const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
 
@@ -3874,6 +3916,17 @@ class DatepickerWithEvents {
     `
 })
 class DatepickerWithDefaultPlaceholder {}
+
+@Component({
+    imports: [KbqDatepickerModule],
+    template: `
+        <input [kbqDatepicker]="d" [placeholder]="placeholder()" />
+        <kbq-datepicker #d />
+    `
+})
+class DatepickerWithDynamicPlaceholder {
+    readonly placeholder = signal('дд.мм.гггг');
+}
 
 @Component({
     imports: [KbqDatepickerModule],

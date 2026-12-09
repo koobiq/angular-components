@@ -307,7 +307,7 @@ export class KbqTimepicker<D>
     private lastValueValid = false;
     private control?: AbstractControl;
     private separator = ':';
-    private mask: KbqDateTimeMask = kbqCreateDateTimeMask(this.timeInputFormat, 'time', this.timeFormatPlaceholder);
+    private mask: KbqDateTimeMask = kbqCreateDateTimeMask(this.timeInputFormat, 'time', this.placeholder());
 
     /** Start of the part a caret key selects on a timer, until the selection lands there. */
     private pendingCaret: { start: number } | null = null;
@@ -405,6 +405,9 @@ export class KbqTimepicker<D>
         effect(() => {
             this.localeConfiguration();
             this.format();
+            // The template localizes its segment characters from the placeholder, so a new one
+            // has to rebuild the mask even when the format itself stays the same.
+            this.placeholderInput();
 
             // Re-assigning the value re-runs it through the date adapter, which formats on the new locale
             // and the new format. Only a complete value: with none, partial digits are carried to the new
@@ -554,7 +557,11 @@ export class KbqTimepicker<D>
         }
     }
 
-    /** @docs-private */
+    /**
+     * Normalizes the caret to the first segment when an empty input is clicked.
+     *
+     * @docs-private
+     */
     onClick(): void {
         if (this.isEmpty()) {
             this.selectFirstSegment();
@@ -734,7 +741,16 @@ export class KbqTimepicker<D>
             const selectionStart = this.selectionStart ?? 0;
             const selectionEnd = this.selectionEnd ?? 0;
 
-            if (selectionStart !== selectionEnd) {
+            if (
+                event.key === this.separator &&
+                selectionStart === selectionEnd &&
+                !this.mask.getSegmentAt(selectionStart)
+            ) {
+                // The caret is on a literal separator already: the key moves on to the segment after
+                // it instead of being inserted as a second character or wrapped back to the start.
+                this.advanceToNextSegment(selectionStart);
+                setTimeout(this.onInput);
+            } else if (selectionStart !== selectionEnd) {
                 this.incorrectInput.emit();
             } else {
                 const compactValue = this.mask.getDigits(value);
@@ -931,7 +947,21 @@ export class KbqTimepicker<D>
     }
 
     private setTimeFormat(format: string): void {
-        this.mask = kbqCreateDateTimeMask(format, 'time', this.timeFormatPlaceholder);
+        this.mask = kbqCreateDateTimeMask(format, 'time', this.placeholder());
+    }
+
+    private advanceToNextSegment(position: number): void {
+        const segment = this.mask.getSegmentAt(position);
+
+        // A caret that sits on a separator belongs to the segment before it: the next segment is
+        // the one that follows the separator, not the one the fallback would wrap around to.
+        const nextSegment = segment
+            ? this.mask.getNextSegment(segment)
+            : this.mask.segments.find((candidate) => candidate.start > position);
+
+        if (nextSegment) {
+            this.setSelection(nextSegment.start, nextSegment.end);
+        }
     }
 
     private selectFirstSegment(): void {

@@ -46,6 +46,8 @@ In most cases, the field is empty, showing only the input mask. In other cases, 
 
 ### Validation
 
+An empty field shows the mask template as its DOM value, so native HTML5 `required` validation does not report it as missing. Add `Validators.required` to the form control to validate an empty time.
+
 #### Validation during input
 
 ##### Entering letters and symbols
