@@ -97,6 +97,7 @@ export class KbqTimepicker<D> implements KbqFormFieldControl<D>, ControlValueAcc
     ngOnChanges(changes: SimpleChanges): void;
     // (undocumented)
     onBlur(): void;
+    onClick(): void;
     onContainerClick(): void;
     protected onDrop(event: DragEvent): void;
     // (undocumented)
