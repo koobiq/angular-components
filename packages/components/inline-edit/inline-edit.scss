@@ -228,8 +228,11 @@
     }
 }
 
-// One line in view mode. The row already pads itself; this class only truncates.
-.kbq-inline-edit-input__text {
+// One line in view mode. The row already pads itself; these classes only truncate.
+.kbq-inline-edit-input__text,
+.kbq-inline-edit-select__text,
+.kbq-inline-edit-date__text,
+.kbq-inline-edit-datetime__text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -239,13 +242,6 @@
 .kbq-inline-edit-textarea__text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-}
-
-// One line in view mode, like the input preset.
-.kbq-inline-edit-select__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .kbq-inline-edit-select__badges {
