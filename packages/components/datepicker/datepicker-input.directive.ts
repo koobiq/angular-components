@@ -1380,12 +1380,20 @@ export class KbqDatepickerInput<D>
             segment = this.mask.segments[this.mask.segments.length - 1];
         }
 
+        if (!segment) {
+            return;
+        }
+
         const nextSegment = this.mask.getNextSegment(segment);
 
         if (nextSegment) {
             this.setSelection(nextSegment.start, nextSegment.end);
         } else {
-            this.setSelection(this.mask.segments[0].start, this.mask.segments[0].end);
+            const firstSegment = this.mask.segments[0];
+
+            if (firstSegment) {
+                this.setSelection(firstSegment.start, firstSegment.end);
+            }
         }
     }
 
@@ -1813,19 +1821,6 @@ export class KbqDatepickerInput<D>
         this.defer(() => {
             const [, , endPositionOfCurrentDigit] = this.getDateEditMetrics(cursorPos);
             const [, selectionStart, selectionEnd] = this.getDateEditMetrics(endPositionOfCurrentDigit + 1);
-
-            this.setSelection(selectionStart, selectionEnd);
-        });
-    }
-
-    private selectNextDigit(cursorPos: number, cycle: boolean = false): void {
-        this.defer(() => {
-            const lastValue = cycle ? 0 : cursorPos;
-            const nextSeparatorPos: number = this.viewValue.indexOf(this.separator, cursorPos);
-
-            const newCursorPos = nextSeparatorPos > 0 ? nextSeparatorPos + 1 : lastValue;
-
-            const [, selectionStart, selectionEnd] = this.getDateEditMetrics(newCursorPos);
 
             this.setSelection(selectionStart, selectionEnd);
         });
