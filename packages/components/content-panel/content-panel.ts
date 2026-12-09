@@ -1,4 +1,5 @@
 import {
+    ANIMATION_MODULE_TYPE,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -26,8 +27,8 @@ import { debounceTime, firstValueFrom, isObservable, type Observable, Subject } 
 import { KbqButtonModule, KbqButtonStyles } from '@koobiq/components/button';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
+    KBQ_ANIMATIONS_CONFIG,
     kbqAfterAnimations,
-    kbqAnimationsDisabled,
     KbqComponentColors,
     KbqLocaleOverridesDirective,
     KbqOverflowShadowContainer,
@@ -379,6 +380,11 @@ export class KbqContentPanelContainer implements OnInit {
     private readonly destroyRef = inject(DestroyRef);
     private readonly errorHandler = inject(ErrorHandler);
 
+    /** @docs-private */
+    protected readonly animationsDisabled =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
+
     private readonly content = viewChild.required(KbqScrollbar, { read: ElementRef });
 
     private contentAnimation?: { destroy(): void };
@@ -416,9 +422,6 @@ export class KbqContentPanelContainer implements OnInit {
      * @docs-private
      */
     protected readonly contentAnimating = signal(false);
-
-    /** @docs-private */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
 
     /**
      * Whether state is currently persisted for this panel — restored on init, or written since.

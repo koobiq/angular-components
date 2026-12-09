@@ -3,6 +3,7 @@ import { BasePortalOutlet, CdkPortalOutlet, type ComponentPortal, type TemplateP
 import {
     afterNextRender,
     type AfterRenderRef,
+    ANIMATION_MODULE_TYPE,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
@@ -19,7 +20,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { type Observable, Subject } from 'rxjs';
-import { kbqAfterAnimations, kbqAnimationsDisabled } from '@koobiq/components/core';
+import { KBQ_ANIMATIONS_CONFIG, kbqAfterAnimations } from '@koobiq/components/core';
 import {
     type KbqSidepanelAnimationEvent,
     KbqSidepanelAnimationState,
@@ -54,6 +55,7 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
         '[attr.aria-label]': 'sidepanelConfig.ariaLabel ?? null',
         '[attr.aria-labelledby]': 'ariaLabelledBy',
         '[class.kbq-animations-disabled]': 'animationsDisabled',
+        '[class.kbq-sidepanel-container_exiting]': 'isExiting()',
         '[style.transform]': 'stateTransform()',
         '[style.opacity]': 'stateOpacity()'
     }
@@ -63,6 +65,11 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private changeDetectorRef = inject(ChangeDetectorRef);
     private readonly injector = inject(Injector);
     sidepanelConfig = inject(KbqSidepanelConfig);
+
+    /** Whether the sidepanel moves without motion. */
+    protected readonly animationsDisabled =
+        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
+        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
 
     /** The portal outlet inside of this container into which the content will be loaded. */
     readonly portalOutlet = viewChild.required(CdkPortalOutlet);
@@ -83,9 +90,6 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
 
     /** Whether the component has been destroyed. */
     private destroyed?: boolean;
-
-    /** Whether the sidepanel moves without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
 
     /** ID for the container DOM element, assigned by the `KbqSidepanelRef` created along with the container. */
     id = '';
@@ -147,6 +151,9 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
                 return 1;
         }
     });
+
+    /** @docs-private */
+    protected readonly isExiting = computed(() => this.animationState() === KbqSidepanelAnimationState.Hidden);
 
     /** Whether the panel exposes the clickable indent strip of the sidepanel stacked underneath it. */
     get withIndent(): boolean {

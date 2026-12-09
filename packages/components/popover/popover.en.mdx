@@ -102,7 +102,7 @@ The close button can be placed in the header or in the top right corner when the
 
 #### Confirming an action
 
-`[kbqPopoverConfirm]` is a ready-made variant of the popover that asks the user to confirm an action. It has neither a header nor a footer: the panel holds the question and a single confirming button, emits `confirm` when that button is pressed, and closes itself.
+`[kbqPopoverConfirm]` displays a question and a confirmation button. Pressing the confirmation button emits `confirm` and closes the popover.
 
 ```html
 <button kbq-button kbqPopoverConfirm (confirm)="deleteReport()">Delete</button>
@@ -116,13 +116,16 @@ Both strings are optional and can be set per trigger:
     kbqPopoverConfirm
     kbqPopoverConfirmText="Delete the report?"
     kbqPopoverConfirmButtonText="Delete"
+    kbqPopoverConfirmCancelButtonText="Cancel"
     (confirm)="deleteReport()"
 >
     Delete
 </button>
 ```
 
-Left unbound, the question and the button caption come from the `popoverConfirm` section of the active locale, so an application that switched its locale gets the translated wording without configuring anything. To override the wording for a whole application — or for any part of it — provide `KBQ_POPOVER_CONFIRM_TEXT` and `KBQ_POPOVER_CONFIRM_BUTTON_TEXT`: an input beats the provider, and the provider beats the locale.
+The question and confirmation button label default to the `popoverConfirm` section of the active locale. Use the `KBQ_POPOVER_CONFIRM_TEXT` and `KBQ_POPOVER_CONFIRM_BUTTON_TEXT` providers to override them for all or part of the application. An input takes precedence over a provider, and a provider takes precedence over the locale.
+
+`kbqPopoverConfirmCancelButtonText` adds a Cancel button and gives it initial focus. Pressing Cancel or `Escape` closes the popover and returns focus to the trigger without confirming the action.
 
 #### Opening next to a text selection
 

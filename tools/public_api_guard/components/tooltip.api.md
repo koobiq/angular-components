@@ -77,6 +77,7 @@ export interface KbqExclusiveTooltip {
 // @public (undocumented)
 export class KbqTooltipComponent extends KbqPopUp implements AfterViewInit {
     protected afterShowAnimation(): void;
+    protected readonly animationsDisabled: boolean;
     applyOffset(): void;
     // (undocumented)
     protected arrowCenterInset: number;

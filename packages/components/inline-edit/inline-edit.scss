@@ -202,7 +202,7 @@
     .kbq-inline-edit__action-buttons_enter {
         @include animation.kbq-animations-off();
 
-        animation: kbq-inline-edit-action-buttons-enter 50ms cubic-bezier(0, 0, 0.2, 1);
+        animation: kbq-inline-edit-action-buttons-enter var(--kbq-duration-xs) var(--kbq-easing-enter);
     }
 
     &.kbq-inline-edit__panel_select .kbq-inline-edit__control-container {

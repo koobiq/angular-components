@@ -77,7 +77,7 @@
 
         pointer-events: none;
 
-        transition: background 0.2s ease-in-out;
+        transition: background var(--kbq-duration-s) var(--kbq-easing-normal);
     }
 
     // Two classes outweigh the single-class base rule above, so no `!important` is needed to drop the
@@ -110,7 +110,7 @@
 
                 pointer-events: none;
 
-                transition: background 0.2s ease-in-out;
+                transition: background var(--kbq-duration-s) var(--kbq-easing-normal);
             }
         }
 
@@ -342,7 +342,7 @@
         background: var(--kbq-line-contrast);
         border-radius: var(--kbq-size-3xs) var(--kbq-size-3xs) 0 0;
 
-        transition: all 0.2s ease-in-out;
+        transition: all var(--kbq-duration-xl) var(--kbq-easing-normal);
 
         &.kbq-disabled {
             background: var(--kbq-states-icon-disabled);

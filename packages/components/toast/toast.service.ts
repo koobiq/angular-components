@@ -67,22 +67,17 @@ let templateId = 0;
 /** `ParentNode.moveBefore()`, which TypeScript does not declare yet. */
 type StatePreservingParent = ParentNode & { moveBefore?(node: Node, child: Node | null): void };
 
-/** Where a CSS animation in a subtree had got to. */
-type AnimationProgress = { target: Element | null; name: string; time: CSSNumberish | null };
-
-const cssAnimationsIn = (element: Element): CSSAnimation[] =>
+const cssMotionsIn = (element: Element): (CSSAnimation | CSSTransition)[] =>
     (element.getAnimations?.({ subtree: true }) ?? []).filter(
-        (animation): animation is CSSAnimation => 'animationName' in animation
+        (animation): animation is CSSAnimation | CSSTransition =>
+            'animationName' in animation || 'transitionProperty' in animation
     );
 
 const targetOf = (animation: Animation): Element | null => (animation.effect as KeyframeEffect | null)?.target ?? null;
 
-/**
- * Moves `node` right after `reference` without starting the CSS animations inside it over, as taking a node out of
- * the DOM and putting it back does: the exit animation of a leaving toast would be cancelled, and every visible toast
- * would slide in again. `moveBefore()` keeps them running; where it is missing, each restarted animation is set back
- * to the time it had reached, and one that had ended is ended again.
- */
+const nameOf = (animation: CSSAnimation | CSSTransition): string =>
+    'animationName' in animation ? animation.animationName : animation.transitionProperty;
+
 const moveAfter = (node: Element, reference: ChildNode): void => {
     const parent = reference.parentNode as StatePreservingParent | null;
 
@@ -92,23 +87,38 @@ const moveAfter = (node: Element, reference: ChildNode): void => {
         return;
     }
 
-    const progress: AnimationProgress[] = cssAnimationsIn(node).map((animation) => ({
+    const progress = cssMotionsIn(node).map((animation) => ({
+        animation,
         target: targetOf(animation),
-        name: animation.animationName,
+        name: nameOf(animation),
         time: animation.currentTime
     }));
 
     reference.after(node);
 
-    for (const animation of cssAnimationsIn(node)) {
+    const restarted = cssMotionsIn(node);
+
+    for (const animation of restarted) {
         const reached = progress.find(
-            ({ target, name }) => target === targetOf(animation) && name === animation.animationName
+            ({ target, name }) => target === targetOf(animation) && name === nameOf(animation)
         );
 
         if (reached) {
             if (reached.time !== null) animation.currentTime = reached.time;
         } else if (animation.effect?.getComputedTiming().endTime !== Infinity) {
             animation.finish();
+        }
+    }
+
+    for (const { animation, target, name, time } of progress) {
+        if (
+            'transitionProperty' in animation &&
+            animation.playState === 'idle' &&
+            time !== null &&
+            !restarted.some((motion) => targetOf(motion) === target && nameOf(motion) === name)
+        ) {
+            animation.play();
+            animation.currentTime = time;
         }
     }
 };

@@ -8,11 +8,12 @@ import {
     type PositionStrategy,
     type ScrollStrategy
 } from '@angular/cdk/overlay';
-import { _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
+import { _getFocusedElementPierceShadowDom, Platform } from '@angular/cdk/platform';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { DOCUMENT } from '@angular/common';
 import {
     afterNextRender,
+    type AfterRenderRef,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
@@ -22,6 +23,7 @@ import {
     InjectionToken,
     Injector,
     input,
+    MAX_ANIMATION_TIMEOUT,
     type OnChanges,
     type OnDestroy,
     output,
@@ -39,6 +41,8 @@ import {
     KBQ_OVERLAY_LAYERS,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
+    kbqAnimationsSettled,
+    kbqConnectedOverlayExit,
     KbqLocaleOverridesDirective
 } from '@koobiq/components/core';
 import { KbqCalendar } from './calendar.component';
@@ -97,6 +101,7 @@ export const KBQ_DATEPICKER_SCROLL_STRATEGY_FACTORY_PROVIDER = {
     host: {
         class: 'kbq-datepicker__content',
         '[class.kbq-datepicker__content_leave]': "animationState === 'void'",
+        '[class.kbq-connected-overlay_closing]': "animationState === 'void'",
         '[class.kbq-animations-disabled]': 'animationsDisabled'
     },
     exportAs: 'kbqDatepickerContent'
@@ -114,7 +119,7 @@ export class KbqDatepickerContent<D> implements OnDestroy {
     private readonly currentAnimationState = signal<'enter' | 'void'>('enter');
 
     /** Whether the panel opens and closes without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled = kbqAnimationsDisabled(false);
 
     /** Emits when the exit animation has finished. */
     readonly animationDone = new Subject<void>();
@@ -163,6 +168,7 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
     private overlay = inject(Overlay);
     private readonly overlayLayers = inject(KBQ_OVERLAY_LAYERS);
     private readonly injector = inject(Injector);
+    private readonly platform = inject(Platform);
     private viewContainerRef = inject(ViewContainerRef);
     private dir = inject(Directionality, { optional: true })!;
     protected readonly document = inject<Document>(DOCUMENT);
@@ -239,6 +245,9 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
     /** Subscription to value changes in the associated input element. */
     private inputSubscription = Subscription.EMPTY;
     private closeSubscription = Subscription.EMPTY;
+    private readonly overlayExit = kbqConnectedOverlayExit();
+    private enterMotionRenderRef: AfterRenderRef | null = null;
+    private enterMotionRun = 0;
 
     /** Emits when the datepicker is disabled. */
     readonly disabledChange = new Subject<boolean>();
@@ -357,6 +366,8 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
 
     ngOnDestroy() {
         // Before `close()`: a datepicker going away takes its popup along without playing the exit animation.
+        this.cancelEnterMotion();
+        this.overlayExit.finish();
         this.destroyOverlay();
         this.close();
         this.inputSubscription.unsubscribe();
@@ -465,11 +476,25 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
         if (this.popupComponentRef?.hostView.destroyed) {
             this.destroyOverlay();
         } else if (this.popupComponentRef) {
-            const instance = this.popupComponentRef.instance;
+            const popup = this.popupComponentRef;
+            const { instance } = popup;
 
-            instance.startExitAnimation();
+            this.cancelEnterMotion();
+            instance.animationState = 'void';
 
-            instance.animationDone.pipe(take(1)).subscribe(() => this.destroyOverlay());
+            const detach = (): void => {
+                if (this.popupComponentRef === popup && instance.animationState === 'void') this.destroyOverlay();
+            };
+
+            const animated = this.overlayExit.start(this.popupRef, popup.location.nativeElement, () => {
+                instance.animationDone.next();
+                detach();
+            });
+
+            if (!animated) {
+                instance.animationDone.pipe(take(1)).subscribe(detach);
+                instance.startExitAnimation();
+            }
         }
 
         if (restoreFocus) {
@@ -484,8 +509,13 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
     /** Destroys the current overlay. */
     private destroyOverlay() {
         if (this.popupRef) {
-            this.popupRef.dispose();
+            const overlay = this.popupRef;
+
+            this.cancelEnterMotion();
+            this.closeSubscription.unsubscribe();
+            this.closeSubscription = Subscription.EMPTY;
             this.popupRef = this.popupComponentRef = null;
+            overlay.dispose();
         }
     }
 
@@ -501,20 +531,86 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
             );
         }
 
-        // The popup of the last opening may still be playing its exit: disposed once that ends, it would close this one.
-        if (this.popupComponentRef?.instance.animationState === 'void') {
+        const popup = this.popupRef;
+        const instance = this.popupComponentRef?.instance;
+
+        if (popup && instance?.animationState === 'void') {
+            const config = popup.getConfig();
+            const sameBackdrop =
+                config.hasBackdrop === this.hasBackdrop && config.backdropClass === this.backdropClass();
+
+            if (sameBackdrop && this.overlayExit.cancel()) {
+                instance.animationState = 'enter';
+                instance.calendar().activeDate = this.startAt ?? this.dateAdapter.today();
+                popup.updatePosition();
+
+                return;
+            }
+
+            this.overlayExit.finish();
             this.destroyOverlay();
         }
 
-        if (!this.popupRef) {
-            this.createPopup(datepickerInput);
-        }
+        if (!this.popupRef) this.createPopup(datepickerInput);
 
-        if (!this.popupRef!.hasAttached()) {
-            this.popupComponentRef = this.popupRef!.attach(this.calendarPortal);
+        const overlay = this.popupRef!;
 
-            // Update the position once the calendar has rendered.
-            afterNextRender(() => this.popupRef?.updatePosition(), { injector: this.injector });
+        if (overlay.hasAttached()) return;
+
+        this.prepareEnterMotion(overlay);
+        this.popupComponentRef = overlay.attach(this.calendarPortal);
+    }
+
+    private prepareEnterMotion(overlay: OverlayRef): void {
+        if (!this.platform.isBrowser) return;
+
+        const run = ++this.enterMotionRun;
+        const pane = overlay.overlayElement;
+        const enteringClass = 'kbq-connected-overlay_entering';
+        const enterActiveClass = 'kbq-connected-overlay_enter-active';
+
+        pane.classList.remove(enteringClass, enterActiveClass);
+
+        overlay.addPanelClass(enteringClass);
+
+        this.enterMotionRenderRef = afterNextRender(
+            () => {
+                this.enterMotionRenderRef = null;
+
+                if (run !== this.enterMotionRun || !overlay.hasAttached()) return;
+
+                overlay.updatePosition();
+
+                overlay.removePanelClass(enteringClass);
+                overlay.addPanelClass(enterActiveClass);
+
+                const panel = pane.querySelector<HTMLElement>('.kbq-datepicker__content');
+                const settled = kbqAnimationsSettled(panel, this.injector.get(MAX_ANIMATION_TIMEOUT));
+
+                if (!settled) {
+                    pane.classList.remove(enterActiveClass);
+
+                    return;
+                }
+
+                void settled.then(() => {
+                    if (run === this.enterMotionRun) pane.classList.remove(enterActiveClass);
+                });
+            },
+            { injector: this.injector }
+        );
+    }
+
+    private cancelEnterMotion(): void {
+        this.enterMotionRun++;
+        this.enterMotionRenderRef?.destroy();
+        this.enterMotionRenderRef = null;
+
+        if (this.platform.isBrowser) {
+            this.popupRef?.overlayElement?.classList.remove(
+                'kbq-connected-overlay_entering',
+                'kbq-connected-overlay_enter-active'
+            );
         }
     }
 

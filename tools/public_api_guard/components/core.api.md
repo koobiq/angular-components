@@ -2816,7 +2816,7 @@ export interface KbqAnimationsConfig {
 }
 
 // @public
-export function kbqAnimationsDisabled(): boolean;
+export function kbqAnimationsDisabled(includeReducedMotion?: boolean): boolean;
 
 // @public
 export function kbqAnimationsSettled(element: Element | null | undefined, timeout?: number): Promise<void> | null;
@@ -2982,6 +2982,13 @@ export enum KbqComponentColors {
     // (undocumented)
     Warning = "warning"
 }
+
+// @public
+export function kbqConnectedOverlayExit(): {
+    start(overlay: OverlayRef | undefined | null, panel: HTMLElement | undefined | null, done: () => void): boolean;
+    cancel(): boolean;
+    finish(): void;
+};
 
 // @public
 export interface KbqConnectedOverlayOriginProvider {

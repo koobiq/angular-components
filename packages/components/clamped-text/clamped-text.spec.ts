@@ -429,7 +429,7 @@ describe('KbqClampedText', () => {
                         overflow: ['clip', 'clip'],
                         alignContent: ['flex-start', 'flex-start']
                     },
-                    { duration: 100, easing: 'ease-in-out' }
+                    { duration: 100, easing: 'cubic-bezier(.2, 0, .38, .9)' }
                 );
             });
 
@@ -448,7 +448,7 @@ describe('KbqClampedText', () => {
                         overflow: ['clip', 'clip'],
                         alignContent: ['flex-start', 'flex-start']
                     },
-                    { duration: 100, easing: 'ease-in-out' }
+                    { duration: 100, easing: 'cubic-bezier(.2, 0, .38, .9)' }
                 );
             });
 

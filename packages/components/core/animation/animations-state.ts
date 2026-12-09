@@ -30,7 +30,7 @@ export const KBQ_ANIMATIONS_CONFIG = new InjectionToken<KbqAnimationsConfig>('KB
  *
  * @docs-private
  */
-export function kbqAnimationsDisabled(): boolean {
+export function kbqAnimationsDisabled(includeReducedMotion = true): boolean {
     if (
         inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled ||
         inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations'
@@ -38,7 +38,9 @@ export function kbqAnimationsDisabled(): boolean {
         return true;
     }
 
-    return inject(KBQ_WINDOW).matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    return (
+        includeReducedMotion && (inject(KBQ_WINDOW).matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+    );
 }
 
 /**

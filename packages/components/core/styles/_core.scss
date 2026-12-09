@@ -1,13 +1,16 @@
 @use 'common/animation';
 @use 'common/overlay';
 @use 'common/connected-overlay';
+@use 'common/motion-tokens';
 @use 'common/visually-hidden';
 
 // Mixin that renders all of the core styles that are not theme-dependent.
 @mixin kbq-core() {
+    @include motion-tokens.kbq-motion-tokens();
     @include visually-hidden.a11y-visually-hidden();
     @include overlay.overlay();
     @include connected-overlay.kbq-connected-overlay-gap();
+    @include connected-overlay.kbq-connected-overlay-keyframes();
     // Shared `.kbq-progress` utility; depended on by `button` and `toggle`.
     @include animation.kbq-progress();
 }

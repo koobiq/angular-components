@@ -8,6 +8,7 @@ import {
     END,
     ENTER,
     ESCAPE,
+    hasModifierKey,
     HOME,
     LEFT_ARROW,
     PAGE_DOWN,
@@ -84,7 +85,8 @@ import {
     Subscription,
     switchMap,
     take,
-    takeUntil
+    takeUntil,
+    tap
 } from 'rxjs';
 import {
     ActiveDescendantKeyManager,
@@ -108,7 +110,9 @@ import {
     KBQ_SELECT_SCROLL_STRATEGY,
     KBQ_SELECT_SEARCH_POPUP,
     KbqAbstractSelect,
+    kbqAnimationsDisabled,
     KbqComponentColors,
+    kbqConnectedOverlayExit,
     KbqErrorStateTracker,
     kbqGetElementHeight,
     KbqLocaleOverridesDirective,
@@ -329,6 +333,9 @@ export class KbqSelect
     ngControl = inject(NgControl, { self: true, optional: true });
     private readonly scrollStrategyFactory = inject(KBQ_SELECT_SCROLL_STRATEGY);
     private readonly carrier = inject(KbqLocaleOverridesDirective, { self: true });
+
+    private readonly animationsDisabled = kbqAnimationsDisabled();
+    private readonly overlayExit = kbqConnectedOverlayExit();
 
     /** Localized strings of the select, following the active locale. */
     private readonly localeConfiguration = this.carrier.read('select', KBQ_SELECT_LOCALE_CONFIGURATION);
@@ -938,6 +945,7 @@ export class KbqSelect
     );
     private readonly focusedValue = signal(false);
     private readonly panelOpenValue = signal(false);
+    private readonly panelLeaving = signal(false);
     private readonly emptyValue = signal(false);
 
     /** @docs-private */
@@ -954,6 +962,11 @@ export class KbqSelect
 
     /** Whether virtual scrolling is enabled for the options panel. Defaults to `false`. */
     withVirtualScroll = false;
+
+    /** @docs-private */
+    protected get overlayPanelOpen(): boolean {
+        return this.panelOpen || this.panelLeaving();
+    }
 
     /**
      * Whether multiple options can be selected.
@@ -995,6 +1008,7 @@ export class KbqSelect
 
     /** Subscription to the close event of the overlay. */
     private closeSubscription = Subscription.EMPTY;
+    private optionPositionSubscription = Subscription.EMPTY;
 
     /** Subscription to the options panel scroll event used by `scrolledToBottom`. */
     private scrollSubscription = Subscription.EMPTY;
@@ -1469,6 +1483,7 @@ export class KbqSelect
         this.openedChange.complete();
 
         this.closeSubscription.unsubscribe();
+        this.optionPositionSubscription.unsubscribe();
         this.unsubscribeFromPanelResize();
 
         clearTimeout(this.openPanelTimeout);
@@ -1641,6 +1656,13 @@ export class KbqSelect
 
         if (!trigger || !this.contentReady) return;
 
+        const reopensBeforeDetach = !this.panelOpen && this.overlayDirQuery()?.overlayRef?.hasAttached();
+
+        if (reopensBeforeDetach) {
+            this.overlayExit.finish();
+            this.overlayDir.detachOverlay();
+        }
+
         // add check for form-field bounding rectangles, since it adds extra padding around the trigger
         this.triggerRect = (
             this.parentFormField?.getConnectedOverlayOrigin().nativeElement || trigger.nativeElement
@@ -1663,11 +1685,16 @@ export class KbqSelect
 
         this.keyManager.withHorizontalOrientation(null);
         this.highlightCorrectOption();
+
+        if (reopensBeforeDetach) this.overlayDir.attachOverlay();
+
         this._changeDetectorRef.markForCheck();
 
         // Set the font size on the panel element once it exists.
         afterNextRender(
             () => {
+                if (!this.panelOpen) return;
+
                 this.scrollActiveOptionIntoView();
 
                 if (this.triggerFontSize && this.overlayDir.overlayRef && this.overlayDir.overlayRef.overlayElement) {
@@ -1689,18 +1716,29 @@ export class KbqSelect
         untracked(() => {
             if (!this.panelOpen) return;
 
-            // the order of calls is important
-            this.resetSearch();
+            this.panelRender?.destroy();
             this.panelOpen = false;
+            this.closeSubscription.unsubscribe();
+            this.optionPositionSubscription.unsubscribe();
+            this.scrollSubscription.unsubscribe();
             this.unsubscribeFromPanelResize();
-            // Back to the two default sides, so the next open is not resolved against a first row that has since
-            // changed height.
-            this.positions = this.withOverlapPosition(this.positions, null) ?? this.positions;
             this.keyManager.withHorizontalOrientation(this.isRtl() ? 'rtl' : 'ltr');
+
+            const finish = () => {
+                this.panelLeaving.set(false);
+                this.resetSearch();
+                this.positions = this.withOverlapPosition(this.positions, null) ?? this.positions;
+                this.reportPanelRendered('void');
+            };
+
+            if (this.overlayExit.start(this.overlayDirQuery()?.overlayRef, this.panel()?.nativeElement, finish)) {
+                this.panelLeaving.set(true);
+            } else {
+                finish();
+            }
 
             this._changeDetectorRef.markForCheck();
             this.onTouched();
-            this.reportPanelRendered('void');
         });
     }
 
@@ -1834,12 +1872,11 @@ export class KbqSelect
         // without the per-session teardown each one would be layered on top of the previous ones. The
         // teardown sits after `delay(1)`, so closing also drops a repositioning that was scheduled but
         // has not fired yet — by then there is no overlay left to position.
-        this.options.changes
-            .pipe(delay(1), takeUntilDestroyed(this.destroyRef), takeUntil(this.closedStream))
-            .subscribe(() => {
-                this.updatePanelAnchor();
-                this.setOverlayPosition();
-            });
+        this.optionPositionSubscription.unsubscribe();
+        this.optionPositionSubscription = this.options.changes.pipe(delay(1)).subscribe(() => {
+            this.updatePanelAnchor();
+            this.setOverlayPosition();
+        });
 
         this.subscribeToPanelResize();
 
@@ -1880,7 +1917,8 @@ export class KbqSelect
             'kbq-select__panel',
             this.multilineOptions() && !this.withVirtualScroll ? 'kbq-select__panel_multiline' : '',
             this.getPanelTheme(),
-            this.customPanelClasses()
+            this.customPanelClasses(),
+            this.animationsDisabled ? 'kbq-animations-disabled' : ''
         ]
             .filter(Boolean)
             .join(' ');
@@ -2171,13 +2209,18 @@ export class KbqSelect
      * Includes outside pointer events and overlay detachments.
      */
     private closingActions() {
+        const overlay = this.overlayDir.overlayRef;
         // used for calling toggle on select from outside of component
-        const outsidePointerEvents = this.overlayDir
-            .overlayRef!.outsidePointerEvents()
+        const outsidePointerEvents = overlay
+            .outsidePointerEvents()
             .pipe(delay(0))
             .pipe(filter(() => !this.isCoveredByModal()));
+        const escape = overlay.keydownEvents().pipe(
+            filter((event) => event.keyCode === ESCAPE && !hasModifierKey(event)),
+            tap((event) => event.preventDefault())
+        );
 
-        return merge(outsidePointerEvents, this.overlayDir.overlayRef!.detachments());
+        return merge(outsidePointerEvents, escape, overlay.detachments());
     }
 
     /** Gets the height of the options container element. */

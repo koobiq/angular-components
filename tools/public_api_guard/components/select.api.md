@@ -222,6 +222,7 @@ export class KbqSelect extends KbqAbstractSelect implements AfterViewChecked, Af
     readonly optionSelectionChanges: Observable<KbqOptionSelectionChange>;
     protected get overlayDir(): CdkConnectedOverlay;
     protected overlayOrigin?: CdkOverlayOrigin | ElementRef;
+    protected get overlayPanelOpen(): boolean;
     readonly panel: _angular_core.Signal<ElementRef<any> | undefined>;
     readonly panelClass: _angular_core.InputSignal<string | string[] | Set<string> | Record<string, boolean>>;
     panelDoneAnimatingStream: Subject<string>;

@@ -1,11 +1,12 @@
 <div
     #popover
     role="dialog"
-    class="kbq-popover-confirm kbq-popover"
+    class="kbq-popover-confirm kbq-popover kbq-pop-up_exit-animated"
     [attr.aria-label]="confirmText"
     [id]="panelId"
     [class.kbq-popover_arrowless]="!arrow"
-    [cdkTrapFocus]="isTrapFocus"
+    [attr.inert]="visibility === 'hidden' ? '' : null"
+    [cdkTrapFocus]="isTrapFocus && visibility !== 'hidden'"
     [class]="classMap"
     [class.kbq-animations-disabled]="animationsDisabled"
     [class.kbq-popover_visible]="isVisible()"
@@ -13,9 +14,14 @@
     <div class="kbq-popover__container">
         <div class="kbq-popover__content" [class.kbq-popover__content_default-paddings]="defaultPaddings">
             <div>{{ confirmText }}</div>
-            <button kbq-button type="button" [color]="componentColors.Contrast" (click)="onConfirm.next()">
-                {{ confirmButtonText }}
-            </button>
+            <div [class.kbq-popover-confirm__actions]="cancelButtonText">
+                <button kbq-button type="button" [color]="componentColors.Contrast" (click)="onConfirm.next()">
+                    {{ confirmButtonText }}
+                </button>
+                @if (cancelButtonText; as caption) {
+                    <button kbq-button cdkFocusInitial type="button" (click)="onCancel($event)">{{ caption }}</button>
+                }
+            </div>
         </div>
     </div>
 

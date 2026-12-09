@@ -358,6 +358,46 @@ describe('KbqDatepicker', () => {
                 expect(testComponent.datepicker().opened).toBe(false);
             });
 
+            it('should reset the browsed month when reopened during exit', () => {
+                const datepicker = testComponent.datepicker();
+
+                datepicker.open();
+                fixture.detectChanges();
+
+                const popup = document.querySelector<HTMLElement>('.kbq-datepicker__content')!;
+                const month = popup.querySelector('.kbq-calendar-header__select-group button')!;
+                const selectedMonth = month.textContent;
+
+                popup.querySelector<HTMLElement>('.kbq-calendar-header__next-button')!.click();
+                fixture.detectChanges();
+                expect(month.textContent).not.toBe(selectedMonth);
+
+                Object.defineProperty(popup, 'getAnimations', { value: () => [{ finished: Promise.resolve() }] });
+                datepicker.close();
+                datepicker.open();
+                fixture.detectChanges();
+
+                expect(month.textContent).toBe(selectedMonth);
+            });
+
+            it('should apply a changed backdrop when reopened during exit', () => {
+                const datepicker = testComponent.datepicker();
+
+                datepicker.hasBackdrop = false;
+                datepicker.open();
+                fixture.detectChanges();
+
+                const popup = document.querySelector('.kbq-datepicker__content')!;
+
+                Object.defineProperty(popup, 'getAnimations', { value: () => [{ finished: Promise.resolve() }] });
+                datepicker.close();
+                datepicker.hasBackdrop = true;
+                datepicker.open();
+                fixture.detectChanges();
+
+                expect(datepicker.popupRef?.backdropElement).toBeTruthy();
+            });
+
             it('should stay open when opened again before the closing has finished', async () => {
                 const datepicker = testComponent.datepicker();
                 const closed = vi.fn();

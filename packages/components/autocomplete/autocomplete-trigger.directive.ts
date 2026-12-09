@@ -63,6 +63,7 @@ import {
     KBQ_OVERLAY_LAYERS,
     KBQ_WINDOW,
     type KbqCaretRect,
+    kbqConnectedOverlayExit,
     kbqCreateCaretOrigin,
     kbqCreateTextMirror,
     kbqGetCaretRect,
@@ -188,6 +189,8 @@ export class KbqAutocompleteTrigger
 
     /** The autocomplete panel to be attached to this trigger. */
     readonly autocomplete = input<KbqAutocomplete>(undefined!, { alias: 'kbqAutocomplete' });
+
+    private readonly overlayExit = kbqConnectedOverlayExit();
 
     /** The bound panel, replayed to every subscriber: it may be bound, or rendered, after they subscribe. */
     private readonly autocompleteChanges = toObservable(this.autocomplete);
@@ -477,21 +480,28 @@ export class KbqAutocompleteTrigger
                 return;
             }
 
-            if (this.panelOpen) {
-                this.autocomplete().closed.emit();
-            }
+            const wasOpen = this.panelOpen;
+            const autocomplete = this.autocomplete();
 
             this.stopFollowingCaret();
             this.inlineHintText = '';
             this.textMirror?.hide();
 
             this.overlayAttached.set(false);
-            this.autocomplete().attached.set(false);
+            autocomplete.attached.set(false);
 
-            if (this.overlayRef && this.overlayRef.hasAttached()) {
-                this.overlayRef.detach();
-                this.closingActionsSubscription.unsubscribe();
+            this.closingActionsSubscription.unsubscribe();
+
+            const overlay = this.overlayRef;
+
+            if (overlay?.hasAttached()) {
+                const panel = overlay.overlayElement.querySelector<HTMLElement>('.kbq-autocomplete-panel');
+                const detach = () => overlay.detach();
+
+                if (!wasOpen || !this.overlayExit.start(overlay, panel, detach)) detach();
             }
+
+            if (wasOpen) autocomplete.closed.emit();
         });
     }
 
@@ -755,6 +765,7 @@ export class KbqAutocompleteTrigger
     private destroyPanel(): void {
         if (this.overlayRef) {
             this.closePanel();
+            this.overlayExit.finish();
             this.overlayRef.dispose();
             this.overlayRef = null;
         }
@@ -825,6 +836,8 @@ export class KbqAutocompleteTrigger
         if (!autocomplete) {
             throw getKbqAutocompleteMissingPanelError();
         }
+
+        this.overlayExit.finish();
 
         let overlayRef = this.overlayRef;
 

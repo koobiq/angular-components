@@ -45,6 +45,8 @@ export interface KbqClampedListOverflowOptions {
     isCollapsed: Signal<boolean>;
     hasToggle: () => boolean;
     visibleMap: () => readonly boolean[];
+    beforeApplyVisibility: () => void;
+    keepsVisible: (item: KbqOverflowItem) => boolean;
 }
 
 /**
@@ -145,11 +147,12 @@ export function kbqInjectClampedListOverflow(options: KbqClampedListOverflowOpti
     };
 
     const applyVisibility = () => {
+        options.beforeApplyVisibility();
         const visibleMap = options.visibleMap();
 
         options.itemDirectives().forEach((item, index) => {
-            if (visibleMap[index] === false) item.hide();
-            else item.show();
+            if (visibleMap[index] !== false) item.show();
+            else if (!options.keepsVisible(item)) item.hide();
         });
 
         const result = options.result();
@@ -159,6 +162,7 @@ export function kbqInjectClampedListOverflow(options: KbqClampedListOverflowOpti
     };
 
     const recalculate = () => {
+        options.beforeApplyVisibility();
         const itemDirectives = options.itemDirectives();
         const ids = itemDirectives.map((item) => item.id());
         const valid = itemDirectives.length === options.items().length && ids.every((id, index) => id === index);

@@ -14,7 +14,7 @@ export const DEV_APPS_WITHOUT_ROUTE: readonly string[] = [
 ];
 
 /**
- * One lazy route per sibling dev app; the path is the directory name and doubles as the sidebar label.
+ * One lazy route per sibling dev app; the path is the directory name.
  *
  * The `import()` specifiers are written out because the bundler cannot code-split a computed specifier.
  * Nothing but `@angular/router` may be imported into this file: any other import would land in the
@@ -72,6 +72,7 @@ export const devAppRoutes: Routes = [
     { path: 'locale', loadComponent: () => import('../locale/module').then((m) => m.DevApp) },
     { path: 'markdown', loadComponent: () => import('../markdown/module').then((m) => m.DevApp) },
     { path: 'modal', loadComponent: () => import('../modal/module').then((m) => m.DevApp) },
+    { path: 'motion', loadComponent: () => import('./motion/module').then((m) => m.DevMotionApp) },
     { path: 'navbar', loadComponent: () => import('../navbar/module').then((m) => m.DevApp) },
     { path: 'notification-center', loadComponent: () => import('../notification-center/module').then((m) => m.DevApp) },
     { path: 'number-formatter', loadComponent: () => import('../number-formatter/module').then((m) => m.DevApp) },

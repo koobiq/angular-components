@@ -459,3 +459,23 @@ For SCSS builds, use the following mixins:
 @include visual.body-html();
 @include visual.layouts-for-breakpoint();
 ```
+
+#### Animation tokens
+
+`kbq-core()` emits the animation tokens as CSS custom properties on `:root`. Components and CDK overlays attached directly under `body` inherit these properties in both themes.
+
+| CSS custom property        | Default value                  | Use                                                                                         |
+| -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `--kbq-duration-xs`        | `50ms`                         | Very short UI effects                                                                       |
+| `--kbq-duration-s`         | `100ms`                        | Fast feedback, such as a press without a change in size or position                         |
+| `--kbq-duration-l`         | `150ms`                        | Showing or hiding a small element, or revealing content in sequence                         |
+| `--kbq-duration-xl`        | `200ms`                        | Moving between menu levels, opening or closing a dialog or panel, or changing a larger area |
+| `--kbq-duration-xxl`       | `300ms`                        | Longer transitions that move a large area of the interface                                  |
+| `--kbq-easing-normal`      | `cubic-bezier(.2, 0, .38, .9)` | State changes, presses, selection, and movement between menu levels                         |
+| `--kbq-easing-enter`       | `cubic-bezier(0, 0, .38, .9)`  | Showing menus, dialogs, panels, and content                                                 |
+| `--kbq-easing-exit`        | `cubic-bezier(.2, 0, 1, .9)`   | Hiding menus, dialogs, panels, and content                                                  |
+| `--kbq-delay-overlay-exit` | `100ms`                        | Delays hiding a dropdown panel until its exit animation finishes                            |
+
+Constant-speed animations, such as a spinning indicator, use the CSS keyword `linear`.
+
+Use the delay tokens for CSS `animation-delay` and `transition-delay`. Configure interaction delays such as `enterDelay`, `leaveDelay`, debounce, and loading or auto-dismiss timers separately.

@@ -765,6 +765,29 @@ describe('KbqDropdown', () => {
         }).toThrow(/must pass in an kbq-dropdown instance/);
     });
 
+    it('should attach the newly bound panel when reopened during exit', () => {
+        const fixture = createComponent(DynamicPanelDropdown);
+
+        fixture.detectChanges();
+        const trigger = fixture.componentInstance.trigger();
+
+        trigger.open();
+        fixture.detectChanges();
+
+        const panel = overlayContainerElement.querySelector(PANEL_SELECTOR)!;
+
+        Object.defineProperty(panel, 'getAnimations', { value: () => [{ finished: Promise.resolve() }] });
+        trigger.close();
+        expect(panel.isConnected).toBe(true);
+
+        fixture.componentInstance.panel = fixture.componentInstance.second();
+        fixture.detectChanges();
+        trigger.open();
+        fixture.detectChanges();
+
+        expect(overlayContainerElement.querySelector(ITEM_SELECTOR)?.textContent?.trim()).toBe('Two');
+    });
+
     it('should be able to swap out a dropdown after the first time it is opened', async () => {
         vi.useFakeTimers();
 
@@ -901,6 +924,38 @@ describe('KbqDropdown', () => {
             trigger.close();
 
             expect(trigger.opened).toBe(false);
+        });
+
+        it('should refresh the lazy context when the same trigger reopens during exit', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createComponent(LazyDropdownWithContext);
+            const instance = fixture.componentInstance;
+
+            fixture.detectChanges();
+            instance.triggerOne().open();
+            fixture.detectChanges();
+
+            const panel = overlayContainerElement.querySelector<HTMLElement>(PANEL_SELECTOR)!;
+            let finish!: () => void;
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            panel.getAnimations = () => [
+                { finished, effect: { getComputedTiming: () => ({ endTime: 100 }) } } as unknown as Animation
+            ];
+
+            instance.triggerOne().close();
+            expect(panel.isConnected).toBe(true);
+
+            instance.firstLabel.set('updated');
+            fixture.detectChanges();
+            instance.triggerOne().open();
+            fixture.detectChanges();
+
+            finish();
+            await vi.advanceTimersByTimeAsync(500);
+
+            expect(panel.querySelector(ITEM_SELECTOR)?.textContent?.trim()).toBe('updated');
         });
 
         it('should focus the first dropdown item when opening a lazy dropdown via keyboard', async () => {
@@ -5159,7 +5214,7 @@ class SimpleLazyDropdown {
         <button
             #triggerOne="kbqDropdownTrigger"
             [kbqDropdownTriggerFor]="dropdown"
-            [kbqDropdownTriggerData]="{ label: 'one' }"
+            [kbqDropdownTriggerData]="{ label: firstLabel() }"
         >
             One
         </button>
@@ -5180,6 +5235,8 @@ class SimpleLazyDropdown {
 class LazyDropdownWithContext {
     readonly triggerOne = viewChild.required<KbqDropdownTrigger>('triggerOne');
     readonly triggerTwo = viewChild.required<KbqDropdownTrigger>('triggerTwo');
+
+    readonly firstLabel = signal('one');
 }
 
 @Component({

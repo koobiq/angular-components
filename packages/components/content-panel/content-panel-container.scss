@@ -1,6 +1,8 @@
 @use '../core/styles/common/animation';
 
 .kbq-content-panel-container {
+    --kbq-content-panel-easing-enter: var(--kbq-easing-enter);
+
     position: relative;
 
     display: flex;
@@ -21,15 +23,16 @@
     .kbq-content-panel-container__scrollbar_animating {
         @include animation.kbq-animations-off();
 
-        transition: margin-right 150ms cubic-bezier(0.4, 0, 1, 1);
+        transition: margin-right var(--kbq-duration-xl) var(--kbq-easing-exit);
     }
 
     &.kbq-content-panel-container__opened .kbq-content-panel-container__scrollbar_animating {
-        transition-duration: 125ms;
-        transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+        transition-timing-function: var(--kbq-easing-enter);
     }
 
     .kbq-content-panel-container__panel {
+        @include animation.kbq-animations-off(false);
+
         position: absolute;
         top: 0;
         right: 0;
@@ -39,18 +42,29 @@
         box-sizing: border-box;
         height: 100%;
         padding: 0 var(--kbq-size-s) var(--kbq-size-s) 0;
+
+        opacity: 1;
+
+        transform: none;
+        transition:
+            opacity var(--kbq-duration-xl) var(--kbq-content-panel-easing-enter),
+            transform var(--kbq-duration-xl) var(--kbq-content-panel-easing-enter);
     }
 
     .kbq-content-panel-container__panel_enter {
-        @include animation.kbq-animations-off();
-
-        animation: kbq-content-panel-slide-in 150ms cubic-bezier(0, 0, 0.2, 1);
+        @starting-style {
+            opacity: 0;
+            transform: translateX(100%);
+        }
     }
 
     .kbq-content-panel-container__panel_leave {
-        @include animation.kbq-animations-off();
+        @include animation.kbq-animations-off(false);
 
-        animation: kbq-content-panel-slide-out 125ms cubic-bezier(0.4, 0, 1, 1) forwards;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(100%);
+        transition-timing-function: var(--kbq-easing-exit);
     }
 
     .kbq-content-panel-container__panel-resizer {
@@ -64,14 +78,20 @@
     }
 }
 
-@keyframes kbq-content-panel-slide-in {
-    from {
-        transform: translateX(100%);
+@media (prefers-reduced-motion: reduce) {
+    .kbq-content-panel-container .kbq-content-panel-container__panel_enter:not(.kbq-animations-disabled) {
+        transition: opacity var(--kbq-duration-xs) var(--kbq-content-panel-easing-enter);
     }
-}
 
-@keyframes kbq-content-panel-slide-out {
-    to {
-        transform: translateX(100%);
+    .kbq-content-panel-container .kbq-content-panel-container__panel_enter:not(.kbq-animations-disabled) {
+        @starting-style {
+            opacity: 0;
+            transform: none;
+        }
+    }
+
+    .kbq-content-panel-container .kbq-content-panel-container__panel_leave:not(.kbq-animations-disabled) {
+        transform: none;
+        transition: opacity var(--kbq-duration-xs) var(--kbq-easing-exit);
     }
 }

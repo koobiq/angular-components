@@ -90,7 +90,7 @@ export class KbqToastComponent implements OnDestroy {
     private readonly _focused = signal(false);
 
     /** Whether the toast appears and leaves without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled = kbqAnimationsDisabled(false);
 
     /** Height the exit animation collapses from, set once the toast leaves. */
     protected readonly leavingHeight = signal<number | null>(null);
@@ -160,8 +160,12 @@ export class KbqToastComponent implements OnDestroy {
         const element = this.elementRef.nativeElement;
         const destroyRef = this.injector.get(DestroyRef);
 
-        // `auto` does not animate, so the collapse starts from the measured height.
-        this.leavingHeight.set(element.offsetHeight);
+        const height = element.offsetHeight;
+
+        element.style.setProperty('--kbq-toast-leaving-height', `${height}px`);
+
+        void element.offsetHeight;
+        this.leavingHeight.set(height);
 
         // Raising the stack without `moveBefore()` takes it out of the DOM, which cancels the exit animation and
         // starts it over: the one that runs then is waited for as well.

@@ -4,42 +4,88 @@
 
 .kbq-toast {
     @include squircle.kbq-squircle(var(--kbq-toast-size-container-border-radius));
-    @include animation.kbq-animations-off();
+    @include animation.kbq-animations-off(false);
 
     display: flex;
 
     box-sizing: border-box;
     width: var(--kbq-toast-size-container-width);
-    height: auto;
+    height: var(--kbq-toast-leaving-height, auto);
     padding-right: var(--kbq-toast-size-container-padding-right);
     padding-left: var(--kbq-toast-size-container-padding-left);
 
-    animation: kbq-toast-enter 150ms ease-out;
+    opacity: 1;
+
+    transform: none;
+    transition:
+        transform var(--kbq-duration-l) var(--kbq-easing-enter),
+        opacity var(--kbq-duration-l) var(--kbq-easing-enter);
 
     &.kbq-toast_leaving {
-        @include animation.kbq-animations-off();
+        @include animation.kbq-animations-off(false);
+
+        height: 0;
+        overflow: hidden;
+
+        opacity: 0;
 
         pointer-events: none;
-        animation: kbq-toast-leave 300ms ease-in forwards;
+
+        transform: var(--kbq-toast-edge-transform, translateX(120%));
+        transition:
+            transform var(--kbq-duration-l) var(--kbq-easing-exit),
+            opacity var(--kbq-duration-l) var(--kbq-easing-exit),
+            height var(--kbq-duration-l) var(--kbq-easing-exit);
     }
 }
 
-@keyframes kbq-toast-enter {
-    from {
+@starting-style {
+    .kbq-toast {
         opacity: 0;
-        transform: translateX(100%);
+        transform: var(--kbq-toast-edge-transform, translateX(120%));
     }
 }
 
-@keyframes kbq-toast-leave {
-    from {
-        height: var(--kbq-toast-leaving-height);
+.kbq-toast-container-top-right > .kbq-toast,
+.kbq-toast-container-bottom-right > .kbq-toast {
+    --kbq-toast-edge-transform: translateX(120%);
+}
+
+.kbq-toast-container-top-left > .kbq-toast,
+.kbq-toast-container-bottom-left > .kbq-toast {
+    --kbq-toast-edge-transform: translateX(-120%);
+}
+
+.kbq-toast-container-top-center > .kbq-toast {
+    --kbq-toast-edge-transform: translateY(-120%);
+}
+
+.kbq-toast-container-bottom-center > .kbq-toast {
+    --kbq-toast-edge-transform: translateY(120%);
+}
+
+.kbq-toast-container-center > .kbq-toast {
+    --kbq-toast-edge-transform: translateY(120vh);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @starting-style {
+        .kbq-toast:not(.kbq-animations-disabled) {
+            opacity: 0;
+            transform: none;
+        }
     }
 
-    to {
-        height: 0;
-        opacity: 0;
-        transform: translateX(50%);
+    .kbq-toast:not(.kbq-animations-disabled) {
+        transform: none;
+        transition: opacity var(--kbq-duration-xs) var(--kbq-easing-enter);
+    }
+
+    .kbq-toast.kbq-toast_leaving:not(.kbq-animations-disabled) {
+        transform: none;
+        transition:
+            opacity var(--kbq-duration-xs) var(--kbq-easing-exit),
+            height 1ms linear var(--kbq-duration-xs);
     }
 }
 
@@ -47,7 +93,6 @@
     $padding-top: var(--kbq-toast-size-content-padding-top);
     $toast-font-title-line-height: var(--kbq-typography-text-normal-line-height);
     $toast-size-icon-height: var(--kbq-toast-size-icon-height);
-
     // Self-contained layout: the component must not depend on the global `layout-*` utility bundle.
     display: flex;
     flex-shrink: 0;
@@ -115,7 +160,6 @@
 
 .kbq-toast__actions {
     display: flex;
-    flex-wrap: wrap;
     gap: var(--kbq-toast-size-button-stack-content-gap-horizontal);
     padding-top: var(--kbq-toast-size-button-stack-padding-top);
 }

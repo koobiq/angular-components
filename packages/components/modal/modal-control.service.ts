@@ -1,9 +1,9 @@
 import { _getShadowRoot } from '@angular/cdk/platform';
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable, type Signal, signal, type WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, Injector, type Signal, signal, type WritableSignal } from '@angular/core';
 import { Subject, type Subscription } from 'rxjs';
+import { kbqAfterAnimations } from '@koobiq/components/core';
 import type { KbqModalComponent } from './modal.component';
-import { MODAL_ANIMATE_DURATION } from './modal.type';
 import type { KbqModalRef } from './modal-ref.class';
 
 interface IRegisteredMeta {
@@ -11,6 +11,7 @@ interface IRegisteredMeta {
     afterOpenSubscription: Subscription;
     afterCloseSubscription: Subscription;
     beforeCloseSubscription?: Subscription;
+    maskAnimationWait?: { destroy(): void };
 }
 
 /** Whether `element` is `ancestor` or inside it, continuing the walk across shadow boundaries. */
@@ -30,6 +31,7 @@ const isComposedDescendant = (ancestor: Element, element: Element): boolean => {
 export class KbqModalControlService {
     private parentService = inject(KbqModalControlService, { optional: true, skipSelf: true });
     private readonly document = inject(DOCUMENT);
+    private readonly injector = inject(Injector);
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
@@ -199,6 +201,7 @@ export class KbqModalControlService {
         meta.afterOpenSubscription.unsubscribe();
         meta.afterCloseSubscription.unsubscribe();
         meta.beforeCloseSubscription?.unsubscribe();
+        meta.maskAnimationWait?.destroy();
 
         this.registeredMetaMap.delete(modalRef);
     }
@@ -225,8 +228,6 @@ export class KbqModalControlService {
 
             // On close, restore other masks with enter animation, then reset animation state after it completes
             const beforeCloseSubscription = modalRef.beforeClose.subscribe(() => {
-                // Invariant with respect to the loop below — the dialog being closed is the same
-                // one every time round.
                 modalRef.getInstance().animateMaskTo('leave');
 
                 this.afterMaskAnimation(modalRef, () => {
@@ -234,16 +235,21 @@ export class KbqModalControlService {
                     modalRef.getInstance().setMaskEnabled(false);
                 });
 
-                visibleModalsWithMask.forEach((modal) => {
-                    modal.getInstance().setMaskEnabled(true);
-                    modal.getInstance().animateMaskTo('enter');
+                const modals = Array.from(this.registeredMetaMap.keys());
+                const underlyingModal = modals.findLast(
+                    (modal) => modal !== modalRef && modal.getInstance().kbqVisible() && modal.getInstance().kbqMask()
+                );
 
-                    modal.markForCheck();
+                if (!underlyingModal || modals.indexOf(underlyingModal) > modals.indexOf(modalRef)) return;
 
-                    this.afterMaskAnimation(modal, () => {
-                        modal.getInstance().animateMaskTo(null);
-                        modal.markForCheck();
-                    });
+                underlyingModal.getInstance().setMaskEnabled(true);
+                underlyingModal.getInstance().animateMaskTo('enter');
+
+                underlyingModal.markForCheck();
+
+                this.afterMaskAnimation(underlyingModal, () => {
+                    underlyingModal.getInstance().animateMaskTo(null);
+                    underlyingModal.markForCheck();
                 });
             });
 
@@ -254,18 +260,27 @@ export class KbqModalControlService {
         }
     }
 
-    /**
-     * Runs `fn` once the mask animation of `modal` started just now is over, at once when that dialog has
-     * animations disabled: the covered layer would otherwise stay painted under the new one for the whole
-     * duration. Read per dialog, whose injector can be below the one of this service.
-     */
     private afterMaskAnimation(modal: KbqModalRef, fn: () => void): void {
+        const meta = this.registeredMetaMap.get(modal);
+
+        if (!meta) return;
+
+        meta.maskAnimationWait?.destroy();
+
         if (modal.getInstance().animationsDisabled) {
+            meta.maskAnimationWait = undefined;
             fn();
 
             return;
         }
 
-        setTimeout(fn, MODAL_ANIMATE_DURATION);
+        meta.maskAnimationWait = kbqAfterAnimations(
+            () => modal.getElement().querySelector('.kbq-modal-mask'),
+            () => {
+                meta.maskAnimationWait = undefined;
+                fn();
+            },
+            this.injector
+        );
     }
 }

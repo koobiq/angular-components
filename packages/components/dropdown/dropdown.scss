@@ -1,4 +1,5 @@
 @use './dropdown-theme' as theme;
+@use '../core/styles/common/connected-overlay';
 @use '../core/styles/common/select';
 @use '../core/styles/common/squircle';
 
@@ -34,6 +35,7 @@
 
 .kbq-dropdown__panel {
     @include squircle.kbq-squircle(var(--kbq-dropdown-size-container-border-radius));
+    @include connected-overlay.kbq-connected-overlay-transition-motion();
 
     box-sizing: border-box;
     min-width: max(var(--kbq-dropdown-size-container-width-min), 100%);
@@ -44,15 +46,8 @@
     // so the focus outline should never be rendered on it.
     outline: none;
 
-    // Prevent users from interacting with the panel while it's animating. Note that
-    // people won't be able to click through it, because the overlay pane will catch the click.
-    // This fixes the following issues:
-    //  * Users accidentally opening sub-menus when the `overlapTrigger` option is enabled.
-    //  * Users accidentally tapping on content inside the sub-menu on touch devices, if the
-    //    sub-menu overlaps the trigger. The issue is due to touch devices emulating the
-    //    `mouseenter` event by dispatching it on tap.
-    &.ng-animating {
-        pointer-events: none;
+    &.kbq-dropdown-above {
+        --kbq-connected-overlay-offset-y: 3px;
     }
 
     .kbq-dropdown-item {

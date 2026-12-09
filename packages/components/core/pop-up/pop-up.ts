@@ -55,6 +55,7 @@ export abstract class KbqPopUp implements OnDestroy {
     /** Handler bound on the pop-up element to hide it on `mouseleave`, or `null` while none is bound. */
     private hideOnMouseLeave: (() => void) | null = null;
     private showAnimation?: { destroy(): void };
+    private hideAnimation?: { destroy(): void };
 
     trigger: KbqPopUpTrigger<unknown> | undefined;
     header: string | TemplateRef<unknown> = '';
@@ -101,6 +102,7 @@ export abstract class KbqPopUp implements OnDestroy {
     ngOnDestroy() {
         clearTimeout(this.showTimeoutId);
         clearTimeout(this.hideTimeoutId);
+        this.hideAnimation?.destroy();
 
         this.removeEventListenerForHide();
 
@@ -128,6 +130,9 @@ export abstract class KbqPopUp implements OnDestroy {
         if (this.hideTimeoutId) {
             clearTimeout(this.hideTimeoutId);
         }
+
+        this.hideAnimation?.destroy();
+        this.hideAnimation = undefined;
 
         this.showTimeoutId = setTimeout(() => {
             this.showTimeoutId = undefined;
@@ -168,10 +173,31 @@ export abstract class KbqPopUp implements OnDestroy {
 
         this.hideTimeoutId = setTimeout(() => {
             this.hideTimeoutId = undefined;
+            if (this.hideAnimation) return;
+
+            const waitForExit =
+                !this.animationsDisabled &&
+                this.visibility !== PopUpVisibility.Initial &&
+                this.elementRef?.nativeElement.classList.contains('kbq-pop-up_exit-animated');
+
             this.visibility = PopUpVisibility.Hidden;
 
+            if (waitForExit) {
+                this.showAnimation?.destroy();
+                this.removeEventListenerForHide();
+                this.hideAnimation = kbqAfterAnimations(
+                    () => this.elementRef?.nativeElement,
+                    () => {
+                        this.hideAnimation = undefined;
+                        this.onHideSubject.next();
+                    },
+                    this.hostInjector
+                );
+            }
+
             this.visibleChange.emit(false);
-            this.onHideSubject.next();
+
+            if (!waitForExit) this.onHideSubject.next();
         }, delay);
     }
 
@@ -286,8 +312,7 @@ export abstract class KbqPopUp implements OnDestroy {
     }
 
     /**
-     * Called once the pop-up has animated in. Only the entrance animates: `hide()` emits `onHideSubject`
-     * synchronously and `KbqPopUpTrigger` detaches the overlay in the same call stack.
+     * Called once the pop-up has animated in.
      */
     protected afterShowAnimation(): void {}
 

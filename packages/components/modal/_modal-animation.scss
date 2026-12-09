@@ -1,6 +1,4 @@
-@use '../core/styles/functions/timing';
-
-$animation-duration-base: 0.3s;
+$animation-duration-base: var(--kbq-duration-s);
 
 @mixin -motion-common($duration: $animation-duration-base) {
     animation-duration: $duration;
@@ -32,17 +30,36 @@ $animation-duration-base: 0.3s;
     }
 }
 
-@mixin zoom-motion($className, $keyframeName, $duration: $animation-duration-base) {
-    @include -make-motion($className, $keyframeName, $duration);
+@mixin transition-motion($className, $duration: $animation-duration-base) {
+    .#{$className}-enter-active,
+    .#{$className}-leave {
+        transition:
+            opacity $duration,
+            transform $duration;
+    }
 
     .#{$className}-enter {
-        transform: translate(0, -25%);
-        animation-timing-function: timing.$ease-out-circ;
+        opacity: 0;
+        transform: translateY(8px);
+        transition-timing-function: var(--kbq-easing-enter);
+    }
+
+    .#{$className}-enter-active {
+        opacity: 1;
+        transform: translateY(0);
+        transition-duration: var(--kbq-duration-xl);
     }
 
     .#{$className}-leave {
-        transform: translate(0, 0);
-        animation-timing-function: timing.$ease-in-out-circ;
+        opacity: 1;
+        transform: translateY(0);
+        transition-timing-function: var(--kbq-easing-exit);
+    }
+
+    .#{$className}-leave-active {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
     }
 }
 
@@ -51,11 +68,11 @@ $animation-duration-base: 0.3s;
 
     .#{$className}-enter {
         opacity: 0;
-        animation-timing-function: ease-out;
+        animation-timing-function: linear;
     }
 
     .#{$className}-leave {
-        animation-timing-function: ease-out;
+        animation-timing-function: linear;
     }
 }
 
@@ -104,22 +121,19 @@ $animation-duration-base: 0.3s;
 }
 /* stylelint-enable keyframes-name-pattern */
 
-// A full-viewport zoom-and-fade is the most motion-heavy thing the library renders, so it is the
-// least appropriate place to ignore the preference. The transforms have to be reset along with the
-// animations: they are plain rules on the enter/leave classes, not part of the keyframes. Emitted
-// after both motions, because it wins on source order rather than on specificity.
 @mixin reduced-motion($className) {
     @media (prefers-reduced-motion: reduce) {
         .#{$className}-enter,
         .#{$className}-leave {
             opacity: 1;
             transform: none;
+            transition: none;
             animation: none;
         }
     }
 }
 
 @include fade-motion(fade, mcFade);
-@include zoom-motion(zoom, mcZoom);
+@include transition-motion(zoom);
 @include reduced-motion(fade);
 @include reduced-motion(zoom);

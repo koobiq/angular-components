@@ -17,6 +17,7 @@ import {
 import {
     isHorizontalMovement,
     isVerticalMovement,
+    kbqAnimationsDisabled,
     KbqLocaleOverridesDirective,
     type KbqNavbarLocaleConfiguration,
     KbqOverlayLayerExclude
@@ -45,6 +46,7 @@ export type { KbqNavbarLocaleConfiguration };
     template: `
         <div
             class="kbq-vertical-navbar__container"
+            [class.kbq-animations-disabled]="animationsDisabled"
             [class.kbq-collapsed]="!expanded()"
             [class.kbq-expanded]="expanded()"
         >
@@ -118,6 +120,9 @@ export class KbqVerticalNavbar extends KbqFocusableComponent implements AfterCon
     readonly bento = contentChild<KbqNavbarBento>(forwardRef(() => KbqNavbarBento));
 
     private buttonIconsRefresh?: ReturnType<typeof setTimeout>;
+
+    /** @docs-private */
+    protected readonly animationsDisabled = kbqAnimationsDisabled();
 
     constructor() {
         super();

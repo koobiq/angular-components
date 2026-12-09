@@ -57,6 +57,7 @@ import {
     isPointInTriangle,
     isVerticalMovement,
     KBQ_PANEL_DEFAULT_MIN_WIDTH,
+    kbqAnimationsDisabled,
     type KbqPanelMaxWidth,
     type KbqPanelMinWidth,
     type KbqPanelWidth,
@@ -153,6 +154,8 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
      * the way `syncDirectDescendants` narrows the items.
      */
     private readonly searches = contentChildren(KbqDropdownSearch, { descendants: true });
+
+    private readonly animationsDisabled = kbqAnimationsDisabled();
 
     /** The pending deferred initial focus, see `focusFirstItem`. */
     private initialFocusRef: AfterRenderRef | null = null;
@@ -304,6 +307,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         const { posX, posY } = this.positionOverride() ?? { posX: this.xPosition(), posY: this.yPosition() };
 
         const classes: Record<string, boolean> = {
+            'kbq-animations-disabled': this.animationsDisabled,
             'kbq-dropdown-before': posX === 'before',
             'kbq-dropdown-after': posX === 'after',
             'kbq-dropdown-center': posX === 'center',

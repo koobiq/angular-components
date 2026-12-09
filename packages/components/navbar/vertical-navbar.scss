@@ -1,3 +1,4 @@
+@use '../core/styles/common/animation';
 @use './navbar-theme';
 
 .kbq-vertical-navbar {
@@ -24,6 +25,8 @@
     }
 
     & .kbq-vertical-navbar__container {
+        @include animation.kbq-animations-off();
+
         position: relative;
 
         display: flex;
@@ -35,6 +38,8 @@
         // it measured 57px collapsed and 241px expanded.
         box-sizing: border-box;
         height: 100%;
+
+        transition: width var(--kbq-duration-xl) var(--kbq-easing-normal);
 
         &.kbq-collapsed {
             width: var(--kbq-size-6xl);

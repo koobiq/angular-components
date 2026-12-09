@@ -100,7 +100,8 @@
     [cdkConnectedOverlayBackdropClass]="backdropClass()"
     [cdkConnectedOverlayHasBackdrop]="hasBackdrop()"
     [cdkConnectedOverlayMinWidth]="overlayMinWidth"
-    [cdkConnectedOverlayOpen]="panelOpen"
+    [cdkConnectedOverlayOpen]="overlayPanelOpen"
+    [cdkConnectedOverlayDisableClose]="true"
     [cdkConnectedOverlayOrigin]="overlayOrigin || fallbackOverlayOrigin"
     [cdkConnectedOverlayPanelClass]="overlayPanelClass"
     [cdkConnectedOverlayPositions]="positions"
@@ -118,7 +119,7 @@
         [style.--kbq-select-panel-size-max-height]="panelMaxHeightToken()"
         [style.font-size.px]="triggerFontSize"
         [style.max-width.px]="panelMaxWidth()"
-        [style.transformOrigin]="transformOrigin"
+        [style.transformOrigin]="transformOrigin === 'top' ? null : transformOrigin"
         (click)="handleClick($event)"
         (keydown)="handleKeydown($event)"
     >

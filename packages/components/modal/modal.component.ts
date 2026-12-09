@@ -42,6 +42,7 @@ import { type KbqButtonColor, KbqButtonModule } from '@koobiq/components/button'
 import {
     coerceCanCloseDecision,
     KBQ_A11Y_LOCALE_CONFIGURATION,
+    kbqAfterAnimations,
     kbqAnimationsDisabled,
     type KbqCanClose,
     type KbqCloseReason,
@@ -63,7 +64,6 @@ import {
     type KbqModal,
     type KbqModalAutoFocus,
     type KbqModalConfig,
-    MODAL_ANIMATE_DURATION,
     ModalSize,
     type ModalType,
     type OnClickCallback
@@ -312,6 +312,9 @@ export class KbqModalComponent<T = any, R = any>
 
     /** Phase of the open/close animation, which the class list and the hidden state follow. */
     private readonly animationPhase = signal<AnimationState>(null);
+    private readonly enterActive = signal(false);
+    private destroyed = false;
+    private cancelAnimationWait: (() => void) | null = null;
 
     /**
      * Phase of the dim layer's animation. Follows the dialog's own phase, except while
@@ -395,7 +398,11 @@ export class KbqModalComponent<T = any, R = any>
         const phase = this.animationPhase();
         const classes = ['kbq-modal-container', this.kbqClassName(), `kbq-modal_${this.kbqSize()}`];
 
-        if (phase) classes.push(`zoom-${phase}`, `zoom-${phase}-active`);
+        if (phase) {
+            classes.push(`zoom-${phase}`);
+
+            if (phase === 'leave' || this.enterActive()) classes.push(`zoom-${phase}-active`);
+        }
 
         return classes.filter(Boolean).join(' ');
     });
@@ -573,6 +580,10 @@ export class KbqModalComponent<T = any, R = any>
     }
 
     ngOnDestroy() {
+        this.destroyed = true;
+        this.cancelAnimationWait?.();
+        this.cancelAnimationWait = null;
+
         // Created in `ngOnInit` but owned by `bodyContainer` only from `ngAfterViewInit`, so a modal
         // closed in between would leak it. Destroying an already-destroyed view is a no-op.
         this.contentComponentRef?.destroy();
@@ -916,22 +927,22 @@ export class KbqModalComponent<T = any, R = any>
             this.modalControl.setVisible(this, false);
         }
 
-        return (
-            Promise.resolve(animation && this.animateTo(visible))
-                // Emit open/close event after animations over
-                .then(() => {
-                    // eslint-disable-next-line promise/always-return -- the outputs are emitted, nothing is returned
-                    if (visible) {
-                        this.scrollbarViewports().forEach((viewport) => viewport.flashScrollIndicators());
-                        this.kbqAfterOpen.emit();
-                    } else {
-                        this.kbqAfterClose.emit(closeResult);
-                        // Show/hide scrollbar when animation is over
-                        this.changeBodyOverflow();
-                        this.restoreFocus();
-                    }
-                })
-        );
+        const animationWait = animation ? this.animateTo(visible) : Promise.resolve(true);
+
+        return animationWait.then((completed) => {
+            if (this.destroyed || !completed || this.kbqVisible() !== visible) return undefined;
+
+            if (visible) {
+                this.scrollbarViewports().forEach((viewport) => viewport.flashScrollIndicators());
+                this.kbqAfterOpen.emit();
+            } else {
+                this.kbqAfterClose.emit(closeResult);
+                this.changeBodyOverflow();
+                this.restoreFocus();
+            }
+
+            return undefined;
+        });
     }
 
     /**
@@ -1072,12 +1083,13 @@ export class KbqModalComponent<T = any, R = any>
         }
     }
 
-    /**
-     * Runs the enter/leave animation and settles when it is really over: on `animationend`, as soon
-     * as the dialog is rendered when animations are disabled (`kbqAnimationsDisabled`), and on a
-     * timer when neither arrives.
-     */
-    private animateTo(isVisible: boolean): Promise<any> {
+    private animateTo(isVisible: boolean): Promise<boolean> {
+        this.cancelAnimationWait?.();
+        this.cancelAnimationWait = null;
+
+        const stageEntrance = isVisible && this.animationState !== 'leave' && this.platform.isBrowser;
+
+        this.enterActive.set(!stageEntrance);
         this.changeAnimationState(isVisible ? 'enter' : 'leave');
 
         if (this.animationsDisabled) {
@@ -1087,43 +1099,38 @@ export class KbqModalComponent<T = any, R = any>
             // detection on the imperative path. Settling synchronously would report the dialog as
             // open before its view exists, and everything hanging off that — the scrollbar flash,
             // whatever a consumer does in `afterOpen` — would find nothing to act on.
-            if (this.viewInitialized) return Promise.resolve(null);
+            if (this.viewInitialized) return Promise.resolve(true);
 
-            return new Promise((resolve) => afterNextRender(() => resolve(null), { injector: this.injector }));
+            return new Promise((resolve) => afterNextRender(() => resolve(true), { injector: this.injector }));
         }
 
         return new Promise((resolve) => {
-            // `open()` runs before the first change detection on the imperative path, so the view
-            // may not exist yet; the timer alone drives the promise then.
-            const container = this.viewInitialized ? (this.modalContainer().nativeElement as HTMLElement) : null;
-            let settled = false;
-            let timer: ReturnType<typeof setTimeout> | undefined;
-            let unlisten: (() => void) | undefined;
+            const awaitMotion = () =>
+                kbqAfterAnimations(
+                    () => this.modalContainer().nativeElement,
+                    () => {
+                        this.cancelAnimationWait = null;
+                        this.changeAnimationState(null);
+                        resolve(true);
+                    },
+                    this.injector
+                );
 
-            const finish = () => {
-                if (settled) return;
+            let wait = stageEntrance
+                ? afterNextRender(
+                      () => {
+                          this.modalContainer().nativeElement.getBoundingClientRect();
+                          this.enterActive.set(true);
+                          wait = awaitMotion();
+                      },
+                      { injector: this.injector }
+                  )
+                : awaitMotion();
 
-                settled = true;
-
-                if (timer) {
-                    clearTimeout(timer);
-                    timer = undefined;
-                }
-
-                unlisten?.();
-                unlisten = undefined;
-                this.changeAnimationState(null);
-                resolve(null);
+            this.cancelAnimationWait = () => {
+                wait.destroy();
+                resolve(false);
             };
-
-            if (container) {
-                unlisten = this.renderer.listen(container, 'animationend', (event: AnimationEvent) => {
-                    // The dialog hosts animated content of its own, and `animationend` bubbles.
-                    if (event.target === container) finish();
-                });
-            }
-
-            timer = setTimeout(finish, MODAL_ANIMATE_DURATION);
         });
     }
 

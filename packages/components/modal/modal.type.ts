@@ -39,13 +39,6 @@ export enum ModalSize {
 }
 
 /**
- * Duration when perform animations (ms)
- *
- * @internal
- */
-export const MODAL_ANIMATE_DURATION = 300;
-
-/**
  * The members of `KbqModalComponent` the composition directives (`kbq-modal-title`,
  * `kbq-modal-caption`, `kbq-modal-body`, `kbq-modal-footer`) depend on. They are projected into the
  * dialog, so they inject this token instead of the concrete host component.
