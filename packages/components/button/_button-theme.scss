@@ -2,14 +2,14 @@
 
 @mixin -icon($left-icon, $right-icon) {
     .kbq-icon.kbq-empty {
-        color: $left-icon;
+        color: var(--dropdown-trigger-icon-color, #{$left-icon});
 
         &.kbq-icon_left {
-            color: $left-icon;
+            color: var(--dropdown-trigger-icon-color, #{$left-icon});
         }
 
         &.kbq-icon_right {
-            color: $right-icon;
+            color: var(--dropdown-trigger-icon-color, #{$right-icon});
         }
     }
 }
@@ -39,6 +39,8 @@
             var(--kbq-#{$base-path}-states-disabled-right-icon)
         );
 
+        --dropdown-trigger-icon-color: initial;
+
         color: var(--kbq-#{$base-path}-states-disabled-foreground);
         background: var(--kbq-#{$base-path}-states-disabled-background);
         border-color: var(--kbq-#{$base-path}-states-disabled-border);
@@ -49,6 +51,12 @@
     .kbq-button,
     .kbq-button-icon {
         -webkit-font-smoothing: antialiased;
+
+        &.kbq-notification-center-trigger {
+            --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast);
+            --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-hover);
+            --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-active);
+        }
 
         // Every style opens with an unqualified rule carrying its default color, so a button always
         // renders: `kbq-button-reset()` sets neither `background` nor `color`, so a style that
@@ -63,36 +71,90 @@
         &.kbq-button_filled {
             @include kbq-button-type(filled, contrast-fade-on);
 
+            &.kbq-dropdown-trigger {
+                --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast);
+                --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-hover);
+                --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-active);
+            }
+
             &.kbq-contrast {
                 @include kbq-button-type(filled, contrast-fade-off);
+
+                &.kbq-dropdown-trigger {
+                    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-on-contrast);
+                    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-icon-on-contrast);
+                    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-icon-on-contrast);
+                }
             }
 
             &.kbq-contrast-fade {
                 @include kbq-button-type(filled, contrast-fade-on);
+
+                &.kbq-dropdown-trigger {
+                    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast-fade);
+                    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-fade-hover);
+                    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-fade-active);
+                }
             }
         }
 
         &.kbq-button_outline {
             @include kbq-button-type(outline, contrast-fade-on);
 
+            &.kbq-dropdown-trigger {
+                --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast-fade);
+                --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-fade-hover);
+                --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-fade-active);
+            }
+
             &.kbq-theme-fade {
                 @include kbq-button-type(outline, theme-fade-on);
+
+                &.kbq-dropdown-trigger {
+                    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-theme-fade);
+                    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-theme-hover);
+                    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-theme-active);
+                }
             }
 
             &.kbq-contrast-fade {
                 @include kbq-button-type(outline, contrast-fade-on);
+
+                &.kbq-dropdown-trigger {
+                    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast-fade);
+                    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-fade-hover);
+                    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-fade-active);
+                }
             }
         }
 
         &.kbq-button_transparent {
             @include kbq-button-type(transparent, contrast-fade-on);
 
+            &.kbq-dropdown-trigger {
+                --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast);
+                --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-hover);
+                --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-active);
+            }
+
             &.kbq-theme {
                 @include kbq-button-type(transparent, theme-fade-on);
+
+                &.kbq-dropdown-trigger {
+                    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-theme-fade);
+                    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-theme-hover);
+                    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-theme-active);
+                }
             }
 
             &.kbq-contrast {
                 @include kbq-button-type(transparent, contrast-fade-on);
+
+                &.kbq-dropdown-trigger {
+                    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast);
+                    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-hover);
+                    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-active);
+                }
             }
         }
 
