@@ -434,6 +434,7 @@ describe('KbqTimezoneSelect', () => {
                     provide: ScrollDispatcher,
                     useFactory: () => ({
                         scrolled: () => scrolledSubject.asObservable(),
+                        ancestorScrolled: () => scrolledSubject.asObservable(),
                         getAncestorScrollContainers: () => [],
                         register: () => {},
                         deregister: () => {}

@@ -209,9 +209,8 @@ test.describe('KbqDatepickerModule', () => {
         }
 
         test('scrolls the months that do not fit beside the trigger and selects the last one', async ({ page }) => {
-            // Shorter than the suite viewport, with the field near the middle. The month button then has
-            // less than the 12×32px cap on both sides — the zoomed-screen case, where the tail used to be
-            // clipped with no scrollbar.
+            // Shorter than the suite viewport, with the field near the middle, so the month button has
+            // less than the 12×32px cap on both sides, as on a zoomed screen.
             await page.setViewportSize({ width: 900, height: 560 });
             await page.goto('/E2eDatepickerPositioning');
             await pinFormField(page, { top: 200, left: 20 });
@@ -245,8 +244,7 @@ test.describe('KbqDatepickerModule', () => {
         });
 
         test('scrolls when the viewport is shorter than the list cap', async ({ page }) => {
-            // Below the 384px cap the pane's own `max-height: 100%` used to clip the list with the
-            // chrome measurement going negative, and the clamp turned itself off.
+            // The viewport is shorter than the 12×32px list cap, so the pane has to shrink the list.
             await page.setViewportSize({ width: 900, height: 340 });
             await page.goto('/E2eDatepickerPositioning');
             await pinFormField(page, { top: 8, left: 20 });
@@ -335,6 +333,37 @@ test.describe('KbqDatepickerModule', () => {
             await expect
                 .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight + 1))
                 .toBe(false);
+        });
+
+        test('recomputes the cap when the page scrolls the open month list', async ({ page }) => {
+            // The field stays in normal flow. A fixed field would not move, and the cap would have no
+            // reason to change. It sits low enough that the open list is shorter than twelve rows.
+            await page.setViewportSize({ width: 900, height: 560 });
+            await page.goto('/E2eDatepickerPositioning');
+            await page.evaluate(() => {
+                document.body.style.minHeight = '2400px';
+
+                const field = document.querySelector<HTMLElement>('[data-testid="e2eFormField"]');
+
+                if (!field) return;
+
+                field.style.marginTop = '200px';
+            });
+            await openMonthSelect(page);
+
+            const pane = monthPane(page);
+
+            await expect.poll(() => pane.evaluate((element) => element.style.maxHeight)).not.toBe('');
+
+            const capped = await pane.evaluate((element) => element.style.maxHeight);
+
+            await expectInsideViewport(pane, 560);
+            await page.evaluate(() => window.scrollBy(0, 160));
+
+            await expect.poll(() => pane.evaluate((element) => element.style.maxHeight)).not.toBe(capped);
+            await expectInsideViewport(pane, 560);
+            await monthOptions(page).first().scrollIntoViewIfNeeded();
+            await expectInsideViewport(monthOptions(page).first(), 560);
         });
 
         test('shows every month without scrolling when the cap fits', async ({ page }) => {

@@ -2,7 +2,8 @@
 import {
     type CdkConnectedOverlay,
     type ConnectedPosition,
-    FlexibleConnectedPositionStrategy
+    FlexibleConnectedPositionStrategy,
+    ScrollDispatcher
 } from '@angular/cdk/overlay';
 import {
     booleanAttribute,
@@ -18,7 +19,7 @@ import {
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime, fromEvent, Subscription, take } from 'rxjs';
+import { debounceTime, filter, fromEvent, Subscription, take } from 'rxjs';
 import type { KbqSearchFieldPopup } from '../a11y';
 import {
     KBQ_PANEL_DEFAULT_MAX_HEIGHT,
@@ -154,6 +155,7 @@ export class KbqSelectSearch extends KbqSearchFieldBase {
 export abstract class KbqAbstractSelect {
     protected readonly changeDetectorRef = inject(ChangeDetectorRef);
     protected readonly window = inject(KBQ_WINDOW);
+    private readonly scrollDispatcher = inject(ScrollDispatcher);
 
     /**
      * Row container of a multi-selection trigger. Absent for a single value, an empty trigger and a custom
@@ -406,24 +408,68 @@ export abstract class KbqAbstractSelect {
     }
 
     /**
-     * Re-resolves the anchor while the panel is open. A resize rewraps the trigger's rows and changes the
-     * room beside it at once, and CDK re-applies the position on its own, so without this the anchor it
-     * resolves against is the one measured for the old viewport.
+     * Keeps an open panel inside the viewport.
+     *
+     * A resize rewraps a multiline trigger, and CDK re-applies the position against the anchor measured
+     * for the old viewport. Single-line panels subscribe too: the calendar month list is one, and a zoom
+     * or a resize while it is open changes the room beside the trigger without another anchor pass.
+     * Scrolling the page, or a container around the trigger, moves the pane through
+     * `KbqRepositionScrollStrategy` without recomputing its max-height, so the same subscription refits
+     * the cap once that scroll has actually moved the trigger.
      */
     protected subscribeToPanelResize(): void {
         this.resizeSubscription.unsubscribe();
+        this.resizeSubscription = new Subscription();
 
-        // Single-line panels subscribe too. The calendar month list is one, and a zoom or a resize
-        // while it is open changes the room beside the trigger without another anchor pass.
-        this.resizeSubscription = fromEvent(this.window, 'resize')
-            .pipe(debounceTime(50))
-            .subscribe(() => {
-                // An anchor change rebuilds the strategy and refits the pane. A resize that leaves the
-                // anchor alone still changes the room, and that refit must not repeat the width one-shot.
-                if (this.tryReanchorPanel()) return;
+        this.resizeSubscription.add(
+            fromEvent(this.window, 'resize')
+                .pipe(debounceTime(50))
+                .subscribe(() => this.refitPanelAfterResize())
+        );
+        this.resizeSubscription.add(this.paneCapOnAncestorScroll());
+    }
 
-                this.refitPaneToViewport();
-            });
+    /**
+     * An anchor change rebuilds the strategy and refits the pane. A resize that leaves the anchor alone
+     * still changes the room, and that refit must not repeat the width one-shot. Either way the visible
+     * list height changed, so the key manager's page size is measured again.
+     */
+    private refitPanelAfterResize(): void {
+        if (!this.tryReanchorPanel()) {
+            this.refitPaneToViewport();
+        }
+
+        this.updateScrollSize();
+    }
+
+    /**
+     * Recomputes the cap when a scroll moves the trigger.
+     *
+     * `ancestorScrolled` also emits for a document scroll that left the trigger where it was. Clearing the
+     * cap then forces a reflow, and the browser clamps the list's `scrollTop`.
+     */
+    private paneCapOnAncestorScroll(): Subscription {
+        const origin = this.getOverlayOriginElement();
+
+        if (!origin) return Subscription.EMPTY;
+
+        let originTop = origin.getBoundingClientRect().top;
+
+        return this.scrollDispatcher
+            .ancestorScrolled(origin, 0)
+            .pipe(
+                debounceTime(50),
+                filter(() => {
+                    const top = origin.getBoundingClientRect().top;
+
+                    if (top === originTop) return false;
+
+                    originTop = top;
+
+                    return true;
+                })
+            )
+            .subscribe(() => this.recapAnchoredPane());
     }
 
     /** Drops the resize subscription the open set up, and the viewport cap with it. */
@@ -573,6 +619,14 @@ export abstract class KbqAbstractSelect {
         return false;
     }
 
+    /**
+     * Refreshes the key manager page size from the list height the pane cap left visible.
+     *
+     * PageDown keeps the size measured when the panel attached. A later resize or scroll changes that
+     * height, and the subclass that owns the key manager measures it again here.
+     */
+    protected updateScrollSize(): void {}
+
     /** Geometry the panel height calculation needs, or `null` when there is nothing to measure against. */
     private resolvePanelSpaceContext(): KbqPanelSpaceContext | null {
         const origin = this.getOverlayOriginElement();
@@ -614,8 +668,8 @@ export abstract class KbqAbstractSelect {
 
         const pane = overlayRef.overlayElement;
 
-        // A closed panel has destroyed the list view while the host element is still there.
-        // `optionsContainer` is required, and reading it then throws NG0951.
+        // Cleared before the guard. A pass that returns early — closed, not attached yet, a virtual
+        // list, the overlap anchor — must not leave the previous cap on the pane.
         pane.style.maxHeight = '';
 
         // `panelOpen` flips before the portal attaches on a reopen, while the previous `hostElement` is
@@ -659,7 +713,8 @@ export abstract class KbqAbstractSelect {
 
     /** Drops the viewport cap so the next measurement sees the stylesheet height. */
     private clearPaneViewportCap(): void {
-        const pane = this.overlayDir.overlayRef?.overlayElement;
+        // `overlayDir` is the view query's value. It is unset when teardown runs before the query resolves.
+        const pane = this.overlayDir?.overlayRef?.overlayElement;
 
         if (pane) pane.style.maxHeight = '';
     }
@@ -676,6 +731,21 @@ export abstract class KbqAbstractSelect {
         this.clearPaneViewportCap();
         this.repositionFromNaturalSize();
         this.applyPaneViewportCap();
+    }
+
+    /**
+     * Recomputes the cap for the side the overlay is already on.
+     *
+     * The scroll strategy only replays the locked position. Unlocking here would let the shorter pane
+     * flip to the other side.
+     */
+    private recapAnchoredPane(): void {
+        const overlayRef = this.overlayDir?.overlayRef;
+
+        if (!overlayRef?.hostElement || !overlayRef.hasAttached() || !this.isPanelOpen()) return;
+
+        this.applyPaneViewportCap();
+        this.updateScrollSize();
     }
 
     /**
@@ -707,10 +777,10 @@ export abstract class KbqAbstractSelect {
      * a footer whenever the pane is merely tight.
      */
     private measurePanelChrome(): boolean {
-        // Closed first: `optionsContainer` is required, and the overlay view is already gone.
         const overlayRef = this.overlayDir?.overlayRef;
 
-        // Not attached yet: `panelOpen` is already true, but `#optionsContainer` does not exist.
+        // Closed, or not attached yet: `panelOpen` flips before the portal attaches, and the list view is
+        // already gone once it closes. `optionsContainer` is required, so reading it throws NG0951.
         if (!this.isPanelOpen() || !overlayRef || !overlayRef.hostElement || !overlayRef.hasAttached()) return false;
 
         const pane = overlayRef.overlayElement;

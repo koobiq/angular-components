@@ -2054,6 +2054,7 @@ describe('KbqTreeSelect', () => {
                     provide: ScrollDispatcher,
                     useFactory: () => ({
                         scrolled: () => scrolledSubject.asObservable(),
+                        ancestorScrolled: () => scrolledSubject.asObservable(),
                         register: () => {},
                         deregister: () => {}
                     })

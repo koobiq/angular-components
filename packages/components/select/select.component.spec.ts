@@ -2831,6 +2831,7 @@ describe('KbqSelect', () => {
                     provide: ScrollDispatcher,
                     useFactory: () => ({
                         scrolled: () => scrolledSubject.asObservable(),
+                        ancestorScrolled: () => scrolledSubject.asObservable(),
                         getAncestorScrollContainers: () => [],
                         register: () => {},
                         deregister: () => {}
@@ -10945,6 +10946,24 @@ describe('KbqSelect', () => {
     });
 
     describe('viewport cap', () => {
+        const emptyRect = {
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            width: 0,
+            height: 0,
+            x: 0,
+            y: 0,
+            toJSON: () => ({})
+        } as DOMRect;
+
+        /** A detached element measures as nothing, so a stub cannot hide a read of one. */
+        const whenConnected = (rect: DOMRect) =>
+            function (this: Element) {
+                return this.isConnected ? rect : emptyRect;
+            };
+
         /** Opens a select whose trigger leaves less than the 256px seed cap below it. */
         const openWithTightRoom = async () => {
             TestBed.configureTestingModule({ imports: [StandaloneSelect] });
@@ -10957,16 +10976,13 @@ describe('KbqSelect', () => {
             const select = fixture.componentInstance.select();
             const origin = select.trigger()!.nativeElement;
 
-            select.open();
-            fixture.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
             // jsdom reports `clientWidth` 0. CDK then narrows the viewport to a negative width, the fit
             // check stops meaning anything, and the fallback can settle on `above` — whose room does not
             // grow when the viewport gets taller.
             const clientWidth = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280);
             const clientHeight = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(320);
-            const rect = vi.spyOn(origin, 'getBoundingClientRect').mockReturnValue({
+            // Installed before `open` so the scroll subscription records this trigger, not the jsdom box.
+            const triggerRect = {
                 top: 40,
                 bottom: 80,
                 left: 0,
@@ -10976,25 +10992,34 @@ describe('KbqSelect', () => {
                 x: 0,
                 y: 40,
                 toJSON: () => ({})
-            } as DOMRect);
+            } as DOMRect;
+            const rect = vi.spyOn(origin, 'getBoundingClientRect').mockImplementation(whenConnected(triggerRect));
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
             // A zero pane height is "not laid out" and skips the cap. Short enough to fit below the
             // trigger inside the 320px viewport, so the overlay settles on the side whose room grows.
             const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
-            const paneRect = vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue({
-                top: 80,
-                bottom: 180,
-                left: 0,
-                right: 180,
-                width: 180,
-                height: 100,
-                x: 0,
-                y: 80,
-                toJSON: () => ({})
-            } as DOMRect);
+            const paneRect = vi.spyOn(pane, 'getBoundingClientRect').mockImplementation(
+                whenConnected({
+                    top: 80,
+                    bottom: 180,
+                    left: 0,
+                    right: 180,
+                    width: 180,
+                    height: 100,
+                    x: 0,
+                    y: 80,
+                    toJSON: () => ({})
+                } as DOMRect)
+            );
 
             return {
                 select,
                 clientHeight,
+                triggerRect,
                 restore: () => {
                     clientWidth.mockRestore();
                     clientHeight.mockRestore();
@@ -11119,21 +11144,25 @@ describe('KbqSelect', () => {
                 measurePanelChrome(): boolean;
                 applyPaneViewportCap(): void;
             };
-
-            vi.spyOn(probed.overlayDir.overlayRef, 'hasAttached').mockReturnValue(false);
-
+            const hasAttached = vi.spyOn(probed.overlayDir.overlayRef, 'hasAttached').mockReturnValue(false);
             const optionsContainer = vi.spyOn(probed, 'optionsContainer').mockImplementation(() => {
                 throw new Error('NG0951');
             });
-            const pane = probed.overlayDir.overlayRef.overlayElement;
 
-            pane.style.maxHeight = '80px';
+            try {
+                const pane = probed.overlayDir.overlayRef.overlayElement;
 
-            expect(probed.measurePanelChrome()).toBe(false);
-            probed.applyPaneViewportCap();
+                pane.style.maxHeight = '80px';
 
-            expect(pane.style.maxHeight).toBe('');
-            expect(optionsContainer).not.toHaveBeenCalled();
+                expect(probed.measurePanelChrome()).toBe(false);
+                probed.applyPaneViewportCap();
+
+                expect(pane.style.maxHeight).toBe('');
+                expect(optionsContainer).not.toHaveBeenCalled();
+            } finally {
+                hasAttached.mockRestore();
+                optionsContainer.mockRestore();
+            }
         });
 
         it('should count a search field and a footer in the panel chrome', async () => {
@@ -11173,13 +11202,13 @@ describe('KbqSelect', () => {
             expect(search).toBeTruthy();
             expect(footer).toBeTruthy();
 
-            vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(box(200));
+            vi.spyOn(pane, 'getBoundingClientRect').mockImplementation(whenConnected(box(200)));
             expect(measured.measurePanelChrome()).toBe(true);
 
             const withoutSiblings = measured.panelChromeHeight;
 
-            vi.spyOn(search!, 'getBoundingClientRect').mockReturnValue(box(40));
-            vi.spyOn(footer!, 'getBoundingClientRect').mockReturnValue(box(32));
+            vi.spyOn(search!, 'getBoundingClientRect').mockImplementation(whenConnected(box(40)));
+            vi.spyOn(footer!, 'getBoundingClientRect').mockImplementation(whenConnected(box(32)));
             expect(measured.measurePanelChrome()).toBe(true);
             expect(measured.panelChromeHeight - withoutSiblings).toBe(72);
         });
@@ -11204,6 +11233,65 @@ describe('KbqSelect', () => {
             await vi.advanceTimersByTimeAsync(50);
 
             expect(refit).toHaveBeenCalledTimes(1);
+        });
+
+        it('should recompute the pane cap when a scroll moves the trigger', async () => {
+            const { select, triggerRect, restore } = await openWithTightRoom();
+
+            try {
+                const probed = select as unknown as { setOverlayPosition(): void; applyPaneViewportCap(): void };
+
+                probed.setOverlayPosition();
+
+                const pane = document.querySelector<HTMLElement>('.cdk-overlay-pane')!;
+                const capped = parseFloat(pane.style.maxHeight);
+
+                expect(capped).toBeGreaterThan(0);
+
+                const apply = vi.spyOn(probed, 'applyPaneViewportCap');
+
+                document.dispatchEvent(new Event('scroll'));
+                await vi.advanceTimersByTimeAsync(50);
+
+                // The trigger did not move, so the list keeps its scroll offset.
+                expect(apply).not.toHaveBeenCalled();
+                expect(pane.style.maxHeight).toBe(`${capped}px`);
+
+                triggerRect.top = 200;
+                triggerRect.y = 200;
+                triggerRect.bottom = 240;
+                document.dispatchEvent(new Event('scroll'));
+                await vi.advanceTimersByTimeAsync(50);
+
+                expect(apply).toHaveBeenCalled();
+                expect(parseFloat(pane.style.maxHeight)).toBeLessThan(capped);
+            } finally {
+                restore();
+            }
+        });
+
+        it('should refresh the key manager page size when a resize changes the list height', async () => {
+            const { select, restore } = await openWithTightRoom();
+
+            try {
+                const content = document.querySelector<HTMLElement>('.kbq-select__content')!;
+                let listHeight = 256;
+
+                vi.spyOn(select.options.first, 'getHeight').mockReturnValue(32);
+                vi.spyOn(content, 'getClientRects').mockImplementation(
+                    () => [{ height: listHeight }] as unknown as DOMRectList
+                );
+
+                const withScrollSize = vi.spyOn(select.keyManager, 'withScrollSize');
+
+                listHeight = 96;
+                window.dispatchEvent(new Event('resize'));
+                await vi.advanceTimersByTimeAsync(50);
+
+                expect(withScrollSize).toHaveBeenCalledWith(3);
+            } finally {
+                restore();
+            }
         });
     });
 
