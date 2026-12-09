@@ -328,6 +328,9 @@ export class KbqTooltipTrigger
      */
     private readonly defaultOptions: KbqTooltipDefaultOptions = inject(KBQ_TOOLTIP_DEFAULT_OPTIONS);
 
+    /** Default for `hideOnSiblingPopup`, also restored when the input is bound to `undefined` or `null`. */
+    private readonly defaultHideOnSiblingPopup: boolean = inject(KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT);
+
     /** @docs-private */
     protected parentPopup = inject<KbqParentPopup>(KBQ_PARENT_POPUP, { optional: true });
 
@@ -389,13 +392,12 @@ export class KbqTooltipTrigger
      * The default can be changed application-wide with {@link KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT}. Defaults
      * to `true`.
      */
-    readonly hideOnSiblingPopup = input<boolean, boolean | string | null | undefined>(
-        inject(KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT),
-        {
-            alias: 'kbqTooltipHideOnSiblingPopup',
-            transform: booleanAttribute
-        }
-    );
+    readonly hideOnSiblingPopup = input<boolean, boolean | string | null | undefined>(this.defaultHideOnSiblingPopup, {
+        alias: 'kbqTooltipHideOnSiblingPopup',
+        // `booleanAttribute` would read a bound `undefined` or `null` as `false`, silently opting out of
+        // sibling suppression instead of inheriting `KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT`.
+        transform: (value) => (value == null ? this.defaultHideOnSiblingPopup : booleanAttribute(value))
+    });
 
     /**
      * Whether the tooltip takes part in the "only one tooltip is visible at a time" group: showing it
@@ -849,19 +851,15 @@ export class KbqTooltipTrigger
                 .subscribe(() => this.muteBySiblingPopup());
 
             effect(() => {
-                const hideOnSiblingPopup = this.hideOnSiblingPopup();
-
-                untracked(() => {
-                    if (!hideOnSiblingPopup) {
-                        this.mutedBySiblingPopup = false;
-
-                        return;
-                    }
-
-                    if (this.hasInteractiveTrigger && this.siblingPopupAttached) {
-                        this.muteBySiblingPopup();
-                    }
-                });
+                if (this.hideOnSiblingPopup()) {
+                    untracked(() => {
+                        if (this.hasInteractiveTrigger && this.siblingPopupAttached) {
+                            // If the pointer is already off the trigger when suppression turns on, no `mouseleave`
+                            // will follow to record it, so mark it left up front to avoid swallowing the next hover.
+                            this.muteBySiblingPopup(!this.hovered());
+                        }
+                    });
+                }
             });
         }
 
@@ -1166,9 +1164,9 @@ export class KbqTooltipTrigger
     }
 
     /** Mutes and hides the tooltip because a pop-up on the same element took over the anchor. */
-    private muteBySiblingPopup(): void {
+    private muteBySiblingPopup(pointerLeft = false): void {
         this.mutedBySiblingPopup = true;
-        this.pointerLeftWhileMuted = false;
+        this.pointerLeftWhileMuted = pointerLeft;
 
         this.hideAsInactive();
     }
