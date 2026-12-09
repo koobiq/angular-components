@@ -241,6 +241,17 @@
     overflow-wrap: anywhere;
 }
 
+// One line in view mode, like the input preset.
+.kbq-inline-edit-select__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.kbq-inline-edit-select__badges {
+    flex-wrap: wrap;
+}
+
 @keyframes kbq-inline-edit-action-buttons-enter {
     from {
         opacity: 0;
