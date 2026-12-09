@@ -383,7 +383,7 @@ export class KbqInlineEditSelect<T = unknown> implements ControlValueAccessor, O
     /**
      * The primitive's invalid check reads the inner control, so it has to carry the parent's validators. Swaps the
      * ones copied last rather than replacing them all: the inner control also holds the validators its own
-     * directives registered, as the datepicker's parse check.
+     * directives registered, such as a picker's parse check.
      */
     private copyOuterValidators(): void {
         const outer = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
