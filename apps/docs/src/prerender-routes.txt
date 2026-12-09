@@ -2,6 +2,7 @@
 /en
 /en/main/installation/overview
 /en/main/ai-agents/overview
+/en/main/code-style/overview
 /en/main/versioning/overview
 /en/main/theming/overview
 /en/main/localization/overview
@@ -202,6 +203,7 @@
 /ru
 /ru/main/installation/overview
 /ru/main/ai-agents/overview
+/ru/main/code-style/overview
 /ru/main/versioning/overview
 /ru/main/theming/overview
 /ru/main/localization/overview

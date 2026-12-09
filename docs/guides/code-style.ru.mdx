@@ -1,0 +1,105 @@
+В Koobiq единые правила оформления действуют для кода компонентов, шаблонов Angular и стилей. Эти правила записаны в конфигурациях Prettier, ESLint и Stylelint.
+
+Ниже приведены фрагменты конфигураций. Полные файлы с правилами и исключениями доступны по ссылкам в каждом разделе.
+
+## Настройка Prettier
+
+Prettier форматирует код по общим правилам. В Koobiq он задаёт ширину отступов, длину строки и вид кавычек.
+
+Установка:
+
+```bash
+npm install -D prettier@3
+```
+
+Конфигурация: [.prettierrc.js](https://github.com/koobiq/angular-components/blob/main/.prettierrc.js).
+
+```javascript
+const config = {
+    printWidth: 120,
+    tabWidth: 4,
+    useTabs: false,
+    singleQuote: true,
+    trailingComma: 'none',
+    htmlWhitespaceSensitivity: 'ignore'
+};
+
+module.exports = config;
+```
+
+## Настройка ESLint
+
+ESLint проверяет JavaScript, TypeScript и шаблоны Angular. Для модульных и e2e-тестов в Koobiq подключены отдельные правила.
+
+Плагины:
+
+- проверка кода TypeScript: [typescript-eslint](https://www.npmjs.com/package/typescript-eslint).
+- проверка Angular-компонентов и их шаблонов: [angular-eslint](https://www.npmjs.com/package/angular-eslint).
+- сортировка импортов и экспортов: [eslint-plugin-simple-import-sort](https://www.npmjs.com/package/eslint-plugin-simple-import-sort).
+- поиск повторных импортов и циклических зависимостей: [eslint-plugin-import-x](https://www.npmjs.com/package/eslint-plugin-import-x).
+- интеграция ESLint с Prettier: [eslint-plugin-prettier](https://www.npmjs.com/package/eslint-plugin-prettier).
+- проверка цепочек Promise и обработки ошибок: [eslint-plugin-promise](https://www.npmjs.com/package/eslint-plugin-promise).
+- проверка потоков и подписок RxJS: [eslint-plugin-rxjs-x](https://www.npmjs.com/package/eslint-plugin-rxjs-x).
+- проверка тестов и утверждений Vitest: [@vitest/eslint-plugin](https://www.npmjs.com/package/@vitest/eslint-plugin).
+- проверка ожиданий и утверждений в тестах Playwright: [eslint-plugin-playwright](https://www.npmjs.com/package/eslint-plugin-playwright).
+
+Установка:
+
+```bash
+npm install -D eslint@10 @eslint/js@10 typescript-eslint@8 angular-eslint@21 \
+    eslint-plugin-import-x eslint-import-resolver-typescript eslint-plugin-simple-import-sort eslint-plugin-promise eslint-plugin-rxjs-x \
+    @vitest/eslint-plugin@1.6.27 eslint-plugin-playwright eslint-plugin-prettier eslint-config-prettier
+```
+
+Конфигурация: [eslint.config.ts](https://github.com/koobiq/angular-components/blob/main/eslint.config.ts).
+
+```typescript
+import { importsConfig } from './tools/eslint/imports';
+
+export default defineConfig(
+    {
+        files: ['**/*.{js,cjs,mjs,ts,cts,mts}'],
+        extends: [
+            eslint.configs.recommended,
+            promise.configs['flat/recommended'],
+            tseslint.configs.strict,
+            angular.configs.tsAll,
+            rxjs.configs.strict
+        ]
+        // …
+    },
+    importsConfig,
+    { files: ['**/*.html'], extends: [angular.configs.templateAll] },
+    { files: ['**/*.spec.ts'], extends: [vitest.configs.recommended] },
+    { files: ['**/*.playwright-spec.ts'], extends: [playwright.configs['flat/recommended']] },
+    { files: ['**/*.{js,cjs,mjs,ts,cts,mts,html}'], extends: [prettierRecommended] }
+);
+```
+
+## Настройка Stylelint
+
+Stylelint проверяет CSS и SCSS. В Koobiq он следит за именами классов и порядком свойств внутри каждого правила.
+
+Плагины:
+
+- стандартный набор правил для SCSS: [stylelint-config-standard-scss](https://www.npmjs.com/package/stylelint-config-standard-scss).
+- порядок объявлений и CSS-свойств: [stylelint-order](https://www.npmjs.com/package/stylelint-order).
+- интеграция Stylelint с Prettier: [stylelint-prettier](https://www.npmjs.com/package/stylelint-prettier).
+
+Установка:
+
+```bash
+npm install -D stylelint@18 stylelint-config-standard-scss@18 stylelint-order@8 stylelint-prettier
+```
+
+Конфигурация: [stylelint.config.ts](https://github.com/koobiq/angular-components/blob/main/stylelint.config.ts).
+
+```typescript
+import type { Config } from 'stylelint';
+
+const config: Config = {
+    extends: ['stylelint-config-standard-scss', './tools/stylelint/order.mts', 'stylelint-prettier/recommended']
+};
+
+export default config;
+```

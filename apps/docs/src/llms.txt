@@ -19,6 +19,7 @@ Rules for code that uses Koobiq:
 
 - [Installation](https://koobiq.io/en/main/installation.md): This guide describes how to set up an Angular project to use `@koobiq/components`.
 - [AI agents](https://koobiq.io/en/main/ai-agents.md): AI coding agents, such as Claude Code, Codex, Cursor or GitHub Copilot, build better UI with Koobiq when they read its documentation instead of guessing.
+- [Code style in Koobiq](https://koobiq.io/en/main/code-style.md): Koobiq components, Angular templates and stylesheets follow a common set of coding conventions.
 - [Versioning](https://koobiq.io/en/main/versioning.md): Our releases follow the versioning described in the [Semver spec](http://semver.org/).
 - [Theming](https://koobiq.io/en/main/theming.md): A theme in Koobiq is a set of CSS variables.
 - [Localization](https://koobiq.io/en/main/localization.md): Koobiq components render some strings of their own — the filters menu of the filter bar, the tooltips of the code block, the accessible names of every icon-only button, the placeholder of a datepicker, and so on.

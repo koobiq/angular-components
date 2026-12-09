@@ -5,6 +5,7 @@ export enum DocsStructureItemId {
     // Main
     Installation = 'installation',
     AiAgents = 'ai-agents',
+    CodeStyle = 'code-style',
     Versioning = 'versioning',
     Theming = 'theming',
     Localization = 'localization',
@@ -224,6 +225,18 @@ const structure: DocsStructure = makeStructure({
                     hasApi: false,
                     hasExamples: false,
                     isNew: expiresAt('2026-12-31')
+                },
+                {
+                    id: DocsStructureItemId.CodeStyle,
+                    name: {
+                        ru: 'Code style в Koobiq',
+                        en: 'Code style in Koobiq'
+                    },
+                    svgPreview: '',
+                    isGuide: true,
+                    hasApi: false,
+                    hasExamples: false,
+                    isNew: expiresAt('2026-12-22')
                 },
                 {
                     id: DocsStructureItemId.Versioning,

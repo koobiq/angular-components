@@ -67,6 +67,10 @@ export const DOCS_SEO_DESCRIPTIONS = {
         "en": "<kbq-code-block> is a component that displays reformatted text content with syntax highlighting.",
         "ru": "<kbq-code-block> - компонент который показывает переформатированный текстовый контент и подсвечивает синтаксис."
     },
+    "code-style": {
+        "en": "Koobiq components, Angular templates and stylesheets follow a common set of coding conventions. The Prettier, ESLint and Stylelint configurations define those conventions.",
+        "ru": "В Koobiq единые правила оформления действуют для кода компонентов, шаблонов Angular и стилей. Эти правила записаны в конфигурациях Prettier, ESLint и Stylelint."
+    },
     "content-panel": {
         "en": "KbqContentPanel - a slide-out side panel that shifts adjacent content. Often used to implement a quick preview mode for entities from a table.",
         "ru": "KbqContentPanel - выезжающая сбоку панель, которая сдвигает соседний контент. Часто используется, чтобы реализовать режим быстрого просмотра сущности из таблицы."

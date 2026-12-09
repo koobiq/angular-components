@@ -10,6 +10,9 @@
 		<loc>https://koobiq.io/en/main/ai-agents/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/main/code-style/overview</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/main/versioning/overview</loc>
 	</url>
 	<url>
@@ -608,6 +611,9 @@
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/main/ai-agents/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/main/code-style/overview</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/main/versioning/overview</loc>
