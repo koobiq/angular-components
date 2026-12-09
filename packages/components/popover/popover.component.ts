@@ -3,6 +3,7 @@ import {
     ConfigurableFocusTrapFactory,
     FOCUS_TRAP_INERT_STRATEGY,
     FocusMonitor,
+    type FocusOrigin,
     FocusTrapFactory
 } from '@angular/cdk/a11y';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
@@ -138,6 +139,8 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     readonly overflowContainer = viewChild(KbqOverflowShadowContainer);
     private readonly scrollbarViewport = viewChild(KbqScrollbarViewport);
 
+    private dismissedWithEscape = false;
+
     /** @docs-private */
     protected override readonly animationsDisabled = kbqAnimationsDisabled(false);
 
@@ -206,7 +209,7 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
                 this.updateArrowPosition();
 
                 if (reopening && this.trigger?.capturesFocusOnOpen) {
-                    this.cdkTrapFocus().focusTrap.focusFirstTabbableElement();
+                    this.cdkTrapFocus().focusTrap.focusInitialElement();
                 }
 
                 reopening = false;
@@ -215,7 +218,8 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
             // Every closing path ends here, and the panel is still in the DOM at this point, so this is the
             // one place where focus can be handed back to the trigger instead of falling to `<body>`.
             if (!state) {
-                this.trigger?.restoreFocus();
+                this.trigger?.restoreFocus(this.dismissedWithEscape ? 'keyboard' : 'program');
+                this.dismissedWithEscape = false;
                 reopening = true;
             }
         });
@@ -223,7 +227,7 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
         // A hover- or focus-triggered popover is dismissed by the pointer leaving it, so capturing the
         // keyboard would strand focus on `<body>` when it auto-hides.
         if (this.trigger?.capturesFocusOnOpen ?? true) {
-            this.cdkTrapFocus().focusTrap.focusFirstTabbableElement();
+            this.cdkTrapFocus().focusTrap.focusInitialElement();
         }
     }
 
@@ -241,6 +245,7 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
 
         // Spent, so that a container closing on Escape, such as a modal around an overlay layer, stays open.
         event?.preventDefault();
+        this.dismissedWithEscape = !!event;
 
         if (this.trigger) {
             this.trigger.suppressMotion();
@@ -1265,13 +1270,12 @@ export class KbqPopoverTrigger
     /**
      * Returns focus to the trigger when the popover is closed while focus is still inside its panel.
      *
-     * Goes through `FocusMonitor` rather than a native `focus()` call: the kbq focus ring is only rendered
-     * for a monitored origin, and a `program` origin keeps a tooltip on the same element from re-opening.
+     * The focus origin lets the trigger display the keyboard focus indicator after Escape.
      */
-    restoreFocus(): void {
+    restoreFocus(origin: FocusOrigin = 'program'): void {
         if (!this.overlayRef?.overlayElement?.contains(this.document.activeElement)) return;
 
-        this.focusMonitor.focusVia(this.getNativeElement(), 'program');
+        this.focusMonitor.focusVia(this.getNativeElement(), origin);
     }
 
     /**

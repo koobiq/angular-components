@@ -5,7 +5,7 @@
     // Above any content inside the viewport. Safe as an absolute value because the viewport isolates it —
     // it never competes with page-level layers such as the navbar or overlays.
     --kbq-scrollbar-track-z-index: 1000;
-    --kbq-scrollbar-transition-duration: var(--kbq-duration-micro);
+    --kbq-scrollbar-transition-duration: var(--kbq-duration-s);
     --kbq-scrollbar-track-background: transparent;
 }
 

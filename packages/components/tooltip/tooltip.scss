@@ -134,14 +134,14 @@ $navbar-trigger-margin: $trigger-margin + 1px;
         @include animation.kbq-animations-off(false);
         @media (hover: hover) and (pointer: fine) {
             transition:
-                opacity var(--kbq-duration-reveal) var(--kbq-easing-enter),
-                transform var(--kbq-duration-reveal) var(--kbq-easing-enter);
+                opacity var(--kbq-duration-l) var(--kbq-easing-enter),
+                transform var(--kbq-duration-l) var(--kbq-easing-enter);
         }
 
         @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
             &:not(.kbq-animations-disabled) {
                 transform: scale(1);
-                transition: opacity var(--kbq-duration-minimal) var(--kbq-easing-enter);
+                transition: opacity var(--kbq-duration-xs) var(--kbq-easing-enter);
             }
         }
     }

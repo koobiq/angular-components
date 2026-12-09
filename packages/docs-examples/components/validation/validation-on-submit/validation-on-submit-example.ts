@@ -95,7 +95,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     styles: `
         .example-alert {
-            transition: opacity var(--kbq-duration-minimal) var(--kbq-easing-standard);
+            transition: opacity var(--kbq-duration-xs) var(--kbq-easing-normal);
         }
 
         .example-alert.example-alert_in-progress {

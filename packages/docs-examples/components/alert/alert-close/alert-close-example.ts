@@ -39,7 +39,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     styles: `
         .example-alert_leave {
-            animation: example-alert-fade-out var(--kbq-duration-transition) var(--kbq-easing-exit) forwards;
+            animation: example-alert-fade-out var(--kbq-duration-xl) var(--kbq-easing-exit) forwards;
         }
 
         .example-alert_leave.kbq-animations-disabled {

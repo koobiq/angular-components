@@ -18,10 +18,10 @@
 
         transform: translateX(-8px);
         transition:
-            max-width var(--kbq-duration-reveal) var(--kbq-easing-standard),
-            opacity var(--kbq-duration-reveal) var(--kbq-easing-exit),
-            transform var(--kbq-duration-reveal) var(--kbq-easing-exit),
-            visibility 0s linear var(--kbq-duration-transition);
+            max-width var(--kbq-duration-l) var(--kbq-easing-normal),
+            opacity var(--kbq-duration-l) var(--kbq-easing-exit),
+            transform var(--kbq-duration-l) var(--kbq-easing-exit),
+            visibility 0s linear var(--kbq-duration-xl);
     }
 
     // Pinned to the right edge, in the column of the dropdown chevron.
@@ -70,7 +70,7 @@
 
             transform: translateX(0);
             transition-timing-function:
-                var(--kbq-easing-standard), var(--kbq-easing-enter), var(--kbq-easing-enter), linear;
+                var(--kbq-easing-normal), var(--kbq-easing-enter), var(--kbq-easing-enter), linear;
             transition-delay: 0ms, var(--kbq-navbar-delay-content-reveal), var(--kbq-navbar-delay-content-reveal), 0ms;
         }
 
@@ -102,8 +102,8 @@
             margin-left: calc(-1 * var(--kbq-size-s));
             opacity: 0;
             transition:
-                opacity var(--kbq-duration-micro) var(--kbq-easing-standard),
-                margin-left var(--kbq-duration-micro) var(--kbq-easing-standard);
+                opacity var(--kbq-duration-s) var(--kbq-easing-normal),
+                margin-left var(--kbq-duration-s) var(--kbq-easing-normal);
         }
 
         &.kbq-navbar-bento:hover,

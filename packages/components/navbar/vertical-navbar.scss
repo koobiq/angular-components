@@ -39,7 +39,7 @@
         box-sizing: border-box;
         height: 100%;
 
-        transition: width var(--kbq-duration-transition) var(--kbq-easing-standard);
+        transition: width var(--kbq-duration-xl) var(--kbq-easing-normal);
 
         &.kbq-collapsed {
             width: var(--kbq-size-6xl);

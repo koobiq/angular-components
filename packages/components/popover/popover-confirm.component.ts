@@ -1,4 +1,4 @@
-import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { CdkTrapFocus, FocusMonitor } from '@angular/cdk/a11y';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -47,6 +47,8 @@ export const KBQ_POPOVER_CONFIRM_BUTTON_TEXT = new InjectionToken<string>('KbqPo
     preserveWhitespaces: false
 })
 export class KbqPopoverConfirmComponent extends KbqPopoverComponent {
+    private readonly focusMonitor = inject(FocusMonitor);
+
     private readonly confirmButtonTextState = signal<string>(undefined!);
     private readonly confirmTextState = signal<string>(undefined!);
 
@@ -57,6 +59,10 @@ export class KbqPopoverConfirmComponent extends KbqPopoverComponent {
      * @docs-private
      */
     readonly onConfirm = new Subject<void>();
+
+    protected get cancelButtonText(): string | undefined {
+        return this.trigger instanceof KbqPopoverConfirmTrigger ? this.trigger.cancelButtonText() : undefined;
+    }
 
     /** Caption of the confirm button. Written by the trigger. */
     get confirmButtonText(): string {
@@ -74,6 +80,16 @@ export class KbqPopoverConfirmComponent extends KbqPopoverComponent {
 
     set confirmText(value: string) {
         this.confirmTextState.set(value);
+    }
+
+    protected onCancel(event: MouseEvent): void {
+        const trigger = this.trigger;
+
+        if (trigger?.preventClose) return;
+
+        this.onClose();
+        if (trigger)
+            this.focusMonitor.focusVia(trigger.getNativeElement(), event.detail === 0 ? 'keyboard' : 'program');
     }
 }
 
@@ -102,6 +118,9 @@ export class KbqPopoverConfirmTrigger extends KbqPopoverTrigger {
 
     /** @docs-private */
     readonly confirmButtonTextInput = input<string | undefined>(undefined, { alias: 'kbqPopoverConfirmButtonText' });
+
+    /** Caption of the optional cancel button. When present, it receives the initial focus. */
+    readonly cancelButtonText = input<string | undefined>(undefined, { alias: 'kbqPopoverConfirmCancelButtonText' });
 
     /** Emits when the user confirms the action. */
     readonly confirm = output<void>();

@@ -53,26 +53,6 @@ dev-motion-app {
     justify-content: space-between;
 }
 
-.dev-motion-easing-audit {
-    inline-size: 100%;
-    overflow-wrap: anywhere;
-}
-
-.dev-motion-easing-examples > summary {
-    cursor: pointer;
-}
-
-.dev-motion-easing-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-    gap: var(--kbq-size-m);
-    margin-block-start: var(--kbq-size-m);
-}
-
-.dev-motion-easing-track {
-    inline-size: min(100%, 160px);
-}
-
 .dev-motion-comparison {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -102,10 +82,10 @@ dev-motion-app {
 }
 
 .dev-motion-sample_after {
-    --dev-motion-toggle-duration: var(--kbq-duration-quick);
-    --dev-motion-toggle-easing: var(--kbq-easing-standard);
-    --dev-motion-panel-enter-duration: var(--kbq-duration-reveal);
-    --dev-motion-panel-exit-duration: var(--kbq-duration-quick);
+    --dev-motion-toggle-duration: var(--kbq-duration-s);
+    --dev-motion-toggle-easing: var(--kbq-easing-normal);
+    --dev-motion-panel-enter-duration: var(--kbq-duration-l);
+    --dev-motion-panel-exit-duration: var(--kbq-duration-s);
     --dev-motion-panel-enter-easing: var(--kbq-easing-enter);
     --dev-motion-panel-exit-easing: var(--kbq-easing-exit);
 }
@@ -295,13 +275,13 @@ dev-motion-app {
     .dev-motion-sample_after .dev-motion-panel {
         opacity: 0;
         transform: none;
-        transition: opacity var(--kbq-duration-quick) var(--kbq-easing-exit);
+        transition: opacity var(--kbq-duration-s) var(--kbq-easing-exit);
         animation: none;
     }
 
     .dev-motion-sample_after .dev-motion-panel_open {
         opacity: 1;
-        transition: opacity var(--kbq-duration-quick) var(--kbq-easing-enter);
+        transition: opacity var(--kbq-duration-s) var(--kbq-easing-enter);
     }
 }
 
@@ -349,9 +329,29 @@ dev-motion-app {
     place-items: start stretch;
 }
 
+.dev-motion-stage_popover-confirm {
+    align-items: start;
+    padding-block-start: var(--kbq-size-3xl);
+}
+
+.dev-motion-popover-confirm-example {
+    inline-size: min(100%, 320px);
+
+    [role='status']:not(:empty) {
+        margin-block-start: var(--kbq-size-m);
+    }
+}
+
+.kbq-popover-confirm.dev-motion-popover-confirm {
+    --kbq-popover-size-container-width-medium: min(320px, calc(100vw - var(--kbq-size-l) * 2));
+    --kbq-popover-size-content-padding-top: var(--kbq-size-l);
+    --kbq-popover-size-content-padding-horizontal: var(--kbq-size-l);
+    --kbq-popover-size-content-padding-bottom: var(--kbq-size-xl);
+}
+
 .dev-motion-sample_before .dev-motion-clamped {
-    --kbq-duration-quick: 100ms;
-    --kbq-easing-standard: ease-in-out;
+    --kbq-duration-s: 100ms;
+    --kbq-easing-normal: ease-in-out;
 }
 
 .dev-motion-clamped-items {
@@ -383,7 +383,7 @@ dev-motion-app {
 }
 
 .dev-motion-tooltip_before {
-    --kbq-duration-reveal: 200ms;
+    --kbq-duration-l: 200ms;
     --kbq-easing-enter: cubic-bezier(0, 0, 0.2, 1);
 }
 
@@ -413,7 +413,7 @@ dev-motion-app {
 .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_visible {
     opacity: 1;
     transform: scale(1);
-    animation: kbq-tooltip-enter var(--kbq-duration-reveal) var(--kbq-easing-enter);
+    animation: kbq-tooltip-enter var(--kbq-duration-l) var(--kbq-easing-enter);
 }
 
 .kbq-tooltip.dev-motion-tooltip_before.kbq-tooltip_hover-triggered {
@@ -510,12 +510,13 @@ dev-motion-app {
 
     dev-motion-app .dev-motion-sample_before {
         .kbq-accordion-trigger__icon {
-            --kbq-duration-micro: 300ms;
-            --kbq-easing-standard: ease-out;
+            --kbq-duration-s: 300ms;
+            --kbq-easing-normal: ease-out;
         }
 
         .kbq-accordion-content {
-            --kbq-duration-transition: 300ms;
+            --kbq-duration-l: 300ms;
+            --kbq-duration-s: 300ms;
             --kbq-easing-enter: ease-out;
             --kbq-easing-exit: ease-out;
 
@@ -527,13 +528,13 @@ dev-motion-app {
         }
 
         .kbq-tab-list__active-tab-underline {
-            --kbq-duration-transition: 200ms;
-            --kbq-easing-standard: ease-in-out;
+            --kbq-duration-xl: 200ms;
+            --kbq-easing-normal: ease-in-out;
         }
 
         .kbq-tab-label_underlined {
-            --kbq-duration-micro: 200ms;
-            --kbq-easing-standard: ease-in-out;
+            --kbq-duration-s: 200ms;
+            --kbq-easing-normal: ease-in-out;
         }
 
         .dev-motion-content-panel {
@@ -570,19 +571,19 @@ dev-motion-app {
     }
 
     .kbq-popover.dev-motion-popover_before.kbq-popover_visible {
-        --kbq-duration-reveal: 120ms;
+        --kbq-duration-l: 120ms;
         --kbq-popover-transition-easing: cubic-bezier(0, 0, 0.2, 1);
     }
 
     .dev-motion-modal_before .kbq-modal-container {
-        --kbq-duration-transition: 300ms;
+        --kbq-duration-xl: 300ms;
         --kbq-easing-enter: cubic-bezier(0.075, 0.82, 0.165, 1);
         --kbq-easing-exit: cubic-bezier(0.785, 0.135, 0.15, 0.86);
 
         &[class~='zoom-enter'],
         &[class~='zoom-leave'] {
             transition: none;
-            animation-duration: var(--kbq-duration-transition);
+            animation-duration: var(--kbq-duration-xl);
             animation-fill-mode: both;
         }
 
@@ -598,19 +599,19 @@ dev-motion-app {
     }
 
     .kbq-modal-mask:has(+ .dev-motion-modal_before) {
-        --kbq-duration-transition: 300ms;
+        --kbq-duration-xl: 300ms;
         --kbq-easing-enter: ease-out;
         --kbq-easing-exit: ease-out;
 
         &[class~='fade-enter'],
         &[class~='fade-leave'] {
-            animation-duration: var(--kbq-duration-transition);
+            animation-duration: var(--kbq-duration-xl);
             animation-timing-function: ease-out;
         }
     }
 
     .dev-motion-sidepanel_before .kbq-sidepanel-container {
-        --kbq-duration-transition: 300ms;
+        --kbq-duration-xl: 300ms;
         --kbq-sidepanel-motion-easing: cubic-bezier(0.455, 0.03, 0.515, 0.955);
         --kbq-easing-exit: cubic-bezier(0.455, 0.03, 0.515, 0.955);
     }
@@ -630,10 +631,10 @@ dev-motion-app {
 
 @media (prefers-reduced-motion: reduce) {
     .kbq-popover.dev-motion-popover_before {
-        --kbq-duration-minimal: 0ms;
+        --kbq-duration-xs: 0ms;
     }
 
     dev-motion-app .dev-motion-sample .kbq-tab-label_underlined {
-        --kbq-duration-micro: 0ms;
+        --kbq-duration-s: 0ms;
     }
 }

@@ -8,7 +8,7 @@
 
     // `none` rather than a zero translation, which some browsers render blurred.
     transform: none;
-    transition: transform var(--kbq-tab-body-animation-duration) var(--kbq-easing-standard);
+    transition: transform var(--kbq-tab-body-animation-duration) var(--kbq-easing-normal);
 
     .kbq-tab-group_dynamic-height & {
         overflow: hidden;

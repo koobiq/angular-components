@@ -36,7 +36,7 @@ const restSymbolsRegex = /[^0-9]+/g;
         }
 
         .example-alert {
-            transition: opacity var(--kbq-duration-minimal) var(--kbq-easing-standard);
+            transition: opacity var(--kbq-duration-xs) var(--kbq-easing-normal);
         }
 
         .example-alert.example-alert_in-progress {

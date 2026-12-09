@@ -10,8 +10,8 @@ $overlay-layer-z-index: 980 !default;
 // Background color for all of the backdrops
 $overlay-backdrop-color: rgb(0 0 0 / 50%) !default;
 
-$backdrop-animation-duration: var(--kbq-duration-transition) !default;
-$backdrop-animation-timing-function: var(--kbq-easing-standard) !default;
+$backdrop-animation-duration: var(--kbq-duration-xl) !default;
+$backdrop-animation-timing-function: var(--kbq-easing-normal) !default;
 
 /// Emits structural styles required for cdk/overlay to function.
 @mixin overlay() {
@@ -124,8 +124,8 @@ $backdrop-animation-timing-function: var(--kbq-easing-standard) !default;
         visibility: hidden;
         // Define a transition on the visibility so that the `transitionend` event can fire immediately.
         transition:
-            visibility var(--kbq-duration-compatibility) var(--kbq-easing-standard),
-            opacity var(--kbq-duration-compatibility) var(--kbq-easing-standard);
+            visibility 1ms var(--kbq-easing-normal),
+            opacity 1ms var(--kbq-easing-normal);
 
         // Note: as of Firefox 57, having the backdrop be `background: none` will prevent it from
         // capturing the user's mouse scroll events. Since we also can't use something like

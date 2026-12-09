@@ -18,8 +18,8 @@
 
     transform: none;
     transition:
-        transform var(--kbq-duration-reveal) var(--kbq-easing-enter),
-        opacity var(--kbq-duration-reveal) var(--kbq-easing-enter);
+        transform var(--kbq-duration-l) var(--kbq-easing-enter),
+        opacity var(--kbq-duration-l) var(--kbq-easing-enter);
 
     &.kbq-toast_leaving {
         @include animation.kbq-animations-off(false);
@@ -33,9 +33,9 @@
 
         transform: var(--kbq-toast-edge-transform, translateX(120%));
         transition:
-            transform var(--kbq-duration-reveal) var(--kbq-easing-exit),
-            opacity var(--kbq-duration-reveal) var(--kbq-easing-exit),
-            height var(--kbq-duration-reveal) var(--kbq-easing-exit);
+            transform var(--kbq-duration-l) var(--kbq-easing-exit),
+            opacity var(--kbq-duration-l) var(--kbq-easing-exit),
+            height var(--kbq-duration-l) var(--kbq-easing-exit);
     }
 }
 
@@ -78,14 +78,14 @@
 
     .kbq-toast:not(.kbq-animations-disabled) {
         transform: none;
-        transition: opacity var(--kbq-duration-minimal) var(--kbq-easing-enter);
+        transition: opacity var(--kbq-duration-xs) var(--kbq-easing-enter);
     }
 
     .kbq-toast.kbq-toast_leaving:not(.kbq-animations-disabled) {
         transform: none;
         transition:
-            opacity var(--kbq-duration-minimal) var(--kbq-easing-exit),
-            height var(--kbq-duration-compatibility) var(--kbq-easing-linear) var(--kbq-duration-minimal);
+            opacity var(--kbq-duration-xs) var(--kbq-easing-exit),
+            height 1ms linear var(--kbq-duration-xs);
     }
 }
 

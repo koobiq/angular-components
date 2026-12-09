@@ -90,7 +90,7 @@
     pointer-events: auto;
     user-select: none;
 
-    transition: background-color var(--kbq-scrollbar-transition-duration) var(--kbq-easing-standard);
+    transition: background-color var(--kbq-scrollbar-transition-duration) var(--kbq-easing-normal);
 }
 
 .kbq-scrollbar-track__thumb:hover {
