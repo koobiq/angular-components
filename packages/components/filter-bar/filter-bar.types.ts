@@ -235,11 +235,13 @@ export interface KbqPipe {
      * `multi-tree-select` pipes only: which selected nodes the trigger badge counts.
      *
      * `'leaves'` counts each selected leaf and does not add its parent branch.
-     * `'branches'` counts a branch whose every enabled leaf is selected as one item, and counts the
-     * selected leaves of a partly selected branch. Disabled nodes are excluded from both counts.
-     * Neither mode changes the selected nodes or the pipe value. The same field on the pipe template
-     * supplies the mode when the pipe omits it; a value set on the pipe wins. Ignored by other pipe types.
-     * Defaults to counting every selected node, branches and leaves alike.
+     * `'branches'` counts a branch whose every enabled leaf is selected as one item. A partly selected
+     * branch counts each fully selected nested branch as one and counts the other selected leaves. A
+     * selected branch with none of its leaves selected counts as one. An empty branch counts as nothing.
+     * Disabled nodes are excluded from both counts. Neither mode changes the selected nodes or the pipe
+     * value. A single node that counts as 0 is omitted from the trigger. The same field on the pipe
+     * template supplies the mode when the pipe omits it; a value set on the pipe wins. Ignored by other
+     * pipe types. Defaults to counting every selected node, branches and leaves alike.
      */
     selectionCount?: KbqPipeSelectionCount;
 

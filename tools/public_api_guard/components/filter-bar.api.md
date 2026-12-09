@@ -685,6 +685,7 @@ export class KbqPipeMultiTreeSelectComponent extends KbqTreeSelectPipeBase<KbqSe
     get selected(): KbqSelectValue[] | null;
     // (undocumented)
     get selectedAllEqualsSelectedNothing(): boolean;
+    protected get selectionCountMode(): KbqPipeSelectionCount | undefined;
     // (undocumented)
     toggleSelectAllNode(emitEvent?: boolean): void;
     readonly tree: _angular_core.Signal<KbqTreeSelection<KbqTreeSelectFlatNode, KbqTreeSelectFlatNode>>;

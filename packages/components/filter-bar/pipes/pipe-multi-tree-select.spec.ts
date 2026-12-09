@@ -12,7 +12,13 @@ import {
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { BehaviorSubject } from 'rxjs';
-import { KBQ_LOCALE_SERVICE, type KbqFilterBarLocaleConfiguration, KbqHighlightModule } from '@koobiq/components/core';
+import {
+    KBQ_LOCALE_SERVICE,
+    KBQ_STATE_STORE,
+    type KbqFilterBarLocaleConfiguration,
+    KbqHighlightModule,
+    type KbqStateStore
+} from '@koobiq/components/core';
 import {
     KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION,
     kbqBuildTree,
@@ -22,6 +28,7 @@ import {
     type KbqFilterBarNameResolver,
     kbqFilterBarNameResolverProvider,
     type KbqPipe,
+    KbqPipeAdd,
     type KbqPipeTemplate,
     KbqPipeTypes,
     type KbqSelectValue,
@@ -1569,6 +1576,53 @@ describe('KbqPipeMultiTreeSelectComponent', () => {
             expect(badgeText()).toBe('1');
         });
 
+        it('should follow a later template mode after pipe-add strips selectionCount', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'leaves' }
+            ];
+            fixture.componentInstance.activeFilter = createFilter([]);
+            fixture.detectChanges();
+
+            const pipeAdd: KbqPipeAdd = fixture.debugElement.query(By.directive(KbqPipeAdd)).componentInstance;
+
+            pipeAdd.select().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            (document.querySelector('.kbq-option') as HTMLElement).click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const added = getFilterBar().filter()!.pipes[0];
+
+            expect(added.selectionCount).toBeUndefined();
+
+            const component = getPipeComponent();
+            const option = (value: unknown) => component.tree().renderedOptions.find((item) => item.value === value)!;
+
+            option(SAUSAGE).getHostElement().click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+            option(CHEESE).getHostElement().click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(badgeText()).toBe('2');
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+            ];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(getFilterBar().filter()!.pipes[0].selectionCount).toBeUndefined();
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
+        });
+
         it('should keep a selectionCount set on the pipe when the template names another mode', async () => {
             fixture.componentInstance.pipeTemplates = [
                 { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
@@ -1704,6 +1758,38 @@ describe('KbqPipeMultiTreeSelectComponent', () => {
 
             expect(component.numberOfSelectedLeaves).toBe(1);
             expect(compare).toHaveBeenCalled();
+
+            const compared = compare.mock.calls.length;
+
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(compare).toHaveBeenCalledTimes(compared);
+        });
+
+        it('should show the name of a selected branch whose leaves are not selected', async () => {
+            const component = await openWith([FOLDER], 'branches');
+
+            expect(component.data.value).toEqual([FOLDER]);
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBeNull();
+            expect(fixture.nativeElement.querySelector('.kbq-pipe__value').textContent.trim()).toBe('Folder 1');
+        });
+
+        it('should count a selected branch with no selected leaves next to a loose leaf', async () => {
+            const component = await openWith([SHOP, FILE_1], 'branches');
+
+            expect(component.data.value).toEqual([SHOP, FILE_1]);
+            expect(component.numberOfSelectedLeaves).toBe(2);
+            expect(badgeText()).toBe('2');
+        });
+
+        it('should count a selected parent once when a nested branch is selected without its leaves', async () => {
+            setTree(NESTED_TREE);
+
+            const component = await openWith(['root', 'branch-a'], 'branches');
+
+            expect(component.data.value).toEqual(['root', 'branch-a']);
+            expect(component.numberOfSelectedLeaves).toBe(1);
+            expect(badgeText()).toBe('1');
         });
 
         it('should count a searched select-all as the branches it actually checks', async () => {
@@ -2504,5 +2590,143 @@ describe('KbqPipeMultiTreeSelectComponent', () => {
             expect(component.treeControl.getViewValue(node)).toBe('Plain');
             expect(resolver).not.toHaveBeenCalled();
         });
+    });
+});
+
+const PERSISTED_KEY = 'multi-tree-selection-count';
+
+const PERSISTED_TREE: KbqTreeSelectNode[] = [
+    {
+        name: 'Shop 1',
+        value: 'shop',
+        children: [
+            { name: 'Sausage', value: 'sausage', children: null },
+            { name: 'Cheese', value: 'cheese', children: null }
+        ]
+    },
+    {
+        name: 'Folder 1',
+        value: 'folder',
+        children: [{ name: 'File 1', value: 'file-1', children: null }]
+    }
+];
+
+/** Store the persisted-restore spec seeds before the bar reads it. */
+class MemoryStateStore implements KbqStateStore {
+    private readonly values = new Map<string, unknown>();
+
+    getState(key: string): unknown {
+        return this.values.has(key) ? JSON.parse(JSON.stringify(this.values.get(key))) : null;
+    }
+
+    setState(key: string, state: unknown): void {
+        this.values.set(key, JSON.parse(JSON.stringify(state)));
+    }
+
+    removeState(key: string): void {
+        this.values.delete(key);
+    }
+}
+
+@Component({
+    selector: 'test-persisted-multi-tree',
+    imports: [KbqFilterBarModule],
+    template: `
+        <kbq-filter-bar
+            [pipeTemplates]="pipeTemplates"
+            [stateSavingKey]="stateSavingKey"
+            [useStateSaving]="true"
+            [(filter)]="activeFilter"
+        >
+            <kbq-filters [filters]="filters" />
+            @for (pipe of renderedPipes; track pipe) {
+                <ng-container *kbqPipe="pipe" />
+            }
+        </kbq-filter-bar>
+    `
+})
+class PersistedMultiTree {
+    stateSavingKey = PERSISTED_KEY;
+    activeFilter: KbqFilter | null = null;
+
+    /** Pipes drawn after restore, so the first check does not render a filter that arrives mid-cycle. */
+    renderedPipes: KbqPipe[] = [];
+    filters: KbqFilter[] = [
+        {
+            name: 'TestFilter',
+            readonly: false,
+            disabled: false,
+            changed: false,
+            saved: true,
+            pipes: []
+        }
+    ];
+    pipeTemplates: KbqPipeTemplate[] = [
+        {
+            name: 'MultiTreeSelect',
+            id: PIPE_TEMPLATE_ID,
+            type: KbqPipeTypes.MultiTreeSelect,
+            values: PERSISTED_TREE,
+            selectionCount: 'leaves',
+            cleanable: false,
+            removable: false,
+            disabled: false
+        }
+    ];
+}
+
+describe('KbqPipeMultiTreeSelectComponent persisted selectionCount', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [KbqFilterBarModule, PersistedMultiTree]
+        })
+            .overrideComponent(KbqPipeMultiTreeSelectComponent, {
+                set: {
+                    providers: [{ provide: KbqBasePipe, useExisting: KbqPipeMultiTreeSelectComponent }]
+                }
+            })
+            .compileComponents();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('should follow a later template mode after applyPendingState strips selectionCount', async () => {
+        vi.useFakeTimers();
+
+        const store = new MemoryStateStore();
+
+        store.setState(PERSISTED_KEY, {
+            name: 'TestFilter',
+            changed: true,
+            pipes: [{ id: PIPE_TEMPLATE_ID, value: ['shop', 'sausage', 'cheese'] }]
+        });
+        TestBed.overrideProvider(KBQ_STATE_STORE, { useValue: store });
+
+        const fixture = TestBed.createComponent(PersistedMultiTree);
+
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+
+        const bar: KbqFilterBar = fixture.debugElement.query(By.directive(KbqFilterBar)).componentInstance;
+        const restored = bar.filter()!.pipes[0];
+
+        expect(restored.selectionCount).toBeUndefined();
+
+        fixture.componentInstance.renderedPipes = bar.filter()!.pipes;
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('kbq-badge').textContent.trim()).toBe('2');
+
+        fixture.componentInstance.pipeTemplates = [
+            { ...fixture.componentInstance.pipeTemplates[0], selectionCount: 'branches' }
+        ];
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+        fixture.detectChanges();
+
+        expect(bar.filter()!.pipes[0].selectionCount).toBeUndefined();
+        expect(fixture.nativeElement.querySelector('kbq-badge').textContent.trim()).toBe('1');
     });
 });

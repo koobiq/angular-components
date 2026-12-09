@@ -59,10 +59,10 @@ By default the `tree-select` and `multi-tree-select` pipes open the dropdown wit
 
 ### Counting the selection
 
-By default a `multi-tree-select` pipe counts every selected node in the trigger badge, branches and leaves together. Set `selectionCount` on the pipe or on its pipe template to count a subset. A value on the pipe wins when both are set. The selected nodes and the pipe value stay the same; only the badge number changes. Disabled nodes, locked ones included, are left out of either count. Other pipe types ignore the option.
+By default a `multi-tree-select` pipe counts every selected node in the trigger badge, branches and leaves together. Set `selectionCount` on the pipe or on its pipe template to count a subset. A value on the pipe wins when both are set. The selected nodes and the pipe value stay the same. Disabled nodes, locked ones included, are left out of either count. A node that counts as 0 is left off the trigger: one locked node shows no name, where it would show its name without the option. Other pipe types ignore the option.
 
 - `leaves` counts each selected leaf and does not add its parent branch. A shop selected with both of its products counts as 2.
-- `branches` counts a branch whose every enabled leaf is selected as one item. A folder selected with both of its files counts as 1. A partly selected branch counts its selected leaves instead.
+- `branches` counts a branch whose every enabled leaf is selected as one item. A folder selected with both of its files counts as 1. A partly selected branch counts each fully selected nested branch as one item and counts the remaining selected leaves: one fully selected branch of two leaves plus one leaf of another branch counts as 2. A branch selected on its own, with none of its leaves selected, counts as 1 and keeps its name. An empty branch counts as nothing.
 
 ### Date and time limits
 

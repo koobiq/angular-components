@@ -701,7 +701,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'filter-bar',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-12-21')
+                    isUpdated: expiresAt('2026-12-22')
                 },
                 {
                     id: DocsStructureItemId.Flag,
