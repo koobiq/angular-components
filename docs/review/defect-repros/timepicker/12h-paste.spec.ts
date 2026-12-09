@@ -26,7 +26,7 @@ describe('triage: pasted 12-hour times', () => {
         fixture.componentInstance.timepicker().onPaste({
             preventDefault: () => {},
             clipboardData: { getData: () => text }
-        });
+        } as unknown as ClipboardEvent);
         fixture.detectChanges();
     };
 

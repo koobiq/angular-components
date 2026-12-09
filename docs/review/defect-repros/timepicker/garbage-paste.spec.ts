@@ -37,7 +37,10 @@ describe('triage: pasted text the timepicker cannot read', () => {
             dispatchFakeEvent(input, 'focus');
             fixture.detectChanges();
 
-            timepicker().onPaste({ preventDefault: () => {}, clipboardData: { getData: () => text } });
+            timepicker().onPaste({
+                preventDefault: () => {},
+                clipboardData: { getData: () => text }
+            } as unknown as ClipboardEvent);
             fixture.detectChanges();
 
             dispatchFakeEvent(input, 'blur');
