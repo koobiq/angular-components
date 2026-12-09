@@ -20,7 +20,7 @@ In `readonly` mode, the value of the field cannot be changed, but the text can b
 
 ### Required
 
-If the date field is required, use the `required` parameter.
+If the date field is required, add `Validators.required` to its form control. The `required` attribute only drives the form-field state: the field renders the mask template as its DOM value, so native HTML5 validation does not report an empty field as missing.
 
 <Example id="datepicker-required" />
 

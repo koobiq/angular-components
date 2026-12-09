@@ -698,6 +698,9 @@ export class KbqDatepickerInput<D>
 
         effect(() => {
             this.localeConfiguration();
+            // The template localizes its segment characters from the placeholder, so a new one
+            // has to rebuild the mask even when the format itself stays the same.
+            this.placeholderInput();
 
             // Nothing to re-format on the first run: `setFormat` above already ran against the active
             // locale, while re-assigning `value` here would emit `valueChange` at a point where the
@@ -820,7 +823,11 @@ export class KbqDatepickerInput<D>
         }
     }
 
-    /** @docs-private */
+    /**
+     * Normalizes the caret to the first segment when an empty input is clicked.
+     *
+     * @docs-private
+     */
     onClick(): void {
         if (this.isEmpty()) {
             this.selectFirstSegment();
@@ -1398,26 +1405,16 @@ export class KbqDatepickerInput<D>
 
     private advanceToNextSegment(): void {
         const position = this.selectionEnd ?? 0;
-        let segment = this.mask.getSegmentAt(position);
+        const segment = this.mask.getSegmentAt(position);
 
-        if (!segment) {
-            segment = this.mask.segments[this.mask.segments.length - 1];
-        }
-
-        if (!segment) {
-            return;
-        }
-
-        const nextSegment = this.mask.getNextSegment(segment);
+        // A caret that sits on a separator belongs to the segment before it: the next segment is
+        // the one that follows the separator, not the one the fallback would wrap around to.
+        const nextSegment = segment
+            ? this.mask.getNextSegment(segment)
+            : this.mask.segments.find((candidate) => candidate.start > position);
 
         if (nextSegment) {
             this.setSelection(nextSegment.start, nextSegment.end);
-        } else {
-            const firstSegment = this.mask.segments[0];
-
-            if (firstSegment) {
-                this.setSelection(firstSegment.start, firstSegment.end);
-            }
         }
     }
 

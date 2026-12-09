@@ -326,6 +326,45 @@ describe(KbqTimepicker.name, () => {
             expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
         });
 
+        it('moves the caret to the segment after a separator instead of back to the first one', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.select();
+
+            for (const key of '1230') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:30');
+
+            input.setSelectionRange(2, 2);
+            dispatchKeyboardEvent(input, 'keydown', 190, undefined, ':');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('rebuilds the mask when the placeholder input changes', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerWithDynamicPlaceholder);
+            const input = getTimepickerElement(fixture);
+
+            expect(input.value).toBe('чч:мм');
+
+            fixture.componentInstance.placeholder.set('hh:mm');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.placeholder).toBe('hh:mm');
+            expect(input.value).toBe('hh:mm');
+        });
+
         it('should replace placeholders with typed digits and insert the separator automatically', async () => {
             vi.useFakeTimers();
 
@@ -2534,6 +2573,21 @@ class TimepickerSignalInputs {
     timeFormat: TimeFormats = DEFAULT_TIME_FORMAT;
     min: DateTime | null = null;
     max: DateTime | null = null;
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [formControl]="control" [placeholder]="placeholder()" />
+        </kbq-form-field>
+    `
+})
+class TimepickerWithDynamicPlaceholder {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    readonly placeholder = signal('чч:мм');
+    readonly control = new FormControl<DateTime | null>(null);
 }
 
 @Component({
