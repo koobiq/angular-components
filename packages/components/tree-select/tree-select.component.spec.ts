@@ -627,6 +627,57 @@ class SelectWithSearch implements OnInit {
 }
 
 @Component({
+    selector: 'select-with-row-toggle-search',
+    imports: [
+        KbqTreeModule,
+        KbqInputModule,
+        KbqTreeSelectModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-tree-select [autoSelect]="false" [searchMinOptionsThreshold]="0">
+                <kbq-form-field noBorders kbqSelectSearch>
+                    <input class="search-input" kbqInput type="text" [formControl]="searchControl" />
+                </kbq-form-field>
+
+                <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                    <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                        {{ treeControl.getViewValue(node) }}
+                    </kbq-tree-option>
+
+                    <kbq-tree-option
+                        *kbqTreeNodeDef="let node; when: hasChild"
+                        kbqTreeNodePadding
+                        kbqTreeNodeToggle
+                        [selectable]="false"
+                    >
+                        {{ treeControl.getViewValue(node) }}
+                    </kbq-tree-option>
+                </kbq-tree-selection>
+            </kbq-tree-select>
+        </kbq-form-field>
+    `
+})
+class SelectWithRowToggleSearch {
+    readonly select = viewChild.required(KbqTreeSelect);
+
+    treeControl = new FlatTreeControl<FileFlatNode>(getLevel, isExpandable, getValue, getValue);
+    treeFlattener = new KbqTreeFlattener(transformer, getLevel, isExpandable, getChildren);
+    dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
+    searchControl = new UntypedFormControl();
+
+    constructor() {
+        this.dataSource = new KbqTreeFlatDataSource(this.treeControl, this.treeFlattener);
+        this.dataSource.data = buildFileTree(TREE_DATA, 0);
+    }
+
+    hasChild(_: number, node: FileFlatNode): boolean {
+        return node.expandable;
+    }
+}
+
+@Component({
     selector: 'multiple-select-with-search',
     imports: [
         KbqTreeModule,
@@ -4238,6 +4289,57 @@ describe('KbqTreeSelect', () => {
 
                 expect(getSearchInput().getAttribute('aria-label')).toBe(ruRULocaleData.a11y.search);
             });
+        });
+    });
+
+    describe('with search and a row toggle', () => {
+        let fixture: ComponentFixture<SelectWithRowToggleSearch>;
+
+        beforeEach(() => {
+            configureKbqTreeSelectTestingModule([SelectWithRowToggleSearch]);
+
+            fixture = TestBed.createComponent(SelectWithRowToggleSearch);
+            fixture.detectChanges();
+            fixture.detectChanges();
+        });
+
+        it('should expand the highlighted branch on ENTER while the search field keeps focus', async () => {
+            vi.useFakeTimers();
+
+            const trigger: HTMLElement = fixture.debugElement.query(By.css('.kbq-select__trigger')).nativeElement;
+
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const searchInput = overlayContainerElement.querySelector('.search-input') as HTMLElement;
+            const select = fixture.componentInstance.select();
+            const tree = select.tree()!;
+
+            expect(document.activeElement).toBe(searchInput);
+
+            const pressPanelKey = async (keyCode: number) => {
+                select.panelKeydownHandler(createKeyboardEvent('keydown', keyCode));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+            };
+
+            // Pictures: the first branch of the data, highlighted without the focus leaving the search field.
+            await pressPanelKey(DOWN_ARROW);
+
+            expect(tree.keyManager.activeItem!.value).toBe('Pictures');
+            expect(document.activeElement).toBe(searchInput);
+
+            const pictures = tree.keyManager.activeItem!.data!;
+
+            expect(tree.treeControl.isExpanded(pictures)).toBe(false);
+
+            dispatchKeyboardEvent(searchInput, 'keydown', ENTER);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(tree.treeControl.isExpanded(pictures)).toBe(true);
+            expect(document.activeElement).toBe(searchInput);
         });
     });
 

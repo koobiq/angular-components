@@ -9751,7 +9751,7 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
   },
   "tree-toggle-on-click": {
     "packagePath": "components/tree/tree-toggle-on-click",
-    "title": "tree-select-and-mark",
+    "title": "Tree toggle on click",
     "componentName": "TreeToggleOnClickExample",
     "files": [
       "tree-toggle-on-click-example.ts"

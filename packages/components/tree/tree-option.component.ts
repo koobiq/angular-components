@@ -349,7 +349,7 @@ export class KbqTreeOption<T = any>
             return false;
         }
 
-        return !this.toggleElement?.disabled && this.tree.treeControl.isExpandable(data);
+        return this.isToggleOperable() && this.tree.treeControl.isExpandable(data);
     }
 
     /** The "select all" row sits above the tree at root depth; `getLevel` has no node to resolve for it. */
@@ -359,6 +359,15 @@ export class KbqTreeOption<T = any>
 
     get toggleElement(): KbqTreeNodeToggleBaseDirective<T> | undefined {
         return this.toggleElementComponent() || this.toggleElementDirective() || this.hostToggle || undefined;
+    }
+
+    /**
+     * Toggle the row itself carries, which makes the whole row its activation target.
+     *
+     * @docs-private
+     */
+    get rowToggle(): KbqTreeNodeToggleBaseDirective<T> | undefined {
+        return this.hostToggle ?? undefined;
     }
 
     get isToggleInDefaultPlace(): boolean {
@@ -419,11 +428,11 @@ export class KbqTreeOption<T = any>
     }
 
     ngOnInit(): void {
-        // Resolved here, not through `inject` in a field: see `hostToggle`.
-        this.hostToggle = this.injector.get(
-            KbqTreeNodeToggleDirective,
-            null
-        ) as KbqTreeNodeToggleBaseDirective<T> | null;
+        // Resolved here, not through `inject` in a field: see `hostToggle`. `self` keeps the lookup on this
+        // element, so a tree rendered inside a toggle-bearing row does not adopt that row's toggle.
+        this.hostToggle = this.injector.get(KbqTreeNodeToggleDirective, null, {
+            self: true
+        }) as KbqTreeNodeToggleBaseDirective<T> | null;
 
         // Selected from its first check: the tree's sweep reaches a new row a macrotask later, and a row it marked
         // would render unselected first and then report a selection nobody made.
@@ -671,13 +680,34 @@ export class KbqTreeOption<T = any>
     onKeydown(event: KeyboardEvent) {
         kbqFocusOptionActionOnTab(event, this.actionButton());
 
-        // A row that carries its own toggle acts on SPACE and ENTER the way a click does: the key goes to the
-        // toggle instead of the tree, which is left with its selection behavior. A row with a projected toggle
-        // keeps its keys to the tree — for a non-selectable row that means doing nothing, as before.
-        if (this.hostToggle && !this.selectable() && [SPACE, ENTER].includes(event.keyCode)) {
-            event.preventDefault();
-            this.hostToggle.toggle(event);
-        }
+        // Only a key pressed on the row itself: an activation key from a projected checkbox, input or button
+        // stays with that control.
+        if (event.target !== this.getHostElement() || !this.isRowToggleActivatable(event)) return;
+
+        event.preventDefault();
+        this.activateRowToggle(event);
+    }
+
+    /**
+     * Whether an activation key enters the row toggle rather than the tree: the row has to carry the toggle,
+     * be non-selectable and operable, and the key has to be a fresh, unmodified Space or Enter.
+     *
+     * @docs-private
+     */
+    isRowToggleActivatable(event: KeyboardEvent): boolean {
+        return (
+            !!this.hostToggle &&
+            !this.selectable() &&
+            !this.disabled &&
+            !event.repeat &&
+            !hasModifierKey(event) &&
+            [SPACE, ENTER].includes(event.keyCode)
+        );
+    }
+
+    /** @docs-private */
+    activateRowToggle(event: Event): void {
+        this.hostToggle?.toggle(event);
     }
 
     selectViaInteraction($event?: KeyboardEvent | MouseEvent): void {
@@ -730,13 +760,37 @@ export class KbqTreeOption<T = any>
         this.ngZone.run(() => this.focus('mouse'));
     }
 
+    /**
+     * Whether the row can be expanded through its own activation: the toggle on the row drives it, and a
+     * projected chevron drives it only when there is none. A filter disables every toggle, but the tree control
+     * freezes expansion on its own, so a filter-driven disabled state must not read as a leaf: it moved ArrowLeft
+     * to the parent and dropped the checkbox roll-up for rows that had a toggle before this one.
+     */
+    private isToggleOperable(): boolean {
+        const rowToggle = this.hostToggle;
+        const projected = this.toggleElementComponent() || this.toggleElementDirective();
+
+        if (rowToggle?.disabledInput()) {
+            return false;
+        }
+
+        if (!projected?.disabled) {
+            return true;
+        }
+
+        // An explicitly disabled chevron yields to an enabled toggle on the row, which is what Enter and Space act on.
+        return !!rowToggle && !!projected.disabledInput();
+    }
+
     /** Recomputes the option's own checkbox state, leaving its ancestors as they are. */
     private syncCheckboxState(): void {
         if (this.selectAllRow()) return;
 
         const { data } = this;
 
-        if (this.checkboxThirdState() && this.isExpandable && data !== undefined) {
+        // The roll-up depends on the branch, not on whether expansion is currently allowed: while a filter
+        // disables the toggles, a branch with partly selected descendants keeps its mixed indicator.
+        if (this.checkboxThirdState() && data !== undefined && this.tree.treeControl.isExpandable(data)) {
             // One descendant walk, not two: each walk covers the whole subtree, and the roll-up runs this method for
             // every ancestor.
             const descendants = this.tree.treeControl.getDescendants(data);

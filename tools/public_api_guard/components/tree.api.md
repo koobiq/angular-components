@@ -424,6 +424,7 @@ export class KbqTreeOption<T = any> extends KbqTreeNode<T> implements OnInit, Af
     constructor();
     // (undocumented)
     readonly actionButton: _angular_core.Signal<KbqOptionActionComponent | undefined>;
+    activateRowToggle(event: Event): void;
     protected get ariaChecked(): string | null;
     protected get ariaExpanded(): boolean | null;
     protected get ariaSelected(): boolean | null;
@@ -461,6 +462,7 @@ export class KbqTreeOption<T = any> extends KbqTreeNode<T> implements OnInit, Af
     get id(): string;
     // (undocumented)
     get isExpandable(): boolean;
+    isRowToggleActivatable(event: KeyboardEvent): boolean;
     // (undocumented)
     get isToggleInDefaultPlace(): boolean;
     get level(): number;
@@ -485,6 +487,7 @@ export class KbqTreeOption<T = any> extends KbqTreeNode<T> implements OnInit, Af
     // (undocumented)
     readonly pseudoCheckbox: _angular_core.Signal<KbqPseudoCheckbox | undefined>;
     refresh(): void;
+    get rowToggle(): KbqTreeNodeToggleBaseDirective<T> | undefined;
     // (undocumented)
     select(setFocus?: boolean): void;
     readonly selectable: _angular_core.InputSignalWithTransform<boolean, unknown>;
