@@ -230,6 +230,7 @@ export class KbqTreeSelect<T = any, K = T> extends KbqAbstractSelect implements 
     triggerValues: KbqTreeSelectTriggerValue[];
     // (undocumented)
     updateErrorState(): void;
+    protected updateScrollSize(): void;
     readonly userInteractionChanges: Observable<void>;
     readonly value: _angular_core.Signal<any>;
     protected readonly viewportMargin: number;

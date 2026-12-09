@@ -23,6 +23,9 @@
     margin-top: 2px;
 
     & .kbq-select__content {
+        // Twelve 32px rows, so every month is on screen when the cap fits. A list that fills the cap
+        // exactly does not scroll; the overlay pane shrinks when the viewport cannot hold it, and
+        // this list then scrolls inside the pane. The token itself stays 384px.
         max-height: 12 * 32px;
         overflow-x: hidden;
         scrollbar-gutter: auto;

@@ -13,6 +13,10 @@
     }
 }
 
+.cdk-overlay-pane.kbq-select-overlay {
+    @extend %kbq-select-overlay;
+}
+
 .kbq-tree-select__content {
     @extend %kbq-select-content;
 

@@ -1589,6 +1589,11 @@ export class KbqTreeSelect<T = any, K = T>
         return this.panelOpenValue();
     }
 
+    /** The tree owns the key manager. Its page size follows the list height the pane cap left visible. */
+    protected override updateScrollSize(): void {
+        this.tree()?.updateScrollSize();
+    }
+
     focus() {
         this.elementRef.nativeElement.focus();
     }

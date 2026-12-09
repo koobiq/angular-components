@@ -1,5 +1,10 @@
 ﻿import { END, HOME, SPACE } from '@angular/cdk/keycodes';
-import type { CdkConnectedOverlay, ConnectedPosition } from '@angular/cdk/overlay';
+import {
+    type CdkConnectedOverlay,
+    type ConnectedPosition,
+    FlexibleConnectedPositionStrategy,
+    ScrollDispatcher
+} from '@angular/cdk/overlay';
 import {
     booleanAttribute,
     ChangeDetectorRef,
@@ -14,12 +19,14 @@ import {
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime, fromEvent, Subscription } from 'rxjs';
+import { debounceTime, filter, fromEvent, Subscription, take } from 'rxjs';
 import type { KbqSearchFieldPopup } from '../a11y';
 import {
     KBQ_PANEL_DEFAULT_MAX_HEIGHT,
     type KbqPanelSpaceContext,
+    kbqResolvePanelSideSpace,
     kbqResolveTriggerFirstRowOffset,
+    kbqResolveViewportListCap,
     kbqShouldAnchorPanelToFirstRow
 } from '../overlay/panel-height';
 import {
@@ -29,7 +36,11 @@ import {
     type KbqPanelWidthOrigin,
     kbqResolvePanelWidth
 } from '../overlay/panel-width';
-import { KBQ_CONNECTED_OVERLAY_OVERLAP_CLASS } from '../pop-up/constants';
+import {
+    KBQ_CONNECTED_OVERLAY_ABOVE_CLASS,
+    KBQ_CONNECTED_OVERLAY_BELOW_CLASS,
+    KBQ_CONNECTED_OVERLAY_OVERLAP_CLASS
+} from '../pop-up/constants';
 import { KbqSearchFieldBase } from '../search/search-field-base';
 import { KBQ_WINDOW } from '../tokens';
 import { KBQ_SELECT_SEARCH_MIN_OPTIONS_THRESHOLD, SELECT_PANEL_VIEWPORT_PADDING } from './constants';
@@ -144,6 +155,7 @@ export class KbqSelectSearch extends KbqSearchFieldBase {
 export abstract class KbqAbstractSelect {
     protected readonly changeDetectorRef = inject(ChangeDetectorRef);
     protected readonly window = inject(KBQ_WINDOW);
+    private readonly scrollDispatcher = inject(ScrollDispatcher);
 
     /**
      * Row container of a multi-selection trigger. Absent for a single value, an empty trigger and a custom
@@ -245,6 +257,11 @@ export abstract class KbqAbstractSelect {
         // expansion or selection change can still arrive once the select has closed for good.
         if (!this.overlayDir.overlayRef?.hostElement) return;
 
+        // Drop a cap left by the previous pass before CDK measures. The strategy locks the first side
+        // that fits, and a shrunken pane fits `below`, so the first-row anchor would never be reached
+        // and a later pass could not grow the list back.
+        this.clearPaneViewportCap();
+
         this.resetOverlay();
 
         const overlayRect = this.getOverlayRect();
@@ -274,6 +291,7 @@ export abstract class KbqAbstractSelect {
         // blurry content in some browsers.
         this.overlayDir.offsetX = Math.round(offsetX);
         this.overlayDir.overlayRef.updatePosition();
+        this.applyPaneViewportCap();
     }
 
     protected calculateOverlayOffsetX(baseOffsetX: number): number[] {
@@ -364,37 +382,117 @@ export abstract class KbqAbstractSelect {
      * position, and `cdkConnectedOverlayLockPosition` then replays that stale one on the next scroll.
      */
     protected reanchorPanel(): void {
+        this.tryReanchorPanel();
+    }
+
+    /**
+     * Same work as `reanchorPanel`, plus whether it actually repositioned the panel.
+     *
+     * The boolean stays private. `reanchorPanel` is a protected member of the published `KbqAbstractSelect`,
+     * and its `void` return is what `check-api` records.
+     */
+    private tryReanchorPanel(): boolean {
         // `hostElement` is nulled by `OverlayRef.dispose()`, which is what a queued call landing after the
         // component was destroyed has to be told apart by — `overlayRef` itself outlives disposal.
-        if (!this.overlayDir?.overlayRef?.hostElement) return;
+        if (!this.overlayDir?.overlayRef?.hostElement) return false;
 
         // Only when the anchor actually moved. `setOverlayPosition()` is a one-shot: it clears the pane's
         // `minWidth` and derives the panel offset from the width it had before that, so a second run over
         // the same open measures a narrower pane. In RTL the pane's x is `documentWidth - (x + paneWidth)`,
         // so that narrower measurement moves the panel; in LTR only `left` is written and nothing moves.
-        if (this.updatePanelAnchor()) {
-            this.setOverlayPosition();
-        }
+        if (!this.updatePanelAnchor()) return false;
+
+        this.setOverlayPosition();
+
+        return true;
     }
 
     /**
-     * Re-resolves the anchor while the panel is open. A resize rewraps the trigger's rows and changes the
-     * room beside it at once, and CDK re-applies the position on its own, so without this the anchor it
-     * resolves against is the one measured for the old viewport.
+     * Keeps an open panel inside the viewport.
+     *
+     * A resize rewraps a multiline trigger, and CDK re-applies the position against the anchor measured
+     * for the old viewport. Single-line panels subscribe too: the calendar month list is one, and a zoom
+     * or a resize while it is open changes the room beside the trigger without another anchor pass.
+     * Scrolling the page, or a container around the trigger, moves the pane through
+     * `KbqRepositionScrollStrategy` without recomputing its max-height, so the same subscription refits
+     * the cap once that scroll has actually moved the trigger.
      */
     protected subscribeToPanelResize(): void {
         this.resizeSubscription.unsubscribe();
+        this.resizeSubscription = new Subscription();
 
-        if (!this.multiline()) return;
-
-        this.resizeSubscription = fromEvent(this.window, 'resize')
-            .pipe(debounceTime(50))
-            .subscribe(() => this.reanchorPanel());
+        this.resizeSubscription.add(
+            fromEvent(this.window, 'resize')
+                .pipe(debounceTime(50))
+                .subscribe(() => this.refitPanelAfterResize())
+        );
+        this.resizeSubscription.add(this.paneCapOnAncestorScroll());
     }
 
-    /** Drops the resize subscription the open set up. */
+    /**
+     * An anchor change rebuilds the strategy and refits the pane. A resize that leaves the anchor alone
+     * still changes the room, and that refit must not repeat the width one-shot. Either way the visible
+     * list height changed, so the key manager's page size is measured again.
+     */
+    private refitPanelAfterResize(): void {
+        if (!this.tryReanchorPanel()) {
+            this.refitPaneToViewport();
+        }
+
+        this.updateScrollSize();
+    }
+
+    /**
+     * Recomputes the cap when a scroll moves the trigger.
+     *
+     * `ancestorScrolled` also emits for a document scroll that left the trigger where it was. Clearing the
+     * cap then forces a reflow, and the browser clamps the list's `scrollTop`.
+     */
+    private paneCapOnAncestorScroll(): Subscription {
+        const origin = this.getOverlayOriginElement();
+
+        if (!origin) return Subscription.EMPTY;
+
+        let originTop = origin.getBoundingClientRect().top;
+
+        return this.scrollDispatcher
+            .ancestorScrolled(origin, 0)
+            .pipe(
+                debounceTime(50),
+                filter(() => {
+                    const top = origin.getBoundingClientRect().top;
+
+                    if (top === originTop) return false;
+
+                    originTop = top;
+
+                    return true;
+                })
+            )
+            .subscribe(() => this.recapAnchoredPane());
+    }
+
+    /** Drops the resize subscription the open set up, and the viewport cap with it. */
     protected unsubscribeFromPanelResize(): void {
         this.resizeSubscription.unsubscribe();
+        // CDK's detach leaves an inline `max-height` on the pane. The next open's first `apply()`
+        // runs before `positionChange`, so it would measure the panel still wearing the previous cap.
+        //
+        // Cleared once the pane has detached, not while it is still under the pointer. Dropping the cap
+        // on an open list grows it, the browser clamps `scrollTop`, and the option that slides under the
+        // cursor is committed — the panel is already closed, so a `mouseenter` selects it.
+        const overlayRef = this.overlayDir?.overlayRef;
+
+        if (!overlayRef?.hasAttached()) {
+            this.clearPaneViewportCap();
+
+            return;
+        }
+
+        overlayRef
+            .detachments()
+            .pipe(take(1))
+            .subscribe(() => this.clearPaneViewportCap());
     }
 
     /**
@@ -521,6 +619,14 @@ export abstract class KbqAbstractSelect {
         return false;
     }
 
+    /**
+     * Refreshes the key manager page size from the list height the pane cap left visible.
+     *
+     * PageDown keeps the size measured when the panel attached. A later resize or scroll changes that
+     * height, and the subclass that owns the key manager measures it again here.
+     */
+    protected updateScrollSize(): void {}
+
     /** Geometry the panel height calculation needs, or `null` when there is nothing to measure against. */
     private resolvePanelSpaceContext(): KbqPanelSpaceContext | null {
         const origin = this.getOverlayOriginElement();
@@ -546,29 +652,178 @@ export abstract class KbqAbstractSelect {
     }
 
     /**
+     * Sizes the pane to the room on the side it actually opened, when that room is tighter than the
+     * stylesheet cap.
+     *
+     * The cap stays on the pane, never on `.kbq-select__content`. An inline max-height on the list
+     * wins over `[panelMaxHeight]` and is what the next pass would read back as `panelMaxHeightCap`,
+     * so the list could not grow and the first-row anchor would see a pane that already fits `below`.
+     * The list keeps its own token (`256px`, the calendar's `384px`, a consumer's `2000px`) and scrolls
+     * inside the shorter pane. A virtual list is skipped: its viewport pins both axes to the token.
+     */
+    private applyPaneViewportCap(): void {
+        const overlayRef = this.overlayDir.overlayRef;
+
+        if (!overlayRef?.hostElement) return;
+
+        const pane = overlayRef.overlayElement;
+
+        // Cleared before the guard. A pass that returns early — closed, not attached yet, a virtual
+        // list, the overlap anchor — must not leave the previous cap on the pane.
+        pane.style.maxHeight = '';
+
+        // `panelOpen` flips before the portal attaches on a reopen, while the previous `hostElement` is
+        // still there. The list view is not created until `hasAttached()`, and reading it throws NG0951.
+        if (
+            !this.isPanelOpen() ||
+            !overlayRef.hasAttached() ||
+            this.isListHeightPinnedToCap() ||
+            this.isPanelAnchoredToFirstRow()
+        ) {
+            return;
+        }
+
+        if (!this.measurePanelChrome()) return;
+
+        const context = this.resolvePanelSpaceContext();
+        const space = context && kbqResolvePanelSideSpace(context);
+
+        if (!space) return;
+
+        const listCap = kbqResolveViewportListCap(this.panelMaxHeightCap, this.roomOnAnchoredSide(space));
+
+        if (listCap === null) return;
+
+        pane.style.maxHeight = `${Math.floor(listCap + this.panelChromeHeight)}px`;
+        // Locked, so this only slides an `above` pane up to its new height. Re-picking here would
+        // accept `below` for the shorter pane and undo the side chosen at the stylesheet height.
+        overlayRef.updatePosition();
+    }
+
+    /** Room the list has on the side the overlay settled on. */
+    private roomOnAnchoredSide(space: { above: number; below: number }): number {
+        const pane = this.overlayDir.overlayRef.overlayElement;
+
+        if (pane.classList.contains(KBQ_CONNECTED_OVERLAY_ABOVE_CLASS)) return space.above;
+
+        if (pane.classList.contains(KBQ_CONNECTED_OVERLAY_BELOW_CLASS)) return space.below;
+
+        return Math.max(space.above, space.below);
+    }
+
+    /** Drops the viewport cap so the next measurement sees the stylesheet height. */
+    private clearPaneViewportCap(): void {
+        // `overlayDir` is the view query's value. It is unset when teardown runs before the query resolves.
+        const pane = this.overlayDir?.overlayRef?.overlayElement;
+
+        if (pane) pane.style.maxHeight = '';
+    }
+
+    /**
+     * Re-resolves the side against the stylesheet height, then caps the pane. Used when a resize did
+     * not move the anchor: `setOverlayPosition()` would repeat its width one-shot.
+     */
+    private refitPaneToViewport(): void {
+        const overlayRef = this.overlayDir?.overlayRef;
+
+        if (!overlayRef?.hostElement || !this.isPanelOpen()) return;
+
+        this.clearPaneViewportCap();
+        this.repositionFromNaturalSize();
+        this.applyPaneViewportCap();
+    }
+
+    /**
+     * Recomputes the cap for the side the overlay is already on.
+     *
+     * The scroll strategy only replays the locked position. Unlocking here would let the shorter pane
+     * flip to the other side.
+     */
+    private recapAnchoredPane(): void {
+        const overlayRef = this.overlayDir?.overlayRef;
+
+        if (!overlayRef?.hostElement || !overlayRef.hasAttached() || !this.isPanelOpen()) return;
+
+        this.applyPaneViewportCap();
+        this.updateScrollSize();
+    }
+
+    /**
+     * One unlocked pass. The strategy otherwise replays the side it chose while the previous cap was
+     * still on the pane, and a viewport that grew into the first-row anchor would stay on `below`.
+     */
+    private repositionFromNaturalSize(): void {
+        const overlayRef = this.overlayDir.overlayRef;
+        const strategy = overlayRef.getConfig().positionStrategy;
+        const flexible = strategy instanceof FlexibleConnectedPositionStrategy ? strategy : null;
+
+        flexible?.withLockedPosition(false);
+
+        try {
+            overlayRef.updatePosition();
+        } finally {
+            flexible?.withLockedPosition(this.overlayDir.lockPosition);
+        }
+    }
+
+    /**
      * Records the part of the panel that is not the option list, the gap the pane pads itself with, and the
      * cap the list is rendered with. Returns `false` when the panel cannot be measured, which is the caller's
      * signal to leave the anchor alone rather than decide against a stale value.
+     *
+     * Chrome is the sum of the pieces around the list's content box, not `pane.height - content.height`.
+     * The pane's own `max-height: 100%` clamps that difference to a negative number once the viewport is
+     * shorter than the list, which is the case this cap exists for, and it undercounts a search field or
+     * a footer whenever the pane is merely tight.
      */
     private measurePanelChrome(): boolean {
-        const pane = this.overlayDir.overlayRef.overlayElement;
+        const overlayRef = this.overlayDir?.overlayRef;
+
+        // Closed, or not attached yet: `panelOpen` flips before the portal attaches, and the list view is
+        // already gone once it closes. `optionsContainer` is required, so reading it throws NG0951.
+        if (!this.isPanelOpen() || !overlayRef || !overlayRef.hostElement || !overlayRef.hasAttached()) return false;
+
+        const pane = overlayRef.overlayElement;
+
+        // A pane with no height has not been laid out (the server, jsdom). That is not the same as a
+        // pane `max-height: 100%` has clipped, which still has a positive border box.
+        if (pane.getBoundingClientRect().height <= 0) return false;
+
         const content = this.optionsContainer()?.nativeElement;
+        const panel = content?.parentElement;
 
-        if (!content) return false;
+        if (!content || !panel) return false;
 
-        // `--kbq-select-panel-size-max-height` caps the list's *content box* — the scroller is `box-sizing:
-        // initial` — so its own padding counts as chrome. The computed `height` is that content box, which is
-        // exactly what the cap has to be measured against.
-        const { height, maxHeight } = this.window.getComputedStyle(content);
-        const { paddingTop, paddingBottom } = this.window.getComputedStyle(pane);
-        const chromeHeight = pane.getBoundingClientRect().height - parseFloat(height);
-        const cap = parseFloat(maxHeight);
+        const contentStyle = this.window.getComputedStyle(content);
+        const paneStyle = this.window.getComputedStyle(pane);
+        const panelStyle = this.window.getComputedStyle(panel);
+        let siblings = 0;
+
+        for (const child of Array.from(panel.children)) {
+            if (child instanceof HTMLElement && child !== content) {
+                siblings += this.outerHeight(child);
+            }
+        }
+
+        // `--kbq-select-panel-size-max-height` caps the list's content box (`box-sizing: initial`),
+        // so the list's padding and border count as chrome, as do the pane's gap and the panel's margin.
+        const chromeHeight =
+            this.verticalPaddingAndBorder(paneStyle) +
+            this.verticalPaddingAndBorder(panelStyle) +
+            (parseFloat(panelStyle.marginTop) || 0) +
+            (parseFloat(panelStyle.marginBottom) || 0) +
+            siblings +
+            this.verticalPaddingAndBorder(contentStyle) +
+            (parseFloat(contentStyle.marginTop) || 0) +
+            (parseFloat(contentStyle.marginBottom) || 0);
 
         if (!Number.isFinite(chromeHeight) || chromeHeight < 0) return false;
 
         this.panelChromeHeight = chromeHeight;
         // Whichever side the current position pads, the gap is the same one the anchored pane will pad.
-        this.panelGapHeight = Math.max(parseFloat(paddingTop) || 0, parseFloat(paddingBottom) || 0);
+        this.panelGapHeight = Math.max(parseFloat(paneStyle.paddingTop) || 0, parseFloat(paneStyle.paddingBottom) || 0);
+
+        const cap = parseFloat(contentStyle.maxHeight);
 
         // `none`, `''` and a DOM without layout all yield NaN, which leaves the seed in force.
         if (Number.isFinite(cap) && cap > 0) {
@@ -576,6 +831,27 @@ export abstract class KbqAbstractSelect {
         }
 
         return true;
+    }
+
+    /** Border box plus vertical margin: what a sibling occupies in the panel column. */
+    private outerHeight(element: HTMLElement): number {
+        const style = this.window.getComputedStyle(element);
+
+        return (
+            element.getBoundingClientRect().height +
+            (parseFloat(style.marginTop) || 0) +
+            (parseFloat(style.marginBottom) || 0)
+        );
+    }
+
+    /** Padding and border on the block axis. `max-height` on the pane is a border box and includes both. */
+    private verticalPaddingAndBorder(style: CSSStyleDeclaration): number {
+        return (
+            (parseFloat(style.paddingTop) || 0) +
+            (parseFloat(style.paddingBottom) || 0) +
+            (parseFloat(style.borderTopWidth) || 0) +
+            (parseFloat(style.borderBottomWidth) || 0)
+        );
     }
 
     protected resolveSearchMinOptionsThreshold(value?: 'auto' | number) {

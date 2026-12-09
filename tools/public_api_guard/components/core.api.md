@@ -2779,6 +2779,7 @@ export abstract class KbqAbstractSelect {
     protected unsubscribeFromPanelResize(): void;
     protected updateOverlayWidth(panelWidth: KbqPanelWidth, panelMinWidth: KbqPanelMinWidth, origin: KbqPanelWidthOrigin): void;
     protected updatePanelAnchor(): boolean;
+    protected updateScrollSize(): void;
     protected abstract readonly viewportMargin: number;
     // (undocumented)
     protected readonly window: Window;

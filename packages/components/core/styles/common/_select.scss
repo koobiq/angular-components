@@ -162,12 +162,21 @@
 %kbq-select-panel {
     @include squircle.kbq-squircle(var(--kbq-select-panel-size-border-radius, var(--kbq-size-border-radius)));
 
+    // Column, like the autocomplete panel, so a height-constrained pane shrinks the list instead of
+    // clipping the search field, the footer or the scrollbar. `min-height: 0` is what lets a flex
+    // item shrink below its content; the pane carries the viewport cap.
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
     min-width: 100%; // prevents some animation twitching and test inconsistencies in IE11
 
     // Caps how far the panel grows with its content. `min-width` above intentionally wins over this,
     // so the panel is never narrower than its trigger and an explicit `panelWidth` is never clamped.
     // The token is deliberately left undeclared so that a `:root` override reaches every panel.
     max-width: var(--kbq-panel-size-width-max, 640px);
+    min-height: 0;
+    max-height: 100%;
     overflow: hidden;
 
     // Override option to scale based on font-size of the trigger.
@@ -200,6 +209,7 @@
     }
 
     .kbq-select__search-container {
+        flex-shrink: 0;
         padding: var(--kbq-size-xxs);
         border-bottom: {
             width: 1px;
@@ -208,11 +218,24 @@
     }
 }
 
+// `.cdk-overlay-pane` is a row flex container for `.kbq-select__panel`. The viewport cap is a
+// max-height on that pane; a column lets the panel shrink inside it. A placeholder, extended only
+// by select and tree-select, so autocomplete, dropdown and the theme bundle do not emit the rule.
+%kbq-select-overlay {
+    flex-direction: column;
+}
+
 %kbq-select-content {
+    // Does not grow, so a short list stays short. `min-height: 0` lets it shrink inside a capped pane
+    // and scroll, while the stylesheet max-height (`256px`, the calendar's `384px`, `[panelMaxHeight]`)
+    // stays the token instead of an inline override.
+    flex: 0 1 auto;
+
     // Content-box so that the cap counts whole options and is not eaten by the padding below — and so
     // that a global `border-box` reset in a consuming app cannot change what `panelMaxHeight` means.
     // The token is deliberately left undeclared so that a `:root` override reaches every panel.
     box-sizing: initial;
+    min-height: 0;
     max-height: var(--kbq-select-panel-size-max-height, 256px);
     padding: var(--kbq-size-xxs);
     overflow: hidden auto;
@@ -225,6 +248,7 @@
     @include vendor-prefixes.user-select(none);
 
     display: flex;
+    flex-shrink: 0;
     align-items: center;
 
     box-sizing: border-box;

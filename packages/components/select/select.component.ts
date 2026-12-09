@@ -2186,7 +2186,7 @@ export class KbqSelect
     }
 
     /** Updates the keyboard manager scroll size based on options container height. */
-    private updateScrollSize(): void {
+    protected override updateScrollSize(): void {
         if (!this.options.first) {
             return;
         }

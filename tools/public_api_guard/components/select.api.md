@@ -286,6 +286,7 @@ export class KbqSelect extends KbqAbstractSelect implements AfterViewChecked, Af
     get triggerValues(): KbqOptionBase[];
     readonly triggerValuesLimit: _angular_core.InputSignal<number>;
     updateErrorState(): void;
+    protected updateScrollSize(): void;
     readonly value: _angular_core.WritableSignal<any>;
     readonly valueChange: _angular_core.OutputEmitterRef<any>;
     readonly valueInput: _angular_core.InputSignal<any>;

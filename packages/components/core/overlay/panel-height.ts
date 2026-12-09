@@ -67,6 +67,32 @@ export interface KbqPanelSideSpace {
 }
 
 /**
+ * Max-height of a list that has to stay inside the viewport, or `null` when the stylesheet cap already fits.
+ *
+ * `cssCap` is the list's own cap — the design token, or a consumer override such as the calendar's twelve
+ * rows. `room` is the space on the side the panel opened, already net of the panel chrome and the viewport
+ * margin. A list that fills `cssCap` exactly never overflows, so a viewport that cannot hold the cap clips
+ * the tail with nothing to scroll; the tighter room replaces the cap and the tail scrolls.
+ *
+ * The room is compared to `cssCap` before it is floored, so a fractional cap that the room already holds
+ * is left alone. A room below 1px floors to nothing and is rejected: a zero max-height leaves no row.
+ * A smaller positive room is still returned, so the panel stays on screen and the list scrolls.
+ *
+ * @docs-private
+ */
+export function kbqResolveViewportListCap(cssCap: number, room: number): number | null {
+    if (!Number.isFinite(cssCap) || cssCap <= 0 || !Number.isFinite(room)) return null;
+
+    if (room >= cssCap) return null;
+
+    const cap = Math.floor(room);
+
+    if (cap <= 0) return null;
+
+    return cap;
+}
+
+/**
  * Measures how much room the panel's scrollable list has on either side of the trigger.
  *
  * Returns `null` for geometry that cannot be trusted — a collapsed trigger rect or a zero-height viewport, which
