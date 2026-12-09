@@ -34,7 +34,11 @@ export class CustomErrorStateMatcher implements ErrorStateMatcher {
         KbqMultipleFileUploadComponent
     ],
     template: `
-        <kbq-multiple-file-upload inputId="file-upload-multiple-error-overview" [formControl]="fileUpload">
+        <kbq-multiple-file-upload
+            showRequiredMarker
+            inputId="file-upload-multiple-error-overview"
+            [formControl]="fileUpload"
+        >
             <kbq-label>{{ t().label }}</kbq-label>
             <kbq-error>{{ t().fileRequired }}</kbq-error>
             <ng-template #kbqFileIcon let-file>
