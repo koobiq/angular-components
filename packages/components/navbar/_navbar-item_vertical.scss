@@ -71,7 +71,7 @@
             transform: translateX(0);
             transition-timing-function:
                 var(--kbq-easing-standard), var(--kbq-easing-enter), var(--kbq-easing-enter), linear;
-            transition-delay: 0ms, var(--kbq-delay-content-reveal), var(--kbq-delay-content-reveal), 0ms;
+            transition-delay: 0ms, var(--kbq-navbar-delay-content-reveal), var(--kbq-navbar-delay-content-reveal), 0ms;
         }
 
         // The shared `.kbq-navbar-item .kbq-badge` rule takes the badge out of flow for the icon-corner

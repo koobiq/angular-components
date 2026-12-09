@@ -50,8 +50,8 @@
 
 **Interfaces:**
 
-- Produces public CSS properties `--kbq-duration-minimal`, `--kbq-duration-quick`, `--kbq-duration-micro`, `--kbq-duration-reveal`, `--kbq-duration-transition`, `--kbq-duration-compatibility`, `--kbq-easing-standard`, `--kbq-easing-enter`, `--kbq-easing-exit`, `--kbq-easing-linear` and `--kbq-delay-after-exit`.
-- Token values are exactly those in the spec; the `after-exit` delay refers to `--kbq-duration-transition`.
+- Produces public CSS properties `--kbq-duration-minimal`, `--kbq-duration-quick`, `--kbq-duration-micro`, `--kbq-duration-reveal`, `--kbq-duration-transition`, `--kbq-duration-compatibility`, `--kbq-easing-standard`, `--kbq-easing-enter`, `--kbq-easing-exit`, `--kbq-easing-linear` and `--kbq-delay-overlay-exit`.
+- Token values follow the spec.
 
 - [x] Create the shared token mixin with the duration, easing and delay properties from the spec, emitted at `:root` so body-level CDK overlays inherit them.
 - [x] Include the token mixin from `kbq-core()` without nesting its `:root` output under a theme or component selector.
@@ -92,10 +92,10 @@
 **Interfaces:**
 
 - Consumes: core CSS properties from Task 1.
-- `--kbq-delay-after-exit` tracks the standardized 200 ms exit before `visibility` changes. The dedicated Datepicker delay from the original plan was superseded on 2026-11-29; Datepicker now uses Dropdown's shared connected-overlay timing.
+- The docs app uses `--kbq-duration-transition` for the exit duration and the delay before `visibility` changes. Datepicker uses Dropdown's shared connected-overlay timing.
 
 - [x] Replace direct CSS durations and non-linear easing values in Angular examples, dev applications and the docs app with the selected motion properties.
-- [x] Convert the docs app's post-exit `visibility` delays to `--kbq-delay-after-exit`; the production Datepicker delay is handled by Task 2.
+- [x] Use `--kbq-duration-transition` for the docs app's post-exit `visibility` delays. Task 2 covers the Datepicker delay.
 - [x] Keep example waits, demo timers, trigger delays and debounce values unchanged because they control interaction or example logic, not CSS motion.
 - [x] Confirm source paths from all three registry categories are covered and that no React or design-token file changed.
 

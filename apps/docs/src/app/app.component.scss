@@ -63,7 +63,7 @@
         visibility: hidden;
         transition:
             right var(--kbq-duration-transition) var(--kbq-easing-exit),
-            visibility 0s var(--kbq-delay-after-exit);
+            visibility 0s var(--kbq-duration-transition);
     }
 
     .docs-overlay {
@@ -72,7 +72,7 @@
         visibility: hidden;
         transition:
             opacity var(--kbq-duration-transition) var(--kbq-easing-exit),
-            visibility 0s var(--kbq-delay-after-exit);
+            visibility 0s var(--kbq-duration-transition);
     }
 
     .docs-overlay.docs-overlay_visible {
