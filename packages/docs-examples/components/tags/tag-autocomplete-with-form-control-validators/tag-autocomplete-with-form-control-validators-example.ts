@@ -1,30 +1,23 @@
+import { UpperCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-    type AbstractControl,
-    FormControl,
-    ReactiveFormsModule,
-    type ValidationErrors,
-    type ValidatorFn,
-    Validators
-} from '@angular/forms';
+import { type AbstractControl, FormControl, ReactiveFormsModule, type ValidatorFn } from '@angular/forms';
 import { KbqAutocompleteModule, type KbqAutocompleteSelectedEvent } from '@koobiq/components/autocomplete';
 import { KbqHighlightBackgroundPipe } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqTagInput, type KbqTagInputEvent, KbqTagsModule } from '@koobiq/components/tags';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
-const MAX_TAG_COUNT = 5;
-const LATIN_PATTERN = /^[a-zA-Z]+$/;
-const OPTIONS = ['Phishing', 'Ransomware', 'Spyware', 'Вирус', 'Trojan', 'Botnet', 'Rootkit', 'Keylogger'];
+const AVAILABLE_PROTOCOLS = ['TLS 1.3', 'SSH', 'HTTPS', 'SSL'];
+const WARNING_PROTOCOLS = ['SSL', 'TLS 1.0'];
+const KNOWN_PROTOCOLS = new Set([...AVAILABLE_PROTOCOLS, ...WARNING_PROTOCOLS]);
 
-/** Validates every tag separately, reporting the offending ones back to the template. */
-const latinValidator = (): ValidatorFn => {
-    return ({ value }: AbstractControl<string[] | null>): ValidationErrors | null => {
-        const invalidTags = (value || []).filter((tag) => !LATIN_PATTERN.test(tag));
+const protocolValidator: ValidatorFn = ({ value }: AbstractControl<string[] | null>) => {
+    const unknownProtocols = (value ?? []).filter((tag) => !KNOWN_PROTOCOLS.has(tag.toUpperCase()));
 
-        return invalidTags.length ? { latin: { invalidTags } } : null;
-    };
+    return unknownProtocols.length ? { unknownProtocols } : null;
 };
 
 /** @title Tag autocomplete with form control validators */
@@ -36,13 +29,21 @@ const latinValidator = (): ValidatorFn => {
         KbqAutocompleteModule,
         KbqIconModule,
         KbqInputModule,
-        KbqHighlightBackgroundPipe
+        KbqHighlightBackgroundPipe,
+        UpperCasePipe
     ],
     template: `
         <kbq-form-field>
+            <kbq-label>{{ t().protocols }}</kbq-label>
             <kbq-tag-list #tagList="kbqTagList" [formControl]="formControl">
+                @let invalidTags = tagList.errorState() ? formControl.getError('unknownProtocols') : null;
                 @for (tag of formControl.value; track $index) {
-                    <kbq-tag [value]="tag" (removed)="removeTag(tag)">
+                    @let protocolColor = warningProtocols.includes(tag | uppercase) ? 'warning' : 'contrast-fade';
+                    <kbq-tag
+                        [value]="tag"
+                        [color]="invalidTags?.includes(tag) ? 'error' : protocolColor"
+                        (removed)="removeTag(tag)"
+                    >
                         {{ tag }}
                         <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove (click)="afterRemove()"></i>
                     </kbq-tag>
@@ -51,7 +52,7 @@ const latinValidator = (): ValidatorFn => {
                 <input
                     #input
                     kbqInput
-                    placeholder="New tag"
+                    [placeholder]="t().newTag"
                     [kbqAutocomplete]="autocomplete"
                     [kbqTagInputFor]="tagList"
                     (input)="query.set(input.value)"
@@ -69,18 +70,10 @@ const latinValidator = (): ValidatorFn => {
                 }
             </kbq-autocomplete>
 
-            <kbq-hint>Only latin letters, up to {{ maxTagCount }} tags</kbq-hint>
+            <kbq-hint>{{ t().hint(availableProtocols.join(', '), warningProtocols.join(', ')) }}</kbq-hint>
 
-            @if (formControl.hasError('required')) {
-                <kbq-error>Field is required</kbq-error>
-            }
-
-            @if (formControl.getError('maxlength'); as error) {
-                <kbq-error>No more than {{ error.requiredLength }} tags</kbq-error>
-            }
-
-            @if (formControl.getError('latin'); as error) {
-                <kbq-error>Invalid tags: {{ error.invalidTags.join(', ') }}</kbq-error>
+            @if (formControl.getError('unknownProtocols'); as protocols) {
+                <kbq-error>{{ t().invalidTags(protocols.join(', ')) }}</kbq-error>
             }
         </kbq-form-field>
     `,
@@ -98,23 +91,24 @@ const latinValidator = (): ValidatorFn => {
 export class TagAutocompleteWithFormControlValidatorsExample {
     private readonly input = viewChild.required(KbqTagInput, { read: ElementRef });
 
-    protected readonly formControl = new FormControl<string[]>(OPTIONS.slice(0, 3), [
-        Validators.required,
-        Validators.maxLength(MAX_TAG_COUNT),
-        latinValidator()
-    ]);
-
+    protected readonly formControl = new FormControl(['TLS 1.3', 'SSL', 'FTP'], protocolValidator);
     /** The control value as a signal, so the option list can be derived from it. */
     private readonly tags = toSignal(this.formControl.valueChanges, { initialValue: this.formControl.value });
 
-    protected readonly maxTagCount = MAX_TAG_COUNT;
+    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly availableProtocols = AVAILABLE_PROTOCOLS;
+    protected readonly warningProtocols = WARNING_PROTOCOLS;
     protected readonly query = signal('');
     protected readonly filteredOptions = computed(() => {
-        const current = this.query().trim().toLowerCase();
-        const options = OPTIONS.filter((option) => !this.tags()?.includes(option));
+        const query = this.query().trim().toUpperCase();
+        const selected = this.tags()?.map((tag) => tag.toUpperCase());
 
-        return current ? options.filter((option) => option.toLowerCase().includes(current)) : options;
+        return [...KNOWN_PROTOCOLS].filter((protocol) => protocol.includes(query) && !selected?.includes(protocol));
     });
+
+    constructor() {
+        this.formControl.markAsTouched();
+    }
 
     protected createTag({ value, input }: KbqTagInputEvent): void {
         if (value) {

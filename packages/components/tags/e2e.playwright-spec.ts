@@ -57,6 +57,35 @@ test.describe('KbqTagModule', () => {
         });
     });
 
+    for (const [theme, switchTheme] of [
+        ['light', async () => {}],
+        ['dark', e2eEnableDarkTheme]
+    ] as const) {
+        test(`keeps each tag remove icon color in an invalid field (${theme})`, async ({ page }) => {
+            await page.goto('/E2eTagInputValidationColors');
+            await switchTheme(page);
+
+            const field = page.getByTestId('e2eTagInputValidationColors').locator('kbq-form-field');
+            const icons = field.locator('.kbq-tag-remove');
+            const input = field.getByRole('textbox');
+
+            await expect(icons).toHaveCount(3);
+            await expect(field).not.toHaveClass(/kbq-form-field_invalid/);
+            const readColors = () =>
+                icons.evaluateAll((elements) =>
+                    elements.map((element) => getComputedStyle(element).webkitTextFillColor)
+                );
+            const colors = await readColors();
+
+            expect(new Set(colors).size).toBe(3);
+
+            await input.focus();
+            await input.blur();
+            await expect(field).toHaveClass(/kbq-form-field_invalid/);
+            await expect.poll(readColors).toEqual(colors);
+        });
+    }
+
     test.describe('E2eTagListStates', () => {
         const getComponent = (page: Page): Locator => page.getByTestId('e2eTagListStates');
 

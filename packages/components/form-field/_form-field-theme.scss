@@ -116,9 +116,8 @@
                             var(--kbq-form-field-states-error-focused-focus-outline);
                     }
 
-                    // The container holds the prefix and the suffix, while the hints sit below it and keep the color
-                    // they set themselves: `-webkit-text-fill-color` would win over it.
-                    & .kbq-form-field__container .kbq-icon.kbq-empty {
+                    // Inside a tag, the tag's own validation color also applies to its icons.
+                    & .kbq-form-field__container .kbq-icon.kbq-empty:not(:where(.kbq-tag *)) {
                         -webkit-text-fill-color: var(--kbq-form-field-states-error-text);
                         color: var(--kbq-form-field-states-error-text);
                     }
