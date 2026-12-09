@@ -183,6 +183,8 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
 .kbq-sidepanel-content {
     @include squircle.kbq-squircle(var(--kbq-size-border-radius));
 
+    isolation: isolate;
+
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -204,6 +206,10 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
 }
 
 .kbq-sidepanel-header {
+    // Paints the overflow shadow above the isolated scrolling body.
+    position: relative;
+    z-index: 1;
+
     display: flex;
     flex: 0 0 auto;
     flex-flow: row nowrap;
@@ -244,6 +250,10 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
 }
 
 .kbq-sidepanel-footer {
+    // Paints the overflow shadow above the isolated scrolling body.
+    position: relative;
+    z-index: 1;
+
     display: flex;
     flex: 0 0 auto;
     flex-flow: row nowrap;

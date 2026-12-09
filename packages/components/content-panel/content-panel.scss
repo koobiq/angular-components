@@ -4,6 +4,7 @@
     @include squircle.kbq-squircle(var(--kbq-content-panel-border-radius));
 
     position: relative;
+    isolation: isolate;
 
     display: flex;
     flex-grow: 1;

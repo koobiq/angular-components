@@ -1,5 +1,10 @@
 .kbq-content-panel-footer {
+    // Paints the overflow shadow above the isolated scrolling body.
+    position: relative;
+    z-index: 1;
+
     display: flex;
     gap: var(--kbq-size-l);
+
     padding: var(--kbq-size-l) var(--kbq-content-panel-vertical-padding);
 }
