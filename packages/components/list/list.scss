@@ -46,7 +46,6 @@
     @include vendor-prefixes.user-select(none);
     @include list.kbq-list-item-base();
     @include squircle.kbq-squircle(var(--kbq-size-border-radius));
-    @include -kbq-list-option-selected-border-radius();
 
     gap: var(--kbq-list-size-container-content-gap-horizontal, var(--kbq-size-s));
 
@@ -84,12 +83,14 @@ a.kbq-list-item {
 
 button.kbq-list-item {
     width: 100%;
-    text-align: left;
+    text-align: start;
 }
 
 a.kbq-list-item,
 button.kbq-list-item,
 .kbq-list-option {
+    @include -kbq-list-option-selected-border-radius();
+
     &:not(.kbq-disabled, :disabled) {
         cursor: pointer;
     }

@@ -770,7 +770,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'list',
                     hasApi: true,
                     apiId: 'list',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-23')
                 },
                 {
                     id: DocsStructureItemId.LoaderOverlay,
