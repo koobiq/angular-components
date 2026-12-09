@@ -7,7 +7,6 @@
 import * as _angular_core from '@angular/core';
 import { Direction } from '@angular/cdk/bidi';
 import { InjectionToken } from '@angular/core';
-import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqDefaultSizes } from '@koobiq/components/core';
 import * as _koobiq_components_core from '@koobiq/components/core';
 import { OnChanges } from '@angular/core';
@@ -62,8 +61,6 @@ export class KbqBreadcrumbs {
     // (undocumented)
     protected readonly items: _angular_core.Signal<readonly KbqBreadcrumbItem[]>;
     protected readonly itemsExcludingEdges: _angular_core.Signal<KbqBreadcrumbItem[]>;
-    // (undocumented)
-    protected readonly KbqComponentColors: typeof KbqComponentColors;
     readonly max: _angular_core.InputSignal<number | null>;
     protected readonly maxVisibleItems: _angular_core.Signal<number | null>;
     protected readonly minVisibleItems = 2;
