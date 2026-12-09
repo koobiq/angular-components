@@ -7,6 +7,7 @@ import {
     contentChild,
     forwardRef,
     inject,
+    Injector,
     input,
     linkedSignal,
     model,
@@ -20,14 +21,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+    type AbstractControl,
+    type AsyncValidatorFn,
     type ControlValueAccessor,
     FormControl,
     NG_VALUE_ACCESSOR,
+    NgControl,
     ReactiveFormsModule,
     TouchedChangeEvent,
+    type ValidationErrors,
+    type ValidatorFn,
     Validators
 } from '@angular/forms';
-import { filter, merge } from 'rxjs';
+import { filter, merge, type Observable, of } from 'rxjs';
 import { DateAdapter, KbqAbsoluteLongDateTimePipe, KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqFieldset, KbqFieldsetItem, KbqFormField, KbqPrefix, KbqSuffix } from '@koobiq/components/form-field';
@@ -52,8 +58,8 @@ import { bindPresetControl } from './preset-control';
  * part is empty, and the form control changes only once both are filled. Needs a date adapter and a
  * `DateFormatter` provider.
  *
- * The validators of the form control check the saved value: the editor itself checks only that both parts are
- * filled and that each part parses.
+ * The validators of the form control check the value the two parts make together, and keep the editor open while
+ * they reject it.
  */
 @Component({
     selector: 'kbq-inline-edit-datetime',
@@ -130,6 +136,7 @@ import { bindPresetControl } from './preset-control';
     ]
 })
 export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor {
+    private readonly injector = inject(Injector);
     private readonly adapter = inject<DateAdapter<D>>(DateAdapter);
     private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
         'inlineEdit',
@@ -217,8 +224,14 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
     private lastForwarded: D | null = null;
 
     /**
-     * The date part. Only its year, month and day make the value. Not the form control of the accessor: the
-     * parent's validators check the combined value, which neither part holds.
+     * Value the parent wrote or a cancel restored, and the instance both parts were given for it, moved into the
+     * zone of the adapter. Parts still holding that instance make the written value itself.
+     */
+    private readonly written = signal<{ value: D | null; parts: D | null }>({ value: null, parts: null });
+
+    /**
+     * The date part. Only its year, month and day make the value. Not the form control of the accessor, whose
+     * value neither part holds alone.
      *
      * @docs-private
      */
@@ -235,7 +248,7 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
     private readonly time = bindPresetControl(this.timeControl).current;
 
     /** The value the parts make together, `null` while either is empty. */
-    private readonly combined = computed(() => this.combine(this.date(), this.time()));
+    private readonly combined = computed(() => this.valueOf(this.date(), this.time()));
 
     /**
      * Value edit mode opened with: reset by every mode change, and taken by the first read after it, which is the
@@ -276,6 +289,13 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
         merge(this.dateControl.valueChanges, this.timeControl.valueChanges)
             .pipe(takeUntilDestroyed())
             .subscribe(() => this.forwardParts());
+
+        // The parent's validators sit on the time part, and a new date changes the value they check.
+        this.timeControl.addValidators(this.outerValidator);
+        this.timeControl.addAsyncValidators(this.outerAsyncValidator);
+        this.dateControl.valueChanges
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => this.timeControl.updateValueAndValidity({ emitEvent: false }));
     }
 
     /**
@@ -341,11 +361,17 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
         }
     }
 
-    /** Both parts take the whole value: each picker renders only its own half. */
+    /**
+     * Both parts take the whole value: each picker renders only its own half. Moved into the zone of the adapter
+     * first, which is the zone a changed part is combined in.
+     */
     private writeParts(value: D | null): void {
+        const parts = value === null ? null : this.inAdapterZone(value);
+
+        this.written.set({ value, parts });
         this.writing = true;
-        this.dateControl.setValue(value);
-        this.timeControl.setValue(value);
+        this.dateControl.setValue(parts);
+        this.timeControl.setValue(parts);
         this.writing = false;
     }
 
@@ -353,7 +379,7 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
     private forwardParts(): void {
         if (this.writing) return;
 
-        const value = this.combine(this.dateControl.value, this.timeControl.value);
+        const value = this.valueOf(this.dateControl.value, this.timeControl.value);
 
         if (value === null || this.sameDateTime(value, this.lastForwarded)) return;
 
@@ -363,6 +389,47 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
     private forward(value: D | null): void {
         this.lastForwarded = value;
         this.onChange(value);
+    }
+
+    /**
+     * Runs the parent's validators against the value of both parts. A stand-in control carries it: the parent
+     * gets the value only after the parts have validated it.
+     */
+    private readonly outerValidator: ValidatorFn = (time: AbstractControl<D | null>): ValidationErrors | null => {
+        const validator = this.outerControl()?.validator;
+        const value = this.valueOf(this.dateControl.value, time.value);
+
+        return validator && value !== null ? validator(new FormControl(value)) : null;
+    };
+
+    private readonly outerAsyncValidator: AsyncValidatorFn = (
+        time: AbstractControl<D | null>
+    ): Promise<ValidationErrors | null> | Observable<ValidationErrors | null> => {
+        const asyncValidator = this.outerControl()?.asyncValidator;
+        const value = this.valueOf(this.dateControl.value, time.value);
+
+        return asyncValidator && value !== null ? asyncValidator(new FormControl(value)) : of(null);
+    };
+
+    /** Read on every validation, so the validators the parent has now apply rather than those it had once. */
+    private outerControl(): AbstractControl | null {
+        return this.injector.get(NgControl, null, { self: true, optional: true })?.control ?? null;
+    }
+
+    private valueOf(date: D | null, time: D | null): D | null {
+        const { value, parts } = this.written();
+
+        // Rebuilt, the written value would lose its instance and, in a zone other than the adapter's, its instant.
+        if (date === parts && time === parts) return value;
+
+        return this.combine(date, time);
+    }
+
+    /** The same instant in the zone the adapter builds dates in, by way of its ISO 8601 text. */
+    private inAdapterZone(value: D): D {
+        if (!this.adapter.isDateInstance(value) || !this.adapter.isValid(value)) return value;
+
+        return this.adapter.deserialize(this.adapter.toIso8601(value)) ?? value;
     }
 
     private combine(date: D | null, time: D | null): D | null {
@@ -381,7 +448,10 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor 
         );
     }
 
+    /** Compared in one zone: `compareDateTime` compares the wall clock of each value in its own zone. */
     private sameDateTime(first: D | null, second: D | null): boolean {
-        return first !== null && second !== null ? this.adapter.compareDateTime(first, second) === 0 : first === second;
+        if (first === null || second === null) return first === second;
+
+        return this.adapter.compareDateTime(this.inAdapterZone(first), this.inAdapterZone(second)) === 0;
     }
 }
