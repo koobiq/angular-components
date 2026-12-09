@@ -7,8 +7,12 @@
 
     &.kbq-tooltip_visible {
         transform: scale(1);
-        animation: none;
         transition: none;
+        animation: none;
+
+        &.kbq-code-block-tooltip_instant {
+            transition: none;
+        }
 
         @media (hover: hover) and (pointer: fine) {
             @include animation.kbq-animations-off();
@@ -16,10 +20,6 @@
             transition:
                 opacity 125ms cubic-bezier(0.23, 1, 0.32, 1),
                 transform 125ms cubic-bezier(0.23, 1, 0.32, 1);
-        }
-
-        &.kbq-code-block-tooltip_instant {
-            transition: none;
         }
     }
 }
@@ -49,19 +49,26 @@
 
         .kbq-code-block__header-tabs {
             flex-grow: 1;
-            overflow: hidden;
+            // Lets the tabs shrink in this flex row. `overflow: hidden` would do the same, but WebKit
+            // then clips the header — including the keyboard outline of the actionbar beside the tabs.
+            min-width: 0;
         }
     }
 
     .kbq-code-block__actionbar {
         z-index: 1;
+
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         justify-content: right;
+
+        overflow: visible;
 
         .kbq-code-block__actionbar__button-stack {
             display: flex;
             gap: var(--kbq-code-block-size-actionbar-content-gap-horizontal);
+            overflow: visible;
         }
     }
 
@@ -187,13 +194,19 @@
         // rather than by the scrollport, the track's z-index keeps the track above the actionbar and inside the block.
         isolation: isolate;
 
+        // The floating plate stacks over the main scrollport. An outline on main is painted under that plate;
+        // on the host it stays visible around the whole block.
+        &:has(.kbq-code-block__main.cdk-keyboard-focused) {
+            outline-width: var(--kbq-code-block-size-container-border-width-focused);
+            outline-style: solid;
+            outline-offset: -1px;
+        }
+
         .kbq-code-block__header {
             padding: 0;
         }
 
         .kbq-code-block__actionbar {
-            @include squircle.kbq-squircle(var(--kbq-code-block-size-container-border-radius), border-top-right-radius);
-
             position: absolute;
             top: 0;
             right: 0;
@@ -202,10 +215,29 @@
             display: none;
 
             padding: var(--kbq-size-s) var(--kbq-size-s) 0 0;
+            overflow: visible;
+
+            // Plate on a pseudo: radius plus stacking on this box clipped the buttons'
+            // 1px keyboard outline, which sits outside their border box.
+            &::before {
+                @include squircle.kbq-squircle(
+                    var(--kbq-code-block-size-container-border-radius),
+                    border-top-right-radius
+                );
+
+                content: '';
+
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+
+                pointer-events: none;
+            }
 
             .kbq-code-block__actionbar__button-stack {
                 @include squircle.kbq-squircle(calc(var(--kbq-size-border-radius) + 1px));
 
+                overflow: visible;
                 border-width: 1px;
                 border-style: solid;
             }
@@ -214,6 +246,10 @@
         .kbq-code-block__main {
             position: relative;
             isolation: auto;
+
+            &.cdk-keyboard-focused {
+                outline: none;
+            }
 
             .kbq-code-block__code {
                 --kbq-code-block-line-numbers-gap: var(--kbq-code-block-size-no-header-content-content-gap-horizontal);
@@ -320,10 +356,13 @@
         .kbq-code-block__line {
             position: relative;
             isolation: isolate;
+
             display: flex;
+
             box-sizing: border-box;
             min-height: var(--kbq-code-block-line-height);
             padding-inline: var(--kbq-size-xl);
+
             line-height: var(--kbq-code-block-line-height);
             text-indent: 0;
 
@@ -333,9 +372,11 @@
 
             &::after {
                 content: '';
+
                 position: absolute;
                 inset: 0;
                 z-index: -1;
+
                 pointer-events: none;
             }
 
@@ -350,12 +391,17 @@
 
             &.kbq-code-block__line_selected::before {
                 content: '';
+
                 position: absolute;
                 inset-block: 0;
                 inset-inline-start: 0;
+
                 display: block;
+
                 inline-size: 2px;
+
                 background: var(--kbq-code-block-selection-line);
+
                 pointer-events: none;
             }
         }
@@ -389,21 +435,28 @@
             position: sticky;
             inset-inline-start: var(--kbq-size-xl);
             z-index: 1;
+
             display: inline-flex;
             flex: none;
             align-self: flex-start;
+
             block-size: var(--kbq-code-block-line-height);
             margin-inline-end: var(--kbq-size-m);
+
             text-indent: 0;
+
             user-select: none;
 
             button {
                 padding: 0;
+
                 font: inherit;
+
                 appearance: none;
                 color: var(--kbq-foreground-contrast-secondary);
                 background: transparent;
                 border: 0;
+
                 cursor: pointer;
             }
 
@@ -415,14 +468,19 @@
 
             .kbq-code-block__line-action {
                 position: absolute;
-                inset-block-start: calc((var(--kbq-code-block-line-height) - var(--kbq-code-block-line-action-size)) / 2);
+                inset-block-start: calc(
+                    (var(--kbq-code-block-line-height) - var(--kbq-code-block-line-action-size)) / 2
+                );
                 inset-inline-start: calc(var(--kbq-size-xxs) - var(--kbq-size-xl));
+
                 display: inline-grid;
                 align-items: center;
                 justify-content: center;
+
                 box-sizing: border-box;
                 inline-size: var(--kbq-code-block-line-action-size);
                 block-size: var(--kbq-code-block-line-action-size);
+
                 color: var(--kbq-foreground-contrast);
                 background: var(--kbq-background-card);
                 border: 1px solid var(--kbq-line-contrast-less);
@@ -484,12 +542,15 @@
 
         &:not(.kbq-code-block_hide-line-numbers) .kbq-code-block__gutter::before {
             content: '';
+
             position: absolute;
             inset-block: 0;
             inset-inline-start: calc(-1 * var(--kbq-size-xl));
             inset-inline-end: calc(-1 * var(--kbq-size-m));
             z-index: -1;
+
             box-sizing: border-box;
+
             background:
                 linear-gradient(
                     var(--kbq-code-block-gutter-hover-background, transparent),
@@ -507,6 +568,7 @@
             box-shadow:
                 var(--kbq-code-block-gutter-selection-shadow, 0 0 transparent),
                 var(--kbq-code-block-gutter-highlight-shadow, 0 0 transparent);
+
             pointer-events: none;
         }
 

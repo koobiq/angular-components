@@ -13,6 +13,8 @@ import {
     KbqTagsModule
 } from '@koobiq/components/tags';
 import { KbqTitleModule } from '@koobiq/components/title';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const getAutocompleteOptions = () => [
     'BruteForce',
@@ -54,9 +56,19 @@ const getAutocompleteOptions = () => [
                         {{ tag }}
                         <input kbqInput kbqTagEditInput [(ngModel)]="editInputModel" />
                         @if (editInputModel().length === 0) {
-                            <i kbq-icon-button="kbq-xmark-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                            <i
+                                kbq-icon-button="kbq-xmark-s_16"
+                                kbqTagEditSubmit
+                                [color]="color.Theme"
+                                [attr.aria-label]="t().remove"
+                            ></i>
                         } @else {
-                            <i kbq-icon-button="kbq-check-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                            <i
+                                kbq-icon-button="kbq-check-s_16"
+                                kbqTagEditSubmit
+                                [color]="color.Theme"
+                                [attr.aria-label]="t().save"
+                            ></i>
                         }
                         <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove (click)="afterRemove()"></i>
                     </kbq-tag>
@@ -98,19 +110,24 @@ const getAutocompleteOptions = () => [
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TagAutocompleteEditableExample {
+    protected readonly tagInputModel = model('');
+
     private readonly options = getAutocompleteOptions();
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly color = KbqComponentColors;
     protected readonly separatorKeysCodes = [ENTER, COMMA];
-    protected readonly tagInputModel = model('');
     protected readonly tags = model(this.options.slice(0, 2));
+    protected readonly editInputModel = model<string>('');
+
+    private readonly input = viewChild.required(KbqTagInput, { read: ElementRef });
+
     protected readonly filteredOptions = computed(() => {
         const current = this.tagInputModel().trim().toLowerCase();
         const options = this.options.filter((option) => !this.tags().includes(option));
 
         return current ? options.filter((option) => option.toLowerCase().includes(current)) : options;
     });
-    protected readonly editInputModel = model<string>('');
-    private readonly input = viewChild.required(KbqTagInput, { read: ElementRef });
 
     protected create({ input, value = '' }: KbqTagInputEvent): void {
         if (value) {

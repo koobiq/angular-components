@@ -4,6 +4,8 @@ import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { type KbqTagEvent, KbqTagsModule } from '@koobiq/components/tags';
 import { KbqToggleModule } from '@koobiq/components/toggle';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 /**
  * @title Tag removable
@@ -20,7 +22,14 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
                 <i kbqTagRemove kbq-icon-button="kbq-xmark-s_16"></i>
             </kbq-tag>
         } @else {
-            <i kbq-icon-button="kbq-arrow-rotate-left_16" [color]="colors.ContrastFade" (click)="restart()"></i>
+            <i
+                kbq-icon-button="kbq-arrow-rotate-left_16"
+                [color]="colors.ContrastFade"
+                [attr.aria-label]="t().restore"
+                (click)="restart()"
+                (keydown.enter)="restart()"
+                (keydown.space)="$event.preventDefault(); restart()"
+            ></i>
         }
     `,
     styles: `
@@ -36,8 +45,10 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TagRemovableExample {
-    protected readonly colors = KbqComponentColors;
     protected readonly removable = model(true);
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly colors = KbqComponentColors;
     protected readonly tag = computed(() => (this.removable() ? 'Removable tag' : 'Not removable tag'));
     protected readonly display = signal(true);
 

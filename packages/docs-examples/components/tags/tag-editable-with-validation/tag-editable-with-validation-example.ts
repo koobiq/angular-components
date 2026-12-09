@@ -7,6 +7,8 @@ import { KbqIconModule } from '@koobiq/components/icon';
 import { type KbqTagEditChange, type KbqTagEvent, KbqTagsModule } from '@koobiq/components/tags';
 import { KbqTitleModule } from '@koobiq/components/title';
 import { KbqToolTipModule, KbqTooltipTrigger } from '@koobiq/components/tooltip';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
 
 const TAG = 'Editable tag with validation';
 
@@ -35,19 +37,32 @@ const TAG = 'Editable tag with validation';
                     [(ngModel)]="tagModel"
                 />
                 @if (trimmedTagModel().length === 0) {
-                    <i kbq-icon-button="kbq-xmark-s_16" kbqTagEditSubmit [color]="color.Theme"></i>
+                    <i
+                        kbq-icon-button="kbq-xmark-s_16"
+                        kbqTagEditSubmit
+                        [color]="color.Theme"
+                        [attr.aria-label]="t().remove"
+                    ></i>
                 } @else {
                     <i
                         kbq-icon-button="kbq-check-s_16"
                         kbqTagEditSubmit
                         [color]="color.Theme"
+                        [attr.aria-label]="t().save"
                         [disabled]="!isModelValid()"
                     ></i>
                 }
                 <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
             </kbq-tag>
         } @else {
-            <i kbq-icon-button="kbq-arrow-rotate-left_16" [color]="color.ContrastFade" (click)="restart()"></i>
+            <i
+                kbq-icon-button="kbq-arrow-rotate-left_16"
+                [color]="color.ContrastFade"
+                [attr.aria-label]="t().restore"
+                (click)="restart()"
+                (keydown.enter)="restart()"
+                (keydown.space)="$event.preventDefault(); restart()"
+            ></i>
         }
     `,
     styles: `
@@ -64,6 +79,8 @@ const TAG = 'Editable tag with validation';
 })
 export class TagEditableWithValidationExample {
     private readonly tooltip = viewChild.required(KbqTooltipTrigger);
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly popUpPlacements = PopUpPlacements;
     protected readonly color = KbqComponentColors;
     protected readonly tagValue = signal(TAG);

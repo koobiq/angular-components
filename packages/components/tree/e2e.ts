@@ -176,8 +176,8 @@ function buildFileTree(value: any, level: number): FileNode[] {
 export class E2eTreeStates implements AfterViewInit {
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
+    protected readonly popUpPlacements = PopUpPlacements;
 
     constructor() {
         this.treeFlattener = new KbqTreeFlattener(this.transformer, this.getLevel, this.isExpandable, this.getChildren);
@@ -204,16 +204,14 @@ export class E2eTreeStates implements AfterViewInit {
         return nodeData.expandable;
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => {
@@ -239,7 +237,6 @@ export class E2eTreeStates implements AfterViewInit {
     protected isDisabled = (node: FileFlatNode): boolean => {
         return node.name === 'Disabled';
     };
-    protected readonly popUpPlacements = PopUpPlacements;
 }
 
 const DATA_OBJECT_FOR_TREE_TWO_LINE_NODE = {
@@ -302,7 +299,6 @@ const DATA_OBJECT_FOR_TREE_OPTION_ACTION_VISIBILITY = {
 export class E2eTreeOptionActionVisibility {
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
 
     constructor() {
@@ -321,16 +317,14 @@ export class E2eTreeOptionActionVisibility {
         this.dataSource.data = buildFileTree(DATA_OBJECT_FOR_TREE_OPTION_ACTION_VISIBILITY, 0);
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => node.level;
@@ -342,6 +336,63 @@ export class E2eTreeOptionActionVisibility {
     protected getValue = (node: FileFlatNode): string => node.name;
 
     protected getViewValue = (node: FileFlatNode): string => node.name;
+}
+
+const CODE_COLLAPSE_DATA = {
+    docs: 'app',
+    src: {
+        cdk: {
+            a11y: 'ts',
+            keycodes: 'ts'
+        }
+    },
+    tests: 'ts'
+};
+
+@Component({
+    selector: 'e2e-tree-code-collapse',
+    imports: [KbqTreeModule],
+    template: `
+        <button data-testid="collapseCdk" type="button" (mousedown)="$event.preventDefault()" (click)="collapseCdk()">
+            Collapse cdk
+        </button>
+        <kbq-tree-selection data-testid="e2eTreeCodeCollapseTree" [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid]="node.name">
+                {{ node.name }}
+            </kbq-tree-option>
+
+            <kbq-tree-option
+                *kbqTreeNodeDef="let node; when: hasChild"
+                kbqTreeNodePadding
+                [attr.data-testid]="node.name"
+            >
+                <kbq-tree-node-toggle />
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTreeCodeCollapse'
+    }
+})
+export class E2eTreeCodeCollapse extends E2eTreeOptionActionVisibility {
+    constructor() {
+        super();
+
+        this.dataSource.data = buildFileTree(CODE_COLLAPSE_DATA, 0);
+        this.treeControl.expandAll();
+    }
+
+    protected hasChild(_: number, node: FileFlatNode): boolean {
+        return node.expandable;
+    }
+
+    protected collapseCdk(): void {
+        const cdk = this.treeControl.dataNodes.find((node) => node.name === 'cdk');
+
+        if (cdk) this.treeControl.collapse(cdk);
+    }
 }
 
 @Component({
@@ -413,8 +464,8 @@ export class E2eTreeOptionActionVisibility {
 export class E2eTreeTwoLineNode implements AfterViewInit {
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
+    protected readonly popUpPlacements = PopUpPlacements;
 
     constructor() {
         this.treeFlattener = new KbqTreeFlattener(this.transformer, this.getLevel, this.isExpandable, this.getChildren);
@@ -441,16 +492,14 @@ export class E2eTreeTwoLineNode implements AfterViewInit {
         return nodeData.expandable;
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => {
@@ -476,5 +525,4 @@ export class E2eTreeTwoLineNode implements AfterViewInit {
     protected isDisabled = (node: FileFlatNode): boolean => {
         return node.name === 'Disabled';
     };
-    protected readonly popUpPlacements = PopUpPlacements;
 }

@@ -19,6 +19,7 @@ export interface ExampleTranslation {
     /** Caption of the generated notification: which page loaded it. */
     pageItemCaption: (page: number) => string;
     primaryAction: string;
+    moreActions: string;
     emptyState: { image: string; title: string; text: string };
 }
 
@@ -43,6 +44,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         pageItemTitle: (position) => `Уведомление №${position}`,
         pageItemCaption: (page) => `Загружено со страницы ${page}`,
         primaryAction: 'Основное действие',
+        moreActions: 'Другие действия',
         emptyState: { image: 'Пустое состояние', title: 'Нет объектов', text: 'Здесь пока нет добавленных объектов' }
     },
     default: {
@@ -65,6 +67,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         pageItemTitle: (position) => `Notification #${position}`,
         pageItemCaption: (page) => `Loaded with page ${page}`,
         primaryAction: 'Primary Action',
+        moreActions: 'More actions',
         emptyState: { image: 'Empty state', title: 'No items', text: 'No objects have been added here yet' }
     }
 };

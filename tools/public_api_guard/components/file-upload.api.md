@@ -316,7 +316,6 @@ export class KbqMultipleFileUploadComponent extends KbqFileUploadBase implements
     protected readonly describedBy: _angular_core.Signal<string | null>;
     errorStateMatcher: ErrorStateMatcher;
     readonly errorStateMatcherInput: _angular_core.InputSignal<ErrorStateMatcher | undefined>;
-    // (undocumented)
     protected readonly fileLoader: _angular_core.Signal<KbqFileLoader | undefined>;
     readonly fileRemoved: _angular_core.OutputEmitterRef<[KbqFileItem, number]>;
     get files(): KbqFileItem[];
@@ -375,7 +374,7 @@ export class KbqSingleFileUploadComponent extends KbqFileUploadBase implements O
     set file(currentFile: KbqFileItem | null);
     readonly fileChange: _angular_core.OutputEmitterRef<KbqFileItem | null>;
     readonly fileInput: _angular_core.InputSignal<KbqFileItem | null | undefined>;
-    protected readonly fileLoader: _angular_core.Signal<KbqFileLoader>;
+    protected readonly fileLoader: _angular_core.Signal<KbqFileLoader | undefined>;
     readonly fullScreenDropZone: _angular_core.InputSignal<boolean | Partial<{
         caption: string;
         size: _koobiq_components_core.KbqDefaultSizes;

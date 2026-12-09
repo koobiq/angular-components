@@ -120,6 +120,28 @@ test.describe('KbqCodeBlockModule', () => {
         });
     });
 
+    test.describe('E2eCodeBlockActionbarFocus', () => {
+        test('actionbar keyboard focus ring', async ({ page }) => {
+            await page.goto('/E2eCodeBlockActionbarFocus');
+
+            const target = getScreenshotTarget(page, 'e2eCodeBlockActionbarFocus');
+            const plate = page.getByTestId('e2eCodeBlockFocusPlate');
+            const plateMain = plate.locator('.kbq-code-block__main');
+
+            await expectHighlighted(target, 1);
+            await e2eWaitForSettledScrollbars(target, 1);
+
+            // The copy button is the first tab stop; the code area is the second.
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await expect(plateMain).toHaveClass(/cdk-keyboard-focused/);
+            await expect(target).toHaveScreenshot('07-actionbar-focus-plate-light.png');
+
+            await e2eEnableDarkTheme(page);
+            await expect(target).toHaveScreenshot('07-actionbar-focus-plate-dark.png');
+        });
+    });
+
     test.describe('E2eCodeBlockScrollbarFlash', () => {
         // Scoped to the code content: the header's tab nav bar is a viewport too, but it runs in
         // `hidden` mode and builds no track at all.

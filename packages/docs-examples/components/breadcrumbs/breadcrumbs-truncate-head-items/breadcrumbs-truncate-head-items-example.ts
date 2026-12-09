@@ -27,7 +27,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     styles: `
         /* A width is all a breadcrumb needs to truncate: the button already ships the contract
-           (\`.kbq-button-wrapper\` is a flex box with \`min-width: 0\`, \`.kbq-button-text\` carries the
+           (.kbq-button-wrapper is a flex box with min-width: 0, .kbq-button-text carries the
            ellipsis), and overriding the wrapper is what used to break it. */
         .example-breadcrumbs_truncate-by-length {
             .kbq-breadcrumb-item {
@@ -40,7 +40,6 @@ import { TRANSLATIONS } from './l10n';
 })
 export class BreadcrumbsTruncateHeadItemsExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
     readonly breadcrumbs = computed(() => [
         { label: this.t().components, url: '/components' },
         { label: this.t().commit, url: '/components/commit' },

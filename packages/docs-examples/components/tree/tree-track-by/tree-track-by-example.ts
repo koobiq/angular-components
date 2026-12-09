@@ -82,6 +82,8 @@ const DATA_OBJECT: FileTree = {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TreeTrackByExample {
+    private readonly drafts: FileTree = {};
+
     protected readonly treeControl = new FlatTreeControl<FileFlatNode, string>(
         (node) => node.level,
         (node) => node.expandable,
@@ -101,8 +103,6 @@ export class TreeTrackByExample {
         buildFileTree(DATA_OBJECT)
     );
 
-    private readonly drafts: FileTree = {};
-
     constructor() {
         // Before anything is expanded: a key is matched only under the function that stored it.
         this.treeControl.trackBy = (node) => node.id;
@@ -119,14 +119,12 @@ export class TreeTrackByExample {
     }
 
     private transformer(node: FileNode, level: number, parent: FileFlatNode | null): FileFlatNode {
-        const flatNode = new FileFlatNode();
-
-        flatNode.id = parent ? `${parent.id}/${node.name}` : node.name;
-        flatNode.name = node.name;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+        return {
+            id: parent ? `${parent.id}/${node.name}` : node.name,
+            name: node.name,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     }
 }

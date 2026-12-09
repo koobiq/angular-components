@@ -107,6 +107,75 @@ describe('KbqShadowDomOverlayContainer', () => {
         expect(delivered!.textContent).toContain('.cdk-overlay-pane');
     });
 
+    it('moves the container into the shadow root of a recreated host on the next read', () => {
+        const firstHost = createOpenShadowHost();
+        let currentHost: HTMLElement | null = firstHost;
+        const container = setup(() => currentHost);
+        const element = container.getContainerElement();
+        const attachedOverlay = document.createElement('div');
+
+        element.appendChild(attachedOverlay);
+
+        expect(element.getRootNode()).toBe(firstHost.shadowRoot);
+
+        // The shell removes the root element and mounts a new one while the application lives on.
+        firstHost.remove();
+        const secondHost = createOpenShadowHost();
+
+        currentHost = secondHost;
+
+        expect(container.getContainerElement()).toBe(element);
+        expect(element.getRootNode()).toBe(secondHost.shadowRoot);
+        expect(element.isConnected).toBe(true);
+        expect(firstHost.shadowRoot!.contains(element)).toBe(false);
+        // Overlays already attached to the container move along with it.
+        expect(element.contains(attachedOverlay)).toBe(true);
+    });
+
+    it('falls back to document.body while the host is gone and follows the next resolved host', () => {
+        const firstHost = createOpenShadowHost();
+        let currentHost: HTMLElement | null = firstHost;
+        const container = setup(() => currentHost);
+        const element = container.getContainerElement();
+
+        firstHost.remove();
+        currentHost = null;
+
+        expect(container.getContainerElement()).toBe(element);
+        expect(element.parentNode).toBe(document.body);
+
+        const secondHost = createOpenShadowHost();
+
+        currentHost = secondHost;
+
+        expect(container.getContainerElement().getRootNode()).toBe(secondHost.shadowRoot);
+    });
+
+    it('delivers the structural styles into the shadow root of a recreated host exactly once', () => {
+        const sourceStyle = document.createElement('style');
+
+        sourceStyle.textContent = '.cdk-overlay-pane { position: absolute; }';
+        document.head.appendChild(sourceStyle);
+        cleanups.push(() => sourceStyle.remove());
+
+        const firstHost = createOpenShadowHost();
+        let currentHost: HTMLElement | null = firstHost;
+        const container = setup(() => currentHost);
+
+        container.getContainerElement();
+
+        firstHost.remove();
+        const secondHost = createOpenShadowHost();
+
+        currentHost = secondHost;
+
+        container.getContainerElement();
+        container.getContainerElement();
+
+        expect(firstHost.shadowRoot!.querySelectorAll('style[data-kbq-overlay-structural-styles]').length).toBe(1);
+        expect(secondHost.shadowRoot!.querySelectorAll('style[data-kbq-overlay-structural-styles]').length).toBe(1);
+    });
+
     it('warns when an explicit host does not resolve to an open shadow root', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const container = setup(() => null);

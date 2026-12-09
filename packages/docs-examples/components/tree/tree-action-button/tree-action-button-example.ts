@@ -18,7 +18,6 @@ import { TRANSLATIONS } from './l10n';
 
 export class FileNode {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
     children?: FileNode[];
     name = '';
     type: any;
@@ -176,14 +175,10 @@ export const DATA_OBJECT = {
 })
 export class TreeActionButtonExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
     popUpPlacements = PopUpPlacements;
-
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
-
     modelValue: any = '';
 
     constructor() {
@@ -208,16 +203,14 @@ export class TreeActionButtonExample {
         console.log('All items selected', event);
     }
 
-    private transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => {

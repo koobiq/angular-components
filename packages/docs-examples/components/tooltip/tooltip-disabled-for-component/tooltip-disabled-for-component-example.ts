@@ -22,7 +22,13 @@ import { TRANSLATIONS } from './l10n';
         </div>
 
         <div kbqTooltip="kbq-icon-button" [forDisabledComponent]="iconButton">
-            <i #iconButton #button kbq-icon-button="kbq-plus_16" color="theme" [disabled]="disableState"></i>
+            <i
+                #iconButton
+                kbq-icon-button="kbq-plus_16"
+                color="theme"
+                [attr.aria-label]="t().add"
+                [disabled]="disableState"
+            ></i>
         </div>
 
         <div kbqTooltip="kbqLink" [forDisabledComponent]="link">
@@ -45,6 +51,5 @@ import { TRANSLATIONS } from './l10n';
 })
 export class TooltipDisabledForComponentExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
     disableState: boolean = false;
 }

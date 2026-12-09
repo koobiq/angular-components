@@ -152,18 +152,22 @@ export const DATA_OBJECT = {
             </kbq-tree-select>
         </kbq-form-field>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    styles: `
+        .kbq-form-field {
+            width: 320px;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        class: 'layout-margin-5xl layout-column layout-align-center-center'
+    }
 })
 export class TreeSelectSearchOverviewExample implements OnInit {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
     selected = '';
-
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
-
     searchControl: FormControl = new FormControl();
 
     constructor() {
@@ -188,16 +192,14 @@ export class TreeSelectSearchOverviewExample implements OnInit {
         return nodeData.expandable;
     }
 
-    private transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    private transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     private getLevel = (node: FileFlatNode) => {

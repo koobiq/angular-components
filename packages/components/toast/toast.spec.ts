@@ -28,7 +28,7 @@ import { dispatchKeyboardEvent, dispatchMouseEvent, kbqShadowDomOverlayProvider 
 import { KbqToolTipModule, KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqToastComponent } from './toast.component';
 import { KbqToastModule } from './toast.module';
-import { KBQ_TOAST_FACTORY, KbqToastService } from './toast.service';
+import { KBQ_TOAST_FACTORY, KbqToastContainerComponent, KbqToastService } from './toast.service';
 import {
     defaultToastConfig,
     type KbqToastConfig,
@@ -37,7 +37,6 @@ import {
     KbqToastPosition,
     KbqToastStyle
 } from './toast.type';
-import { KbqToastContainerComponent } from './toast-container.component';
 
 /** Mirrors `CHECK_INTERVAL` in the service: the countdown is driven by a heartbeat of that period. */
 const CHECK_INTERVAL = 500;
@@ -1250,15 +1249,17 @@ describe('KbqToastService in a Shadow DOM overlay container', () => {
     let overlayContainer: OverlayContainer;
     let shadowHost: HTMLElement;
     let shadowRoot: ShadowRoot;
+    let currentHost: HTMLElement | null;
 
     beforeEach(() => {
         shadowHost = document.createElement('div');
         document.body.appendChild(shadowHost);
         shadowRoot = shadowHost.attachShadow({ mode: 'open' });
+        currentHost = shadowHost;
 
         TestBed.configureTestingModule({
             imports: [KbqToastModule],
-            providers: kbqShadowDomOverlayProvider(shadowHost)
+            providers: kbqShadowDomOverlayProvider(() => currentHost)
         });
 
         service = TestBed.inject(KbqToastService);
@@ -1279,6 +1280,31 @@ describe('KbqToastService in a Shadow DOM overlay container', () => {
         // ...and so does the toast (querying the shadow root finds it, the light-DOM body does not).
         expect(shadowRoot.querySelectorAll('kbq-toast').length).toBe(1);
         expect(document.body.querySelectorAll('kbq-toast').length).toBe(0);
+    });
+
+    it('renders the toast in the shadow root of a recreated host', () => {
+        service.show(createToastData(), 0);
+
+        expect(shadowRoot.querySelectorAll('kbq-toast').length).toBe(1);
+
+        // The shell removes the root element and mounts a new one; the application (and its injector) lives on.
+        shadowHost.remove();
+        currentHost = null;
+
+        const secondHost = document.createElement('div');
+
+        document.body.appendChild(secondHost);
+        const secondShadowRoot = secondHost.attachShadow({ mode: 'open' });
+
+        currentHost = secondHost;
+
+        service.show(createToastData(), 0);
+
+        // The container moved into the new shadow root, taking the first toast along; the new toast lands there too.
+        expect(secondShadowRoot.querySelectorAll('kbq-toast').length).toBe(2);
+        expect(document.body.querySelectorAll('kbq-toast').length).toBe(0);
+
+        secondHost.remove();
     });
 });
 

@@ -71,9 +71,12 @@ export default defineConfig({
                     environment: 'jsdom',
                     // The document URL the snapshots of resolved links carry.
                     environmentOptions: { jsdom: { url: 'http://localhost/' } },
+                    // Ships unbundled ESM with extensionless relative imports that Node's native loader rejects.
+                    server: { deps: { inline: ['@koobiq/ag-grid-angular-theme'] } },
                     include: [
                         'packages/components/**/*.spec.ts',
                         'packages/components-experimental/**/*.spec.ts',
+                        'packages/docs-examples/**/*.spec.ts',
                         'packages/angular-luxon-adapter/**/*.spec.ts',
                         'packages/angular-moment-adapter/**/*.spec.ts',
                         'apps/docs/**/*.spec.ts',

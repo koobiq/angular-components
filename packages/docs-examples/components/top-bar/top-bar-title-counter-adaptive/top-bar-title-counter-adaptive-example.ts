@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import {
@@ -22,6 +22,7 @@ type ExampleAction = {
     id: string;
     icon?: string;
     text?: string;
+    ariaLabel?: string;
     action?: () => void;
     style: KbqButtonStyleInput;
     color: KbqButtonColor;
@@ -56,17 +57,18 @@ type ExampleAction = {
 
             <div kbqTopBarContainer placement="end">
                 <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems>
-                    @for (action of actions; track action.id) {
+                    @for (action of actions(); track action.id) {
                         <button
                             kbq-button
                             type="button"
                             [kbqOverflowItem]="action.id"
                             [kbqStyle]="action.style"
                             [color]="action.color"
+                            [attr.aria-label]="action.text || action.ariaLabel"
                             [kbqPlacement]="PopUpPlacements.Bottom"
                             [kbqTooltipArrow]="false"
                             [kbqTooltipDisabled]="isDesktop()"
-                            [kbqTooltip]="action.text || action.id"
+                            [kbqTooltip]="action.text || action.ariaLabel"
                         >
                             @if (action.icon) {
                                 <i kbq-icon="" [class]="action.icon"></i>
@@ -81,7 +83,7 @@ type ExampleAction = {
                         <button
                             kbq-button
                             type="button"
-                            aria-label="More"
+                            [attr.aria-label]="t().more"
                             [kbqStyle]="KbqButtonStyles.Transparent"
                             [color]="KbqComponentColors.Contrast"
                             [kbqDropdownTriggerFor]="appDropdown"
@@ -90,10 +92,10 @@ type ExampleAction = {
                         </button>
 
                         <kbq-dropdown #appDropdown="kbqDropdown">
-                            @for (action of actions; track action.id) {
+                            @for (action of actions(); track action.id) {
                                 @if (kbqOverflowItems.hiddenItemIDs().has(action.id)) {
                                     <button kbq-dropdown-item type="button">
-                                        {{ action.text || action.id }}
+                                        {{ action.text || action.ariaLabel }}
                                     </button>
                                 }
                             }
@@ -138,7 +140,6 @@ type ExampleAction = {
 })
 export class ExampleTopBar {
     protected readonly t = injectTranslation(TRANSLATIONS);
-
     readonly isDesktop = toSignal(
         inject(BreakpointObserver)
             .observe('(min-width: 900px)')
@@ -148,13 +149,17 @@ export class ExampleTopBar {
             ),
         { initialValue: true }
     );
-
-    readonly actions: ExampleAction[] = [
-        { id: 'filter', icon: 'kbq-filter_16', color: KbqComponentColors.Contrast, style: KbqButtonStyles.Transparent },
-        { id: 'button1', text: 'Add object', color: KbqComponentColors.Contrast, style: '' },
-        { id: 'button2', text: 'Button 2', color: KbqComponentColors.ContrastFade, style: '' }
-    ];
-
+    readonly actions = computed<ExampleAction[]>(() => [
+        {
+            id: 'filter',
+            icon: 'kbq-filter_16',
+            ariaLabel: this.t().filter,
+            color: KbqComponentColors.Contrast,
+            style: KbqButtonStyles.Transparent
+        },
+        { id: 'button1', text: this.t().addObject, color: KbqComponentColors.Contrast, style: '' },
+        { id: 'button2', text: `${this.t().button} 2`, color: KbqComponentColors.ContrastFade, style: '' }
+    ]);
     protected readonly KbqComponentColors = KbqComponentColors;
     protected readonly KbqButtonStyles = KbqButtonStyles;
     protected readonly PopUpPlacements = PopUpPlacements;

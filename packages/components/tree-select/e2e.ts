@@ -92,7 +92,6 @@ function buildFileTree(value: any, level: number): FileNode[] {
 class BaseTreeSelectStates {
     treeControl: FlatTreeControl<FileFlatNode>;
     treeFlattener: KbqTreeFlattener<FileNode, FileFlatNode>;
-
     dataSource: KbqTreeFlatDataSource<FileNode, FileFlatNode>;
 
     constructor() {
@@ -116,16 +115,14 @@ class BaseTreeSelectStates {
         return nodeData.expandable;
     }
 
-    protected transformer = (node: FileNode, level: number, parent: any) => {
-        const flatNode = new FileFlatNode();
-
-        flatNode.name = node.name;
-        flatNode.parent = parent;
-        flatNode.type = node.type;
-        flatNode.level = level;
-        flatNode.expandable = !!node.children;
-
-        return flatNode;
+    protected transformer = (node: FileNode, level: number, parent: any): FileFlatNode => {
+        return {
+            name: node.name,
+            parent,
+            type: node.type,
+            level,
+            expandable: !!node.children
+        };
     };
 
     protected getLevel = (node: FileFlatNode) => {
@@ -470,8 +467,9 @@ export class E2eTreeSelectMultiBehavior extends BaseTreeSelectStates {
     }
 })
 export class E2eTreeSelectDataMutation extends BaseTreeSelectStates {
-    readonly control = new UntypedFormControl('rootNode_1_long_text_long_text');
     private readonly originalData = this.dataSource.data;
+
+    readonly control = new UntypedFormControl('rootNode_1_long_text_long_text');
 
     clearData(): void {
         this.dataSource.data = [];

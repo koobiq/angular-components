@@ -1,4 +1,5 @@
-﻿import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
+﻿import { DELETE, TAB } from '@angular/cdk/keycodes';
+import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import {
     ChangeDetectorRef,
@@ -26,7 +27,6 @@ import { BehaviorSubject, map, Observable, timer } from 'rxjs';
 import {
     createFakeEvent,
     createMouseEvent,
-    DELETE,
     dispatchEvent,
     dispatchFakeEvent,
     dispatchKeyboardEvent,
@@ -37,8 +37,7 @@ import {
     type KbqDefaultSizes,
     kbqLocaleServiceProvider,
     type KbqPartialLocaleData,
-    ruRULocaleData,
-    TAB
+    ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqProgressSpinner } from '@koobiq/components/progress-spinner';
@@ -52,10 +51,13 @@ import {
     type KbqFile,
     type KbqFileItem,
     KbqFileUploadAddStrategy,
-    type KbqFileUploadAddStrategyValues
+    type KbqFileUploadAddStrategyValues,
+    KbqFileUploadAllowedType,
+    kbqFileUploadCaptionContext
 } from './file-upload';
 import { KbqFileUploadModule } from './file-upload.module';
 import { kbqFileUploadLocaleConfigurationProvider } from './file-upload.tokens';
+import { KbqFileUploadCaption } from './file-upload-caption';
 import { KbqMultipleFileUploadComponent } from './multiple-file-upload.component';
 import { KbqFileDropDirective } from './primitives/file-drop';
 import { KbqSingleFileUploadComponent } from './single-file-upload.component';
@@ -2655,14 +2657,13 @@ class FileUploadEmptyStateWithSize {
     `
 })
 class BasicSingleFileUpload {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     disabled: boolean;
     file: KbqFileItem | null;
     accept: string[] = [];
     readonly fullScreenDropZone = signal<KbqDropzoneData | boolean | undefined>(undefined);
-
     onChange = vi.fn().mockImplementation((file: KbqFileItem) => {
         this.file = file;
     });
@@ -2678,13 +2679,12 @@ class BasicSingleFileUpload {
     `
 })
 class ControlValueAccessorSingleFileUpload {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     file: KbqFileItem | null;
     accept: string[] = [];
     control = new FormControl();
-
     onChange = vi.fn().mockImplementation((file: KbqFileItem) => {
         this.file = file;
     });
@@ -2706,15 +2706,14 @@ class ControlValueAccessorSingleFileUpload {
     `
 })
 class BasicMultipleFileUpload {
+    readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
     elementRef = inject_1(ElementRef);
     cdr = inject_1(ChangeDetectorRef);
-
-    readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
     disabled: boolean;
     files: KbqFileItem[];
     readonly fullScreenDropZone = signal<KbqDropzoneData | boolean | undefined>(undefined);
     readonly addStrategy = signal<KbqFileUploadAddStrategyValues>(KbqFileUploadAddStrategy.Concat);
-
     onChange = vi.fn().mockImplementation((files: KbqFileItem[]) => {
         this.files = files;
     });
@@ -2735,13 +2734,12 @@ class BasicMultipleFileUpload {
     `
 })
 class ControlValueAccessorMultipleFileUpload {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     files: KbqFileItem[];
     accept: string[] = [];
     control = new FormControl();
-
     onChange = vi.fn().mockImplementation((files: KbqFileItem[]) => {
         this.files = files;
     });
@@ -2755,9 +2753,9 @@ class ControlValueAccessorMultipleFileUpload {
     `
 })
 class SingleFileUploadWithAsyncValidator {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     readonly control = new FormControl<KbqFileItem | null>(null, {
         asyncValidators: [getAsyncValidator()]
     });
@@ -2771,9 +2769,9 @@ class SingleFileUploadWithAsyncValidator {
     `
 })
 class SingleFileUploadWithInvalidAsyncValidator {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     readonly control = new FormControl<KbqFileItem | null>(null, {
         asyncValidators: [getAsyncValidator(false)]
     });
@@ -2787,9 +2785,9 @@ class SingleFileUploadWithInvalidAsyncValidator {
     `
 })
 class SingleFileUploadWithFileReaderValidator {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     readonly control = new FormControl<KbqFileItem | null>(null, {
         asyncValidators: [fileContentLinesValidator(MAX_FILE_LINES_FOR_TEST)]
     });
@@ -2803,9 +2801,9 @@ class SingleFileUploadWithFileReaderValidator {
     `
 })
 class MultipleFileUploadWithAsyncValidator {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     readonly control = new FormControl<KbqFileItem[] | null>(null, {
         asyncValidators: [getAsyncValidator()]
     });
@@ -2819,9 +2817,9 @@ class MultipleFileUploadWithAsyncValidator {
     `
 })
 class MultipleFileUploadWithInvalidAsyncValidator {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     readonly control = new FormControl<KbqFileItem[] | null>(null, {
         asyncValidators: [getAsyncValidator(false)]
     });
@@ -2838,6 +2836,7 @@ class MultipleFileUploadWithInvalidAsyncValidator {
 })
 class MultipleFileUploadWithHint {
     readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
     readonly control = new FormControl<KbqFileItem[] | null>(null, { validators: [Validators.required] });
 }
 
@@ -2852,6 +2851,7 @@ class MultipleFileUploadWithHint {
 })
 class SingleFileUploadWithHint {
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
     readonly control = new FormControl<KbqFileItem | null>(null, { validators: [Validators.required] });
 }
 
@@ -2875,6 +2875,7 @@ class SingleFileUploadMarkedMultiple {
 })
 class TwoWayBindingMultipleFileUpload {
     readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
     files: KbqFileItem[] = [];
 }
 
@@ -2886,9 +2887,9 @@ class TwoWayBindingMultipleFileUpload {
     `
 })
 class TwoWayBindingSingleFileUpload {
-    elementRef = inject_1(ElementRef);
-
     readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
+    elementRef = inject_1(ElementRef);
     file: KbqFileItem | null | undefined = null;
 }
 
@@ -2901,6 +2902,7 @@ class TwoWayBindingSingleFileUpload {
 })
 class MultipleFileUploadWithBoundFiles {
     readonly fileUpload = viewChild.required<KbqMultipleFileUploadComponent>('fileUpload');
+
     files: KbqFileItem[] | undefined = [];
 }
 
@@ -2944,6 +2946,7 @@ class SingleFileUploadWithErrorStateMatcher {
 class TestLocalDropzone {
     readonly multipleFileUpload = viewChild.required(KbqMultipleFileUploadComponent);
     readonly singleFileUpload = viewChild.required(KbqSingleFileUploadComponent);
+
     connectedComponent?: KbqSingleFileUploadComponent | KbqMultipleFileUploadComponent;
 }
 
@@ -2956,6 +2959,7 @@ describe('file upload localization', () => {
     })
     class TestApp {
         readonly fileUpload = viewChild.required<KbqSingleFileUploadComponent>('fileUpload');
+
         configuration: KbqPartialLocaleData | undefined;
     }
 
@@ -3041,6 +3045,113 @@ describe('file upload caption without the browse link', () => {
     });
 });
 
+describe('kbqFileUploadCaptionContext', () => {
+    const single = ruRULocaleData.fileUpload.single;
+    const multiple = ruRULocaleData.fileUpload.multiple;
+
+    it('should split the File-mode caption around the browse link', () => {
+        expect(
+            kbqFileUploadCaptionContext(single, KbqFileUploadAllowedType.File, single.captionTextWithFolder)
+        ).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLink: single.browseLink
+        });
+    });
+
+    it('should keep Mixed and Folder independent of the File-mode caption string', () => {
+        expect(kbqFileUploadCaptionContext(single, KbqFileUploadAllowedType.Mixed, 'unused')).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLink: single.browseLink,
+            captionTextSeparator: ' или ',
+            browseLinkFolder: single.browseLinkFolderMixed
+        });
+        expect(kbqFileUploadCaptionContext(single, KbqFileUploadAllowedType.Folder, 'unused')).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLinkFolder: single.browseLinkFolder
+        });
+    });
+
+    it('should take the File-mode caption that the caller chose', () => {
+        expect(kbqFileUploadCaptionContext(multiple, KbqFileUploadAllowedType.File, multiple.captionText)).toEqual({
+            captionText: 'или ',
+            browseLink: multiple.browseLink
+        });
+        expect(
+            kbqFileUploadCaptionContext(multiple, KbqFileUploadAllowedType.File, multiple.captionTextForCompactSize)
+        ).toEqual({
+            captionText: 'Перетащите сюда или ',
+            browseLink: multiple.browseLink
+        });
+    });
+});
+
+describe('file upload caption', () => {
+    it('should render the shared caption in both uploaders', () => {
+        const fixture = TestBed.createComponent(CaptionInBothUploaders);
+
+        fixture.detectChanges();
+
+        expect(fixture.debugElement.queryAll(By.directive(KbqFileUploadCaption))).toHaveLength(2);
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLink);
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.multiple.browseLink);
+    });
+
+    it('should keep the file browse input of the multiple uploader in multi-select', () => {
+        const fixture = TestBed.createComponent(CaptionInBothUploaders);
+
+        fixture.detectChanges();
+
+        const [multiple, single] = fixture.debugElement.queryAll(By.directive(KbqFileUploadCaption));
+
+        expect(multiple.componentInstance.fileLoader()?.input().nativeElement.multiple).toBe(true);
+        expect(single.componentInstance.fileLoader()?.input().nativeElement.multiple).toBe(false);
+    });
+
+    it('should show the selected caption of the multiple uploader once files are listed', () => {
+        const fixture = TestBed.createComponent(BasicMultipleFileUpload);
+        const fileUpload = fixture.componentInstance.fileUpload();
+
+        fixture.detectChanges();
+        addFiles(fixture, fileUpload, [FILE_NAME]);
+
+        expect(fixture.nativeElement.textContent).toContain(
+            ruRULocaleData.fileUpload.multiple.captionTextWhenSelected.split('{{ browseLink }}')[0]
+        );
+        expect(fixture.debugElement.query(By.directive(KbqFileUploadCaption))).toBeTruthy();
+    });
+
+    it('should use the compact caption of the multiple uploader', () => {
+        const fixture = TestBed.createComponent(CompactMultipleFileUpload);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('kbq-file-upload-empty-state')).toBeNull();
+        expect(fixture.nativeElement.textContent).toContain(
+            ruRULocaleData.fileUpload.multiple.captionTextForCompactSize.split('{{ browseLink }}')[0]
+        );
+    });
+
+    it('should render both browse links in mixed mode', () => {
+        const fixture = TestBed.createComponent(MixedSingleFileUpload);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLink);
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLinkFolderMixed);
+        expect(fixture.debugElement.queryAll(By.css('label'))).toHaveLength(2);
+    });
+
+    it('should render only the folder browse link in folder mode', () => {
+        const fixture = TestBed.createComponent(FolderSingleFileUpload);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain(ruRULocaleData.fileUpload.single.browseLinkFolder);
+        expect(fixture.nativeElement.textContent).not.toContain(ruRULocaleData.fileUpload.single.browseLink);
+        expect(fixture.debugElement.queryAll(By.css('label'))).toHaveLength(1);
+    });
+});
+
 /** Caps the runs of an effect that would otherwise loop, so that a regression fails instead of hanging. */
 const EFFECT_RUN_LIMIT = 10;
 
@@ -3052,6 +3163,7 @@ const EFFECT_RUN_LIMIT = 10;
 })
 class MultipleFileUploadDrivenByEffect {
     readonly fileUpload = viewChild.required(KbqMultipleFileUploadComponent);
+
     readonly files = [createLoadingItem('first.txt'), createLoadingItem('second.txt'), createLoadingItem('third.txt')];
     readonly remove = signal(false);
     runs = 0;
@@ -3074,6 +3186,7 @@ class MultipleFileUploadDrivenByEffect {
 })
 class SingleFileUploadDrivenByEffect {
     readonly fileUpload = viewChild.required(KbqSingleFileUploadComponent);
+
     readonly file = createLoadingItem('initial.txt');
     readonly remove = signal(false);
     runs = 0;
@@ -3087,3 +3200,36 @@ class SingleFileUploadDrivenByEffect {
         });
     }
 }
+
+@Component({
+    imports: [KbqMultipleFileUploadComponent, KbqSingleFileUploadComponent],
+    template: `
+        <kbq-multiple-file-upload />
+        <kbq-single-file-upload />
+    `
+})
+class CaptionInBothUploaders {}
+
+@Component({
+    imports: [KbqMultipleFileUploadComponent],
+    template: `
+        <kbq-multiple-file-upload size="compact" />
+    `
+})
+class CompactMultipleFileUpload {}
+
+@Component({
+    imports: [KbqSingleFileUploadComponent],
+    template: `
+        <kbq-single-file-upload allowed="mixed" />
+    `
+})
+class MixedSingleFileUpload {}
+
+@Component({
+    imports: [KbqSingleFileUploadComponent],
+    template: `
+        <kbq-single-file-upload allowed="folder" />
+    `
+})
+class FolderSingleFileUpload {}

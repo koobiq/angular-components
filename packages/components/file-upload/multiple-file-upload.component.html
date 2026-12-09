@@ -12,12 +12,12 @@
     @let localeData = localeConfiguration().multiple;
     @if (!files.length) {
         @if (size() === 'default') {
-            <kbq-file-upload-empty-state size="normal" [title]="localeData.title" [caption]="captionText" />
+            <kbq-file-upload-empty-state size="normal" [title]="localeData.title" [caption]="caption" />
         } @else {
             <div class="kbq-file-dropzone">
                 <i kbq-icon="kbq-arrow-up-from-bracket_16" class="kbq-file-upload__dropzone-icon"></i>
                 <span class="kbq-file-upload__dropzone-caption">
-                    <ng-container *ngTemplateOutlet="captionText" />
+                    <ng-container *ngTemplateOutlet="caption" />
                 </span>
             </div>
         }
@@ -76,7 +76,7 @@
             <div class="kbq-file-upload__list-footer kbq-file-dropzone">
                 <i kbq-icon="kbq-arrow-up-from-bracket_16" class="kbq-file-upload__dropzone-icon"></i>
                 <span class="kbq-file-upload__dropzone-caption">
-                    <ng-container *ngTemplateOutlet="captionText" />
+                    <ng-container *ngTemplateOutlet="caption" />
                 </span>
             </div>
         </div>
@@ -92,47 +92,15 @@
 <!-- Announces additions and removals: nothing else in the component reaches assistive tech (WCAG 4.1.3). -->
 <div class="cdk-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
 
-<ng-template #captionText>
-    @let context = captionContext();
-    @if (files.length) {
-        {{ captionTextWhenSelected }}
-    } @else if (context.captionText) {
-        {{ context.captionText }}
-    }
-    @if (context.browseLink) {
-        <label
-            kbqFileLoader
-            cdkMonitorSubtreeFocus
-            [onlyDirectory]="null"
-            [accept]="acceptedFiles"
-            [disabled]="disabled"
-            [describedBy]="describedBy()"
-            [invalid]="invalid"
-            [for]="fileUploadContext.id() || inputId()"
-            [multiple]="true"
-            (fileChange)="onFileSelectedViaClick($event)"
-        >
-            <span class="kbq-file-upload__browse-link" kbqLink size="normal" [disabled]="disabled" [tabIndex]="-1">
-                {{ context.browseLink }}
-            </span>
-        </label>
-    }
-    @if (context.captionTextSeparator) {
-        {{ context.captionTextSeparator }}
-    }
-    @if (context.browseLinkFolder) {
-        <label
-            kbqFileLoader
-            cdkMonitorSubtreeFocus
-            [onlyDirectory]="true"
-            [disabled]="disabled"
-            [describedBy]="describedBy()"
-            [invalid]="invalid"
-            (fileChange)="onFileSelectedViaClick($event)"
-        >
-            <span class="kbq-file-upload__browse-link" kbqLink size="normal" [disabled]="disabled" [tabIndex]="-1">
-                {{ context.browseLinkFolder }}
-            </span>
-        </label>
-    }
+<ng-template #caption>
+    <kbq-file-upload-caption
+        [context]="captionContext()"
+        [multiple]="true"
+        [accept]="acceptedFiles"
+        [disabled]="disabled"
+        [describedBy]="describedBy()"
+        [invalid]="invalid"
+        [inputId]="fileUploadContext.id() || inputId()"
+        (fileChange)="onFileSelectedViaClick($event)"
+    />
 </ng-template>

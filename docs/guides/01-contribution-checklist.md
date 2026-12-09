@@ -24,4 +24,11 @@ Go through this list before you mark a pull request **Ready for review**. Branch
 
 - The component passes AXE checks and meets WCAG AA: focus management, color contrast, ARIA attributes.
 - Code in `packages/components` uses `KBQ_WINDOW` and `DOCUMENT` instead of browser globals, so it renders on the server.
-- A new component also needs its alias, API guard entry, dev app, e2e scenarios and docs navigation entry. The full list is in [AGENTS.md](../../AGENTS.md#component-structure-pattern).
+
+## Registering a new component
+
+- Add the entry point itself: `ng-package.json` (see [button/ng-package.json](../../packages/components/button/ng-package.json)) pointing at `index.ts`, which re-exports `public-api.ts`. Then add the entry point alias in `tsconfig.json` and the API guard entry in `tools/api-extractor/config.json`.
+- Register the `dev-<name>` project in `angular.json` and the `dev:<name>` script in `package.json`.
+- Re-export the component's `e2e.ts` from `packages/e2e/scenarios.ts`.
+- Add the docs navigation entry in `apps/docs/src/app/structure.ts`, update both `docs/guides/which-component-when.{en,ru}.md` files, and add an examples folder under `packages/docs-examples/components/<name>/`. Regenerate the tracked files these changes feed — `example-module.ts`, `llms.txt`, the sitemap, the prerender routes — as [generated-files.md](../../.claude/rules/generated-files.md) and [docs-examples.md](../../.claude/rules/docs-examples.md) describe.
+- Leave the commit scope configuration alone: it derives component scopes from the directory names.
