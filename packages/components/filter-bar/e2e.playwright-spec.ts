@@ -771,7 +771,7 @@ test.describe('KbqFilterBarModule', () => {
             const host = getComponent(page);
             const bar = getBar(page);
 
-            await expect(host.locator('.kbq-filter-reset')).toHaveCount(0);
+            await expect(host.getByTestId('e2eFilterBarResetHeightReset')).toHaveCount(0);
             await expectTriggersAre32px(bar);
 
             const heightBefore = (await bar.boundingBox())!.height;
@@ -779,7 +779,7 @@ test.describe('KbqFilterBarModule', () => {
             expect(heightBefore).toBe(32);
 
             await host.getByTestId('e2eShowReset').click();
-            await expect(host.locator('.kbq-filter-reset')).toBeVisible();
+            await expect(host.getByTestId('e2eFilterBarResetHeightReset')).toBeVisible();
 
             const heightAfter = (await bar.boundingBox())!.height;
 

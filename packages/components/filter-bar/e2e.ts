@@ -2098,7 +2098,7 @@ export class E2eFilterBarSelectAllCounter {
             <kbq-pipe-add />
 
             @if (showReset()) {
-                <kbq-filter-reset />
+                <kbq-filter-reset data-testid="e2eFilterBarResetHeightReset" />
             }
         </kbq-filter-bar>
 
@@ -2117,7 +2117,7 @@ export class E2eFilterBarSelectAllCounter {
 export class E2eFilterBarResetHeight {
     /** Starts hidden so the spec can mount `kbq-filter-reset` on an already-measured bar. */
     protected readonly showReset = signal(false);
-    readonly filter: KbqFilter = {
+    protected readonly filter: KbqFilter = {
         name: 'Filter',
         readonly: false,
         disabled: false,
@@ -2162,7 +2162,7 @@ export class E2eFilterBarResetHeight {
             }
         ]
     };
-    readonly pipeTemplates: KbqPipeTemplate[] = [
+    protected readonly pipeTemplates: KbqPipeTemplate[] = [
         {
             name: 'Select',
             id: 'E2ESelectResetHeight',
