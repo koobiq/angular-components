@@ -669,6 +669,50 @@ describe('KbqDatepicker', () => {
                 expect(fixture.componentInstance.datepickerInput().value()?.toISODate()).toBe('2024-01-24');
             });
 
+            it('selects the next segment when a typed digit completes the current one', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+                input.select();
+
+                pressKey(input, '2');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('2д.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+
+                pressKey(input, '4');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('24.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+            });
+
+            it('selects the first segment when the empty mask is focused or clicked', () => {
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+                expect(input.value).toBe('дд.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+
+                // Simulate a click placing the caret in the middle of the template and assert it is
+                // normalized back to the first segment.
+                input.setSelectionRange(5, 5);
+                dispatchFakeEvent(input, 'click');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+            });
+
             it('rejects letters without changing the masked value', async () => {
                 vi.useFakeTimers();
 
