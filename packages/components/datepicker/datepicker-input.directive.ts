@@ -327,7 +327,7 @@ interface DateTimeObject {
     host: {
         class: 'kbq-input kbq-datepicker',
         '[attr.id]': 'id()',
-        '[attr.placeholder]': 'placeholder()',
+        '[attr.placeholder]': 'readonly() ? null : placeholder()',
         '[attr.required]': 'required() || null',
         '[attr.disabled]': 'disabled() || null',
         '[attr.min]': 'min ? toISO8601(min) : null',
@@ -451,6 +451,12 @@ export class KbqDatepickerInput<D>
 
     /** Whether the datepicker-input is disabled. Also set by the bound form control. */
     readonly disabled = linkedSignal(() => this.disabledInput());
+
+    /**
+     * Whether the input is read-only: its value can be selected and copied, but not changed, and the calendar
+     * does not open. A read-only input shows no placeholder. Defaults to `false`.
+     */
+    readonly readonly = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
     /** @docs-private */
     readonly idInput = input<string | undefined>(undefined, { alias: 'id' });
@@ -666,6 +672,22 @@ export class KbqDatepickerInput<D>
                     element.blur();
                 }
             });
+        });
+
+        // The native state is synced from here rather than from a host binding, which would write the default
+        // `false` on every pass and drop the lock of a consumer who put it on the element themselves
+        // (`[attr.readonly]`, `element.readOnly = true`): Angular runs host bindings after the template
+        // bindings of the same view, and `readOnly` is a reflected property, so the attribute goes with it.
+        let takesNativeState = false;
+
+        effect(() => {
+            const readonly = this.readonly();
+
+            if (!readonly && !takesNativeState) return;
+
+            takesNativeState = readonly;
+
+            this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
         });
 
         let isFirstRun = true;
@@ -965,6 +987,17 @@ export class KbqDatepickerInput<D>
         // `focused` goes first, as the validators read it, and `onTouched` last: it is what commits the
         // value of a control with `updateOn: 'blur'`, and whatever is emitted after it waits for the next blur.
         this.focusedValue.set(false);
+
+        // Text a read-only field happens to hold cannot be the user's edit: an undo, an IME or an autofill
+        // on it changes neither the value nor the control state. It is redrawn from the value, because the
+        // field can no longer be corrected: what the user sees and copies has to be what the form holds.
+        if (this.readonly()) {
+            this.formatValue(this.value());
+
+            if (wasFocused) this.onTouched();
+
+            return;
+        }
 
         // A text the form already knows is not a date: parsing it again would only restart its async validators.
         if (!reportedText || reportedText !== this.viewValue) {

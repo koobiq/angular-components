@@ -17,6 +17,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     type ComponentRef,
+    effect,
     ElementRef,
     inject,
     InjectionToken,
@@ -364,8 +365,18 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
         this.disabledChange.complete();
     }
 
-    /** Selects the given date */
+    /**
+     * Selects the given date.
+     *
+     * Ignored while the associated input is read-only, whether the pick comes from the calendar or from code.
+     * A write through the bound form control (`control.setValue()`) is still rendered.
+     */
     select(date: D): void {
+        // A pick on behalf of a read-only input is not applied: it would change a value the user cannot edit.
+        if (this.datepickerInput?.readonly()) {
+            return;
+        }
+
         const oldValue = this.selected;
 
         this.selected = date;
@@ -406,6 +417,17 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
                 calendar.activeDate = value as D;
             }
         });
+
+        // The input can turn read-only while the calendar is open (an effect, an async result, a toggle): the
+        // popup that stays offers nothing the input would accept — `select()` drops every pick from it.
+        effect(
+            () => {
+                if (input.readonly()) {
+                    this.close();
+                }
+            },
+            { injector: this.injector }
+        );
     }
 
     /** Open the calendar. */
@@ -435,7 +457,8 @@ export class KbqDatepicker<D> implements OnChanges, OnDestroy {
 
     /** Body of `open()`. */
     private openCalendar(): void {
-        if (this.openedState() || this.disabled) {
+        // A read-only input keeps the calendar closed: picking a date would change a value the user cannot edit.
+        if (this.openedState() || this.disabled || this.datepickerInput?.readonly()) {
             return;
         }
 

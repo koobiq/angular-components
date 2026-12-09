@@ -265,6 +265,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerOverviewExample);
         case 'datepicker-range':
             return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerRangeExample);
+        case 'datepicker-readonly':
+            return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerReadonlyExample);
         case 'datepicker-required':
             return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerRequiredExample);
         case 'datetime-overview':
@@ -1151,6 +1153,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerFieldValidationExample);
         case 'timepicker-overview':
             return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerOverviewExample);
+        case 'timepicker-readonly':
+            return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerReadonlyExample);
         case 'timepicker-variations':
             return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerVariationsExample);
         case 'timezone-overview':

@@ -36,7 +36,7 @@ import { TRANSLATIONS } from './l10n';
             <br />
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label">{{ t().readOnlyField }}</label>
+                <label class="kbq-form__label">{{ t().disabledFilledField }}</label>
                 <kbq-form-field>
                     <input [disabled]="true" [kbqDatepicker]="datepicker" [ngModel]="selectedDate" />
                     <kbq-datepicker-toggle-icon kbqSuffix [for]="datepicker" />

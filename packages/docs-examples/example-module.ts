@@ -2123,6 +2123,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "datepicker-range-example.ts",
     "importPath": "components/datepicker"
   },
+  "datepicker-readonly": {
+    "packagePath": "components/datepicker/datepicker-readonly",
+    "title": "Datepicker readonly",
+    "componentName": "DatepickerReadonlyExample",
+    "files": [
+      "datepicker-readonly-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "datepicker-readonly-example",
+    "primaryFile": "datepicker-readonly-example.ts",
+    "importPath": "components/datepicker"
+  },
   "datepicker-required": {
     "packagePath": "components/datepicker/datepicker-required",
     "title": "Datepicker required",
@@ -8494,6 +8509,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "timepicker-overview-example.ts",
     "importPath": "components/timepicker"
   },
+  "timepicker-readonly": {
+    "packagePath": "components/timepicker/timepicker-readonly",
+    "title": "Timepicker readonly",
+    "componentName": "TimepickerReadonlyExample",
+    "files": [
+      "timepicker-readonly-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "timepicker-readonly-example",
+    "primaryFile": "timepicker-readonly-example.ts",
+    "importPath": "components/timepicker"
+  },
   "timepicker-variations": {
     "packagePath": "components/timepicker/timepicker-variations",
     "title": "Timepicker variations",
@@ -10263,6 +10293,7 @@ export type LiveExampleId =
   | 'datepicker-minimax'
   | 'datepicker-overview'
   | 'datepicker-range'
+  | 'datepicker-readonly'
   | 'datepicker-required'
   | 'datetime-overview'
   | 'datetime-validation'
@@ -10706,6 +10737,7 @@ export type LiveExampleId =
   | 'time-range-overview'
   | 'timepicker-field-validation'
   | 'timepicker-overview'
+  | 'timepicker-readonly'
   | 'timepicker-variations'
   | 'timezone-overview'
   | 'timezone-search-overview'

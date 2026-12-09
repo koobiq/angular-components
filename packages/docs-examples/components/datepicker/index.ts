@@ -4,6 +4,7 @@ import { DatepickerInactiveExample } from './datepicker-inactive/datepicker-inac
 import { DatepickerMinimaxExample } from './datepicker-minimax/datepicker-minimax-example';
 import { DatepickerOverviewExample } from './datepicker-overview/datepicker-overview-example';
 import { DatepickerRangeExample } from './datepicker-range/datepicker-range-example';
+import { DatepickerReadonlyExample } from './datepicker-readonly/datepicker-readonly-example';
 import { DatepickerRequiredExample } from './datepicker-required/datepicker-required-example';
 
 export {
@@ -12,6 +13,7 @@ export {
     DatepickerMinimaxExample,
     DatepickerOverviewExample,
     DatepickerRangeExample,
+    DatepickerReadonlyExample,
     DatepickerRequiredExample
 };
 
@@ -19,6 +21,7 @@ const EXAMPLES = [
     DatepickerAndTimepickerExample,
     DatepickerInactiveExample,
     DatepickerOverviewExample,
+    DatepickerReadonlyExample,
     DatepickerRequiredExample,
     DatepickerMinimaxExample,
     DatepickerRangeExample

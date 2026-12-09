@@ -1612,6 +1612,286 @@ describe('KbqDatepicker', () => {
             });
         });
 
+        describe('readonly', () => {
+            let fixture: ComponentFixture<DatepickerReadonly>;
+            let testComponent: DatepickerReadonly;
+
+            beforeEach(() => {
+                vi.useFakeTimers();
+                fixture = createComponent(DatepickerReadonly, [KbqLuxonDateModule]);
+                fixture.detectChanges();
+
+                testComponent = fixture.componentInstance;
+            });
+
+            afterEach(async () => {
+                testComponent.datepicker().close();
+                testComponent.reactiveDatepicker().close();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+            });
+
+            it('should keep the input focusable with a selectable value', () => {
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.readOnly).toBe(true);
+
+                input.focus();
+
+                expect(document.activeElement).toBe(input);
+
+                input.setSelectionRange(0, 2);
+
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+            });
+
+            it('should hide the placeholder while readonly', () => {
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.getAttribute('placeholder')).toBeNull();
+
+                testComponent.readonly = false;
+                fixture.detectChanges();
+
+                expect(input.getAttribute('placeholder')).toBeTruthy();
+            });
+
+            it('should add the kbq-form-field_readonly class to the form fields', () => {
+                const formFields = fixture.debugElement.queryAll(By.css('kbq-form-field'));
+
+                for (const formField of formFields) {
+                    expect(formField.nativeElement.classList).toContain('kbq-form-field_readonly');
+                }
+
+                testComponent.readonly = false;
+                fixture.detectChanges();
+
+                for (const formField of formFields) {
+                    expect(formField.nativeElement.classList).not.toContain('kbq-form-field_readonly');
+                }
+            });
+
+            it('should hide the cleaner while readonly', () => {
+                expect(fixture.debugElement.queryAll(By.css('.kbq-form-field__cleaner'))).toHaveLength(0);
+
+                testComponent.readonly = false;
+                fixture.detectChanges();
+
+                expect(fixture.debugElement.queryAll(By.css('.kbq-form-field__cleaner'))).toHaveLength(2);
+            });
+
+            it('should not clear the value on Escape while readonly', () => {
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                dispatchKeyboardEvent(input, 'keydown', ESCAPE);
+                fixture.detectChanges();
+
+                expect(input.value).toBe('17.05.2024');
+                expect(testComponent.selected).toEqual(DateTime.local(2024, 5, 17));
+            });
+
+            it('should not open the calendar from the toggle', () => {
+                const toggle = fixture.debugElement.query(By.css('kbq-datepicker-toggle-icon')).nativeElement;
+
+                expect(toggle.getAttribute('aria-disabled')).toBe('true');
+
+                clickWithMouse(getDatepickerToggleIconElement(fixture));
+                fixture.detectChanges();
+
+                expect(testComponent.datepicker().opened).toBe(false);
+                expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
+            });
+
+            it('should not open the calendar on ALT + DOWN_ARROW', () => {
+                const input = getDatepickerInputElement(fixture);
+
+                const event = createKeyboardEvent('keydown', DOWN_ARROW);
+
+                Object.defineProperty(event, 'altKey', { get: () => true });
+
+                dispatchEvent(input, event);
+                fixture.detectChanges();
+
+                expect(testComponent.datepicker().opened).toBe(false);
+                expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
+            });
+
+            it('should not open the calendar from code', () => {
+                testComponent.datepicker().open();
+                testComponent.reactiveDatepicker().open();
+                fixture.detectChanges();
+
+                expect(testComponent.datepicker().opened).toBe(false);
+                expect(testComponent.reactiveDatepicker().opened).toBe(false);
+                expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
+            });
+
+            it('should keep the value on arrow keys', async () => {
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+                input.setSelectionRange(0, 2);
+
+                dispatchEvent(input, createKeyboardEvent('keydown', UP_ARROW));
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                expect(input.value).toBe('17.05.2024');
+                expect(testComponent.selected).toEqual(DateTime.local(2024, 5, 17));
+            });
+
+            it('should keep the value on paste', async () => {
+                await pasteIntoDatepickerInput(fixture, '01.01.2020');
+
+                expect(getDatepickerInputElement(fixture).value).toBe('17.05.2024');
+                expect(testComponent.selected).toEqual(DateTime.local(2024, 5, 17));
+            });
+
+            it('should keep a reactive form control unchanged on arrow keys and paste', async () => {
+                const reactiveInput = fixture.debugElement.queryAll(By.directive(KbqDatepickerInput))[1]!
+                    .nativeElement as HTMLInputElement;
+
+                reactiveInput.focus();
+                reactiveInput.setSelectionRange(0, 2);
+
+                dispatchEvent(reactiveInput, createKeyboardEvent('keydown', UP_ARROW));
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                fixture.debugElement.queryAll(By.directive(KbqDatepickerInput))[1]!.triggerEventHandler('paste', {
+                    preventDefault: () => null,
+                    clipboardData: { getData: () => '01.01.2020' }
+                });
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                expect(reactiveInput.value).toBe('17.05.2024');
+                expect(testComponent.control.value).toEqual(DateTime.local(2024, 5, 17));
+            });
+
+            it('should still render form control writes while readonly', async () => {
+                testComponent.control.setValue(DateTime.local(2025, 1, 2));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                const reactiveInput = fixture.debugElement.queryAll(By.directive(KbqDatepickerInput))[1]!
+                    .nativeElement as HTMLInputElement;
+
+                expect(reactiveInput.value).toBe('02.01.2025');
+            });
+
+            it('should close an open calendar and drop a pick made after readonly turns on', async () => {
+                testComponent.readonly = false;
+                fixture.detectChanges();
+
+                const datepicker = testComponent.datepicker();
+                const datepickerInput = fixture.debugElement
+                    .queryAll(By.directive(KbqDatepickerInput))[0]!
+                    .injector.get(KbqDatepickerInput);
+                const dateChangeSpy = vi.fn();
+
+                datepicker.open();
+                fixture.detectChanges();
+
+                expect(datepicker.opened).toBe(true);
+
+                const dayCell = document.querySelectorAll<HTMLElement>('.kbq-calendar__body-cell')[5]!;
+
+                testComponent.readonly = true;
+                fixture.detectChanges();
+
+                expect(datepicker.opened).toBe(false);
+
+                const subscription = datepickerInput.dateChange.subscribe(dateChangeSpy);
+
+                clickWithMouse(dayCell);
+                fixture.detectChanges();
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(testComponent.selected).toEqual(DateTime.local(2024, 5, 17));
+                expect(dateChangeSpy).not.toHaveBeenCalled();
+
+                subscription.unsubscribe();
+            });
+
+            it('should ignore text the element holds on blur while readonly', () => {
+                const input = getDatepickerInputElement(fixture);
+
+                testComponent.readonly = false;
+                fixture.detectChanges();
+
+                input.focus();
+                fixture.detectChanges();
+
+                input.value = '01.01.2020';
+
+                testComponent.readonly = true;
+                fixture.detectChanges();
+
+                dispatchFakeEvent(input, 'blur');
+                fixture.detectChanges();
+
+                expect(testComponent.selected).toEqual(DateTime.local(2024, 5, 17));
+                expect(testComponent.control.value).toEqual(DateTime.local(2024, 5, 17));
+                expect(testComponent.control.dirty).toBe(false);
+
+                // The text goes with the model: a read-only field is the one the user cannot correct.
+                expect(input.value).toBe('17.05.2024');
+            });
+        });
+
+        describe('datepicker with a static readonly attribute', () => {
+            it('should apply a static readonly attribute', () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerReadonlyAttribute, [KbqLuxonDateModule]);
+
+                fixture.detectChanges();
+
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.readOnly).toBe(true);
+                expect(input.getAttribute('placeholder')).toBeNull();
+
+                fixture.componentInstance.datepicker().open();
+                fixture.detectChanges();
+
+                expect(fixture.componentInstance.datepicker().opened).toBe(false);
+                expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
+            });
+        });
+
+        describe('datepicker with the read-only state of the element set without the input', () => {
+            it('should keep a readonly attribute the template binds', () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerReadonlyAttrBinding, [KbqLuxonDateModule]);
+
+                fixture.detectChanges();
+
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.readOnly).toBe(true);
+                expect(input.getAttribute('readonly')).toBe('');
+            });
+
+            it('should keep a read-only state set on the element before the first pass', () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerReadonlyPlain, [KbqLuxonDateModule]);
+                const input = getDatepickerInputElement(fixture);
+
+                input.readOnly = true;
+
+                fixture.detectChanges();
+
+                expect(input.readOnly).toBe(true);
+            });
+        });
+
         describe('datepicker with custom kbq-datepicker-toggle icon', () => {
             it('should render the projected custom icon and suppress the default kbq-icon-button', async () => {
                 vi.useFakeTimers();
@@ -3463,4 +3743,75 @@ class DatepickerInputInGroup {
     readonly datepickerInput = viewChild.required(KbqDatepickerInput);
 
     readonly group = new FormGroup({ date: new FormControl<DateTime | null>(null) });
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, FormsModule, ReactiveFormsModule],
+    template: `
+        <kbq-form-field>
+            <input [kbqDatepicker]="d" [readonly]="readonly" [(ngModel)]="selected" />
+            <kbq-cleaner />
+            <kbq-datepicker-toggle-icon kbqSuffix [for]="d" />
+            <kbq-datepicker #d />
+        </kbq-form-field>
+        <kbq-form-field>
+            <input [kbqDatepicker]="d2" [readonly]="readonly" [formControl]="control" />
+            <kbq-cleaner />
+            <kbq-datepicker #d2 />
+        </kbq-form-field>
+    `
+})
+class DatepickerReadonly {
+    readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
+    readonly reactiveDatepicker = viewChild.required<KbqDatepicker<DateTime>>('d2');
+
+    readonly control = new FormControl<DateTime | null>(DateTime.local(2024, 5, 17));
+    selected: DateTime | null = DateTime.local(2024, 5, 17);
+    readonly = true;
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input readonly [kbqDatepicker]="d" [(ngModel)]="selected" />
+            <kbq-datepicker #d />
+        </kbq-form-field>
+    `
+})
+class DatepickerReadonlyAttribute {
+    readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
+
+    selected: DateTime | null = DateTime.local(2024, 5, 17);
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input [kbqDatepicker]="d" [attr.readonly]="locked ? '' : null" [(ngModel)]="selected" />
+            <kbq-datepicker #d />
+        </kbq-form-field>
+    `
+})
+class DatepickerReadonlyAttrBinding {
+    readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
+
+    locked = true;
+    selected: DateTime | null = DateTime.local(2024, 5, 17);
+}
+
+@Component({
+    imports: [KbqDatepickerModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input [kbqDatepicker]="d" [(ngModel)]="selected" />
+            <kbq-datepicker #d />
+        </kbq-form-field>
+    `
+})
+class DatepickerReadonlyPlain {
+    readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
+
+    selected: DateTime | null = DateTime.local(2024, 5, 17);
 }
