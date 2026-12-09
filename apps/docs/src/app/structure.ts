@@ -229,8 +229,8 @@ const structure: DocsStructure = makeStructure({
                 {
                     id: DocsStructureItemId.CodeStyle,
                     name: {
-                        ru: 'Code style в Koobiq',
-                        en: 'Code style in Koobiq'
+                        ru: 'Code style',
+                        en: 'Code style'
                     },
                     svgPreview: '',
                     isGuide: true,
