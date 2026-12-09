@@ -1,4 +1,4 @@
-import { ESCAPE } from '@angular/cdk/keycodes';
+import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
 import { Component, inject, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -67,7 +67,9 @@ const settle = async (fixture: ComponentFixture<unknown>): Promise<void> => {
 };
 
 const panelInput = (part: 'date' | 'time'): HTMLInputElement => {
-    const input = document.querySelector<HTMLInputElement>(`.kbq-inline-edit__panel .kbq-datetime__${part}`);
+    const input = document.querySelector<HTMLInputElement>(
+        `.kbq-inline-edit__panel .kbq-inline-edit-datetime__${part} input`
+    );
 
     if (!input) throw new Error(`Edit mode did not open the ${part} part.`);
 
@@ -93,15 +95,10 @@ const pickDay = async (fixture: ComponentFixture<unknown>, date: DateTime): Prom
     await settle(fixture);
 };
 
-const commit = async (fixture: ComponentFixture<unknown>): Promise<void> => {
-    inlineEdit(fixture).commit();
-    await settle(fixture);
-};
-
-const pressEscape = async (fixture: ComponentFixture<unknown>): Promise<void> => {
+const press = async (fixture: ComponentFixture<unknown>, keyCode: number, key: string): Promise<void> => {
     const input = panelInput('time');
 
-    dispatchKeyboardEvent(input, 'keydown', ESCAPE, input, 'Escape');
+    dispatchKeyboardEvent(input, 'keydown', keyCode, input, key);
     await settle(fixture);
 };
 
@@ -149,7 +146,7 @@ describe('KbqInlineEditDateTime', () => {
 
         await openEditMode(fixture);
         await typeTime(fixture, '');
-        await commit(fixture);
+        await press(fixture, ENTER, 'Enter');
 
         expect(panelInput('time').value).toBe('');
         expect(inlineEdit(fixture).mode()).toBe('edit');
@@ -168,12 +165,25 @@ describe('KbqInlineEditDateTime', () => {
         await openEditMode(fixture);
         await typeTime(fixture, '');
 
-        expect(read()).toBe(opened);
+        expect(adapter.compareDateTime(read(), opened)).toBe(0);
 
         await typeTime(fixture, '14:30');
 
-        expect(read()).toBe(control.value);
+        expect(adapter.compareDateTime(read(), control.value!)).toBe(0);
         expect(adapter.getHours(control.value!)).toBe(14);
+    });
+
+    it('should save on enter in the time part', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const fixture = setup(ValueHost);
+
+        await openEditMode(fixture);
+        panelInput('time').focus();
+        await press(fixture, ENTER, 'Enter');
+
+        expect(inlineEdit(fixture).mode()).toBe('view');
+        expect(fixture.componentInstance.saved).toHaveBeenCalledTimes(1);
     });
 
     it('should save the combined value once both parts are filled', async () => {
@@ -185,7 +195,7 @@ describe('KbqInlineEditDateTime', () => {
         await openEditMode(fixture);
         await typeTime(fixture, '');
         await typeTime(fixture, '14:30');
-        await commit(fixture);
+        await press(fixture, ENTER, 'Enter');
 
         const value = control.value!;
 
@@ -208,7 +218,7 @@ describe('KbqInlineEditDateTime', () => {
 
         const time = panelInput('time');
 
-        await pressEscape(fixture);
+        await press(fixture, ESCAPE, 'Escape');
 
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(adapter.compareDateTime(control.value!, opened)).toBe(0);
@@ -225,9 +235,13 @@ describe('KbqInlineEditDateTime', () => {
         await openEditMode(fixture);
         await pickDay(fixture, adapter.createDate(2015, 2, 7));
 
+        expect(control.value).toBeNull();
+
+        await typeTime(fixture, '14:30');
+
         expect(control.value).not.toBeNull();
 
-        await pressEscape(fixture);
+        await press(fixture, ESCAPE, 'Escape');
 
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(control.value).toBeNull();
@@ -243,7 +257,7 @@ describe('KbqInlineEditDateTime', () => {
         await openEditMode(fixture);
         await typeTime(fixture, '');
         await typeTime(fixture, '09:05');
-        await commit(fixture);
+        await press(fixture, ENTER, 'Enter');
 
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(saveHandler).not.toHaveBeenCalled();
@@ -255,13 +269,14 @@ describe('KbqInlineEditDateTime', () => {
     selector: 'value-inline-edit-datetime-host',
     imports: [ReactiveFormsModule, KbqInlineEditDateTime],
     template: `
-        <kbq-inline-edit-datetime [formControl]="control" />
+        <kbq-inline-edit-datetime [formControl]="control" (saved)="saved()" />
     `
 })
 class ValueHost {
     readonly opened = inject(DateAdapter<DateTime>).createDateTime(2015, 2, 7, 9, 5, 3, 45);
 
     readonly control = new FormControl<DateTime | null>(this.opened);
+    readonly saved = vi.fn();
 }
 
 @Component({

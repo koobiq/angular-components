@@ -248,6 +248,18 @@
     flex-wrap: wrap;
 }
 
+// The date takes half of the row and the time the rest, in place of the fixed width of each picker's form field.
+.kbq-inline-edit-datetime__fields {
+    .kbq-inline-edit-datetime__date {
+        width: 50%;
+    }
+
+    .kbq-inline-edit-datetime__time {
+        flex-grow: 1;
+        width: unset;
+    }
+}
+
 @keyframes kbq-inline-edit-action-buttons-enter {
     from {
         opacity: 0;
