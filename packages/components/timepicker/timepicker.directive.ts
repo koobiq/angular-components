@@ -306,7 +306,7 @@ export class KbqTimepicker<D>
     private lastValueValid = false;
     private control?: AbstractControl;
     private separator = ':';
-    private mask: KbqDateTimeMask;
+    private mask: KbqDateTimeMask = kbqCreateDateTimeMask(this.timeInputFormat, 'time', this.timeFormatPlaceholder);
 
     /** Start of the part a caret key selects on a timer, until the selection lands there. */
     private pendingCaret: { start: number } | null = null;
@@ -386,7 +386,6 @@ export class KbqTimepicker<D>
         this.onChange = noop;
         this.onTouched = noop;
 
-        this.setTimeFormat(this.timeInputFormat);
         this.updateView();
 
         // A bound value is applied whenever the binding changes; an unbound one leaves the value to the form.
@@ -917,10 +916,6 @@ export class KbqTimepicker<D>
 
             this.createSelectionOfTimeComponentInInput(cursorPos);
         }
-    }
-
-    private getNewValue(key: string, position: number) {
-        return [this.viewValue.slice(0, position), key, this.viewValue.slice(position)].join('');
     }
 
     private setTimeFormat(format: string): void {
