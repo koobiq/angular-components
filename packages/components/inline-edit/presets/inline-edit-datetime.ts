@@ -5,15 +5,12 @@ import {
     Component,
     computed,
     contentChild,
-    DestroyRef,
     forwardRef,
     inject,
-    Injector,
     input,
     linkedSignal,
     model,
     numberAttribute,
-    type OnInit,
     output,
     signal,
     type TemplateRef,
@@ -26,15 +23,16 @@ import {
     type ControlValueAccessor,
     FormControl,
     NG_VALUE_ACCESSOR,
-    NgControl,
     ReactiveFormsModule,
     TouchedChangeEvent,
     Validators
 } from '@angular/forms';
-import { filter } from 'rxjs';
+import { filter, merge } from 'rxjs';
 import { DateAdapter, KbqAbsoluteLongDateTimePipe, KbqLocaleOverridesDirective } from '@koobiq/components/core';
-import { KbqDatetime } from '@koobiq/components/datetime';
-import { KbqFormField } from '@koobiq/components/form-field';
+import { KbqDatepickerModule } from '@koobiq/components/datepicker';
+import { KbqFieldset, KbqFieldsetItem, KbqFormField, KbqPrefix, KbqSuffix } from '@koobiq/components/form-field';
+import { KbqIcon } from '@koobiq/components/icon';
+import { KbqTimepicker } from '@koobiq/components/timepicker';
 import {
     KbqInlineEdit,
     type KbqInlineEditMode,
@@ -47,12 +45,15 @@ import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-input';
 import { bindPresetControl } from './preset-control';
 
 /**
- * Inline edit for a date and a time, edited in one `kbq-datetime` control.
+ * Inline edit for a date and a time, edited in a date picker and a time picker side by side.
  *
  * View mode shows the saved date and time in the long format of `DateFormatter`. An empty value shows
  * `placeholder`, or the localized empty label when no placeholder is set. The editor stays open while either
  * part is empty, and the form control changes only once both are filled. Needs a date adapter and a
  * `DateFormatter` provider.
+ *
+ * The validators of the form control check the saved value: the editor itself checks only that both parts are
+ * filled and that each part parses.
  */
 @Component({
     selector: 'kbq-inline-edit-datetime',
@@ -62,8 +63,14 @@ import { bindPresetControl } from './preset-control';
         KbqInlineEdit,
         KbqInlineEditPlaceholder,
         KbqInlineEditViewMode,
+        KbqFieldset,
+        KbqFieldsetItem,
         KbqFormField,
-        KbqDatetime,
+        KbqPrefix,
+        KbqSuffix,
+        KbqIcon,
+        KbqDatepickerModule,
+        KbqTimepicker,
         KbqAbsoluteLongDateTimePipe
     ],
     template: `
@@ -97,9 +104,17 @@ import { bindPresetControl } from './preset-control';
                     }
                 </div>
             }
-            <kbq-form-field kbqInlineEditEditMode>
-                <kbq-datetime [formControl]="control" />
-            </kbq-form-field>
+            <kbq-fieldset kbqInlineEditEditMode class="kbq-inline-edit-datetime__fields">
+                <kbq-form-field kbqFieldsetItem class="kbq-inline-edit-datetime__date">
+                    <input [kbqDatepicker]="datepicker" [formControl]="dateControl" />
+                    <kbq-datepicker-toggle-icon kbqSuffix [for]="datepicker" />
+                    <kbq-datepicker #datepicker />
+                </kbq-form-field>
+                <kbq-form-field kbqFieldsetItem class="kbq-inline-edit-datetime__time">
+                    <i kbq-icon="kbq-clock_16" kbqPrefix></i>
+                    <input kbqTimepicker [formControl]="timeControl" />
+                </kbq-form-field>
+            </kbq-fieldset>
         </kbq-inline-edit>
     `,
     providers: [
@@ -114,9 +129,7 @@ import { bindPresetControl } from './preset-control';
         { directive: KbqLocaleOverridesDirective, inputs: ['kbqLocaleOverrides: localeOverrides'] }
     ]
 })
-export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor, OnInit {
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly injector = inject(Injector);
+export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor {
     private readonly adapter = inject<DateAdapter<D>>(DateAdapter);
     private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
         'inlineEdit',
@@ -197,23 +210,32 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor,
 
     private readonly disabledFromForms = signal(false);
 
-    /** Skips the forms callback while `writeValue` is the one moving the control. */
+    /** Skips the forms callback while `writeValue` or `restoreValue` is the one moving the parts. */
     private writing = false;
 
-    /** Skips the empty-value check while `restoreValue` hands back the value it restored, `null` included. */
-    private restoring = false;
-
-    /** Last value the parent got or wrote, so a value `kbq-datetime` reports again is not sent twice. */
+    /** Last value the parent got or wrote, so a value the parts produce again is not sent twice. */
     private lastForwarded: D | null = null;
 
     /**
-     * `kbq-datetime` holds `null` until both parts are filled, so an empty part fails `required`.
+     * The date part. Only its year, month and day make the value. Not the form control of the accessor: the
+     * parent's validators check the combined value, which neither part holds.
      *
      * @docs-private
      */
-    protected readonly control = new FormControl<D | null>(null, Validators.required);
+    protected readonly dateControl = new FormControl<D | null>(null, Validators.required);
 
-    private readonly current = bindPresetControl(this.control).current;
+    private readonly date = bindPresetControl(this.dateControl).current;
+
+    /**
+     * The time part. Only its hours, minutes, seconds and milliseconds make the value.
+     *
+     * @docs-private
+     */
+    protected readonly timeControl = new FormControl<D | null>(null, Validators.required);
+    private readonly time = bindPresetControl(this.timeControl).current;
+
+    /** The value the parts make together, `null` while either is empty. */
+    private readonly combined = computed(() => this.combine(this.date(), this.time()));
 
     /**
      * Value edit mode opened with: reset by every mode change, and taken by the first read after it, which is the
@@ -221,12 +243,12 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor,
      */
     private readonly openedValue = linkedSignal({
         source: this.mode,
-        computation: () => untracked(this.current)
+        computation: () => untracked(this.combined)
     });
 
     /**
-     * Date and time view mode renders, `null` for anything else. Reads the inline edit, which stays on the opened value
-     * until commit.
+     * Date and time view mode renders, `null` for anything else. Reads the inline edit, which stays on the opened
+     * value until commit.
      *
      * @docs-private
      */
@@ -243,28 +265,27 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor,
     protected readonly isDisabled = computed(() => this.disabled() || this.disabledFromForms());
 
     constructor() {
-        // `markAllAsTouched()` on commit marks this control, which is what tells the parent form.
-        this.control.events
+        // `markAllAsTouched()` on commit marks the parts, which is what tells the parent form.
+        merge(this.dateControl.events, this.timeControl.events)
             .pipe(
                 filter((event): event is TouchedChangeEvent => event instanceof TouchedChangeEvent && event.touched),
                 takeUntilDestroyed()
             )
             .subscribe(() => this.onTouched());
-    }
 
-    ngOnInit(): void {
-        // Not in the constructor: `NG_VALUE_ACCESSOR` is this class, so `NgControl` is not ready yet.
-        this.copyOuterValidators();
+        merge(this.dateControl.valueChanges, this.timeControl.valueChanges)
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => this.forwardParts());
     }
 
     /**
-     * Reads the mirrored control. Passed to the inline edit so view mode follows the control while idle. While
-     * edit mode is open and a part is empty, it reads the opened value instead of `null`.
+     * Reads the parts. Passed to the inline edit so view mode follows the control while idle. While edit mode is
+     * open and a part is empty, it reads the opened value instead of `null`.
      *
      * @docs-private
      */
     protected readonly readValue = (): D | null => {
-        const value = this.current();
+        const value = this.combined();
 
         if (this.mode() !== 'edit') return value;
 
@@ -275,40 +296,31 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor,
     };
 
     /**
-     * Writes a value `cancel()` or `rollback()` restored. Emits, and does not set `writing`, so
-     * `valueChanges` updates the mirror and `registerOnChange` writes it back to the parent, `null` included.
+     * Writes a value `cancel()` or `rollback()` restored to both parts, and hands it back to the parent, `null`
+     * included.
      *
      * @docs-private
      */
     protected readonly restoreValue = (value: unknown): void => {
-        this.restoring = true;
-        this.control.setValue((value ?? null) as D | null, { emitEvent: true });
-        this.restoring = false;
+        const restored = (value ?? null) as D | null;
+
+        this.writeParts(restored);
+        this.forward(restored);
     };
+
+    private onChange: (value: D | null) => void = () => {};
 
     private onTouched: () => void = () => {};
 
     /** @docs-private */
     writeValue(value: D | null | undefined): void {
-        // A validator added on the parent after `ngOnInit` and before this write would otherwise be missed.
-        this.copyOuterValidators();
-        this.writing = true;
         this.lastForwarded = value ?? null;
-        this.control.setValue(this.lastForwarded, { emitEvent: true });
-        this.writing = false;
+        this.writeParts(this.lastForwarded);
     }
 
     /** @docs-private */
     registerOnChange(onChange: (value: D | null) => void): void {
-        this.control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
-            if (this.writing) return;
-
-            // A half-filled draft reads `null`, and the parent keeps the last complete value until one comes.
-            if (!this.restoring && (value === null || this.sameDateTime(value, this.lastForwarded))) return;
-
-            this.lastForwarded = value;
-            onChange(value);
-        });
+        this.onChange = onChange;
     }
 
     /** @docs-private */
@@ -320,28 +332,56 @@ export class KbqInlineEditDateTime<D = unknown> implements ControlValueAccessor,
     setDisabledState(isDisabled: boolean): void {
         this.disabledFromForms.set(isDisabled);
 
-        if (isDisabled) {
-            this.control.disable({ emitEvent: false });
-        } else {
-            this.control.enable({ emitEvent: false });
+        for (const control of [this.dateControl, this.timeControl]) {
+            if (isDisabled) {
+                control.disable({ emitEvent: false });
+            } else {
+                control.enable({ emitEvent: false });
+            }
         }
+    }
+
+    /** Both parts take the whole value: each picker renders only its own half. */
+    private writeParts(value: D | null): void {
+        this.writing = true;
+        this.dateControl.setValue(value);
+        this.timeControl.setValue(value);
+        this.writing = false;
+    }
+
+    /** A half-filled draft makes `null`, and the parent keeps the last complete value until one comes. */
+    private forwardParts(): void {
+        if (this.writing) return;
+
+        const value = this.combine(this.dateControl.value, this.timeControl.value);
+
+        if (value === null || this.sameDateTime(value, this.lastForwarded)) return;
+
+        this.forward(value);
+    }
+
+    private forward(value: D | null): void {
+        this.lastForwarded = value;
+        this.onChange(value);
+    }
+
+    private combine(date: D | null, time: D | null): D | null {
+        if (date === null || time === null) return null;
+
+        const { adapter } = this;
+
+        return adapter.createDateTime(
+            adapter.getYear(date),
+            adapter.getMonth(date),
+            adapter.getDate(date),
+            adapter.getHours(time),
+            adapter.getMinutes(time),
+            adapter.getSeconds(time),
+            adapter.getMilliseconds(time)
+        );
     }
 
     private sameDateTime(first: D | null, second: D | null): boolean {
         return first !== null && second !== null ? this.adapter.compareDateTime(first, second) === 0 : first === second;
-    }
-
-    /**
-     * The primitive's invalid check reads the inner control, so it has to carry the parent's validators, next to
-     * the `required` that keeps a half-filled draft open.
-     */
-    private copyOuterValidators(): void {
-        const outer = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
-
-        if (!outer) return;
-
-        this.control.setValidators(Validators.compose([Validators.required, outer.validator]));
-        this.control.setAsyncValidators(outer.asyncValidator);
-        this.control.updateValueAndValidity({ emitEvent: false });
     }
 }
