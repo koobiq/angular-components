@@ -1,9 +1,9 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { KbqButtonModule, KbqButtonStyles } from '@koobiq/components/button';
-import { KbqComponentColors, KbqThemeService } from '@koobiq/components/core';
+import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqEmptyStateModule } from '@koobiq/components/empty-state';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqVisualModule } from '@koobiq/components/visual';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -16,13 +16,18 @@ import { TRANSLATIONS } from './l10n';
         KbqEmptyStateModule,
         KbqButtonModule,
         KbqIconModule,
-        NgOptimizedImage
+        KbqVisualModule
     ],
     template: `
         <div class="layout-row layout-wrap">
             <kbq-empty-state class="flex" size="big" style="min-height: 216px">
                 <div kbq-empty-state-icon>
-                    <img height="192" width="192" [attr.alt]="t().altEmptyState" [ngSrc]="src2x()" />
+                    <kbq-visual
+                        name="empty"
+                        size="192"
+                        basePath="https://koobiq.io/assets/images"
+                        [alt]="t().altEmptyState"
+                    />
                 </div>
                 <h2 kbq-empty-state-title>{{ t().noGroups }}</h2>
                 <div kbq-empty-state-text>{{ t().agentsGroupText }}</div>
@@ -36,7 +41,13 @@ import { TRANSLATIONS } from './l10n';
 
             <kbq-empty-state class="flex" style="min-height: 216px">
                 <div kbq-empty-state-icon>
-                    <img width="80" height="80" [attr.alt]="t().altEmptyState" [ngSrc]="src()" />
+                    <kbq-visual
+                        name="empty"
+                        size="192"
+                        basePath="https://koobiq.io/assets/images"
+                        style="inline-size: 80px"
+                        [alt]="t().altEmptyState"
+                    />
                 </div>
                 <h2 kbq-empty-state-title>{{ t().noGroups }}</h2>
                 <div kbq-empty-state-text>{{ t().agentsGroupText }}</div>
@@ -52,14 +63,7 @@ import { TRANSLATIONS } from './l10n';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class EmptyStateContentExample {
-    private readonly themeService = inject(KbqThemeService, { optional: true });
-
     protected readonly t = injectTranslation(TRANSLATIONS);
     readonly colors = KbqComponentColors;
     readonly styles = KbqButtonStyles;
-    protected readonly currentTheme = computed(() => this.themeService?.colorScheme() ?? 'light');
-    protected readonly src = computed(() => `https://koobiq.io/assets/images/${this.currentTheme()}/empty_192.webp`);
-    protected readonly src2x = computed(
-        () => `https://koobiq.io/assets/images/${this.currentTheme()}/empty_192@2x.webp`
-    );
 }

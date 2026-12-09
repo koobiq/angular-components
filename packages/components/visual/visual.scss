@@ -1,0 +1,10 @@
+.kbq-visual {
+    display: inline-block;
+    line-height: 0;
+
+    img {
+        display: block;
+        max-inline-size: 100%;
+        block-size: auto;
+    }
+}
