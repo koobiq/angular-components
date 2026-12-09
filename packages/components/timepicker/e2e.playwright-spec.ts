@@ -26,7 +26,8 @@ test.describe('KbqTimepickerModule', () => {
                 await input.press('9');
             }
 
-            await expect(input).toHaveValue(/^\d{1,2}:\d{1,2}$/);
+            // The incomplete value keeps the localized minute placeholder; it must not grow past the mask.
+            await expect(input).toHaveValue(/^([\dч]){2}:([\dм]){2}$/);
         });
     });
 
