@@ -1,4 +1,4 @@
-import { FocusTrap } from '@angular/cdk/a11y';
+import { FocusTrap, InteractivityChecker } from '@angular/cdk/a11y';
 import { coerceElement } from '@angular/cdk/coercion';
 import { ENTER, ESCAPE, SPACE } from '@angular/cdk/keycodes';
 import {
@@ -584,6 +584,41 @@ describe('KbqPopover', () => {
 
             expect(onConfirmSpyFn).toHaveBeenCalledTimes(1);
             expect(overlayContainerElement.querySelector('.kbq-popover-confirm')).toBeFalsy();
+        });
+
+        it.each(['cancel', 'escape'])('focuses Cancel and dismisses on %s without confirming', async (action) => {
+            vi.useFakeTimers();
+
+            const fixture = createComponent(PopoverConfirmTestComponent);
+            const { componentInstance } = fixture;
+            const onConfirm = vi.spyOn(componentInstance, 'onConfirm');
+
+            vi.spyOn(TestBed.inject(InteractivityChecker), 'isFocusable').mockImplementation((element) =>
+                element.matches('button[cdkFocusInitial]')
+            );
+            readOverlayContainer();
+
+            const trigger = componentInstance.test11().nativeElement;
+
+            componentInstance.cancelButtonText = 'Cancel';
+            fixture.detectChanges();
+            trigger.focus();
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            fixture.detectChanges();
+
+            const cancel = overlayContainerElement.querySelector<HTMLButtonElement>('button[cdkFocusInitial]')!;
+
+            expect(document.activeElement).toBe(cancel);
+
+            if (action === 'cancel') cancel.click();
+            else dispatchKeyboardEvent(cancel, 'keydown', ESCAPE, undefined, 'Escape');
+
+            await settleClose(fixture);
+
+            expect(onConfirm).not.toHaveBeenCalled();
+            expect(overlayContainerElement.querySelector('.kbq-popover-confirm')).toBeNull();
+            expect(document.activeElement).toBe(trigger);
         });
 
         it('should not throw when a confirm popover is opened by hover', async () => {
@@ -2872,7 +2907,15 @@ class PopoverTestComponent {
         <button #test8 kbqPopoverConfirm>_TEST8</button>
         <button #test9 kbqPopoverConfirm kbqPopoverConfirmText="new confirm text">_TEST9</button>
         <button #test10 kbqPopoverConfirm kbqPopoverConfirmButtonText="new button text">_TEST10</button>
-        <button #test11 kbqPopoverConfirm [kbqPopoverConfirmText]="confirmText" (confirm)="onConfirm()">_TEST11</button>
+        <button
+            #test11
+            kbqPopoverConfirm
+            [kbqPopoverConfirmText]="confirmText"
+            [kbqPopoverConfirmCancelButtonText]="cancelButtonText"
+            (confirm)="onConfirm()"
+        >
+            _TEST11
+        </button>
         <button #test13 kbqPopoverConfirm kbqTrigger="hover">_TEST13</button>
     `
 })
@@ -2884,6 +2927,7 @@ class PopoverConfirmTestComponent {
     readonly test13 = viewChild.required<ElementRef>('test13');
 
     confirmText = 'initial confirm text';
+    cancelButtonText: string | undefined;
 
     onConfirm() {
         return;

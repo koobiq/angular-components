@@ -11,15 +11,15 @@
         @include animation.kbq-animations-off();
 
         transition:
-            min-width var(--kbq-duration-quick) var(--kbq-easing-exit),
-            width var(--kbq-duration-quick) var(--kbq-easing-exit),
-            max-width var(--kbq-duration-quick) var(--kbq-easing-exit);
+            min-width var(--kbq-duration-s) var(--kbq-easing-exit),
+            width var(--kbq-duration-s) var(--kbq-easing-exit),
+            max-width var(--kbq-duration-s) var(--kbq-easing-exit);
         // An unconfigured bound is `inherit`, which does not interpolate: it flips halfway instead of clamping the
         // width at once.
         transition-behavior: allow-discrete;
 
         &.kbq-sidebar_opened {
-            transition-duration: var(--kbq-duration-transition);
+            transition-duration: var(--kbq-duration-xl);
             transition-timing-function: var(--kbq-easing-enter);
         }
     }

@@ -33,13 +33,9 @@ import { KbqLink } from '@koobiq/components/link';
 import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
 import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
 import { KbqPopoverModule } from '@koobiq/components/popover';
-import { KbqProgressBarModule } from '@koobiq/components/progress-bar';
-import { KbqProgressSpinnerModule } from '@koobiq/components/progress-spinner';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
-import { KbqSkeleton } from '@koobiq/components/skeleton';
-import { KbqTable } from '@koobiq/components/table';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import {
     kbqToastConfigurationProvider,
@@ -164,12 +160,8 @@ class DevMotionToastAfter {
         KbqModalModule,
         KbqOverflowItemsModule,
         KbqPopoverModule,
-        KbqProgressBarModule,
-        KbqProgressSpinnerModule,
         KbqSelectModule,
         KbqSidepanelModule,
-        KbqSkeleton,
-        KbqTable,
         KbqTabsModule,
         KbqToolTipModule,
         KbqToastModule,
@@ -218,17 +210,15 @@ export class DevMotionApp {
         {
             language: 'css',
             content: `:root {
-    --kbq-duration-minimal: 50ms;
-    --kbq-duration-quick: 100ms;
-    --kbq-duration-micro: 120ms;
-    --kbq-duration-reveal: 150ms;
-    --kbq-duration-transition: 200ms;
-    --kbq-duration-compatibility: 1ms;
+    --kbq-duration-xs: 50ms;
+    --kbq-duration-s: 100ms;
+    --kbq-duration-l: 150ms;
+    --kbq-duration-xl: 200ms;
+    --kbq-duration-xxl: 300ms;
 
-    --kbq-easing-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+    --kbq-easing-normal: cubic-bezier(0.2, 0, 0.38, 0.9);
     --kbq-easing-enter: cubic-bezier(0, 0, 0.38, 0.9);
     --kbq-easing-exit: cubic-bezier(0.2, 0, 1, 0.9);
-    --kbq-easing-linear: linear;
 
     --kbq-delay-overlay-exit: 100ms;
 }`
@@ -255,6 +245,7 @@ export class DevMotionApp {
     protected readonly contentPanelOpened = signal(false);
     protected readonly modalVersion = signal<MotionVersion | null>(null);
     protected readonly sidepanelStack = signal<{ version: MotionVersion; depth: 1 | 2 } | null>(null);
+    protected readonly popoverConfirmRemoved = signal({ before: false, after: false });
 
     constructor() {
         effect(() => {
@@ -262,6 +253,10 @@ export class DevMotionApp {
 
             this.toastAfter()?.stack.setCounterpartStackPaused(!!before && (before.hovered() || before.focused()));
         });
+    }
+
+    protected setPopoverConfirmRemoved(version: MotionVersion['name'], removed: boolean): void {
+        this.popoverConfirmRemoved.update((state) => ({ ...state, [version]: removed }));
     }
 
     protected showToastPair(): void {

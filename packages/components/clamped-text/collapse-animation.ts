@@ -15,12 +15,12 @@ function parseCssTime(value: string): number | undefined {
     return Number.isFinite(milliseconds) && milliseconds >= 0 ? milliseconds : undefined;
 }
 
-function readQuickDuration(
+function readDefaultDuration(
     browserWindow: Window | null,
     element: HTMLElement,
     styles: CSSStyleDeclaration | undefined
 ): number {
-    const value = styles?.getPropertyValue('--kbq-duration-quick').trim();
+    const value = styles?.getPropertyValue('--kbq-duration-s').trim();
 
     if (!value) return DEFAULT_DURATION;
 
@@ -45,8 +45,8 @@ function readQuickDuration(
     }
 }
 
-function readStandardEasing(element: HTMLElement, styles: CSSStyleDeclaration | undefined): string {
-    const easing = styles?.getPropertyValue('--kbq-easing-standard').trim();
+function readNormalEasing(element: HTMLElement, styles: CSSStyleDeclaration | undefined): string {
+    const easing = styles?.getPropertyValue('--kbq-easing-normal').trim();
     const KeyframeEffect = element.ownerDocument.defaultView?.KeyframeEffect;
 
     if (!easing || !KeyframeEffect) return DEFAULT_EASING;
@@ -99,8 +99,8 @@ export function kbqInjectCollapseAnimation(): (
 
         const styles = browserWindow?.getComputedStyle?.(element);
         const timing = {
-            duration: duration ?? readQuickDuration(browserWindow, element, styles),
-            easing: readStandardEasing(element, styles)
+            duration: duration ?? readDefaultDuration(browserWindow, element, styles),
+            easing: readNormalEasing(element, styles)
         };
         const from = element.getBoundingClientRect().height;
 

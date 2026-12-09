@@ -54,7 +54,7 @@
         width: 100%;
         height: calc(100% - 64px);
 
-        transition: right var(--kbq-duration-transition) var(--kbq-easing-enter);
+        transition: right var(--kbq-duration-xl) var(--kbq-easing-enter);
     }
 
     // Hidden once it has slid out, so that nothing in it stays focusable.
@@ -62,8 +62,8 @@
         right: -100%;
         visibility: hidden;
         transition:
-            right var(--kbq-duration-transition) var(--kbq-easing-exit),
-            visibility 0s var(--kbq-duration-transition);
+            right var(--kbq-duration-xl) var(--kbq-easing-exit),
+            visibility 0s var(--kbq-duration-xl);
     }
 
     .docs-overlay {
@@ -71,14 +71,14 @@
         opacity: 0;
         visibility: hidden;
         transition:
-            opacity var(--kbq-duration-transition) var(--kbq-easing-exit),
-            visibility 0s var(--kbq-duration-transition);
+            opacity var(--kbq-duration-xl) var(--kbq-easing-exit),
+            visibility 0s var(--kbq-duration-xl);
     }
 
     .docs-overlay.docs-overlay_visible {
         opacity: 1;
         visibility: visible;
-        transition: opacity var(--kbq-duration-transition) var(--kbq-easing-enter);
+        transition: opacity var(--kbq-duration-xl) var(--kbq-easing-enter);
     }
 }
 

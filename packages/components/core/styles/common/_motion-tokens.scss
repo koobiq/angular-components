@@ -1,16 +1,14 @@
 @mixin kbq-motion-tokens() {
     @at-root :root {
-        --kbq-duration-minimal: 50ms;
-        --kbq-duration-quick: 100ms;
-        --kbq-duration-micro: 120ms;
-        --kbq-duration-reveal: 150ms;
-        --kbq-duration-transition: 200ms;
-        --kbq-duration-compatibility: 1ms;
+        --kbq-duration-xs: 50ms;
+        --kbq-duration-s: 100ms;
+        --kbq-duration-l: 150ms;
+        --kbq-duration-xl: 200ms;
+        --kbq-duration-xxl: 300ms;
 
-        --kbq-easing-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+        --kbq-easing-normal: cubic-bezier(0.2, 0, 0.38, 0.9);
         --kbq-easing-enter: cubic-bezier(0, 0, 0.38, 0.9);
         --kbq-easing-exit: cubic-bezier(0.2, 0, 1, 0.9);
-        --kbq-easing-linear: linear;
 
         --kbq-delay-overlay-exit: 100ms;
     }

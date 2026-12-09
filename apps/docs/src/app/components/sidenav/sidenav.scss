@@ -59,7 +59,7 @@
         }
 
         .docs-sidenav__category-icon {
-            transition: transform var(--kbq-duration-micro) var(--kbq-easing-standard);
+            transition: transform var(--kbq-duration-s) var(--kbq-easing-normal);
 
             &.docs-sidenav__category-icon_collapsed {
                 transform: rotate(-90deg);

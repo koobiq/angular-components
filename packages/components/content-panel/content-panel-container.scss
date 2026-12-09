@@ -23,7 +23,7 @@
     .kbq-content-panel-container__scrollbar_animating {
         @include animation.kbq-animations-off();
 
-        transition: margin-right var(--kbq-duration-transition) var(--kbq-easing-exit);
+        transition: margin-right var(--kbq-duration-xl) var(--kbq-easing-exit);
     }
 
     &.kbq-content-panel-container__opened .kbq-content-panel-container__scrollbar_animating {
@@ -47,8 +47,8 @@
 
         transform: none;
         transition:
-            opacity var(--kbq-duration-transition) var(--kbq-content-panel-easing-enter),
-            transform var(--kbq-duration-transition) var(--kbq-content-panel-easing-enter);
+            opacity var(--kbq-duration-xl) var(--kbq-content-panel-easing-enter),
+            transform var(--kbq-duration-xl) var(--kbq-content-panel-easing-enter);
     }
 
     .kbq-content-panel-container__panel_enter {
@@ -80,7 +80,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .kbq-content-panel-container .kbq-content-panel-container__panel_enter:not(.kbq-animations-disabled) {
-        transition: opacity var(--kbq-duration-minimal) var(--kbq-content-panel-easing-enter);
+        transition: opacity var(--kbq-duration-xs) var(--kbq-content-panel-easing-enter);
     }
 
     .kbq-content-panel-container .kbq-content-panel-container__panel_enter:not(.kbq-animations-disabled) {
@@ -92,6 +92,6 @@
 
     .kbq-content-panel-container .kbq-content-panel-container__panel_leave:not(.kbq-animations-disabled) {
         transform: none;
-        transition: opacity var(--kbq-duration-minimal) var(--kbq-easing-exit);
+        transition: opacity var(--kbq-duration-xs) var(--kbq-easing-exit);
     }
 }

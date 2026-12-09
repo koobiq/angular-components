@@ -20,7 +20,7 @@ $toggle-thumb-offset: 8px;
         border-radius: 50%;
 
         transform: translateX(-1px); // due to EDGE animation features
-        transition: left var(--kbq-duration-quick) var(--kbq-easing-standard);
+        transition: left var(--kbq-duration-s) var(--kbq-easing-normal);
 
         &.kbq-toggle__circle_checked {
             left: calc(100% - 11px);
@@ -79,7 +79,7 @@ $toggle-thumb-offset: 8px;
         border-style: solid;
         border-radius: 8px;
 
-        transition: background var(--kbq-duration-quick) var(--kbq-easing-standard);
+        transition: background var(--kbq-duration-s) var(--kbq-easing-normal);
 
         .kbq-toggle__thumb {
             @include animation.kbq-animations-off();
@@ -96,7 +96,7 @@ $toggle-thumb-offset: 8px;
 
             border-radius: var(--kbq-size-border-width);
 
-            transition: left var(--kbq-duration-minimal) var(--kbq-easing-standard);
+            transition: left var(--kbq-duration-xs) var(--kbq-easing-normal);
         }
     }
 

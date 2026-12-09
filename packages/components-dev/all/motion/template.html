@@ -9,126 +9,6 @@
         <kbq-code-block filled softWrap alwaysShowActionbar [files]="motionTokenFiles" />
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-easings-title">
-        <h2 class="kbq-title" id="dev-motion-easings-title">Тайминг-функции без ссылки на общие токены</h2>
-        <table kbq-table border disableHover class="dev-motion-easing-audit" aria-labelledby="dev-motion-easings-title">
-            <thead>
-                <tr>
-                    <th scope="col">Компонент</th>
-                    <th scope="col">Эффект</th>
-                    <th scope="col">Текущий тайминг</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <th scope="row">Modal</th>
-                    <td>Появление и снятие затемнения</td>
-                    <td>
-                        <code>linear</code>
-                        (совпадает с
-                        <code>--kbq-easing-linear</code>
-                        )
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row">Progress Bar</th>
-                    <td>Движение полосы при неизвестном прогрессе</td>
-                    <td>
-                        <code>timing.$ease-in-out-quad</code>
-                        →
-                        <code>cubic-bezier(0.455, 0.03, 0.515, 0.955)</code>
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row">Progress Bar</th>
-                    <td>Пульсация при уменьшенном движении</td>
-                    <td><code>ease-in-out</code></td>
-                </tr>
-                <tr>
-                    <th scope="row">Progress Spinner</th>
-                    <td>Вращение при неизвестном прогрессе</td>
-                    <td>
-                        <code>timing.$ease-in-out-quad</code>
-                        →
-                        <code>cubic-bezier(0.455, 0.03, 0.515, 0.955)</code>
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row">Skeleton</th>
-                    <td>Волна слева направо</td>
-                    <td><code>ease-in</code></td>
-                </tr>
-                <tr>
-                    <th scope="row">Button, Button Toggle, Dropdown, Filter Bar, Inline Edit, Modal, Toggle</th>
-                    <td>
-                        Движение полос загрузки вправо через общий стиль
-                        <code>.kbq-progress</code>
-                    </td>
-                    <td>
-                        <code>linear</code>
-                        (совпадает с
-                        <code>--kbq-easing-linear</code>
-                        )
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row">Navbar</th>
-                    <td>
-                        Мгновенное переключение
-                        <code>visibility</code>
-                        после задержки при сворачивании
-                    </td>
-                    <td>
-                        <code>linear</code>
-                        в переходе длительностью 0 мс
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row">Form Field</th>
-                    <td>Удержание фона полей с автозаполнением</td>
-                    <td>
-                        <code>ease</code>
-                        по умолчанию в браузере
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-
-        <details class="dev-motion-easing-examples">
-            <summary>Примеры анимаций</summary>
-            <div class="dev-motion-easing-grid">
-                <div class="dev-motion-sample">
-                    <h3 class="kbq-subheading">Progress Bar</h3>
-                    <div class="dev-motion-stage dev-motion-stage_interactive">
-                        <kbq-progress-bar
-                            class="dev-motion-easing-track"
-                            aria-label="Ход загрузки"
-                            mode="indeterminate"
-                        />
-                    </div>
-                </div>
-                <div class="dev-motion-sample">
-                    <h3 class="kbq-subheading">Progress Spinner</h3>
-                    <div class="dev-motion-stage dev-motion-stage_interactive">
-                        <kbq-progress-spinner aria-label="Идёт загрузка" mode="indeterminate" />
-                    </div>
-                </div>
-                <div class="dev-motion-sample">
-                    <h3 class="kbq-subheading">Skeleton</h3>
-                    <div class="dev-motion-stage dev-motion-stage_interactive">
-                        <kbq-skeleton class="dev-motion-easing-track" />
-                    </div>
-                </div>
-                <div class="dev-motion-sample">
-                    <h3 class="kbq-subheading">Button</h3>
-                    <div class="dev-motion-stage dev-motion-stage_interactive">
-                        <button kbq-button class="kbq-progress" type="button" disabled>Загрузка</button>
-                    </div>
-                </div>
-            </div>
-        </details>
-    </section>
-
     <section class="dev-motion-card" aria-labelledby="dev-motion-toggle-title">
         <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
         <div class="dev-motion-comparison">
@@ -402,6 +282,47 @@
         </div>
     </section>
 
+    <section class="dev-motion-card" aria-labelledby="dev-motion-popover-confirm-title">
+        <h2 class="kbq-title" id="dev-motion-popover-confirm-title">Popover Confirm</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                @let deviceRemoved = popoverConfirmRemoved()[version.name];
+                @let action = deviceRemoved ? 'Восстановить устройство' : 'Удалить устройство';
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive dev-motion-stage_popover-confirm">
+                        <div class="dev-motion-popover-confirm-example">
+                            <button
+                                kbq-button
+                                kbqPopoverConfirm
+                                type="button"
+                                kbqPopoverConfirmText="Вы уверены, что хотите удалить это устройство?"
+                                kbqPopoverConfirmButtonText="Удалить"
+                                kbqPopoverConfirmCancelButtonText="Отмена"
+                                kbqPopoverPlacement="bottomLeft"
+                                [kbqPopoverArrow]="false"
+                                [kbqPopoverOffset]="4"
+                                [kbqPopoverDisabled]="deviceRemoved"
+                                [attr.aria-label]="`${action} — ${version.label}`"
+                                [kbqPopoverClass]="
+                                    version.name === 'before'
+                                        ? 'dev-motion-popover-confirm dev-motion-popover_before'
+                                        : 'dev-motion-popover-confirm'
+                                "
+                                (click)="deviceRemoved && setPopoverConfirmRemoved(version.name, false)"
+                                (confirm)="setPopoverConfirmRemoved(version.name, true)"
+                            >
+                                {{ action }}
+                            </button>
+                            <div role="status">{{ deviceRemoved ? 'Устройство удалено' : '' }}</div>
+                        </div>
+                    </div>
+                    <dev-motion-captions [captions]="captions.popover[version.name]" />
+                </div>
+            }
+        </div>
+    </section>
+
     <section class="dev-motion-card" aria-labelledby="dev-motion-datepicker-title">
         <h2 class="kbq-title" id="dev-motion-datepicker-title">Datepicker</h2>
         <div class="dev-motion-comparison">
@@ -419,31 +340,6 @@
                         </kbq-form-field>
                     </div>
                     <dev-motion-captions [captions]="captions.datepicker[version.name]" />
-                </div>
-            }
-        </div>
-    </section>
-
-    <section class="dev-motion-card" aria-labelledby="dev-motion-popover-confirm-title">
-        <h2 class="kbq-title" id="dev-motion-popover-confirm-title">Popover Confirm</h2>
-        <div class="dev-motion-comparison">
-            @for (version of versions; track version.name) {
-                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage dev-motion-stage_interactive">
-                        <button
-                            kbq-button
-                            kbqPopoverConfirm
-                            type="button"
-                            kbqPopoverConfirmText="Удалить черновик?"
-                            kbqPopoverPlacement="bottom"
-                            [attr.aria-label]="`Удалить черновик — ${version.label}`"
-                            [kbqPopoverClass]="version.name === 'before' ? 'dev-motion-popover_before' : undefined"
-                        >
-                            Удалить черновик
-                        </button>
-                    </div>
-                    <dev-motion-captions [captions]="captions.popover[version.name]" />
                 </div>
             }
         </div>

@@ -96,7 +96,7 @@ export function kbqInjectClampedListExit() {
                         'z-index': '-1',
                         opacity: elementStyles.opacity || '1',
                         'transition-property': 'none',
-                        'transition-duration': 'var(--kbq-duration-minimal, 50ms)',
+                        'transition-duration': 'var(--kbq-duration-xs, 50ms)',
                         'transition-timing-function': 'var(--kbq-easing-exit, cubic-bezier(0.2, 0, 1, 0.9))',
                         'transition-delay': '0s',
                         visibility: 'visible'

@@ -1,4 +1,4 @@
-$animation-duration-base: var(--kbq-duration-quick);
+$animation-duration-base: var(--kbq-duration-s);
 
 @mixin -motion-common($duration: $animation-duration-base) {
     animation-duration: $duration;
@@ -47,6 +47,7 @@ $animation-duration-base: var(--kbq-duration-quick);
     .#{$className}-enter-active {
         opacity: 1;
         transform: translateY(0);
+        transition-duration: var(--kbq-duration-xl);
     }
 
     .#{$className}-leave {

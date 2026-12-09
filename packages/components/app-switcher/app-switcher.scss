@@ -28,8 +28,8 @@
     transform: translateY(0) scale(1);
     transform-origin: top left;
     transition:
-        transform var(--kbq-duration-quick) var(--kbq-easing-enter),
-        opacity var(--kbq-duration-micro) var(--kbq-easing-enter);
+        transform var(--kbq-duration-s) var(--kbq-easing-enter),
+        opacity var(--kbq-duration-s) var(--kbq-easing-enter);
 
     &.kbq-app-switcher_placement-bottom {
         transform-origin: top center;

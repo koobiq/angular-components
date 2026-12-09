@@ -18,7 +18,7 @@ const actionsPanelOffset = 'translateY(calc(100% + var(--kbq-size-l)))';
 const actionsPanelProperties = 'translateY(3px), scaleY(0.97), opacity';
 const actionsPanelEasing = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const overlayProperties = 'translateY(-3px), scale(0.96), opacity';
-const overlayEnterDuration = '100ms (quick) для transform, 120ms (micro) для opacity';
+const overlayEnterDuration = '100ms (s)';
 const instantMenu = [{ title: 'Открытие меню' }, { title: 'Закрытие меню' }];
 const instantPanel = [{ title: 'Открытие панели' }, { title: 'Закрытие панели' }];
 const popoverProperties = 'translate(0px, -3px), scale(0.97), opacity';
@@ -32,8 +32,8 @@ const clampedBefore = [
     animate(clampedCollapse, 'block-size', '100ms', 'ease-in-out')
 ];
 const clampedAfter = [
-    animate(clampedExpand, 'block-size', '100ms (quick)', 'Standard'),
-    animate(clampedCollapse, 'block-size', '100ms (quick)', 'Standard')
+    animate(clampedExpand, 'block-size', '100ms (s)', 'Normal'),
+    animate(clampedCollapse, 'block-size', '100ms (s)', 'Normal')
 ];
 const tabsUnderline = 'Сдвиг подчёркивания влево или вправо и изменение его ширины';
 const tabsHover = 'Изменение цвета подчёркивания при наведении';
@@ -48,20 +48,20 @@ const contentPanelExit = 'Закрытие панели со сдвигом вп
 
 const fieldOverlayCaptions = [
     animate('Появление со сдвигом вниз под полем или вверх над ним', overlayProperties, overlayEnterDuration, 'Enter'),
-    animate('Закрытие со сдвигом вверх под полем или вниз над ним', overlayProperties, '50ms (minimal)', 'Exit')
+    animate('Закрытие со сдвигом вверх под полем или вниз над ним', overlayProperties, '50ms (xs)', 'Exit')
 ];
 
 export const devMotionCaptions = {
     toggle: {
         before: [animate(toggleTitle, 'translateX(12px)', '100ms', 'ease')],
-        after: [animate(toggleTitle, 'translateX(12px)', '100ms (quick)', 'Standard')]
+        after: [animate(toggleTitle, 'translateX(12px)', '100ms (s)', 'Normal')]
     },
     tooltip: {
         before: [
             animate(tooltipTitle, 'scale(0), opacity', '200ms', 'cubic-bezier(0, 0, 0.2, 1)'),
             { title: 'Скрытие' }
         ],
-        after: [animate(tooltipTitle, 'scale(0.95), opacity', '150ms (reveal)', 'Enter'), { title: 'Скрытие' }]
+        after: [animate(tooltipTitle, 'scale(0.95), opacity', '150ms (l)', 'Enter'), { title: 'Скрытие' }]
     },
     toast: {
         before: [
@@ -69,8 +69,8 @@ export const devMotionCaptions = {
             animate(toastExit, 'translateX(50%), opacity, height', '300ms', 'ease-in')
         ],
         after: [
-            animate(toastEnter, 'translateX(120%), opacity', '150ms (reveal)', 'Enter'),
-            animate(toastExit, 'translateX(120%), opacity, height', '150ms (reveal)', 'Exit')
+            animate(toastEnter, 'translateX(120%), opacity', '150ms (l)', 'Enter'),
+            animate(toastExit, 'translateX(120%), opacity, height', '150ms (l)', 'Exit')
         ]
     },
     actionsPanel: {
@@ -79,8 +79,8 @@ export const devMotionCaptions = {
             animate('Сдвиг вниз', actionsPanelOffset, '150ms', actionsPanelEasing)
         ],
         after: [
-            animate('Появление со сдвигом вверх и увеличением', actionsPanelProperties, '150ms (reveal)', 'Enter'),
-            animate('Закрытие со сдвигом вниз и уменьшением', actionsPanelProperties, '100ms (quick)', 'Exit')
+            animate('Появление со сдвигом вверх и увеличением', actionsPanelProperties, '150ms (l)', 'Enter'),
+            animate('Закрытие со сдвигом вниз и уменьшением', actionsPanelProperties, '100ms (s)', 'Exit')
         ]
     },
     dropdown: {
@@ -92,12 +92,7 @@ export const devMotionCaptions = {
                 overlayEnterDuration,
                 'Enter'
             ),
-            animate(
-                'Закрытие со сдвигом вверх под кнопкой или вниз над ней',
-                overlayProperties,
-                '50ms (minimal)',
-                'Exit'
-            )
+            animate('Закрытие со сдвигом вверх под кнопкой или вниз над ней', overlayProperties, '50ms (xs)', 'Exit')
         ]
     },
     select: {
@@ -122,8 +117,8 @@ export const devMotionCaptions = {
             { title: 'Закрытие' }
         ],
         after: [
-            animate('Появление со сдвигом вниз под кнопкой', popoverProperties, '150ms (reveal)', 'Enter'),
-            animate('Закрытие со сдвигом вверх под кнопкой', popoverProperties, '150ms (reveal)', 'Exit')
+            animate('Появление со сдвигом вниз под кнопкой', popoverProperties, '150ms (l)', 'Enter'),
+            animate('Закрытие со сдвигом вверх под кнопкой', popoverProperties, '150ms (l)', 'Exit')
         ]
     },
     modal: {
@@ -144,10 +139,10 @@ export const devMotionCaptions = {
             animate(backdropExit, 'opacity', '300ms', 'ease-out')
         ],
         after: [
-            animate('Появление окна со сдвигом вверх', 'translateY(8px), opacity', '100ms (quick)', 'Enter'),
-            animate('Закрытие окна со сдвигом вниз', 'translateY(8px), opacity', '100ms (quick)', 'Exit'),
-            animate(backdropEnter, 'opacity', '100ms (quick)', 'linear'),
-            animate(backdropExit, 'opacity', '100ms (quick)', 'linear')
+            animate('Появление окна со сдвигом вверх', 'translateY(8px), opacity', '200ms (xl)', 'Enter'),
+            animate('Закрытие окна со сдвигом вниз', 'translateY(8px), opacity', '100ms (s)', 'Exit'),
+            animate(backdropEnter, 'opacity', '100ms (s)', 'linear'),
+            animate(backdropExit, 'opacity', '100ms (s)', 'linear')
         ]
     },
     accordion: {
@@ -159,11 +154,11 @@ export const devMotionCaptions = {
             { title: 'Исчезновение содержимого' }
         ],
         after: [
-            animate(accordionRotation, 'rotate(90deg)', '120ms (micro)', 'Standard'),
-            animate('Раскрытие секции', 'height', '200ms (transition)', 'Enter'),
-            animate('Появление содержимого', 'opacity', '200ms (transition)', 'Enter'),
-            animate('Сворачивание секции', 'height', '200ms (transition)', 'Exit'),
-            animate('Исчезновение содержимого', 'opacity', '200ms (transition)', 'Exit')
+            animate(accordionRotation, 'rotate(90deg)', '100ms (s)', 'Normal'),
+            animate('Раскрытие секции', 'height', '150ms (l)', 'Enter'),
+            animate('Появление содержимого', 'opacity', '150ms (l)', 'Enter'),
+            animate('Сворачивание секции', 'height', '100ms (s)', 'Exit'),
+            animate('Исчезновение содержимого', 'opacity', '100ms (s)', 'Exit')
         ]
     },
     clamped: {
@@ -172,7 +167,7 @@ export const devMotionCaptions = {
     },
     clampedList: {
         before: clampedBefore,
-        after: [...clampedAfter, animate('Затухание скрываемых строк', 'opacity', '50ms (minimal)', 'Exit')]
+        after: [...clampedAfter, animate('Затухание скрываемых строк', 'opacity', '50ms (xs)', 'Exit')]
     },
     tabs: {
         before: [
@@ -180,8 +175,8 @@ export const devMotionCaptions = {
             animate(tabsHover, 'background', '200ms', 'ease-in-out')
         ],
         after: [
-            animate(tabsUnderline, 'left, width', '200ms (transition)', 'Standard'),
-            animate(tabsHover, 'background', '120ms (micro)', 'Standard')
+            animate(tabsUnderline, 'left, width', '200ms (xl)', 'Normal'),
+            animate(tabsHover, 'background', '100ms (s)', 'Normal')
         ]
     },
     sidepanel: {
@@ -191,9 +186,9 @@ export const devMotionCaptions = {
             animate(sidepanelExit, 'translateX(100%)', '300ms', sidepanelBeforeEasing)
         ],
         after: [
-            animate(panelEnter, 'translateX(100%), opacity', '200ms (transition)', 'Enter'),
-            animate(sidepanelStack, sidepanelStackProperties, '200ms (transition)', 'Enter'),
-            animate(sidepanelExit, 'translateX(100%)', '200ms (transition)', 'Exit')
+            animate(panelEnter, 'translateX(100%), opacity', '200ms (xl)', 'Enter'),
+            animate(sidepanelStack, sidepanelStackProperties, '200ms (xl)', 'Enter'),
+            animate(sidepanelExit, 'translateX(100%)', '200ms (xl)', 'Exit')
         ]
     },
     contentPanel: {
@@ -204,10 +199,10 @@ export const devMotionCaptions = {
             animate(contentWiden, 'margin-right', '150ms', 'cubic-bezier(0.4, 0, 1, 1)')
         ],
         after: [
-            animate(panelEnter, 'translateX(100%), opacity', '200ms (transition)', 'Enter'),
-            animate(contentPanelExit, 'translateX(100%), opacity', '200ms (transition)', 'Exit'),
-            animate(contentNarrow, 'margin-right', '200ms (transition)', 'Enter'),
-            animate(contentWiden, 'margin-right', '200ms (transition)', 'Exit')
+            animate(panelEnter, 'translateX(100%), opacity', '200ms (xl)', 'Enter'),
+            animate(contentPanelExit, 'translateX(100%), opacity', '200ms (xl)', 'Exit'),
+            animate(contentNarrow, 'margin-right', '200ms (xl)', 'Enter'),
+            animate(contentWiden, 'margin-right', '200ms (xl)', 'Exit')
         ]
     }
 } satisfies Record<string, Record<'before' | 'after', readonly MotionCaption[]>>;
@@ -242,7 +237,7 @@ export class DevMotionCaptions {
     readonly captions = input.required<readonly MotionCaption[]>();
 
     protected readonly easingTokens: Partial<Record<string, string>> = {
-        Standard: '--kbq-easing-standard',
+        Normal: '--kbq-easing-normal',
         Enter: '--kbq-easing-enter',
         Exit: '--kbq-easing-exit'
     };

@@ -44,9 +44,9 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
 
     // The state of the container sets its `transform` and `opacity`, see `KbqSidepanelContainerComponent`.
     transition:
-        transform var(--kbq-duration-transition) var(--kbq-sidepanel-motion-easing),
-        opacity var(--kbq-duration-transition) var(--kbq-sidepanel-motion-easing);
-    animation: kbq-sidepanel-enter var(--kbq-duration-transition) var(--kbq-sidepanel-motion-easing);
+        transform var(--kbq-duration-xl) var(--kbq-sidepanel-motion-easing),
+        opacity var(--kbq-duration-xl) var(--kbq-sidepanel-motion-easing);
+    animation: kbq-sidepanel-enter var(--kbq-duration-xl) var(--kbq-sidepanel-motion-easing);
 
     &.kbq-sidepanel-container_exiting {
         transition-timing-function: var(--kbq-easing-exit);
@@ -218,7 +218,7 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
     padding: var(--kbq-sidepanel-size-header-padding-vertical) var(--kbq-sidepanel-size-header-padding-right)
         var(--kbq-sidepanel-size-header-padding-vertical) var(--kbq-sidepanel-size-header-padding-left);
 
-    transition: box-shadow var(--kbq-duration-quick) var(--kbq-easing-standard);
+    transition: box-shadow var(--kbq-duration-s) var(--kbq-easing-normal);
 
     .kbq-sidepanel-close {
         margin-left: var(--kbq-sidepanel-size-close-button-margin-left);
@@ -258,7 +258,7 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
     padding: var(--kbq-sidepanel-size-footer-padding-top) var(--kbq-sidepanel-size-footer-padding-horizontal)
         var(--kbq-sidepanel-size-footer-padding-bottom);
 
-    transition: box-shadow var(--kbq-duration-quick) var(--kbq-easing-standard);
+    transition: box-shadow var(--kbq-duration-s) var(--kbq-easing-normal);
 
     .kbq-sidepanel-actions {
         display: flex;
@@ -281,8 +281,8 @@ $indent-offset: calc(-1 * var(--kbq-sidepanel-size-panel-lower-offset));
     .kbq-sidepanel-container:not(.kbq-animations-disabled) {
         --kbq-sidepanel-enter-transform: none;
 
-        transition: opacity var(--kbq-duration-minimal) var(--kbq-sidepanel-motion-easing);
-        animation: kbq-sidepanel-enter var(--kbq-duration-minimal) var(--kbq-sidepanel-motion-easing);
+        transition: opacity var(--kbq-duration-xs) var(--kbq-sidepanel-motion-easing);
+        animation: kbq-sidepanel-enter var(--kbq-duration-xs) var(--kbq-sidepanel-motion-easing);
     }
 
     .kbq-sidepanel-container.kbq-sidepanel-container_exiting:not(.kbq-animations-disabled) {

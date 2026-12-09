@@ -13,6 +13,7 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { DestroyRef } from '@angular/core';
 import { ElementRef } from '@angular/core';
 import { EventEmitter } from '@angular/core';
+import { FocusOrigin } from '@angular/cdk/a11y';
 import { InjectionToken } from '@angular/core';
 import { InputSignal } from '@angular/core';
 import { KbqCaretRect } from '@koobiq/components/core';
@@ -110,10 +111,14 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
 
 // @public (undocumented)
 export class KbqPopoverConfirmComponent extends KbqPopoverComponent {
+    // (undocumented)
+    protected get cancelButtonText(): string | undefined;
     get confirmButtonText(): string;
     set confirmButtonText(value: string);
     get confirmText(): string;
     set confirmText(value: string);
+    // (undocumented)
+    protected onCancel(event: MouseEvent): void;
     readonly onConfirm: Subject<void>;
     // (undocumented)
     static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqPopoverConfirmComponent, "kbq-popover-confirm-component", never, {}, {}, never, never, true, never>;
@@ -124,6 +129,7 @@ export class KbqPopoverConfirmComponent extends KbqPopoverComponent {
 // @public (undocumented)
 export class KbqPopoverConfirmTrigger extends KbqPopoverTrigger {
     constructor();
+    readonly cancelButtonText: _angular_core.InputSignal<string | undefined>;
     readonly confirm: _angular_core.OutputEmitterRef<void>;
     get confirmButtonText(): string;
     set confirmButtonText(value: string | undefined);
@@ -137,7 +143,7 @@ export class KbqPopoverConfirmTrigger extends KbqPopoverTrigger {
     setupButtonEvents(): void;
     updateData(): void;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqPopoverConfirmTrigger, "[kbqPopoverConfirm]", ["kbqPopoverConfirm"], { "confirmTextInput": { "alias": "kbqPopoverConfirmText"; "required": false; "isSignal": true; }; "confirmButtonTextInput": { "alias": "kbqPopoverConfirmButtonText"; "required": false; "isSignal": true; }; }, { "confirm": "confirm"; }, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqPopoverConfirmTrigger, "[kbqPopoverConfirm]", ["kbqPopoverConfirm"], { "confirmTextInput": { "alias": "kbqPopoverConfirmText"; "required": false; "isSignal": true; }; "confirmButtonTextInput": { "alias": "kbqPopoverConfirmButtonText"; "required": false; "isSignal": true; }; "cancelButtonText": { "alias": "kbqPopoverConfirmCancelButtonText"; "required": false; "isSignal": true; }; }, { "confirm": "confirm"; }, never, never, true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqPopoverConfirmTrigger, never>;
 }
@@ -266,7 +272,7 @@ export class KbqPopoverTrigger extends KbqPopUpTrigger<KbqPopoverComponent> impl
     readonly preventCloseInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     relativeToPointer: boolean;
     readonly relativeToPointerInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
-    restoreFocus(): void;
+    restoreFocus(origin?: FocusOrigin): void;
     // (undocumented)
     protected scrollStrategy: () => ScrollStrategy;
     show(delay?: number): void;

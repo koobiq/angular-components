@@ -16,7 +16,7 @@
     &.cdk-drop-list-dragging .cdk-drag {
         @include animation.kbq-animations-off();
 
-        transition: transform var(--kbq-duration-micro) var(--kbq-easing-standard);
+        transition: transform var(--kbq-duration-s) var(--kbq-easing-normal);
     }
 }
 
