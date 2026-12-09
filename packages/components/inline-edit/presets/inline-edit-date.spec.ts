@@ -9,6 +9,7 @@ import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import {
     DateAdapter,
     DateFormatter,
+    dispatchFakeEvent,
     dispatchKeyboardEvent,
     KBQ_DATE_LOCALE,
     KBQ_LOCALE_ID,
@@ -162,6 +163,36 @@ describe('KbqInlineEditDate', () => {
 
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(fixture.componentInstance.saveHandler).not.toHaveBeenCalled();
+    });
+
+    it('should keep the parse check of the datepicker after the form control is set', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(OtherYearHost);
+        const { control } = fixture.componentInstance;
+        const written = adapter.createDate(2015, 2, 8);
+
+        // A write from the parent copies its validators again, which must not drop the ones the datepicker added.
+        control.setValue(written);
+        fixture.detectChanges();
+
+        const input = await openEditMode(fixture);
+
+        input.value = '12.';
+        dispatchFakeEvent(input, 'input');
+        dispatchFakeEvent(input, 'blur');
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        inlineEdit(fixture).commit();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(inlineEdit(fixture).mode()).toBe('edit');
+
+        await press(fixture, input, ESCAPE, 'Escape');
+
+        expect(control.value).toBe(written);
     });
 
     it('should send every time with a null compareWith', async () => {

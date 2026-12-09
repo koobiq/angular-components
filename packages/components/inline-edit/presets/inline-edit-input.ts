@@ -23,12 +23,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+    type AsyncValidatorFn,
     type ControlValueAccessor,
     FormControl,
     NG_VALUE_ACCESSOR,
     NgControl,
     ReactiveFormsModule,
-    TouchedChangeEvent
+    TouchedChangeEvent,
+    type ValidatorFn
 } from '@angular/forms';
 import { filter } from 'rxjs';
 import {
@@ -213,6 +215,12 @@ export class KbqInlineEditInput implements ControlValueAccessor, OnInit {
     /** Skips the forms callback while `writeValue` is the one moving the control. */
     private writing = false;
 
+    /** The parent's validators copied last, so the next copy can take exactly them off again. */
+    private copiedValidators: { validator: ValidatorFn | null; asyncValidator: AsyncValidatorFn | null } = {
+        validator: null,
+        asyncValidator: null
+    };
+
     /** @docs-private */
     protected readonly control = new FormControl<string>('', { nonNullable: true });
 
@@ -301,14 +309,24 @@ export class KbqInlineEditInput implements ControlValueAccessor, OnInit {
         }
     }
 
-    /** The primitive's invalid check reads the inner control, so it has to carry the parent's validators. */
+    /**
+     * The primitive's invalid check reads the inner control, so it has to carry the parent's validators. Swaps the
+     * ones copied last rather than replacing them all: the inner control also holds the validators its own
+     * directives registered, as the datepicker's parse check.
+     */
     private copyOuterValidators(): void {
         const outer = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
 
         if (!outer) return;
 
-        this.control.setValidators(outer.validator);
-        this.control.setAsyncValidators(outer.asyncValidator);
+        const { validator, asyncValidator } = this.copiedValidators;
+
+        if (validator) this.control.removeValidators(validator);
+        if (asyncValidator) this.control.removeAsyncValidators(asyncValidator);
+        if (outer.validator) this.control.addValidators(outer.validator);
+        if (outer.asyncValidator) this.control.addAsyncValidators(outer.asyncValidator);
+
+        this.copiedValidators = { validator: outer.validator, asyncValidator: outer.asyncValidator };
         this.control.updateValueAndValidity({ emitEvent: false });
     }
 }
