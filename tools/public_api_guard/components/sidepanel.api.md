@@ -120,7 +120,6 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     readonly portalOutlet: _angular_core.Signal<CdkPortalOutlet>;
     resetWidth(event: Event): void;
     protected readonly resizeDirection: _angular_core.Signal<_koobiq_components_resizer.KbqResizerDirection | null>;
-    protected resizeFromKey(event: KeyboardEvent): void;
     resizeFromPointer(input: KbqResizerSizeChangeEvent): void;
     protected readonly resolvedMax: _angular_core.Signal<number>;
     protected readonly resolvedMin: _angular_core.Signal<number>;

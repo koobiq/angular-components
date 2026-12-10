@@ -1872,38 +1872,24 @@ describe('resize', () => {
 
         expect(handle()?.getAttribute('role')).toBe('separator');
         expect(handle()?.getAttribute('aria-orientation')).toBe('vertical');
-        expect(handle()?.getAttribute('tabindex')).toBe('0');
+        expect(handle()?.hasAttribute('tabindex')).toBe(false);
         expect(handle()?.getAttribute('aria-valuemin')).toBe('400');
         expect(handle()?.getAttribute('aria-valuemax')).toBe('960');
         expect(handle()?.getAttribute('aria-valuetext')).toMatch(/px$/);
     });
 
-    it('grows a right panel when ArrowLeft is pressed and stops at the minimum', () => {
+    it('does not resize from the keyboard', () => {
         const ref = sidepanelService.open(SimpleSidepanelExample, {
             resizable: true,
-            position: KbqSidepanelPosition.Right,
-            minWidth: 400,
-            maxWidth: 960
+            position: KbqSidepanelPosition.Right
         });
         const separator = handle()!;
-        const commits: number[] = [];
-
-        ref.containerInstance.widthCommit.subscribe((width) => commits.push(width));
-        Object.defineProperty(separator.parentElement, 'offsetWidth', { configurable: true, value: 640 });
-
-        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-
-        expect(ref.containerInstance.widthManaged()).toBe(false);
-        expect(commits).toEqual([]);
 
         separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-        expect(ref.width()).toBe(641);
-
         separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
-        expect(ref.width()).toBe(651);
 
-        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-        expect(ref.width()).toBe(651);
+        expect(ref.containerInstance.widthManaged()).toBe(false);
+        expect(ref.width()).toBe(640);
     });
 
     it('returns to the size preset on double-click', () => {

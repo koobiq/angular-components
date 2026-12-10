@@ -2,7 +2,6 @@
     <div
         class="kbq-sidepanel-resizer"
         role="separator"
-        tabindex="0"
         aria-orientation="vertical"
         [attr.data-direction]="`${direction[0]},${direction[1]}`"
         [attr.aria-label]="a11yLocaleConfiguration().resizePanels"
@@ -13,7 +12,6 @@
         [disableSizeUpdate]="true"
         [kbqResizer]="direction"
         (dblclick)="resetWidth($event)"
-        (keydown)="resizeFromKey($event)"
         (sizeChange)="resizeFromPointer($event)"
     ></div>
 }

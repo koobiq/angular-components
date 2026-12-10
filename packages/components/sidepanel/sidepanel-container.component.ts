@@ -34,12 +34,7 @@ import {
     kbqSidepanelTransformAnimation
 } from './sidepanel-animations';
 import { KbqSidepanelConfig, KbqSidepanelPosition, KbqSidepanelSize } from './sidepanel-config';
-import {
-    kbqSidepanelClampWidth,
-    kbqSidepanelKeyboardDelta,
-    kbqSidepanelPresetWidth,
-    kbqSidepanelResizeDirection
-} from './sidepanel-resize';
+import { kbqSidepanelClampWidth, kbqSidepanelPresetWidth, kbqSidepanelResizeDirection } from './sidepanel-resize';
 
 export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepanel-with-indent');
 
@@ -291,27 +286,6 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     /** @docs-private */
     resizeFromPointer({ width }: KbqResizerSizeChangeEvent): void {
         this.commitWidth(width, false);
-    }
-
-    /** @docs-private */
-    protected resizeFromKey(event: KeyboardEvent): void {
-        const directionX = this.resizeDirection()?.[0];
-
-        if (directionX !== -1 && directionX !== 1) return;
-
-        const step = kbqSidepanelKeyboardDelta(event.key, event.shiftKey, directionX);
-
-        if (!step.consume) return;
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (step.delta === 0) return;
-
-        // The preset is only a class until the first resize, so the first key starts from the rendered width.
-        const base = this.widthManaged() ? this.width() : this.elementRef.nativeElement.offsetWidth;
-
-        this.commitWidth(base + step.delta, false);
     }
 
     /** @docs-private */

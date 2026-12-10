@@ -34,22 +34,3 @@ export function kbqSidepanelClampWidth(width: number, minWidth: number, maxWidth
 
     return Math.min(max, Math.max(min, width));
 }
-
-/**
- * Keyboard delta along the handle direction.
- * `consume: true` and `delta: 0` is Arrow Up or Arrow Down: the handle eats the key and the width stays.
- */
-export function kbqSidepanelKeyboardDelta(
-    key: string,
-    shiftKey: boolean,
-    directionX: -1 | 1
-): { delta: number; consume: true } | { consume: false } {
-    if (key === 'ArrowUp' || key === 'ArrowDown') return { consume: true, delta: 0 };
-
-    const step = shiftKey ? 10 : 1;
-
-    if (key === 'ArrowRight' || key === 'Right') return { consume: true, delta: step * directionX };
-    if (key === 'ArrowLeft' || key === 'Left') return { consume: true, delta: -step * directionX };
-
-    return { consume: false };
-}
