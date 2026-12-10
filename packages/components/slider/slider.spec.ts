@@ -85,14 +85,15 @@ class SliderWithErrorStateMatcher {
     imports: [KbqSlider, KbqInputSlider, ReactiveFormsModule],
     template: `
         @if (withEditor) {
-            <kbq-input-slider [formControl]="control" (valueCommit)="commit($event)" />
+            <kbq-input-slider [min]="min()" [formControl]="control" (valueCommit)="commit($event)" />
         } @else {
-            <kbq-slider [formControl]="control" (valueCommit)="commit($event)" />
+            <kbq-slider [min]="min()" [formControl]="control" (valueCommit)="commit($event)" />
         }
     `
 })
 class RequiredSlider {
     withEditor = false;
+    readonly min = signal(0);
     readonly control = new FormControl<KbqSliderValue | null>(null, Validators.required);
     readonly commit = vi.fn();
 }
@@ -261,49 +262,117 @@ describe('KbqSlider', () => {
         });
 
         it.each([
-            { selector: '#provided-step', multiplier: 3 },
-            { selector: '#explicit-step', multiplier: 4 }
-        ])(
-            'uses the big step multiplier $multiplier in both the editor and the thumb',
-            async ({ selector, multiplier }) => {
-                @Component({
-                    imports: [KbqInputSlider],
-                    template: `
-                        <kbq-input-slider id="provided-step" />
-                        <kbq-input-slider id="explicit-step" bigStepMultiplier="4" />
-                    `
-                })
-                class InputSlidersWithBigStep {}
+            { selector: '#provided-step', bigStep: 15 },
+            { selector: '#explicit-step', bigStep: 20 }
+        ])('moves by $bigStep value units in both the editor and the thumb', async ({ selector, bigStep }) => {
+            @Component({
+                imports: [KbqInputSlider],
+                template: `
+                    <kbq-input-slider id="provided-step" />
+                    <kbq-input-slider id="explicit-step" bigStep="20" />
+                `
+            })
+            class InputSlidersWithBigStep {}
 
-                TestBed.configureTestingModule({
-                    providers: [kbqSliderOptionsProvider({ step: 2, bigStepMultiplier: 3 })]
-                });
-                const fixture = TestBed.createComponent(InputSlidersWithBigStep);
+            TestBed.configureTestingModule({
+                providers: [kbqSliderOptionsProvider({ step: 5, bigStep: 15 })]
+            });
+            const fixture = TestBed.createComponent(InputSlidersWithBigStep);
 
+            await fixture.whenStable();
+            const host = fixture.debugElement.query(By.css(selector));
+            const slider = host.injector.get(KbqInputSlider);
+            const editor: HTMLInputElement = host.nativeElement.querySelector('input.kbq-input');
+            const thumb: HTMLInputElement = host.nativeElement.querySelector('input[type=range]');
+
+            const stepUp = (input: HTMLInputElement) => {
+                input.focus();
+                input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: UP_ARROW, shiftKey: true, bubbles: true }));
+                dispatchKeyboardEvent(input, 'keyup', UP_ARROW);
+            };
+
+            stepUp(editor);
+            await fixture.whenStable();
+            expect(slider.value()).toBe(bigStep);
+            stepUp(thumb);
+            await fixture.whenStable();
+            expect(editor.value).toBe(String(2 * bigStep));
+            expect(thumb.value).toBe(String(2 * bigStep));
+        });
+
+        it.each(['input.kbq-input', 'input[type=range]'])(
+            'snaps big steps to the nearest mark and ordinary steps to the adjacent mark from %s',
+            async (selector) => {
+                const fixture = TestBed.createComponent(KbqInputSlider);
+
+                fixture.componentRef.setInput('step', null);
+                fixture.componentRef.setInput('bigStep', 1);
+                fixture.componentRef.setInput(
+                    'marks',
+                    [0, 0.2, 0.5, 1.1, 1.5, 3].map((value) => ({ value }))
+                );
                 await fixture.whenStable();
-                const host = fixture.debugElement.query(By.css(selector));
-                const slider = host.injector.get(KbqInputSlider);
-                const editor: HTMLInputElement = host.nativeElement.querySelector('input.kbq-input');
-                const thumb: HTMLInputElement = host.nativeElement.querySelector('input[type=range]');
+                const input: HTMLInputElement = fixture.nativeElement.querySelector(selector);
 
-                const stepUp = (input: HTMLInputElement) => {
-                    input.focus();
-                    input.dispatchEvent(
-                        new KeyboardEvent('keydown', { keyCode: UP_ARROW, shiftKey: true, bubbles: true })
-                    );
-                    dispatchKeyboardEvent(input, 'keyup', UP_ARROW);
-                };
+                input.focus();
+                dispatchKeyboardEvent(input, 'keydown', UP_ARROW);
+                dispatchKeyboardEvent(input, 'keyup', UP_ARROW);
+                await fixture.whenStable();
+                expect(fixture.componentInstance.value()).toBe(0.2);
 
-                expect(slider.bigStepMultiplier()).toBe(multiplier);
-                stepUp(editor);
+                input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: UP_ARROW, shiftKey: true, bubbles: true }));
+                dispatchKeyboardEvent(input, 'keyup', UP_ARROW);
                 await fixture.whenStable();
-                expect(slider.value()).toBe(2 * multiplier);
-                stepUp(thumb);
-                await fixture.whenStable();
-                expect(editor.value).toBe(String(4 * multiplier));
-                expect(thumb.value).toBe(String(4 * multiplier));
+                expect(fixture.componentInstance.value()).toBe(1.1);
             }
         );
+
+        it.each([
+            { selector: 'input.kbq-input', key: UP_ARROW, shiftKey: true },
+            { selector: 'input[type=range]', key: PAGE_UP, shiftKey: false }
+        ])(
+            'uses the ordinary step to derive the default big step from $selector',
+            async ({ selector, key, shiftKey }) => {
+                const fixture = TestBed.createComponent(KbqInputSlider);
+
+                fixture.componentRef.setInput('max', 100_000_000);
+                fixture.componentRef.setInput('step', 1_000_000);
+                fixture.componentRef.setInput('value', 50_000_000);
+                await fixture.whenStable();
+                const input: HTMLInputElement = fixture.nativeElement.querySelector(selector);
+
+                input.focus();
+                input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: key, shiftKey, bubbles: true }));
+                dispatchKeyboardEvent(input, 'keyup', key);
+                await fixture.whenStable();
+                expect(fixture.componentInstance.value()).toBe(60_000_000);
+            }
+        );
+
+        it('moves ten marks with the default big step on a discrete scale', async () => {
+            const fixture = TestBed.createComponent(KbqInputSlider);
+
+            fixture.componentRef.setInput('max', 1000);
+            fixture.componentRef.setInput('step', null);
+            fixture.componentRef.setInput(
+                'marks',
+                Array.from({ length: 13 }, (_, index) => ({ value: index ** 2 }))
+            );
+            await fixture.whenStable();
+
+            const editor: HTMLInputElement = fixture.nativeElement.querySelector('input.kbq-input');
+            const thumb: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+
+            editor.focus();
+            editor.dispatchEvent(new KeyboardEvent('keydown', { keyCode: UP_ARROW, shiftKey: true, bubbles: true }));
+            await fixture.whenStable();
+            expect(fixture.componentInstance.value()).toBe(100);
+
+            thumb.focus();
+            dispatchKeyboardEvent(thumb, 'keydown', PAGE_DOWN);
+            dispatchKeyboardEvent(thumb, 'keyup', PAGE_DOWN);
+            expect(fixture.componentInstance.value()).toBe(0);
+        });
 
         it('uses input slider bindings for both the editor and the thumb', async () => {
             TestBed.configureTestingModule({
@@ -470,7 +539,7 @@ describe('KbqSlider', () => {
             expect(commits).not.toHaveBeenCalled();
         });
 
-        it('rolls back keyboard edits on Escape without committing', () => {
+        it('rolls back keyboard edits on Escape and ignores repeats until the key is released', () => {
             const commits = vi.fn();
 
             fixture.componentInstance.valueCommit.subscribe(commits);
@@ -478,9 +547,14 @@ describe('KbqSlider', () => {
 
             dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
             dispatchKeyboardEvent(input, 'keydown', ESCAPE);
+            input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: RIGHT_ARROW, repeat: true, bubbles: true }));
             dispatchKeyboardEvent(input, 'keyup', RIGHT_ARROW);
             expect(fixture.componentInstance.value()).toBe(0);
             expect(commits).not.toHaveBeenCalled();
+
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            dispatchKeyboardEvent(input, 'keyup', RIGHT_ARROW);
+            expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 1, source: 'keyboard' });
         });
 
         it('reports neighbour bounds, separate labels and stable thumb nodes', () => {
@@ -556,11 +630,11 @@ describe('KbqSlider', () => {
             }
         );
 
-        it('uses a static bigStepMultiplier attribute to page in both directions', () => {
+        it('uses a fractional bigStep for Page Up and Page Down', () => {
             @Component({
                 imports: [KbqSlider],
                 template: `
-                    <kbq-slider step="2" bigStepMultiplier="3" />
+                    <kbq-slider step="0.5" bigStep="2.5" />
                 `
             })
             class SliderWithBigStep {}
@@ -571,9 +645,8 @@ describe('KbqSlider', () => {
             const slider = host.debugElement.query(By.directive(KbqSlider)).injector.get(KbqSlider);
             const input = host.nativeElement.querySelector('input');
 
-            expect(slider.bigStepMultiplier()).toBe(3);
             dispatchKeyboardEvent(input, 'keydown', PAGE_UP);
-            expect(slider.value()).toBe(6);
+            expect(slider.value()).toBe(2.5);
             dispatchKeyboardEvent(input, 'keyup', PAGE_UP);
             dispatchKeyboardEvent(input, 'keydown', PAGE_DOWN);
             expect(slider.value()).toBe(0);
@@ -1014,6 +1087,31 @@ describe('KbqSlider', () => {
             expect(host.control.hasError('required')).toBe(true);
         });
 
+        it.each(['slider', 'input-slider'])('tracks the lower bound while a single %s is empty', async (kind) => {
+            const fixture = TestBed.createComponent(RequiredSlider);
+            const host = fixture.componentInstance;
+            const change = vi.fn();
+
+            host.withEditor = kind === 'input-slider';
+            host.min.set(20);
+            host.control.valueChanges.subscribe(change);
+            await fixture.whenStable();
+
+            const inputs: NodeListOf<HTMLInputElement> = fixture.nativeElement.querySelectorAll(
+                'input[type=range], input.kbq-input'
+            );
+            const inputCount = host.withEditor ? 2 : 1;
+            const displayedValues = () => [...inputs].map(({ value }) => value);
+
+            expect(displayedValues()).toEqual(Array(inputCount).fill('20'));
+            host.min.set(10);
+            await fixture.whenStable();
+            expect(displayedValues()).toEqual(Array(inputCount).fill('10'));
+            expect(host.control.value).toBeNull();
+            expect(change).not.toHaveBeenCalled();
+            expect(host.commit).not.toHaveBeenCalled();
+        });
+
         it.each(['slider', 'input-slider'])('keeps an initially empty %s range null until selection', async (kind) => {
             const fixture = TestBed.createComponent(RequiredRangeSlider);
             const host = fixture.componentInstance;
@@ -1186,6 +1284,32 @@ describe('KbqSlider', () => {
             expect(input.disabled).toBe(false);
         });
 
+        it('keeps a crossing draft when the user chooses a mark label', async () => {
+            const fixture = TestBed.createComponent(KbqInputSlider);
+            const slider = fixture.componentInstance;
+            const commits = vi.fn();
+
+            fixture.componentRef.setInput('value', [20, 80]);
+            fixture.componentRef.setInput('thumbCollisionBehavior', 'swap');
+            fixture.componentRef.setInput('marks', [{ value: 40, label: '40' }]);
+            slider.valueCommit.subscribe(commits);
+            await fixture.whenStable();
+
+            const editor: HTMLInputElement = fixture.nativeElement.querySelector('input.kbq-input');
+            const label: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__mark-label');
+
+            editor.focus();
+            editor.value = '90';
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            expect(slider.value()).toEqual([20, 80]);
+            label.click();
+            expect(slider.value()).toEqual([40, 90]);
+            expect(commits.mock.calls).toEqual([
+                [{ value: [80, 90], source: 'input' }],
+                [{ value: [40, 90], source: 'pointer' }]
+            ]);
+        });
+
         it('flushes a crossing draft once when focus leaves an updateOn blur input slider', async () => {
             @Component({
                 imports: [ReactiveFormsModule, KbqInputSlider],
@@ -1353,6 +1477,31 @@ describe('KbqSlider', () => {
             expect(escape()).toBe(true);
             expect(editor.value).toBe('0');
             expect(escape()).toBe(false);
+        });
+
+        it('swaps range editors across the minimum gap with one arrow in either direction', async () => {
+            const fixture = TestBed.createComponent(KbqInputSlider);
+            const slider = fixture.componentInstance;
+            const commits = vi.fn();
+
+            fixture.componentRef.setInput('value', [20, 30]);
+            fixture.componentRef.setInput('minDistance', 10);
+            fixture.componentRef.setInput('thumbCollisionBehavior', 'swap');
+            slider.valueCommit.subscribe(commits);
+            await fixture.whenStable();
+            const [lower, upper] = fixture.nativeElement.querySelectorAll('input.kbq-input');
+
+            lower.focus();
+            dispatchKeyboardEvent(lower, 'keydown', UP_ARROW);
+            expect(slider.value()).toEqual([30, 40]);
+            expect(document.activeElement).toBe(upper);
+            dispatchKeyboardEvent(upper, 'keydown', DOWN_ARROW);
+            expect(slider.value()).toEqual([20, 30]);
+            expect(document.activeElement).toBe(lower);
+            expect(commits.mock.calls).toEqual([
+                [{ value: [30, 40], source: 'input' }],
+                [{ value: [20, 30], source: 'input' }]
+            ]);
         });
 
         it.each(['arrows', 'stepper'])('commits editor %s immediately and keeps typing as a draft', async (method) => {

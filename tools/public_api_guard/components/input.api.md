@@ -288,7 +288,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
     readonly stepped: _angular_core.OutputEmitterRef<void>;
     // (undocumented)
     stepUp(step: number): void;
-    readonly stepValue: _angular_core.InputSignal<(value: number, delta: number) => number>;
+    readonly stepValue: _angular_core.InputSignal<(value: number, delta: number, isBigStep?: boolean) => number>;
     get value(): number | null;
     get valueAsNumber(): number | null;
     readonly valueChange: Subject<number | null>;

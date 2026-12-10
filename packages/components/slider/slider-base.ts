@@ -40,8 +40,15 @@ import {
     sliderGap,
     sliderMove,
     sliderNormalize,
-    sliderSnap
+    sliderSnap,
+    sliderStops
 } from './slider-value';
+
+const parseBigStep = (value: NumberInput): number | undefined => {
+    const size = numberAttribute(value);
+
+    return Number.isFinite(size) && size > 0 ? size : undefined;
+};
 
 /**
  * Shared form and value contract of the slider and input slider.
@@ -85,9 +92,9 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         transform: (value: NumberInput) => (value === null ? null : numberAttribute(value))
     });
 
-    /** Number of steps moved by Shift + arrow or by Page Up and Page Down on the thumb. Defaults to `10`. */
-    readonly bigStepMultiplier = input<number, NumberInput>(this.options.bigStepMultiplier, {
-        transform: numberAttribute
+    /** Amount added or subtracted by Shift + arrow or Page Up and Page Down on the thumb. Defaults to ten steps. */
+    readonly bigStep = input<number | undefined, NumberInput>(parseBigStep(this.options.bigStep), {
+        transform: parseBigStep
     });
 
     /** Visual marks, independent of the numeric step. Defaults to an empty list. */
@@ -164,11 +171,17 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         minDistance: this.minDistance()
     }));
     protected readonly bounds = computed(() => sliderBounds(this.settings()));
+    protected readonly bigStepSize = computed(() => this.bigStep() ?? 10 * this.bounds().step);
 
     /** Current selection on the configured scale. */
     readonly value = computed(() => {
-        const selection: KbqSliderValue =
-            this.formValueMissing() && this.range() ? [this.bounds().min, this.bounds().max] : this.current();
+        let selection = this.current();
+
+        if (this.formValueMissing()) {
+            const { min, max } = this.bounds();
+
+            selection = this.range() || typeof selection !== 'number' ? [min, max] : min;
+        }
 
         return sliderNormalize(selection, this.settings()) as KbqSliderSelection<T>;
     });
@@ -348,6 +361,32 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         this.changeValue(result.value);
 
         return result.index;
+    }
+
+    protected stepTarget(current: number, delta: number, isBigStep: boolean): number {
+        if (this.step() !== null || (isBigStep && this.bigStep() !== undefined)) return sliderAdd(current, delta);
+
+        const stops = sliderStops(this.settings());
+        const index = Math.max(0, Math.min(stops.length - 1, stops.indexOf(current) + delta));
+
+        return stops[index] ?? current;
+    }
+
+    protected skipSwapGap(index: number, next: number): number {
+        const values = this.values();
+
+        if (values.length !== 2 || this.thumbCollisionBehavior() !== 'swap') return next;
+
+        const direction = index === 0 ? 1 : -1;
+        const current = this.thumbValue(index);
+        const neighbour = this.thumbValue(1 - index);
+        const gap = sliderGap(this.settings());
+        const limit = sliderSnap(sliderAdd(neighbour, -direction * gap), this.settings(), index === 0 ? -1 : 1);
+
+        // At the nearest legal stop, stepping towards the neighbour must skip the minimum gap.
+        if (current !== limit || (next - current) * direction <= 0 || (next - neighbour) * direction > 0) return next;
+
+        return sliderSnap(sliderAdd(neighbour, direction * gap), this.settings(), direction);
     }
 
     protected thumbMin(index: number): number {

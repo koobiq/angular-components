@@ -4,7 +4,6 @@ import {
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
-    computed,
     effect,
     forwardRef,
     inject,
@@ -23,7 +22,7 @@ import { KbqInputModule, KbqNumberInput } from '@koobiq/components/input';
 import { KbqSlider } from './slider';
 import type { KbqSliderCommit, KbqSliderSelection, KbqSliderValue } from './slider.types';
 import { KbqSliderBase } from './slider-base';
-import { sliderAdd, sliderBigStepMultiplier, sliderEqual, sliderMove, sliderSnap, sliderStops } from './slider-value';
+import { sliderEqual, sliderMove, sliderSnap } from './slider-value';
 
 type SliderDraft = { value: KbqSliderValue; formValue: KbqSliderValue | null };
 
@@ -64,7 +63,6 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
 
     /** @docs-private */
     readonly controlType = 'input-slider';
-    protected readonly bigStep = computed(() => sliderBigStepMultiplier(this.bigStepMultiplier()) * this.bounds().step);
     protected readonly drafts = signal<(number | null)[]>([0]);
 
     protected readonly formatValue = (value: number): string =>
@@ -72,16 +70,7 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
             ? `${value} ${this.unit()}`
             : this.displayWith()(value);
 
-    protected readonly stepValue = (value: number, delta: number): number => {
-        const settings = this.settings();
-        const current = sliderSnap(value, settings);
-
-        if (settings.step !== null) return sliderAdd(current, delta);
-        const stops = sliderStops(settings);
-        const index = Math.max(0, Math.min(stops.length - 1, stops.indexOf(current) + delta));
-
-        return stops[index] ?? current;
-    };
+    protected readonly stepValues = [this.createStepValue(0), this.createStepValue(1)] as const;
     protected readonly numberErrorMatcher: ErrorStateMatcher = { isErrorState: () => this.errorState() };
     private editingIndex: number | null = null;
     private editStart: SliderDraft | null = null;
@@ -89,6 +78,14 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
     constructor() {
         super();
         effect(() => this.syncDrafts(this.values()));
+    }
+
+    private createStepValue(index: number): (value: number, delta: number, isBigStep?: boolean) => number {
+        return (value, delta, isBigStep = false) => {
+            const current = sliderSnap(value, this.settings());
+
+            return this.skipSwapGap(index, this.stepTarget(current, delta, isBigStep));
+        };
     }
 
     private syncDrafts(values: readonly number[]): void {

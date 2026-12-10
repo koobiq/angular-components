@@ -6,6 +6,8 @@
 
 Атрибуты `min` и `max` задают границы шкалы, а `step` задает шаг движения бегунка. При `[step]="null"` доступен [выбор из готовых вариантов](/ru/components/slider/examples#выбор-из-готовых-вариантов). Атрибут `scale` позволяет задать [нелинейную шкалу](/ru/components/slider/examples#нелинейная-шкала).
 
+По умолчанию большой шаг перемещает бегунок на десять обычных шагов или на десять отметок при `[step]="null"`. Атрибут `bigStep` задает величину большого шага в единицах значения. Если полученное значение недоступно, слайдер выбирает ближайшее допустимое.
+
 <Example id="slider-step" />
 
 ### Отметки и подписи на шкале
@@ -141,8 +143,8 @@ export const appConfig: ApplicationConfig = {
 | <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>  | Переводит фокус на предыдущий бегунок диапазона или на предыдущий доступный для фокуса элемент                                    |
 | <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>       | Увеличивает значение на один шаг                                                                                                  |
 | <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>       | Уменьшает значение на один шаг                                                                                                    |
-| <span class="docs-hot-key-button">Shift</span>+стрелка                                       | Изменяет значение на `bigStepMultiplier` шагов                                                                                    |
-| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Изменяет значение на `bigStepMultiplier` шагов, по умолчанию на 10                                                                |
+| <span class="docs-hot-key-button">Shift</span>+стрелка                                       | Изменяет значение на один большой шаг                                                                                             |
+| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Изменяет значение на один большой шаг                                                                                             |
 | <span class="docs-hot-key-button">Home</span>                                                | Выбирает наименьшее доступное значение                                                                                            |
 | <span class="docs-hot-key-button">End</span>                                                 | Выбирает наибольшее доступное значение                                                                                            |
 | <span class="docs-hot-key-button">Esc</span>                                                 | Скрывает подсказку. Во время перетаскивания бегунка или удержания клавиши, которая меняет значение, возвращает исходное значение. |

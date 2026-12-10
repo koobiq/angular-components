@@ -33,8 +33,6 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue> extends K
     // (undocumented)
     protected beginEdit(index: number): void;
     // (undocumented)
-    protected readonly bigStep: _angular_core.Signal<number>;
-    // (undocumented)
     protected commitEditor(index: number, origin?: FocusOrigin): void;
     readonly controlType = "input-slider";
     // (undocumented)
@@ -61,7 +59,7 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue> extends K
     // (undocumented)
     protected startDraft(): KbqSliderValue;
     // (undocumented)
-    protected readonly stepValue: (value: number, delta: number) => number;
+    protected readonly stepValues: readonly [(value: number, delta: number, isBigStep?: boolean) => number, (value: number, delta: number, isBigStep?: boolean) => number];
     readonly unit: _angular_core.InputSignal<string>;
     // (undocumented)
     writeValue(value: KbqSliderValue | null): void;
@@ -156,7 +154,9 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
     readonly ariaDescribedby: _angular_core.InputSignal<string | null>;
     readonly ariaLabel: _angular_core.InputSignal<string>;
     readonly ariaLabelledby: _angular_core.InputSignal<string | null>;
-    readonly bigStepMultiplier: _angular_core.InputSignalWithTransform<number, NumberInput>;
+    readonly bigStep: _angular_core.InputSignalWithTransform<number | undefined, NumberInput>;
+    // (undocumented)
+    protected readonly bigStepSize: _angular_core.Signal<number>;
     // (undocumented)
     protected readonly bounds: _angular_core.Signal<{
         min: number;
@@ -230,7 +230,11 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
         marks: readonly KbqSliderMark[];
         minDistance: number;
     }>;
+    // (undocumented)
+    protected skipSwapGap(index: number, next: number): number;
     readonly step: _angular_core.InputSignalWithTransform<number | null, NumberInput>;
+    // (undocumented)
+    protected stepTarget(current: number, delta: number, isBigStep: boolean): number;
     readonly thumbAriaLabels: _angular_core.InputSignal<readonly string[]>;
     readonly thumbCollisionBehavior: _angular_core.InputSignal<KbqSliderThumbCollisionBehavior>;
     // (undocumented)
@@ -251,7 +255,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
     protected readonly values: _angular_core.Signal<readonly [number, number] | readonly [number]>;
     writeValue(value: KbqSliderValue | null): void;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSliderBase<any>, never, never, { "valueInput": { "alias": "value"; "required": false; "isSignal": true; }; "range": { "alias": "range"; "required": false; "isSignal": true; }; "min": { "alias": "min"; "required": false; "isSignal": true; }; "max": { "alias": "max"; "required": false; "isSignal": true; }; "step": { "alias": "step"; "required": false; "isSignal": true; }; "bigStepMultiplier": { "alias": "bigStepMultiplier"; "required": false; "isSignal": true; }; "marks": { "alias": "marks"; "required": false; "isSignal": true; }; "minDistance": { "alias": "minDistance"; "required": false; "isSignal": true; }; "thumbCollisionBehavior": { "alias": "thumbCollisionBehavior"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "readonly": { "alias": "readonly"; "required": false; "isSignal": true; }; "errorStateMatcher": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "ariaLabel": { "alias": "aria-label"; "required": false; "isSignal": true; }; "ariaLabelledby": { "alias": "aria-labelledby"; "required": false; "isSignal": true; }; "ariaDescribedby": { "alias": "aria-describedby"; "required": false; "isSignal": true; }; "thumbAriaLabels": { "alias": "thumbAriaLabels"; "required": false; "isSignal": true; }; "displayWith": { "alias": "displayWith"; "required": false; "isSignal": true; }; "name": { "alias": "name"; "required": false; "isSignal": true; }; "idInput": { "alias": "id"; "required": false; "isSignal": true; }; "requiredInput": { "alias": "required"; "required": false; "isSignal": true; }; }, { "valueChange": "valueChange"; "valueCommit": "valueCommit"; }, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSliderBase<any>, never, never, { "valueInput": { "alias": "value"; "required": false; "isSignal": true; }; "range": { "alias": "range"; "required": false; "isSignal": true; }; "min": { "alias": "min"; "required": false; "isSignal": true; }; "max": { "alias": "max"; "required": false; "isSignal": true; }; "step": { "alias": "step"; "required": false; "isSignal": true; }; "bigStep": { "alias": "bigStep"; "required": false; "isSignal": true; }; "marks": { "alias": "marks"; "required": false; "isSignal": true; }; "minDistance": { "alias": "minDistance"; "required": false; "isSignal": true; }; "thumbCollisionBehavior": { "alias": "thumbCollisionBehavior"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "readonly": { "alias": "readonly"; "required": false; "isSignal": true; }; "errorStateMatcher": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "ariaLabel": { "alias": "aria-label"; "required": false; "isSignal": true; }; "ariaLabelledby": { "alias": "aria-labelledby"; "required": false; "isSignal": true; }; "ariaDescribedby": { "alias": "aria-describedby"; "required": false; "isSignal": true; }; "thumbAriaLabels": { "alias": "thumbAriaLabels"; "required": false; "isSignal": true; }; "displayWith": { "alias": "displayWith"; "required": false; "isSignal": true; }; "name": { "alias": "name"; "required": false; "isSignal": true; }; "idInput": { "alias": "id"; "required": false; "isSignal": true; }; "requiredInput": { "alias": "required"; "required": false; "isSignal": true; }; }, { "valueChange": "valueChange"; "valueCommit": "valueCommit"; }, never, never, true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSliderBase<any>, never>;
 }
@@ -303,7 +307,7 @@ export type KbqSliderOptions = {
     fillOrigin: number;
     scale?: KbqSliderScale;
     showTooltip: boolean;
-    bigStepMultiplier: number;
+    bigStep?: number;
     unit: string;
     showStepper: boolean;
 };

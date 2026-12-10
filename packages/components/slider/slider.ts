@@ -50,15 +50,7 @@ import type {
     KbqSliderValue
 } from './slider.types';
 import { KbqSliderBase } from './slider-base';
-import {
-    sliderAdd,
-    sliderBigStepMultiplier,
-    sliderEqual,
-    sliderGap,
-    sliderMove,
-    sliderSnap,
-    sliderStops
-} from './slider-value';
+import { sliderEqual, sliderMove, sliderSnap, sliderStops } from './slider-value';
 
 type SliderPointerGesture = {
     id: number;
@@ -187,6 +179,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     });
     private pointer: SliderPointerGesture | null = null;
     private keyboardStart?: KbqSliderValue | null;
+    private readonly gestureKeys = new Set<number>();
+    private readonly cancelledKeys = new Set<number>();
     private pointerMotion = false;
     private tooltipOrigin?: SliderTooltipOrigin;
     private pointerRelease?: { x: number; y: number };
@@ -479,6 +473,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             }
 
             if (this.pointer || this.keyboardStart !== undefined) {
+                for (const key of this.gestureKeys) this.cancelledKeys.add(key);
                 this.cancelGesture();
             }
 
@@ -491,6 +486,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         if (!NAVIGATION_KEYS.has(keyCode) || event.altKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault();
         if (this.disabled() || this.pointer) return;
+        if (event.repeat && this.cancelledKeys.has(keyCode)) return;
+        this.cancelledKeys.delete(keyCode);
 
         this.focusVisible.set(true);
 
@@ -502,6 +499,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         this.finishMarkAnimation();
         if (this.keyboardStart === undefined) this.keyboardStart = this.formValue;
+        this.gestureKeys.add(keyCode);
         this.activeIndex.set(index);
         let direction = keyCode === RIGHT_ARROW || keyCode === UP_ARROW || keyCode === PAGE_UP ? 1 : -1;
 
@@ -512,47 +510,21 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             direction *= -1;
         }
 
-        const page =
-            keyCode === PAGE_UP || keyCode === PAGE_DOWN || event.shiftKey
-                ? sliderBigStepMultiplier(this.bigStepMultiplier())
-                : 1;
-        let next = sliderAdd(this.thumbValue(index), direction * this.bounds().step * page);
-
-        if (this.step() === null) {
-            const stops = sliderStops(this.settings());
-            const current = stops.indexOf(this.thumbValue(index));
-
-            next = stops[Math.max(0, Math.min(stops.length - 1, current + direction * page))] ?? this.bounds().min;
-        }
+        const isBigStep = keyCode === PAGE_UP || keyCode === PAGE_DOWN || event.shiftKey;
+        const step = isBigStep ? this.bigStepSize() : this.bounds().step;
+        let next = this.stepTarget(this.thumbValue(index), direction * step, isBigStep);
 
         if (keyCode === HOME) next = this.thumbMin(index);
         if (keyCode === END) next = this.thumbMax(index);
-        const nextIndex = this.move(index, this.incrementTarget(index, next));
+        const nextIndex = this.move(index, this.skipSwapGap(index, next));
 
         this.activeIndex.set(nextIndex);
         if (nextIndex !== index) this.focusThumb(nextIndex, 'keyboard', { preventScroll: true });
         this.showKeyboardTooltip(nextIndex);
     }
 
-    private incrementTarget(index: number, next: number): number {
-        const values = this.values();
-
-        if (values.length !== 2 || this.thumbCollisionBehavior() !== 'swap') return next;
-
-        const direction = index === 0 ? 1 : -1;
-        const current = this.thumbValue(index);
-        const neighbour = this.thumbValue(1 - index);
-        const gap = sliderGap(this.settings());
-        const limit = sliderSnap(sliderAdd(neighbour, -direction * gap), this.settings(), index === 0 ? -1 : 1);
-
-        // At the nearest legal stop, an arrow towards the neighbour must skip the minimum gap.
-        if (current !== limit || (next - current) * direction <= 0 || (next - neighbour) * direction > 0) return next;
-
-        return sliderSnap(sliderAdd(neighbour, direction * gap), this.settings(), direction);
-    }
-
     protected onKeyUp(event: KeyboardEvent): void {
-        if (NAVIGATION_KEYS.has(event.keyCode)) this.finishKeyboard();
+        if (NAVIGATION_KEYS.has(event.keyCode) && !this.cancelledKeys.delete(event.keyCode)) this.finishKeyboard();
     }
 
     protected onNativeInput(event: Event, index: number): void {
@@ -577,7 +549,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
             next = stops[stops.indexOf(current) + Math.sign(next - current)] ?? current;
         }
 
-        const active = this.move(index, this.incrementTarget(index, next));
+        const active = this.move(index, this.skipSwapGap(index, next));
 
         input.value = String(this.thumbValue(index));
         if (active !== index) this.focus({ preventScroll: true }, active);
@@ -648,6 +620,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         const start = this.keyboardStart;
 
         this.keyboardStart = undefined;
+        this.gestureKeys.clear();
         this.commitValue(start, 'keyboard');
     }
 
@@ -666,6 +639,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         this.releasePointer();
         this.keyboardStart = undefined;
+        this.gestureKeys.clear();
         if (start !== undefined) this.restoreSelection(start);
         this.clearTooltip();
     }
@@ -784,15 +758,20 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         if (this.pointer || !this.isMarkLabelSelectable(value)) return;
 
         this.finishKeyboard();
-        const start = this.value();
-        const next = this.selectionAtMark(start, value);
+        const index = this.nearest(value);
 
-        if (!next || (!this.empty() && sliderEqual(start, next.value))) return;
+        // Focusing the thumb can commit a draft in the enclosing numeric editor.
+        this.focus({ preventScroll: true }, index);
+        const start = this.formValue;
+        const selection = this.value();
+        const next = this.selectionAtMark(selection, value);
+
+        if (!next || (!this.empty() && sliderEqual(selection, next.value))) return;
 
         this.keyboardTooltipIndex = null;
         this.prepareMarkAnimation(next.index);
         this.changeValue(next.value);
-        this.focus({ preventScroll: true }, next.index);
+        if (next.index !== index) this.focus({ preventScroll: true }, next.index);
 
         if (!this.markAnimation) {
             this.revealTooltip(next.index, 'pointer');
@@ -923,6 +902,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     override writeValue(value: KbqSliderValue | null): void {
         this.releasePointer();
         this.keyboardStart = undefined;
+        this.gestureKeys.clear();
         this.clearTooltip();
         this.finishMarkAnimation();
         super.writeValue(value);

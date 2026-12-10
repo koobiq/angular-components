@@ -6,6 +6,8 @@ A slider selects a numeric value or range. It suits approximate adjustments with
 
 `min` and `max` set the bounds of the track, and `step` sets how far the thumb moves in one step. With `[step]="null"`, users can [choose from presets](/en/components/slider/examples#choosing-from-presets). Use `scale` for a [nonlinear scale](/en/components/slider/examples#nonlinear-scale).
 
+By default, the large step moves ten regular steps or ten marks when `[step]="null"`. Set `bigStep` to specify the size of the large step in value units. If the result is unavailable, the slider selects the nearest available value.
+
 <Example id="slider-step" />
 
 ### Marks and labels on the track
@@ -141,8 +143,8 @@ Place the slider and its `kbq-label` in the same `kbq-form-field`. Screen reader
 | <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>  | Moves focus to the previous range thumb or the previous focusable element                                        |
 | <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>       | Increases the value by one step                                                                                  |
 | <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>       | Decreases the value by one step                                                                                  |
-| <span class="docs-hot-key-button">Shift</span>+arrow                                         | Changes the value by `bigStepMultiplier` steps                                                                   |
-| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Changes the value by `bigStepMultiplier` steps, 10 by default                                                    |
+| <span class="docs-hot-key-button">Shift</span>+arrow                                         | Changes the value by one large step                                                                              |
+| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Changes the value by one large step                                                                              |
 | <span class="docs-hot-key-button">Home</span>                                                | Selects the lowest available value                                                                               |
 | <span class="docs-hot-key-button">End</span>                                                 | Selects the highest available value                                                                              |
 | <span class="docs-hot-key-button">Esc</span>                                                 | Hides the tooltip. Restores the original value while dragging the thumb or holding a key that changes the value. |

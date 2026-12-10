@@ -222,7 +222,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
     readonly step = input<number, NumberInput>(SMALL_STEP, { transform: numberAttribute(SMALL_STEP) });
 
     /** Custom stepping for a compound control with a discrete scale. @docs-private */
-    readonly stepValue = input<(value: number, delta: number) => number>(add);
+    readonly stepValue = input<(value: number, delta: number, isBigStep?: boolean) => number>(add);
 
     /** Lower bound the value is clamped to when stepping. */
     readonly min = input<number, NumberInput>(-Infinity, { transform: numberAttribute(-Infinity) });
@@ -540,14 +540,14 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
             if (this.readonly()) return;
 
             // process steps
-            const step = event.shiftKey ? this.bigStep() : this.step();
-
-            if (keyCode === UP_ARROW) {
-                this.stepUp(step);
-            }
-
-            if (keyCode === DOWN_ARROW) {
-                this.stepDown(step);
+            if (keyCode === UP_ARROW || keyCode === DOWN_ARROW) {
+                if (event.shiftKey) {
+                    this.applyStep(this.bigStep(), keyCode === UP_ARROW ? 1 : -1, true);
+                } else if (keyCode === UP_ARROW) {
+                    this.stepUp(this.step());
+                } else {
+                    this.stepDown(this.step());
+                }
             }
         }
     }
@@ -615,34 +615,27 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
     }
 
     stepUp(step: number) {
-        this.nativeElement.focus();
-        this.commitPendingReformats();
-
-        // A value set past the limit from outside is not moved down by a step up.
-        if (this.value !== null && this.value > Number.MAX_SAFE_INTEGER) return;
-
-        this.clampToSafeRange();
-
-        const res = Math.max(Math.min(this.stepValue()(this.value || 0, step), this.stepMax), this.stepMin);
-
-        this.setViewValue(this.formatNumber(res));
-
-        this.valueState.set(res);
-        this.cvaOnChange(res);
-        this.valueChange.next(res);
-        this.stepped.emit();
+        this.applyStep(step, 1);
     }
 
     stepDown(step: number) {
+        this.applyStep(step, -1);
+    }
+
+    private applyStep(step: number, direction: 1 | -1, isBigStep = false): void {
         this.nativeElement.focus();
         this.commitPendingReformats();
 
-        // A value set below the limit from outside is not moved up by a step down.
-        if (this.value !== null && this.value < -Number.MAX_SAFE_INTEGER) return;
+        // A value set past the limit from outside can only step back towards the safe range.
+        if (this.value !== null && this.value * direction > Number.MAX_SAFE_INTEGER) return;
 
         this.clampToSafeRange();
 
-        const res = Math.min(Math.max(this.stepValue()(this.value || 0, -step), this.stepMin), this.stepMax);
+        const next = this.stepValue()(this.value || 0, direction * step, isBigStep);
+        const res =
+            direction === 1
+                ? Math.max(Math.min(next, this.stepMax), this.stepMin)
+                : Math.min(Math.max(next, this.stepMin), this.stepMax);
 
         this.setViewValue(this.formatNumber(res));
 
