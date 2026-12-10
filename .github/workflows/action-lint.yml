@@ -16,11 +16,7 @@ jobs:
       - name: Lint workflows
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
         with:
-          entrypoint: find
-          args: >-
-            .github/workflows -maxdepth 1 -type f
-            ( -name *.yml -o -name *.yaml )
-            -exec actionlint -color {} +
+          args: -color
 
   zizmor:
     runs-on: ubuntu-latest
@@ -31,7 +27,7 @@ jobs:
 
       - uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
         with:
-          inputs: .github/workflows
+          inputs: .github/workflows .github/actions
           advanced-security: false
           annotations: true
           strict-collection: true

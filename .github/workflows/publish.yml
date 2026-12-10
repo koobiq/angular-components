@@ -37,10 +37,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: ./.github/workflows/actions/setup-node
+        uses: ./.github/actions/setup-node
 
       - name: Build packages
-        uses: ./.github/workflows/actions/build-packages
+        uses: ./.github/actions/build-packages
 
       # Not part of build-packages: no other workflow that uses it reads dist/mcp, so it builds
       # only here and in mcp.yml's own job, never as a side effect of api.yml/build.yml/docs CI.
