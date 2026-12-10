@@ -569,6 +569,10 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditOnCleanExample);
         case 'inline-edit-overview':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditOverviewExample);
+        case 'inline-edit-preset-async':
+            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditPresetAsyncExample);
+        case 'inline-edit-presets':
+            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditPresetsExample);
         case 'inline-edit-save-error':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditSaveErrorExample);
         case 'inline-edit-save-invalid-items':

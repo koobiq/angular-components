@@ -11,6 +11,8 @@ import { InlineEditMenuExample } from './inline-edit-menu/inline-edit-menu-examp
 import { InlineEditMixedListExample } from './inline-edit-mixed-list/inline-edit-mixed-list-example';
 import { InlineEditOnCleanExample } from './inline-edit-on-clean/inline-edit-on-clean-example';
 import { InlineEditOverviewExample } from './inline-edit-overview/inline-edit-overview-example';
+import { InlineEditPresetAsyncExample } from './inline-edit-preset-async/inline-edit-preset-async-example';
+import { InlineEditPresetsExample } from './inline-edit-presets/inline-edit-presets-example';
 import { InlineEditSaveErrorExample } from './inline-edit-save-error/inline-edit-save-error-example';
 import { InlineEditSaveInvalidItemsExample } from './inline-edit-save-invalid-items/inline-edit-save-invalid-items-example';
 import { InlineEditSaveProgressExample } from './inline-edit-save-progress/inline-edit-save-progress-example';
@@ -35,6 +37,8 @@ export {
     InlineEditMixedListExample,
     InlineEditOnCleanExample,
     InlineEditOverviewExample,
+    InlineEditPresetAsyncExample,
+    InlineEditPresetsExample,
     InlineEditSaveErrorExample,
     InlineEditSaveInvalidItemsExample,
     InlineEditSaveProgressExample,
@@ -66,6 +70,8 @@ const EXAMPLES = [
     InlineEditVerticalListExample,
     InlineEditWithoutLabelExample,
     InlineEditControlsExample,
+    InlineEditPresetAsyncExample,
+    InlineEditPresetsExample,
     InlineEditEditableHeaderExample,
     InlineEditCustomizedDesignExample,
     InlineEditContentAlignmentExample,

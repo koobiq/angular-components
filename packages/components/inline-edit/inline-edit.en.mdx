@@ -24,6 +24,16 @@ A single list can combine horizontal fields with fields whose labels appear abov
 
 <Example id="inline-edit-controls" />
 
+### Presets
+
+A preset is a ready inline edit for one field: text, textarea, select, date, or date and time. View mode shows the value after a valid close, including while the save request is in flight.
+
+<Example id="inline-edit-presets" />
+
+An async validator on the form control is copied into the editor and checked on close. The editor stays open while the control status is `PENDING`, and closes only after the check accepts the value.
+
+<Example id="inline-edit-preset-async" />
+
 ### Empty state
 
 Parameters should never appear as blank in view mode. Instead, use placeholder text to signal that a field can be edited.

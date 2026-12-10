@@ -21,6 +21,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <inline-edit-vertical-list-example />
         <inline-edit-without-label-example />
         <inline-edit-controls-example />
+        <inline-edit-presets-example />
+        <inline-edit-preset-async-example />
         <inline-edit-select-basic-example />
         <inline-edit-select-multiline-example />
         <inline-edit-select-example />
