@@ -216,7 +216,7 @@
     // Content that is neither text nor an icon, down to a consumer's own wrapper element, has nothing
     // to truncate and is only centred exactly by a flex context. `:has()` cannot decide this on its
     // own — it would have to tell such content from a label containing an icon, and selectors cannot
-    // see text nodes — so the class is computed by `KbqButtonCssStyler`. Keyed off the button's own
+    // see text nodes — so the class is computed by `KbqButton`. Keyed off the button's own
     // classes rather than `kbq-button-toggle-icon`, which describes the toggle as a whole and not the
     // box that has to lay the content out.
     .kbq-button-toggle > :is(.kbq-button, .kbq-button-icon).kbq-button_no-label .kbq-button-toggle-text {

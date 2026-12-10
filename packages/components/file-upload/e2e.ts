@@ -18,7 +18,7 @@ import {
     Validators
 } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import type { ErrorStateMatcher } from '@koobiq/components/core';
 import {
     type KbqFileItem,
@@ -412,7 +412,6 @@ export class E2eFileUploadStateAndStyle {
     selector: 'e2e-file-upload-dropzone',
     imports: [
         KbqButton,
-        KbqButtonCssStyler,
         KbqLocalDropzone
     ],
     template: `

@@ -4,7 +4,7 @@
     // The style class is named on purpose. The inner button is a transparent `KbqButton`, so
     // `kbq-button-theme()` also styles it, at the same specificity a bare `> .kbq-button` would
     // have — which stylesheet wins would then come down to the order the two are injected in.
-    // (`.kbq-button-icon` rather than `.kbq-icon-button`: the former is what `KbqButtonCssStyler`
+    // (`.kbq-button-icon` rather than `.kbq-icon-button`: the former is what `KbqButton`
     // sets on an icon-only button, the latter is the unrelated `KbqIconButton` host class.)
     & > .kbq-button.kbq-button_transparent,
     & > .kbq-button-icon.kbq-button_transparent {

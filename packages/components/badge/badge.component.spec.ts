@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -7,12 +7,32 @@ import {
     badgeRightIconClassName,
     KbqBadge,
     KbqBadgeColors,
+    KbqBadgeCssStyler,
     KbqBadgeModule,
     leftIconClassName,
     rightIconClassName
 } from './index';
 
 describe(KbqBadge.name, () => {
+    it('supports legacy imports and queries alongside the standalone badge', () => {
+        @Component({
+            imports: [KbqBadge, KbqBadgeCssStyler, KbqIconModule],
+            template: '<kbq-badge>Status<i kbq-icon="kbq-circle-question_16"></i></kbq-badge>'
+        })
+        class Host {
+            readonly styler = viewChild.required(KbqBadgeCssStyler);
+        }
+
+        const fixture = TestBed.createComponent(Host);
+
+        fixture.detectChanges();
+
+        const host = fixture.debugElement.query(By.directive(KbqBadge));
+
+        expect(fixture.componentInstance.styler()).toBe(host.injector.get(KbqBadgeCssStyler));
+        expect(host.nativeElement.classList.contains(badgeRightIconClassName)).toBe(true);
+    });
+
     describe('basic styles', () => {
         let fixture: ComponentFixture<TestApp>;
         let badgeNativeElement: HTMLElement;
@@ -130,7 +150,7 @@ describe(KbqBadge.name, () => {
 
         beforeEach(() => {
             TestBed.configureTestingModule({
-                imports: [KbqBadgeModule, KbqIconModule, AsyncIconTestApp]
+                imports: [AsyncIconTestApp]
             });
 
             fixture = TestBed.createComponent(AsyncIconTestApp);
@@ -209,7 +229,7 @@ class StaticAttributesTestApp {}
 
 @Component({
     selector: 'async-icon-test-app',
-    imports: [KbqBadgeModule, KbqIconModule],
+    imports: [KbqBadge, KbqIconModule],
     template: `
         <kbq-badge>
             Normal

@@ -53,6 +53,8 @@ export const badgeRightIconClassName = 'kbq-badge-icon_right';
 /**
  * Applies the icon spacing modifiers to the badge and to the icons projected into it.
  *
+ * @deprecated Import KbqBadge alone. This compatibility directive will be removed in 22.0.0.
+ *
  * @docs-private
  */
 @Directive({
@@ -65,6 +67,9 @@ export class KbqBadgeCssStyler {
     private readonly icons = contentChildren(forwardRef(() => KbqIcon));
 
     constructor() {
+        // A legacy import also matches the badge host. The component already observes its icons.
+        if (!(this instanceof KbqBadgeStyling) && inject(KbqBadgeStyling, { optional: true, self: true })) return;
+
         // Icons projected asynchronously (e.g. behind an `@if`) update the `icons` signal
         // after content init, so class assignment must react to the signal, not just run once.
         effect(() => this.updateClassModifierForIcons());
@@ -100,6 +105,12 @@ export class KbqBadgeCssStyler {
     }
 }
 
+/** Applies badge styling when only the component is imported. @docs-private */
+@Directive({
+    providers: [{ provide: KbqBadgeCssStyler, useExisting: forwardRef(() => KbqBadgeStyling) }]
+})
+export class KbqBadgeStyling extends KbqBadgeCssStyler {}
+
 /** Component used to highlight the status, count or another important characteristic of an object. */
 @Component({
     selector: 'kbq-badge',
@@ -113,7 +124,8 @@ export class KbqBadgeCssStyler {
         '[class.kbq-badge-filled]': '!outline()',
         '[class.kbq-badge-outline]': 'outline()',
         '[class]': 'badgeColorClass()'
-    }
+    },
+    hostDirectives: [KbqBadgeStyling]
 })
 export class KbqBadge {
     /** Whether the badge uses the compact size. */

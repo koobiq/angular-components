@@ -306,9 +306,7 @@ export const toolGetComponent = (
         lines.push(`import { ... } from '@koobiq/components/${entryPoint}';`, '');
     }
 
-    // A directive with nothing bindable is not written by hand — `KbqButtonCssStyler` shares the
-    // `[kbq-button]` selector with the component and exists to put classes on the host. Naming all
-    // of them on one line keeps the fact without spending a block on each.
+    // List symbols without inputs or outputs together unless the caller asked for them explicitly.
     const bindable = wanted.filter(
         (symbol) => symbol.inputs.length > 0 || symbol.outputs.length > 0 || Boolean(args.symbols?.length)
     );

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { KbqButton, KbqButtonCssStyler, KbqButtonStyles } from '@koobiq/components/button';
+import { KbqButton, KbqButtonStyles } from '@koobiq/components/button';
 import { KbqComponentColors, type KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqIconItem } from '@koobiq/components/icon';
 import {
@@ -26,7 +26,6 @@ type EmptyStateState = {
     selector: 'e2e-empty-state-state-and-style',
     imports: [
         KbqButton,
-        KbqButtonCssStyler,
         KbqEmptyState,
         KbqEmptyStateIcon,
         KbqEmptyStateActions,

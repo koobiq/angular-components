@@ -42,6 +42,7 @@ New versions include improvements but also contain **breaking changes**; they mu
 - **21.1.0**: the content panel container becomes focusable.
 - **21.1.0**: the types of fields and getters that can be empty say so, and the events and `KbqFormFieldControl` got constructors and abstract members.
 - **21.2.0**: the keycode constants in `core` are deprecated re-exports of `@angular/cdk/keycodes` — import them from the CDK; the re-export is removed in 22.0.0.
+- **21.3.0**: standalone button and badge imports.
 
 ### Upgrade to 18.5.3
 
@@ -3630,6 +3631,22 @@ It moves the keycode bindings of every `import` / `export ... from` `@koobiq/com
 statement from `@angular/cdk/keycodes`, leaves the other bindings on `core`, and running it twice
 changes nothing. `hasModifierKey` and the koobiq-only key helpers (`isVerticalMovement`,
 `isSelectAll` and the rest) intentionally stay importable from `core`.
+
+### Standalone button and badge imports (21.3.0)
+
+{/* migration-step-components(button, badge, navbar) */}
+
+Import `KbqButton` from `@koobiq/components/button` for `[kbq-button]` and `KbqBadge` from `@koobiq/components/badge` for `<kbq-badge>`. Each component now applies its own host and icon classes. Templates and consumers of `KbqButtonModule` and `KbqBadgeModule` need no changes.
+
+Both styling directives remain exported and deprecated throughout 21.x. Their removal is planned for 22.0.0. Existing imports, re-exports, queries and injection continue to work. `KbqNavbarRectangleElement.button()` still returns the styler with its boolean getters `isIconButton` and `hasNoLabel`. On a `KbqButton`, the corresponding host classes are `kbq-button-icon` and `kbq-button_no-label`.
+
+`ng update` removes redundant styler imports from literal Angular `imports` arrays that already include the component. When the schematic cannot determine whether an NgModule re-exports the styler through a shared list, it keeps the import and reports the file for review. It reports other uses for review before 22.0.0.
+
+For a template that renders a `KbqButton` subclass, keep the subclass and remove only the styler from the template’s `imports`. The subclass inherits the styling directive. Adding `KbqButton` alongside it can make both components match the same element (NG0300). Button subclasses retain `this.styler`. To refresh icon classes from a subclass, call `super.projectContentChanged()`. The styling directive owns content initialization, so existing subclass lifecycle hooks need no changes.
+
+```bash
+ng g @koobiq/components:button-badge-stylers --project "<your project>"
+```
 
 ### After the migration
 

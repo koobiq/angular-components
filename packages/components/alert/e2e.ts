@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIcon, KbqIconButton, KbqIconItem } from '@koobiq/components/icon';
 import { KbqLink } from '@koobiq/components/link';
@@ -23,8 +23,7 @@ import {
         KbqAlertTitle,
         KbqAlertCloseButton,
         KbqAlertControl,
-        KbqButton,
-        KbqButtonCssStyler
+        KbqButton
     ],
     template: `
         <div>

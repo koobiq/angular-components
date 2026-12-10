@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import type { KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIcon } from '@koobiq/components/icon';
@@ -22,7 +22,6 @@ type BreadcrumbState = {
         KbqBreadcrumbsModule,
         RouterLink,
         KbqButton,
-        KbqButtonCssStyler,
         KbqIcon,
         KbqDropdownModule
     ],
@@ -217,8 +216,7 @@ export class E2eBreadcrumbsOverflowMax {
     imports: [
         KbqBreadcrumbsModule,
         RouterLink,
-        KbqButton,
-        KbqButtonCssStyler
+        KbqButton
     ],
     template: `
         <form data-testid="e2eBreadcrumbsForm" (submit)="onSubmit($event)">

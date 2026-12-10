@@ -1,11 +1,11 @@
 import { type AfterViewInit, ChangeDetectionStrategy, Component, type TemplateRef, viewChild } from '@angular/core';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import { type KbqPopoverComponent, KbqPopoverModule, KbqPopoverTrigger } from '@koobiq/components/popover';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 
 @Component({
     selector: 'e2e-popover-states',
-    imports: [KbqPopoverModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqButton],
     template: `
         <div data-testid="e2eScreenshotTarget" class="layout-padding-l" style="width: 1300px; height: 650px">
             <ng-template #customHeader>customHeaderTemplate</ng-template>
@@ -143,7 +143,7 @@ export class E2ePopoverStates implements AfterViewInit {
 
 @Component({
     selector: 'e2e-popover-positioning',
-    imports: [KbqPopoverModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqButton],
     template: `
         <div data-testid="e2eFormField" class="pin">
             <button
@@ -193,7 +193,7 @@ export class E2ePopoverPositioning {}
 // tooltip and the popover at once. Left at the defaults — `hover, focus` and `click, keydown`.
 @Component({
     selector: 'e2e-popover-with-tooltip',
-    imports: [KbqPopoverModule, KbqToolTipModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqToolTipModule, KbqButton],
     template: `
         <button
             data-testid="e2ePopoverWithTooltipTrigger"
@@ -220,7 +220,7 @@ export class E2ePopoverWithTooltip {}
 
 @Component({
     selector: 'e2e-popover-scrollbar',
-    imports: [KbqPopoverModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqButton],
     template: `
         <button
             data-testid="e2ePopoverTrigger"
@@ -256,7 +256,7 @@ export class E2ePopoverScrollbar {
 
 @Component({
     selector: 'e2e-popover-scrollbar-no-overflow',
-    imports: [KbqPopoverModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqButton],
     template: `
         <button
             data-testid="e2ePopoverTrigger"
@@ -285,7 +285,7 @@ export class E2ePopoverScrollbarNoOverflow {}
 
 @Component({
     selector: 'e2e-popover-close-on-scroll',
-    imports: [KbqPopoverModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqButton],
     template: `
         <button
             data-testid="e2ePopoverTrigger"
@@ -322,7 +322,7 @@ export class E2ePopoverCloseOnScroll {
 
 @Component({
     selector: 'e2e-popover-relative-to-pointer',
-    imports: [KbqPopoverModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqPopoverModule, KbqButton],
     template: `
         <div data-testid="e2eScreenshotTarget" class="e2e-relative-to-pointer">
             <div data-testid="e2ePointerBottomOrigin" class="e2e-pointer-bottom-origin">

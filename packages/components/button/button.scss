@@ -3,7 +3,7 @@
 @use './button-theme';
 
 // The `.kbq-progress` loading state used by this component is emitted globally by `kbq-core()`.
-// `.kbq-button-icon_left` / `.kbq-button-icon_right` are set by `KbqButtonCssStyler` and styled by
+// `.kbq-button-icon_left` / `.kbq-button-icon_right` are set by `KbqButton` and styled by
 // `dropdown.scss` — they have no rules here on purpose.
 
 // hug the content by default, but never grow past the container: `white-space: nowrap` makes the

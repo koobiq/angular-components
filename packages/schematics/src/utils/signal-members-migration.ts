@@ -212,7 +212,7 @@ export function collectBindings(sourceFile: ts.SourceFile): Binding[] {
             add(node.name.text, node, findAncestor(node, opensScope));
         } else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) {
             add(node.name.text, node, findAncestor(node, opensScope));
-        } else if ((ts.isImportSpecifier(node) || ts.isImportClause(node)) && node.name) {
+        } else if ((ts.isImportSpecifier(node) || ts.isNamespaceImport(node) || ts.isImportClause(node)) && node.name) {
             add(node.name.text, node, sourceFile);
         }
 
@@ -225,7 +225,7 @@ export function collectBindings(sourceFile: ts.SourceFile): Binding[] {
 }
 
 /** The declaration `name` binds to at `pos`: the innermost enclosing scope that declares it. */
-function resolveBinding(bindings: Binding[], name: string, pos: number): ts.Node | undefined {
+export function resolveBinding(bindings: Binding[], name: string, pos: number): ts.Node | undefined {
     let best: Binding | undefined;
     let bestWidth = Number.POSITIVE_INFINITY;
 

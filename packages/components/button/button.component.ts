@@ -117,8 +117,7 @@ const maxIconsForIconButton = 2;
  * and there are at most 2 of them. When icons are mixed with other content, only the outermost
  * icons receive the left/right classes.
  *
- * Must be used together with `KbqButton` (both match `[kbq-button]`): icon detection relies on
- * the `.kbq-button-wrapper` element rendered by the component's template.
+ * @deprecated Import KbqButton alone. This compatibility directive will be removed in 22.0.0.
  */
 @Directive({
     selector: '[kbq-button]',
@@ -134,6 +133,10 @@ export class KbqButtonCssStyler implements AfterContentInit {
 
     readonly icons = contentChildren<KbqIcon>(forwardRef(() => KbqIcon));
 
+    // A legacy template can match this directive alongside the button's composed styler.
+    // Only the composed instance observes content and writes classes on that host.
+    private readonly composedStyler: KbqButtonStyling | null =
+        this instanceof KbqButtonStyling ? null : inject(KbqButtonStyling, { self: true, optional: true });
     private readonly _isIconButton = signal(false);
     private readonly _hasNoLabel = signal(false);
     private leftIcon: HTMLElement | null = null;
@@ -149,18 +152,20 @@ export class KbqButtonCssStyler implements AfterContentInit {
 
     /** Whether the button contains only icons (at most 2). */
     get isIconButton(): boolean {
-        return this._isIconButton();
+        return this.composedStyler?.isIconButton ?? this._isIconButton();
     }
 
     /** Whether the projected label holds no text at all, e.g. an icon-only button. */
     get hasNoLabel(): boolean {
-        return this._hasNoLabel();
+        return this.composedStyler?.hasNoLabel ?? this._hasNoLabel();
     }
 
     constructor() {
         const elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
         this.nativeElement = elementRef.nativeElement;
+
+        if (this.composedStyler) return;
 
         // The contentChildren query tracks only KbqIcon instances, and only direct ones, while icon
         // placement and `hasNoLabel` also depend on text nodes and on content a consumer nested in
@@ -175,10 +180,16 @@ export class KbqButtonCssStyler implements AfterContentInit {
     }
 
     ngAfterContentInit() {
-        this.updateClassModifierForIcons();
+        if (!this.composedStyler) this.updateClassModifierForIcons();
     }
 
-    updateClassModifierForIcons() {
+    updateClassModifierForIcons(): void {
+        if (this.composedStyler) {
+            this.composedStyler.updateClassModifierForIcons();
+
+            return;
+        }
+
         const wrapper = this.getWrapperElement();
 
         if (!wrapper) {
@@ -294,6 +305,12 @@ export class KbqButtonCssStyler implements AfterContentInit {
     }
 }
 
+/** Styles the button even when its compatibility directive is absent from the template scope. @docs-private */
+@Directive({
+    providers: [{ provide: KbqButtonCssStyler, useExisting: forwardRef(() => KbqButtonStyling) }]
+})
+export class KbqButtonStyling extends KbqButtonCssStyler {}
+
 @Component({
     selector: '[kbq-button]',
     imports: [
@@ -314,14 +331,17 @@ export class KbqButtonCssStyler implements AfterContentInit {
         '[class]': 'kbqStyle',
         '(focus)': 'onFocus()',
         '(blur)': 'onBlur()'
-    }
+    },
+    hostDirectives: [KbqButtonStyling]
 })
 export class KbqButton
     extends KbqColorDirective<KbqButtonColor>
     implements OnChanges, OnDestroy, AfterViewInit, AfterViewChecked, KbqTitleTextRef
 {
     private focusMonitor = inject(FocusMonitor);
-    protected styler = inject(KbqButtonCssStyler);
+
+    /** @deprecated Use projectContentChanged() to refresh icon classes. Removed in 22.0.0. */
+    protected styler = inject(KbqButtonCssStyler, { self: true });
     private readonly changeDetectorRef = inject(ChangeDetectorRef);
     private readonly renderer = inject(Renderer2);
 
