@@ -998,7 +998,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'slider',
                     hasExamples: true,
-                    isNew: expiresAt('2026-12-21')
+                    isNew: expiresAt('2026-12-31')
                 },
                 {
                     id: DocsStructureItemId.SplitButton,
