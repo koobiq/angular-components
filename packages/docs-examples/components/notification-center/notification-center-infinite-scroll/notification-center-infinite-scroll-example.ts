@@ -22,7 +22,7 @@ import {
 } from '@koobiq/components/notification-center';
 import { KbqToastStyle } from '@koobiq/components/toast';
 import { KbqTopBarModule } from '@koobiq/components/top-bar';
-import { KbqVisualModule } from '@koobiq/components/visual';
+import { KbqVisual } from '@koobiq/components/visual';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -74,7 +74,7 @@ enum NavbarIcItems {
         KbqEmptyStateModule,
         KbqNavbarModule,
         KbqTopBarModule,
-        KbqVisualModule
+        KbqVisual
     ],
     templateUrl: './notification-center-infinite-scroll-example.html',
     providers: [{ provide: KbqNotificationCenterService, useClass: KbqNotificationCenterService }],
