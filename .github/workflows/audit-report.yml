@@ -21,7 +21,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-node
+      - uses: $/.github/actions/setup-node
 
       # The full audit, including development dependencies. Never fails the job: this is a
       # visibility mechanism, the blocking check lives in audit.yml.

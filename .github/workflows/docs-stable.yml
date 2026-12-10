@@ -31,12 +31,12 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: ./.github/actions/setup-node
+        uses: $/.github/actions/setup-node
 
       - name: Build packages
-        uses: ./.github/actions/build-packages
+        uses: $/.github/actions/build-packages
 
-      - uses: ./.github/actions/build-docs
+      - uses: $/.github/actions/build-docs
 
       - name: Deploy
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0

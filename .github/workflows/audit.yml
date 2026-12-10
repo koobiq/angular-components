@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-node
+      - uses: $/.github/actions/setup-node
       # Deliberately narrow: only advisories that reach the runtime dependency graph fail
       # a pull request. Development-only tooling is far larger, moves constantly, and is
       # covered by the weekly audit-report workflow instead — a vulnerable linter must not

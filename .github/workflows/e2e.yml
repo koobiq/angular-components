@@ -134,9 +134,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-node
-      - uses: ./.github/actions/build-packages
-      - uses: ./.github/actions/build-docs
+      - uses: $/.github/actions/setup-node
+      - uses: $/.github/actions/build-packages
+      - uses: $/.github/actions/build-docs
       # Only Chromium: the docs smoke has a single project, unlike `e2e:setup`, which also pulls WebKit.
       - name: Install Playwright browser
         run: npx playwright install chromium --with-deps

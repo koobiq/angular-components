@@ -39,10 +39,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: ./.github/actions/setup-node
+        uses: $/.github/actions/setup-node
 
       - name: Build packages
-        uses: ./.github/actions/build-packages
+        uses: $/.github/actions/build-packages
 
       # Not part of build-packages: no other workflow that uses it reads dist/mcp, so it builds
       # only here and in mcp.yml's own job, never as a side effect of api.yml/build.yml/docs CI.
