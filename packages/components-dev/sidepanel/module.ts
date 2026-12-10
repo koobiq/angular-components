@@ -25,6 +25,7 @@ import {
     SidepanelNormalModeExample,
     SidepanelOverlayedExample,
     SidepanelOverviewExample,
+    SidepanelResizableExample,
     SidepanelSizesExample,
     SidepanelStateSavingExample,
     SidepanelWithCustomInjectorExample,
@@ -38,6 +39,7 @@ import {
         SidepanelOverviewExample,
         SidepanelNormalModeExample,
         SidepanelOverlayedExample,
+        SidepanelResizableExample,
         SidepanelSizesExample,
         SidepanelStateSavingExample,
         SidepanelWithCustomInjectorExample,
@@ -54,6 +56,8 @@ import {
         <sidepanel-overlayed-example />
         <hr />
         <sidepanel-sizes-example />
+        <hr />
+        <sidepanel-resizable-example />
         <hr />
         <sidepanel-with-dynamic-config-update-example />
         <hr />

@@ -969,7 +969,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'sidepanel',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-12-04')
+                    isUpdated: expiresAt('2026-12-24')
                 },
                 {
                     id: DocsStructureItemId.Skeleton,

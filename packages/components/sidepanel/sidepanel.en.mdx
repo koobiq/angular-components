@@ -138,15 +138,11 @@ When choosing the sidepanel size, consider the following:
 - Usage scenarios. If a non-modal panel is used to view an item from a list, it should ideally not cover the entire list — this preserves the ability to quickly switch between items. If a non-modal panel is used to organize parallel workspaces, verify that the areas do not interfere with each other or with the primary workflow.
 - Consistency. The product will look cleaner and more cohesive if it does not use many sidepanels with different widths. Ideally, use one size, two at most.
 
-##### Resizing
+#### Resizing
 
-Set `resizable` to let the user drag a left or right panel. Top and bottom stay fixed. The width starts at the selected size and stays between `minWidth` and `maxWidth`, which default to 400 and 960. It also stays within the viewport. Double-click returns the panel to its size.
+`resizable` lets you change the width of a left or right panel by dragging the inner edge. A double-click restores the original size.
 
-With `stateSavingKey`, the dragged width is stored next to `opened` and restored the next time that key opens a resizable panel. A panel opened without `resizable` ignores a stored width.
-
-```ts
-this.sidepanel.open(this.filters(), { stateSavingKey: 'filters', resizable: true, size: KbqSidepanelSize.Medium });
-```
+<Example id="sidepanel-resizable" />
 
 ### Close interception
 

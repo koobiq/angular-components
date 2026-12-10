@@ -951,6 +951,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelOverlayedExample);
         case 'sidepanel-overview':
             return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelOverviewExample);
+        case 'sidepanel-resizable':
+            return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelResizableExample);
         case 'sidepanel-sizes':
             return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelSizesExample);
         case 'sidepanel-state-saving':
