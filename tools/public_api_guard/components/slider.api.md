@@ -45,7 +45,7 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue> extends K
     protected finishInteraction(): void;
     focus(options?: FocusOptions): void;
     // (undocumented)
-    protected readonly formatValue: (value: number) => string;
+    protected readonly formatValue: (value: number, numericText?: string) => string;
     // (undocumented)
     protected readonly numberErrorMatcher: ErrorStateMatcher;
     onContainerClick(event: MouseEvent): void;

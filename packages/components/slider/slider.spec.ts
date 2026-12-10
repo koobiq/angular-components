@@ -457,6 +457,26 @@ describe('KbqSlider', () => {
             expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 12, source: 'keyboard' });
         });
 
+        it.each([
+            { input: 'fill', value: 'end' },
+            { input: 'fillOrigin', value: 50 }
+        ])('keeps an active change when $input changes', ({ input: inputName, value }) => {
+            const commits = vi.fn();
+
+            fixture.componentRef.setInput('value', 49);
+            fixture.detectChanges();
+            const thumb: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+
+            fixture.componentInstance.valueCommit.subscribe(commits);
+            dispatchKeyboardEvent(thumb, 'keydown', RIGHT_ARROW);
+            fixture.componentRef.setInput(inputName, value);
+            fixture.detectChanges();
+            dispatchKeyboardEvent(thumb, 'keyup', RIGHT_ARROW);
+
+            expect(fixture.componentInstance.value()).toBe(50);
+            expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 50, source: 'keyboard' });
+        });
+
         it('keeps dragging when marks are replaced with the same discrete stops', () => {
             fixture.componentRef.setInput('step', null);
             fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 40 }, { value: 70 }]);
@@ -593,6 +613,24 @@ describe('KbqSlider', () => {
             dispatchKeyboardEvent(upper, 'keydown', LEFT_ARROW);
             expect(fixture.componentInstance.value()).toEqual([25, 35]);
             expect(document.activeElement).toBe(lower);
+        });
+
+        it.each([
+            { bigStep: 1, expected: [20, 30] },
+            { bigStep: 10, expected: [30, 40] },
+            { bigStep: 11, expected: [30, 40] }
+        ])('uses the snapped target for a big step of $bigStep at a swap gap', ({ bigStep, expected }) => {
+            fixture.componentRef.setInput('value', [20, 30]);
+            fixture.componentRef.setInput('step', 5);
+            fixture.componentRef.setInput('bigStep', bigStep);
+            fixture.componentRef.setInput('thumbCollisionBehavior', 'swap');
+            fixture.componentRef.setInput('minDistance', 10);
+            fixture.detectChanges();
+            const thumb: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+
+            thumb.dispatchEvent(new KeyboardEvent('keydown', { keyCode: RIGHT_ARROW, shiftKey: true, bubbles: true }));
+
+            expect(fixture.componentInstance.value()).toEqual(expected);
         });
 
         it('uses a numeric step supplied as a text attribute', () => {
@@ -869,21 +907,28 @@ describe('KbqSlider', () => {
             expect(document.querySelector('.kbq-slider__tooltip')).toBeNull();
         });
 
-        it('advances native increment actions to the adjacent discrete stop', () => {
-            fixture.componentRef.setInput('step', null);
-            fixture.componentRef.setInput(
-                'marks',
-                [0, 3, 70, 100].map((value) => ({ value }))
-            );
-            fixture.componentRef.setInput('value', 3);
-            fixture.detectChanges();
-            const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+        it.each([
+            { start: 3, proposed: 4, expected: 70 },
+            { start: 3, proposed: 100, expected: 70 },
+            { start: 70, proposed: 0, expected: 3 }
+        ])(
+            'uses the adjacent mark when a native action moves from $start toward $proposed',
+            ({ start, proposed, expected }) => {
+                fixture.componentRef.setInput('step', null);
+                fixture.componentRef.setInput(
+                    'marks',
+                    [0, 3, 70, 100].map((value) => ({ value }))
+                );
+                fixture.componentRef.setInput('value', start);
+                fixture.detectChanges();
+                const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
 
-            input.value = '4';
-            input.dispatchEvent(new Event('input'));
-            expect(fixture.componentInstance.value()).toBe(70);
-            expect(input.value).toBe('70');
-        });
+                input.value = String(proposed);
+                input.dispatchEvent(new Event('input'));
+                expect(fixture.componentInstance.value()).toBe(expected);
+                expect(input.valueAsNumber).toBe(expected);
+            }
+        );
 
         it('swaps thumbs for native increment and decrement actions across the minimum distance', () => {
             fixture.componentRef.setInput('value', [40, 50]);
@@ -1413,6 +1458,62 @@ describe('KbqSlider', () => {
                 ['limit[0]', '20'],
                 ['limit[1]', '79']
             ]);
+        });
+
+        it('serializes the committed value inside native form handlers before rendering', async () => {
+            @Component({
+                imports: [KbqSlider, KbqInputSlider],
+                template: `
+                    <form #nativeForm>
+                        <kbq-slider name="amount" [value]="10" (valueCommit)="record(nativeForm)" />
+                        <kbq-input-slider name="limit" [value]="[20, 80]" (valueCommit)="record(nativeForm)" />
+                    </form>
+                `
+            })
+            class NamedSliders {
+                readonly record = vi.fn((form: HTMLFormElement) => [...new FormData(form).entries()]);
+            }
+
+            const fixture = TestBed.createComponent(NamedSliders);
+
+            await fixture.whenStable();
+            const thumb: HTMLInputElement = fixture.nativeElement.querySelector('kbq-slider input[type=range]');
+            const editor: HTMLInputElement = fixture.nativeElement.querySelector('kbq-input-slider input.kbq-input');
+            const { record } = fixture.componentInstance;
+
+            thumb.focus();
+            dispatchKeyboardEvent(thumb, 'keydown', RIGHT_ARROW);
+            dispatchKeyboardEvent(thumb, 'keyup', RIGHT_ARROW);
+            editor.focus();
+            dispatchKeyboardEvent(editor, 'keydown', UP_ARROW);
+
+            expect(record.mock.results.map(({ value }) => value)).toEqual([
+                [
+                    ['amount', '11'],
+                    ['limit[0]', '20'],
+                    ['limit[1]', '80']
+                ],
+                [
+                    ['amount', '11'],
+                    ['limit[0]', '21'],
+                    ['limit[1]', '80']
+                ]
+            ]);
+        });
+
+        it('applies units and the configured accessible value formatter to the numeric editor', async () => {
+            const fixture = TestBed.createComponent(KbqInputSlider);
+
+            fixture.componentRef.setInput('value', 20.5);
+            fixture.componentRef.setInput('step', 0.1);
+            fixture.componentRef.setInput('unit', 'кПа');
+            await fixture.whenStable();
+            const editor: HTMLInputElement = fixture.nativeElement.querySelector('input.kbq-input');
+
+            expect(editor.getAttribute('aria-valuetext')).toBe(`${editor.value} кПа`);
+            fixture.componentRef.setInput('displayWith', (value: number) => `Давление ${value}`);
+            await fixture.whenStable();
+            expect(editor.getAttribute('aria-valuetext')).toBe('Давление 20.5');
         });
 
         it('applies per-instance accessible labels to both parts of the input slider', async () => {

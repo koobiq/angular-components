@@ -178,8 +178,7 @@ export const KBQ_NUMBER_INPUT_VALUE_ACCESSOR: any = {
         role: 'spinbutton',
         '[attr.inputmode]': "integer() ? 'numeric' : 'decimal'",
         '[attr.aria-valuenow]': 'value',
-        // The formatted, locale-correct string, so the grouped value is announced rather than the raw number.
-        '[attr.aria-valuetext]': 'viewValue || null',
+        '[attr.aria-valuetext]': 'ariaValueText',
         '[attr.aria-valuemin]': 'ariaValueMin()',
         '[attr.aria-valuemax]': 'ariaValueMax()',
         '(blur)': 'focusChanged(false)',
@@ -223,6 +222,9 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
 
     /** Custom stepping for a compound control with a discrete scale. @docs-private */
     readonly stepValue = input<(value: number, delta: number, isBigStep?: boolean) => number>(add);
+
+    /** Formats the accessible value of the editor in a compound control. @docs-private */
+    readonly ariaValueTextFormatter = input<(value: number, viewValue: string) => string>();
 
     /** Lower bound the value is clamped to when stepping. */
     readonly min = input<number, NumberInput>(-Infinity, { transform: numberAttribute(-Infinity) });
@@ -321,6 +323,13 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
         const parsed = Number(normalizeNumber(this.viewValue, this.config));
 
         return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    protected get ariaValueText(): string | null {
+        const formatter = this.ariaValueTextFormatter();
+        const value = formatter && this.valueAsNumber;
+
+        return formatter && value != null ? formatter(value, this.viewValue) : this.viewValue || null;
     }
 
     protected get fractionSeparator(): KbqInputNumberLocaleConfiguration['fractionSeparator'] {

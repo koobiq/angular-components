@@ -116,6 +116,6 @@
 }
 @for (value of values(); track $index) {
     @if (inputName($index)) {
-        <input type="hidden" [name]="inputName($index)" [value]="value" [disabled]="disabled()" />
+        <input #namedInput type="hidden" [name]="inputName($index)" [value]="value" [disabled]="disabled()" />
     }
 }

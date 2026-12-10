@@ -8,6 +8,7 @@
                 [step]="bounds().step"
                 [bigStep]="bigStepSize()"
                 [stepValue]="stepValues[$first ? 0 : 1]"
+                [ariaValueTextFormatter]="formatValue"
                 [disabled]="disabled()"
                 [readonly]="readonly()"
                 [errorStateMatcher]="numberErrorMatcher"

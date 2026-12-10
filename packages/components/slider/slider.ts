@@ -271,8 +271,6 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         this.reversed();
         this.scale();
         this.thumbAlignment();
-        this.fill();
-        this.fillOrigin();
         this.direction();
         untracked(() => this.cancelGesture());
     }
@@ -541,13 +539,11 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         const start = this.value();
 
         const current = this.thumbValue(index);
-        let next = input.valueAsNumber;
-
-        if (this.step() === null && next !== current && sliderSnap(next, this.settings()) === current) {
-            const stops = sliderStops(this.settings());
-
-            next = stops[stops.indexOf(current) + Math.sign(next - current)] ?? current;
-        }
+        // Assistive technology may request a percentage jump when the native input has no numeric step.
+        const next =
+            this.step() === null
+                ? this.stepTarget(current, Math.sign(input.valueAsNumber - current), false)
+                : input.valueAsNumber;
 
         const active = this.move(index, this.skipSwapGap(index, next));
 

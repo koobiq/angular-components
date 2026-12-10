@@ -65,10 +65,15 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
     readonly controlType = 'input-slider';
     protected readonly drafts = signal<(number | null)[]>([0]);
 
-    protected readonly formatValue = (value: number): string =>
-        this.unit() && this.displayWith() === this.defaultFormat
-            ? `${value} ${this.unit()}`
-            : this.displayWith()(value);
+    protected readonly formatValue = (value: number, numericText = this.defaultFormat(value)): string => {
+        const formatter = this.displayWith();
+
+        if (formatter !== this.defaultFormat) return formatter(value);
+
+        const unit = this.unit();
+
+        return unit ? `${numericText} ${unit}` : numericText;
+    };
 
     protected readonly stepValues = [this.createStepValue(0), this.createStepValue(1)] as const;
     protected readonly numberErrorMatcher: ErrorStateMatcher = { isErrorState: () => this.errorState() };

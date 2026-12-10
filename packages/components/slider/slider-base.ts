@@ -1,6 +1,7 @@
 import { _IdGenerator, FocusMonitor } from '@angular/cdk/a11y';
 import type { BooleanInput, NumberInput } from '@angular/cdk/coercion';
 import {
+    afterRenderEffect,
     booleanAttribute,
     computed,
     DestroyRef,
@@ -14,6 +15,7 @@ import {
     output,
     signal,
     type SimpleChanges,
+    viewChildren,
     type WritableSignal
 } from '@angular/core';
 import { type ControlValueAccessor, FormGroupDirective, NgControl, NgForm, Validators } from '@angular/forms';
@@ -152,6 +154,8 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     /** Emits once when a changed user interaction completes. */
     readonly valueCommit = output<KbqSliderCommit<T>>();
 
+    private readonly namedInputs = viewChildren<ElementRef<HTMLInputElement>>('namedInput');
+
     private readonly formValueMissing = signal(false);
     private readonly current = signal<KbqSliderValue>(0);
     private readonly formDisabled = signal<boolean | undefined>(undefined);
@@ -235,6 +239,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         if (this.ngControl) this.ngControl.valueAccessor = this;
 
         this.monitorFocus();
+        afterRenderEffect({ write: () => this.syncNamedInputs() });
     }
 
     /** @docs-private */
@@ -283,6 +288,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         this.current.set(
             value ?? (typeof this.current() === 'number' ? this.bounds().min : [this.bounds().min, this.bounds().max])
         );
+        this.syncNamedInputs();
     }
 
     /** @docs-private */
@@ -308,7 +314,11 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     /** Restores the form value without committing the cancelled interaction. @docs-private */
     protected restoreSelection(value: KbqSliderValue | null): void {
         if (this.parentControl instanceof KbqSliderBase) {
-            if (value !== null) this.current.set(value);
+            if (value !== null) {
+                this.current.set(value);
+                this.syncNamedInputs();
+            }
+
             this.parentControl.restoreFormValue(value);
         } else this.restoreFormValue(value);
     }
@@ -338,8 +348,18 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         this.current.set(value);
         const selection = this.value();
 
+        this.syncNamedInputs();
         this.onChange(value);
         this.valueChange.emit(selection);
+    }
+
+    private syncNamedInputs(): void {
+        // A change handler can submit the native form before Angular renders the value binding.
+        for (const [index, { nativeElement }] of this.namedInputs().entries()) {
+            const value = String(this.thumbValue(index));
+
+            if (nativeElement.value !== value) nativeElement.value = value;
+        }
     }
 
     /** Confirms the displayed selection, including the first choice in an empty form control. @docs-private */
@@ -380,13 +400,17 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         const direction = index === 0 ? 1 : -1;
         const current = this.thumbValue(index);
         const neighbour = this.thumbValue(1 - index);
-        const gap = sliderGap(this.settings());
-        const limit = sliderSnap(sliderAdd(neighbour, -direction * gap), this.settings(), index === 0 ? -1 : 1);
+        const settings = this.settings();
+        const gap = sliderGap(settings);
+        const limit = sliderSnap(sliderAdd(neighbour, -direction * gap), settings, index === 0 ? -1 : 1);
+
+        if (current !== limit) return next;
+        const target = sliderSnap(next, settings);
 
         // At the nearest legal stop, stepping towards the neighbour must skip the minimum gap.
-        if (current !== limit || (next - current) * direction <= 0 || (next - neighbour) * direction > 0) return next;
+        if ((target - current) * direction <= 0 || (target - neighbour) * direction > 0) return next;
 
-        return sliderSnap(sliderAdd(neighbour, direction * gap), this.settings(), direction);
+        return sliderSnap(sliderAdd(neighbour, direction * gap), settings, direction);
     }
 
     protected thumbMin(index: number): number {
