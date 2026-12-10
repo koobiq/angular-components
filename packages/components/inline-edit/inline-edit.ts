@@ -45,12 +45,14 @@ import {
     concatMap,
     debounceTime,
     defaultIfEmpty,
+    filter,
     ignoreElements,
     map,
     merge,
     type Observable,
     of,
     startWith,
+    type Subscription,
     take,
     takeUntil,
     takeWhile,
@@ -452,6 +454,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** Handle for an in-flight `showValidationTooltip()` scroll/settle request, if any. */
     private validationTooltipScrollHandle: { cancel: () => void } | null = null;
 
+    /** Status watch for the save attempt that found a pending async validator. */
+    private validationWait: Subscription | null = null;
+
     /** How edit mode was entered, so leaving it restores the same focus style. */
     private editModeOrigin: FocusOrigin = null;
 
@@ -533,6 +538,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             this.destroyed = true;
             inlineEditRegistry.delete(this.elementRef.nativeElement);
             this.validationTooltipScrollHandle?.cancel();
+            this.stopValidationWait();
         });
 
         // The panel is pulled up by exactly the height of the view it replaces. Measured on every entry
@@ -713,6 +719,16 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // Saving is what makes the controls touched, not typing into them: the display state has to be
         // caught up before the error styling is allowed to appear.
         this.markAllAsTouched();
+
+        // `invalid` is false while an async validator is still running, so a close here would publish the draft.
+        if (this.isPending()) {
+            $event?.stopPropagation();
+            this.watchPendingValidators();
+
+            return;
+        }
+
+        this.stopValidationWait();
 
         if (this.isInvalid()) {
             $event?.stopPropagation();
@@ -933,6 +949,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** @docs-private */
     protected cancel(): void {
+        this.stopValidationWait();
         this.setValue(this.initialValue);
 
         const input = this.getInputNativeElement();
@@ -1246,6 +1263,55 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
      * `KbqFormField.invalid`, which is the cached `ErrorStateMatcher` verdict — `touched || submitted` —
      * and so reports a pristine invalid control as valid. Error *styling* still follows the matcher.
      */
+    /** Async validators still running. A pending control is not `invalid`, but it has not accepted the draft either. */
+    private isPending(): boolean {
+        return this.formFieldRefList().some((ref) => this.getFormControl(ref)?.pending ?? false);
+    }
+
+    /** One watch per save attempt. A later keystroke replaces the value, and that attempt's result does not close. */
+    private watchPendingValidators(): void {
+        if (this.validationWait) return;
+
+        const submitted = this.getValue();
+        const controls = this.formFieldRefList()
+            .map((ref) => this.getFormControl(ref))
+            .filter((control): control is AbstractControl => control !== null);
+
+        if (!controls.length) return;
+
+        this.validationWait = merge(...controls.map((control) => control.statusChanges))
+            .pipe(
+                filter(() => !this.isPending()),
+                take(1)
+            )
+            .subscribe(() => {
+                this.validationWait = null;
+
+                if (!this.isEditMode() || !this.sameValue(submitted, this.getValue())) return;
+
+                this.save();
+            });
+    }
+
+    private stopValidationWait(): void {
+        this.validationWait?.unsubscribe();
+        this.validationWait = null;
+    }
+
+    /** Whether two drafts are the one the save attempt started with. `null` compareWith still tells a change apart. */
+    private sameValue(left: unknown, right: unknown): boolean {
+        const compareWith = this.compareWith() ?? Object.is;
+
+        if (Array.isArray(left) && Array.isArray(right)) {
+            return (
+                left.length === right.length &&
+                left.every((value, index) => runCompareWith(compareWith, value, right[index]))
+            );
+        }
+
+        return runCompareWith(compareWith, left, right);
+    }
+
     private isInvalid(): boolean {
         const formFieldRefList = this.formFieldRefList();
 

@@ -17,10 +17,17 @@ import {
     viewChild
 } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+    type AbstractControl,
+    FormControl,
+    FormGroup,
+    FormsModule,
+    ReactiveFormsModule,
+    Validators
+} from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { DateTime } from 'luxon';
-import { defer, type Observable, Subject } from 'rxjs';
+import { defer, delay, map, type Observable, of, Subject } from 'rxjs';
 import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import {
     createKeyboardEvent,
@@ -2666,6 +2673,64 @@ describe('KbqInlineEdit', () => {
             expect(edit.displayedValue()).toBe('Alpha');
         });
 
+        it('should keep edit mode open while an async validator is pending and when it rejects', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+
+            const show = vi.spyOn(edit['tooltipTrigger'](), 'show');
+
+            fixture.componentInstance.set('taken');
+            await commitWithEnter(fixture);
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(show).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(show).toHaveBeenCalled();
+        });
+
+        it('should publish the value once an async validator accepts it', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            fixture.componentInstance.set('Beta');
+            await commitWithEnter(fixture);
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('view');
+            expect(edit.displayedValue()).toBe('Beta');
+        });
+
+        it('should not close from an async result after the value has changed', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            fixture.componentInstance.set('Beta');
+            await commitWithEnter(fixture);
+            fixture.componentInstance.set('Gamma');
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+        });
+
         it('should keep the opened value when the commit is invalid', async () => {
             vi.useFakeTimers();
 
@@ -3852,6 +3917,37 @@ export class TestInlineEditDrivenByEffect {
             this.runs++;
             this.inlineEdit().commit();
         });
+    }
+}
+
+@Component({
+    selector: 'async-validation-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit #edit="kbqInlineEdit" validationTooltip="Taken" [getValueHandler]="read">
+            <div kbqInlineEditViewMode>{{ edit.displayedValue() }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class AsyncValidationHost {
+    readonly value = signal('Alpha');
+    readonly control = new FormControl('Alpha', {
+        nonNullable: true,
+        asyncValidators: (control: AbstractControl<string>) =>
+            of(control.value).pipe(
+                delay(1000),
+                map((next) => (next === 'taken' ? { taken: true } : null))
+            )
+    });
+
+    readonly read = (): string => this.value();
+
+    set(next: string): void {
+        this.value.set(next);
+        this.control.setValue(next);
     }
 }
 
