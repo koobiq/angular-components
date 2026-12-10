@@ -88,6 +88,23 @@ class RequiredSlider {
 }
 
 @Component({
+    imports: [KbqSlider, KbqInputSlider, ReactiveFormsModule],
+    template: `
+        @if (withEditor) {
+            <kbq-input-slider range min="20" [max]="max()" [formControl]="control" (valueCommit)="commit($event)" />
+        } @else {
+            <kbq-slider range min="20" [max]="max()" [formControl]="control" (valueCommit)="commit($event)" />
+        }
+    `
+})
+class RequiredRangeSlider {
+    withEditor = false;
+    readonly max = signal(80);
+    readonly control = new FormControl<[number, number] | null>(null, Validators.required);
+    readonly commit = vi.fn();
+}
+
+@Component({
     imports: [KbqSlider],
     template: '<kbq-slider showTooltip [value]="35" />',
     encapsulation: ViewEncapsulation.ShadowDom
@@ -771,6 +788,43 @@ describe('KbqSlider', () => {
             host.control.reset();
             expect(host.control.value).toBeNull();
             expect(host.control.hasError('required')).toBe(true);
+        });
+
+        it.each(['slider', 'input-slider'])('keeps an initially empty %s range null until selection', async (kind) => {
+            const fixture = TestBed.createComponent(RequiredRangeSlider);
+            const host = fixture.componentInstance;
+            const change = vi.fn();
+            const thumbs = (): HTMLInputElement[] => [...fixture.nativeElement.querySelectorAll('input[type=range]')];
+
+            host.withEditor = kind === 'input-slider';
+            host.control.valueChanges.subscribe(change);
+            await fixture.whenStable();
+            expect(thumbs().map(({ value }) => value)).toEqual(['20', '80']);
+            expect(host.control.value).toBeNull();
+            expect(host.control.hasError('required')).toBe(true);
+
+            host.max.set(90);
+            await fixture.whenStable();
+            expect(thumbs().map(({ value }) => value)).toEqual(['20', '90']);
+            const [lower] = thumbs();
+
+            lower.focus();
+            lower.blur();
+            expect(host.control.value).toBeNull();
+            expect(change).not.toHaveBeenCalled();
+
+            lower.focus();
+            dispatchKeyboardEvent(lower, 'keydown', HOME);
+            dispatchKeyboardEvent(lower, 'keyup', HOME);
+            expect(host.control.value).toEqual([20, 90]);
+            expect(host.control.valid).toBe(true);
+            expect(change).toHaveBeenCalledExactlyOnceWith([20, 90]);
+            expect(host.commit).toHaveBeenCalledExactlyOnceWith({ value: [20, 90], source: 'keyboard' });
+
+            host.control.reset();
+            await fixture.whenStable();
+            expect(thumbs().map(({ value }) => value)).toEqual(['20', '90']);
+            expect(host.control.value).toBeNull();
         });
 
         it.each([

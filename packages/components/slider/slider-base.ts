@@ -71,6 +71,9 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     /** Selected number or ordered range. Defaults to `0`. */
     readonly valueInput = input<T>(undefined, { alias: 'value' });
 
+    /** Shows two thumbs for a null form value. Defaults to `false`. */
+    readonly range = input<boolean, BooleanInput>(false, { transform: booleanAttribute });
+
     /** Lower bound of the scale. Defaults to `0`. */
     readonly min = input<number, NumberInput>(this.options.min, { transform: numberAttribute });
 
@@ -155,9 +158,15 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         marks: this.marks(),
         minDistance: this.minDistance()
     }));
+    protected readonly bounds = computed(() => sliderBounds(this.settings()));
 
     /** Current selection on the configured scale. */
-    readonly value = computed(() => sliderNormalize(this.current(), this.settings()) as KbqSliderSelection<T>);
+    readonly value = computed(() => {
+        const selection: KbqSliderValue =
+            this.formValueMissing() && this.range() ? [this.bounds().min, this.bounds().max] : this.current();
+
+        return sliderNormalize(selection, this.settings()) as KbqSliderSelection<T>;
+    });
 
     /** Effective ID used by the host and its accessible labels. */
     readonly id = computed(() => this.idInput() || this.uid);
@@ -188,7 +197,6 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     protected readonly description = computed(
         () => [this.ariaDescribedby(), ...this.describedByIds()].filter(Boolean).join(' ') || null
     );
-    protected readonly bounds = computed(() => sliderBounds(this.settings()));
     protected readonly values = computed<readonly [number] | readonly [number, number]>(() => {
         const value = this.value();
 
@@ -255,7 +263,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     writeValue(value: KbqSliderValue | null): void {
         this.formValueMissing.set(value === null);
         this.current.set(
-            value ?? (typeof this.value() === 'number' ? this.bounds().min : [this.bounds().min, this.bounds().max])
+            value ?? (typeof this.current() === 'number' ? this.bounds().min : [this.bounds().min, this.bounds().max])
         );
     }
 
