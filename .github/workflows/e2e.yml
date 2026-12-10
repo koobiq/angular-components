@@ -37,6 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # The merge commit of a pull request and its parents: the burn-in below diffs it against the base.
           fetch-depth: 2
       # No setup-node and no browser install: node is already on the runner, tools/e2e/run.js only
@@ -131,6 +132,8 @@ jobs:
       contents: read # for actions/checkout to read the repository
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/build-packages
       - uses: ./.github/actions/build-docs
