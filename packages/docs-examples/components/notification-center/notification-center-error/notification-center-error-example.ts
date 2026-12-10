@@ -27,7 +27,7 @@ import { KbqLink } from '@koobiq/components/link';
 import { KbqNavbarModule } from '@koobiq/components/navbar';
 import { KbqNotificationCenterModule, KbqNotificationCenterService } from '@koobiq/components/notification-center';
 import { KbqTopBarModule } from '@koobiq/components/top-bar';
-import { KbqVisualModule } from '@koobiq/components/visual';
+import { KbqVisual } from '@koobiq/components/visual';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { createNotifications } from '../create-notifications';
 import { TRANSLATIONS } from './l10n';
@@ -67,7 +67,7 @@ enum NavbarIcItems {
         LuxonDateModule,
         KbqFormattersModule,
         KbqNavbarModule,
-        KbqVisualModule
+        KbqVisual
     ],
     templateUrl: './notification-center-error-example.html',
     styles: `

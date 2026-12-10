@@ -1,20 +1,19 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
-import type { VisualName, VisualSize } from '@koobiq/visuals/types';
-import { KbqVisual } from './visual';
+import type { KbqVisualName } from '@koobiq/visuals/types';
+import { KbqVisual, kbqVisualProvider } from './visual';
 
 @Component({
     selector: 'visual-test-host',
     imports: [KbqVisual],
     template: `
-        <kbq-visual [alt]="alt()" [basePath]="basePath()" [colorScheme]="scheme()" [name]="name()" [size]="size()" />
+        <kbq-visual [alt]="alt()" [basePath]="basePath()" [colorScheme]="scheme()" [name]="name()" />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class VisualTestHost {
-    readonly name = signal<VisualName>('empty');
-    readonly size = signal<VisualSize>(192);
+    readonly name = signal<KbqVisualName>('empty_192');
     readonly alt = signal('No groups');
     readonly scheme = signal<KbqThemeColorScheme | undefined>(undefined);
     readonly basePath = signal<string | undefined>(undefined);
@@ -33,7 +32,10 @@ describe('KbqVisual', () => {
         fixture.nativeElement.querySelector('img');
 
     beforeEach(() => {
-        TestBed.configureTestingModule({ imports: [VisualTestHost] });
+        TestBed.configureTestingModule({
+            imports: [VisualTestHost],
+            providers: [kbqVisualProvider({ basePath: 'assets/images' })]
+        });
     });
 
     it('points the image at the light file of the current color scheme', () => {
@@ -62,21 +64,34 @@ describe('KbqVisual', () => {
 
         fixture.componentInstance.scheme.set('dark');
         fixture.componentInstance.basePath.set('https://koobiq.io/assets/images');
-        fixture.componentInstance.size.set(256);
+        fixture.componentInstance.name.set('empty_256');
         fixture.detectChanges();
 
         expect(image(fixture)?.getAttribute('src')).toBe('https://koobiq.io/assets/images/dark/empty_256.webp');
+        expect(image(fixture)?.getAttribute('width')).toBe('256');
     });
 
-    it('renders nothing and warns when the pair is not in the catalog', () => {
+    it('renders nothing and warns when the name is not in the catalog', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const fixture = create();
 
-        fixture.componentInstance.size.set(128 as VisualSize);
+        fixture.componentInstance.name.set('empty_128' as KbqVisualName);
         fixture.detectChanges();
 
         expect(image(fixture)).toBeNull();
-        expect(warn).toHaveBeenCalledWith('KbqVisual: "empty" has no file at size 128.');
+        expect(warn).toHaveBeenCalledWith('KbqVisual: "empty_128" is not in the catalog.');
+        warn.mockRestore();
+    });
+
+    it('renders nothing and warns when the base path is missing', () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [VisualTestHost] });
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const fixture = create();
+
+        expect(image(fixture)).toBeNull();
+        expect(warn).toHaveBeenCalledWith('KbqVisual: provide kbqVisualProvider or set basePath.');
         warn.mockRestore();
     });
 

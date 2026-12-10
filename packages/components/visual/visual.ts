@@ -11,47 +11,46 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
-import type { VisualName, VisualSize } from '@koobiq/visuals/types';
-import { isVisualPair } from '@koobiq/visuals/types';
+import { kbqIsVisualName, type KbqVisualName, kbqVisualSizeByName } from '@koobiq/visuals/types';
 
-/** URL prefix of the served `light/` and `dark/` visual files. Defaults to `assets/images`. */
-export const KBQ_VISUAL_BASE_PATH = new InjectionToken<string>('KBQ_VISUAL_BASE_PATH', {
-    providedIn: 'root',
-    factory: () => 'assets/images'
-});
+/** URL prefix of the served `light/` and `dark/` visual files. */
+export const KBQ_VISUAL_BASE_PATH = new InjectionToken<string>('KBQ_VISUAL_BASE_PATH');
+
+/** Configuration of `kbqVisualProvider`. */
+export type KbqVisualConfig = {
+    /** Directory that contains `light/` and `dark/`. */
+    basePath: string;
+};
 
 /** Sets `KBQ_VISUAL_BASE_PATH` for the application. */
-export const kbqVisualProvider = (config: { basePath: string }): Provider => ({
+export const kbqVisualProvider = (config: KbqVisualConfig): Provider => ({
     provide: KBQ_VISUAL_BASE_PATH,
     useValue: config.basePath
 });
 
-const reportedPairs = new Set<string>();
+const reportedNames = new Set<string>();
+let reportedMissingBasePath = false;
 
-type VisualSizeInput = VisualSize | `${VisualSize}`;
-
-const visualSizeAttribute = (value: VisualSizeInput): VisualSize => Number(value) as VisualSize;
-
-/** URL of a catalog pair for one color scheme, plus the retina `srcset`. */
+/** URL of a catalog name for one color scheme, plus the retina `srcset`. */
 const visualFile = (
-    name: VisualName,
-    size: VisualSize,
+    name: KbqVisualName,
     colorScheme: KbqThemeColorScheme,
     basePath: string
-): { src: string; srcset: string } => {
-    const prefix = `${basePath.replace(/\/+$/, '')}/${colorScheme}/${name}_${size}`;
+): { src: string; srcset: string; size: number } => {
+    const prefix = `${basePath.replace(/\/+$/, '')}/${colorScheme}/${name}`;
     const src = `${prefix}.webp`;
 
-    return { src, srcset: `${src} 1x, ${prefix}@2x.webp 2x` };
+    return { src, srcset: `${src} 1x, ${prefix}@2x.webp 2x`, size: kbqVisualSizeByName[name] };
 };
 
 /**
  * A library picture from `@koobiq/visuals` for the current color scheme.
  *
- * `name` and `size` select a file from `@koobiq/visuals/types`. A pair the catalog does not list renders nothing.
+ * `name` is a Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
+ * A name the catalog does not list renders nothing.
  *
  * ```html
- * <kbq-visual name="empty" size="192" alt="No groups" />
+ * <kbq-visual name="empty_192" alt="No groups" />
  * ```
  */
 @Component({
@@ -67,16 +66,10 @@ const visualFile = (
 })
 export class KbqVisual {
     private readonly theme = inject(KbqThemeService);
-    private readonly configuredBasePath = inject(KBQ_VISUAL_BASE_PATH);
+    private readonly configuredBasePath = inject(KBQ_VISUAL_BASE_PATH, { optional: true });
 
-    /** Visual name from `@koobiq/visuals/types`. */
-    readonly name = input.required<VisualName>();
-
-    /**
-     * Visual size from `@koobiq/visuals/types`. The file exists only when `visualCatalog` lists this size for `name`.
-     * Defaults to `192`.
-     */
-    readonly size = input<VisualSize, VisualSizeInput>(192, { transform: visualSizeAttribute });
+    /** Visual Name from `@koobiq/visuals/types`. */
+    readonly name = input.required<KbqVisualName>();
 
     /** Text alternative of the picture. */
     readonly alt = input.required<string>();
@@ -90,16 +83,11 @@ export class KbqVisual {
     /** @docs-private */
     protected readonly source = computed(() => {
         const name = this.name();
-        const size = this.size();
+        const basePath = this.basePath() ?? this.configuredBasePath ?? undefined;
 
-        if (!isVisualPair(name, size)) return null;
+        if (!basePath || !kbqIsVisualName(name)) return null;
 
-        return visualFile(
-            name,
-            size,
-            this.colorScheme() ?? this.theme.colorScheme(),
-            this.basePath() ?? this.configuredBasePath
-        );
+        return visualFile(name, this.colorScheme() ?? this.theme.colorScheme(), basePath);
     });
 
     constructor() {
@@ -107,18 +95,19 @@ export class KbqVisual {
 
         effect(() => {
             const name = this.name();
-            const size = this.size();
+            const basePath = this.basePath() ?? this.configuredBasePath ?? undefined;
 
-            if (isVisualPair(name, size)) return;
+            if (!basePath && !reportedMissingBasePath) {
+                reportedMissingBasePath = true;
+                // eslint-disable-next-line no-console
+                console.warn('KbqVisual: provide kbqVisualProvider or set basePath.');
+            }
 
-            const key = `${name}:${size}`;
+            if (kbqIsVisualName(name) || reportedNames.has(name)) return;
 
-            if (reportedPairs.has(key)) return;
-
-            reportedPairs.add(key);
-            // A missing catalog pair would otherwise request a file that does not exist.
+            reportedNames.add(name);
             // eslint-disable-next-line no-console
-            console.warn(`KbqVisual: "${name}" has no file at size ${size}.`);
+            console.warn(`KbqVisual: "${name}" is not in the catalog.`);
         });
     }
 }
