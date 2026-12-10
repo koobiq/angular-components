@@ -161,6 +161,10 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private readonly tooltips = viewChildren(KbqTooltipTrigger);
 
     private readonly direction = signal(this.directionality?.value ?? 'ltr');
+    private readonly discreteStops = computed(() => (this.step() === null ? sliderStops(this.settings()) : []), {
+        equal: (previous, next) =>
+            previous.length === next.length && previous.every((stop, index) => stop === next[index])
+    });
     private readonly filledRanges = computed<readonly (readonly [number, number])[]>(() => {
         const values = this.values();
         const { min, max } = this.bounds();
@@ -263,8 +267,12 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         this.disabled();
         this.readonly();
 
-        // A changed configuration ends the old gesture before its geometry or value shape can drift.
-        this.settings();
+        // Marks only constrain selection when they define the selectable stops.
+        this.min();
+        this.max();
+        this.step();
+        this.minDistance();
+        this.discreteStops();
         this.thumbCollisionBehavior();
         this.vertical();
         this.reversed();

@@ -322,6 +322,84 @@ describe('KbqSlider', () => {
             expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 2, source: 'keyboard' });
         });
 
+        it.each([
+            { step: 1, marks: [{ value: 12, label: 'Updated label' }] },
+            { step: null, marks: [{ value: 12, label: 'Updated label' }, { value: 10 }, { value: 11 }, { value: 11 }] }
+        ])('keeps keyboard navigation active when marks are replaced with step $step', ({ step, marks }) => {
+            fixture.componentRef.setInput('step', step);
+            fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 11 }, { value: 12 }]);
+            fixture.componentRef.setInput('value', 10);
+            fixture.detectChanges();
+            const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+            const commits = vi.fn();
+
+            fixture.componentInstance.valueCommit.subscribe(commits);
+            input.focus();
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            expect(fixture.componentInstance.value()).toBe(11);
+
+            fixture.componentRef.setInput('marks', marks);
+            fixture.detectChanges();
+            expect(fixture.componentInstance.value()).toBe(11);
+            expect(fixture.nativeElement.textContent).toContain('Updated label');
+
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            expect(commits).not.toHaveBeenCalled();
+            dispatchKeyboardEvent(input, 'keyup', RIGHT_ARROW);
+            expect(fixture.componentInstance.value()).toBe(12);
+            expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 12, source: 'keyboard' });
+        });
+
+        it('keeps dragging when marks are replaced with the same discrete stops', () => {
+            fixture.componentRef.setInput('step', null);
+            fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 40 }, { value: 70 }]);
+            fixture.componentRef.setInput('value', 10);
+            fixture.detectChanges();
+            const surface: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__surface');
+            const rail: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__rail');
+            const commits = vi.fn();
+
+            fixture.componentInstance.valueCommit.subscribe(commits);
+            vi.spyOn(rail, 'getBoundingClientRect').mockImplementation(() =>
+                rail.isConnected ? new DOMRect(0, 0, 100, 10) : new DOMRect()
+            );
+            surface.setPointerCapture = vi.fn();
+            surface.hasPointerCapture = () => true;
+            surface.releasePointerCapture = vi.fn();
+            surface.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 40, isPrimary: true }));
+            expect(fixture.componentInstance.value()).toBe(40);
+
+            fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 40 }, { value: 70 }]);
+            fixture.detectChanges();
+            expect(surface.releasePointerCapture).not.toHaveBeenCalled();
+
+            surface.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 70, isPrimary: true }));
+            surface.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 70, isPrimary: true }));
+            expect(surface.releasePointerCapture).toHaveBeenCalledExactlyOnceWith(1);
+            expect(fixture.componentInstance.value()).toBe(70);
+            expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 70, source: 'pointer' });
+        });
+
+        it('cancels a keyboard gesture when the discrete stops change', () => {
+            fixture.componentRef.setInput('step', null);
+            fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 20 }, { value: 30 }]);
+            fixture.componentRef.setInput('value', 10);
+            fixture.detectChanges();
+            const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+            const commits = vi.fn();
+
+            fixture.componentInstance.valueCommit.subscribe(commits);
+            input.focus();
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            expect(fixture.componentInstance.value()).toBe(20);
+
+            fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 25 }, { value: 30 }]);
+            fixture.detectChanges();
+            dispatchKeyboardEvent(input, 'keyup', RIGHT_ARROW);
+            expect(fixture.componentInstance.value()).toBe(10);
+            expect(commits).not.toHaveBeenCalled();
+        });
+
         it('rolls back keyboard edits on Escape without committing', () => {
             const commits = vi.fn();
 
