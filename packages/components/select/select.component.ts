@@ -31,6 +31,7 @@ import {
     type AfterContentChecked,
     type AfterContentInit,
     afterNextRender,
+    afterRenderEffect,
     type AfterRenderRef,
     type AfterViewChecked,
     booleanAttribute,
@@ -107,6 +108,7 @@ import {
     KBQ_SELECT_LOCALE_CONFIGURATION,
     KBQ_SELECT_SCROLL_STRATEGY,
     KBQ_SELECT_SEARCH_POPUP,
+    KBQ_SELECT_TRIGGER_BRIDGE,
     KbqAbstractSelect,
     KbqComponentColors,
     KbqErrorStateTracker,
@@ -134,6 +136,7 @@ import {
     KbqSelectSearch,
     KbqSelectSearchEmptyResult,
     KbqSelectTrigger,
+    type KbqSelectTriggerBridge,
     type KbqSiblingPopup,
     kbqSiblingPopupProvider,
     KbqVirtualOption,
@@ -263,6 +266,7 @@ export const minimumTimeToDisplayLoading = 300;
         }),
         { provide: KBQ_OPTION_PARENT_COMPONENT, useExisting: KbqSelect },
         { provide: KBQ_SELECT_SEARCH_POPUP, useFactory: () => inject(KbqSelect).searchFieldPopup },
+        { provide: KBQ_SELECT_TRIGGER_BRIDGE, useFactory: () => inject(KbqSelect).triggerBridge },
         { provide: KBQ_PARENT_POPUP, useExisting: KbqSelect },
         kbqSiblingPopupProvider(KbqSelect),
         KbqSelectHiddenItemsMeasurer
@@ -273,17 +277,18 @@ export const minimumTimeToDisplayLoading = 300;
         '[attr.tabindex]': 'tabIndex',
         '[attr.disabled]': 'disabledAttribute()',
         // The select is not a native control, so its role, states and the relationship with the panel it
-        // owns have to be exposed explicitly.
-        role: 'combobox',
-        'aria-haspopup': 'listbox',
-        '[attr.aria-expanded]': 'panelOpen',
-        '[attr.aria-controls]': 'panelOpen ? panelId : null',
-        '[attr.aria-labelledby]': 'ariaLabelledby',
-        '[attr.aria-label]': 'resolvedAriaLabel',
-        '[attr.aria-invalid]': 'errorState()',
-        '[attr.aria-required]': 'required()',
-        '[attr.aria-disabled]': 'disabled()',
+        // owns have to be exposed explicitly — unless delegated to a focusable projected trigger.
+        '[attr.role]': 'hasDelegatedTrigger() ? null : "combobox"',
+        '[attr.aria-haspopup]': 'hasDelegatedTrigger() ? null : "listbox"',
+        '[attr.aria-expanded]': 'hasDelegatedTrigger() ? null : panelOpen',
+        '[attr.aria-controls]': 'hasDelegatedTrigger() ? null : hostAriaControls()',
+        '[attr.aria-labelledby]': 'hasDelegatedTrigger() ? null : ariaLabelledby',
+        '[attr.aria-label]': 'hasDelegatedTrigger() ? null : resolvedAriaLabel',
+        '[attr.aria-invalid]': 'hasDelegatedTrigger() ? null : errorState()',
+        '[attr.aria-required]': 'hasDelegatedTrigger() ? null : required()',
+        '[attr.aria-disabled]': 'hasDelegatedTrigger() ? null : disabled()',
         class: 'kbq-select',
+        '[class.kbq-active]': 'panelOpen',
         '[class.kbq-select_multiple]': 'multiple',
         '[class.kbq-select_multiline]': 'multiline()',
         '[class.kbq-disabled]': 'disabledClass()',
@@ -442,9 +447,11 @@ export class KbqSelect
 
     /** User-supplied override of the trigger element for custom rendering. */
     readonly customTrigger = contentChild(KbqSelectTrigger);
+    private readonly customTriggerElement = contentChild(KbqSelectTrigger, { read: ElementRef });
 
     /** User-supplied matcher component for custom value matching logic. */
     readonly customMatcher = contentChild(KbqSelectMatcher);
+    private readonly customMatcherElement = contentChild(KbqSelectMatcher, { read: ElementRef });
 
     /** Custom template reference for rendering tag content. */
     readonly customTagTemplateRef = contentChild('kbqSelectTagContent', { read: TemplateRef });
@@ -942,6 +949,35 @@ export class KbqSelect
     private readonly panelOpenValue = signal(false);
     private readonly emptyValue = signal(false);
 
+    /**
+     * Focusable projected trigger that currently owns the combobox, or `null` when the host does.
+     * Published from `afterRenderEffect`, after this render's host bindings, so the `role` change is a
+     * new pass rather than an NG0100 inside the one that discovered the trigger.
+     */
+    private readonly delegatedTrigger = signal<HTMLElement | null>(null);
+
+    /**
+     * Trigger state delegated to a focusable projected `kbq-select-matcher` or `kbq-select-trigger`
+     * when the select host opts out of the tab order via `[tabIndex]="-1"`.
+     *
+     * Declared after `panelOpenValue`: the bridge reads that signal while this field initializes,
+     * and class fields run in source order.
+     *
+     * @docs-private
+     */
+    readonly triggerBridge: KbqSelectTriggerBridge = {
+        isDelegatedTarget: (element) => this.delegatedTrigger() === element,
+        panelOpen: this.panelOpenValue.asReadonly(),
+        ariaControls: () => this.hostAriaControls(),
+        ariaLabelledby: () => this.ariaLabelledby,
+        ariaLabel: () => this.resolvedAriaLabel,
+        ariaInvalid: () => this.errorState(),
+        ariaRequired: () => this.required(),
+        ariaDisabled: () => this.disabled(),
+        onTriggerFocus: () => this.onFocus(),
+        onTriggerBlur: () => this.onBlur()
+    };
+
     /** @docs-private */
     protected readonly disabledAttribute = computed(() => this.disabled() || null);
 
@@ -1247,6 +1283,28 @@ export class KbqSelect
     constructor() {
         super();
 
+        // After the DOM this render produced. Reads the signals that add, remove or disable the projected
+        // trigger, including a local `empty()` change under OnPush, and skips `getComputedStyle` until one
+        // of them changes. Writing the signal here is a later pass, so host `role` does not change mid-check.
+        afterRenderEffect(() => {
+            this.tabIndexInput();
+            this.empty();
+            this.customMatcher();
+            this.customMatcherElement();
+            this.customTrigger();
+            this.customTriggerElement();
+            this.trigger();
+            this.disabled();
+
+            const resolved = this.resolveDelegatedTrigger();
+
+            untracked(() => {
+                if (resolved !== this.delegatedTrigger()) {
+                    this.delegatedTrigger.set(resolved);
+                }
+            });
+        });
+
         // Over the list that the content fills later, so that the manager exists from the start. Its options depend on
         // the projected search field, and `initKeyManager()` sets them once the content is initialized.
         this.keyManager = new ActiveDescendantKeyManager<KbqOption>(this.navigableOptions);
@@ -1343,6 +1401,14 @@ export class KbqSelect
             // Note: we provide the value accessor through here, instead of
             // the `providers` to avoid running into a circular import.
             this.ngControl.valueAccessor = this;
+        }
+
+        // Inside `kbq-form-field`, the form field monitors its own subtree and hides its focus ring
+        // whenever a descendant carries `.cdk-keyboard-focused`, so only a standalone select monitors
+        // its own host.
+        if (!this.parentFormField) {
+            void this.focusMonitor.monitor(this.elementRef.nativeElement, false);
+            this.destroyRef.onDestroy(() => this.focusMonitor.stopMonitoring(this.elementRef.nativeElement));
         }
 
         afterNextRender(() => {
@@ -1890,7 +1956,70 @@ export class KbqSelect
 
     /** Focuses the select element. */
     focus(): void {
-        this.elementRef.nativeElement.focus();
+        const target = this.getFocusTarget();
+        const origin = this.inputModalityDetector.mostRecentModality ?? 'program';
+
+        this.focusMonitor.focusVia(target, origin);
+    }
+
+    /** @docs-private */
+    protected hasDelegatedTrigger(): boolean {
+        return this.delegatedTrigger() !== null;
+    }
+
+    /** @docs-private */
+    protected hostAriaControls(): string | null {
+        return this.panelOpen && !!this.panel() ? this.panelId : null;
+    }
+
+    private getFocusTarget(): HTMLElement {
+        // The render effect may not have published the trigger yet. Resolving here covers `focus()` in the
+        // same turn as the first render, before that effect runs.
+        return this.delegatedTrigger() ?? this.resolveDelegatedTrigger() ?? this.elementRef.nativeElement;
+    }
+
+    /**
+     * Resolves the projected element that takes over focus, combobox ARIA and active state when the
+     * select host has `[tabIndex]="-1"`.
+     *
+     * Matches `select.html` precedence (`customMatcher` wins over `customTrigger`, and `customTrigger`
+     * is not rendered while `empty()`). Only a real, visible, enabled, tabbable DOM element qualifies;
+     * `ng-container` or a non-focusable `<kbq-select-matcher>` leaves the host in charge.
+     */
+    private resolveDelegatedTrigger(): HTMLElement | null {
+        if (this.tabIndexInput() >= 0) return null;
+
+        const candidate = this.customMatcher()
+            ? this.customMatcherElement()?.nativeElement
+            : !this.empty() && this.customTrigger()
+              ? this.customTriggerElement()?.nativeElement
+              : null;
+
+        return this.isDelegatableTriggerElement(candidate) ? candidate : null;
+    }
+
+    private isDelegatableTriggerElement(element: unknown): element is HTMLElement {
+        if (!this.isBrowser || !element || typeof element !== 'object') return false;
+
+        if ((element as Node).nodeType !== 1) return false;
+
+        const htmlElement = element as HTMLElement;
+        const triggerElement = this.trigger()?.nativeElement as HTMLElement | undefined;
+
+        if (!htmlElement.isConnected) return false;
+
+        if (triggerElement && !triggerElement.contains(htmlElement)) return false;
+
+        if (htmlElement.closest('[hidden]')) return false;
+
+        const style = this.window.getComputedStyle(htmlElement);
+
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+
+        return (
+            this.interactivityChecker.isFocusable(htmlElement, { ignoreVisibility: true }) &&
+            this.interactivityChecker.isTabbable(htmlElement)
+        );
     }
 
     /**

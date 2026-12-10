@@ -1394,4 +1394,265 @@ test.describe('KbqSelectModule', () => {
             await expect(page.locator('[kbqTagRemove]')).toHaveCount(0);
         });
     });
+
+    test.describe('delegated trigger', () => {
+        const delegated = (page: Page) => page.getByTestId('e2eDelegated');
+        const trigger = (page: Page) => page.getByTestId('trigger');
+        const plain = (page: Page) => page.getByTestId('e2ePlain');
+        const panel = (page: Page) => page.locator('.kbq-select__panel');
+
+        test.beforeEach(async ({ page }) => {
+            await page.goto('/E2eSelectDelegatedTrigger');
+        });
+
+        test('tabs through the button and the plain select without an extra stop', async ({ page }) => {
+            await page.getByTestId('before').focus();
+            await page.keyboard.press('Tab');
+            await expect(trigger(page)).toBeFocused();
+            await expect(trigger(page)).toHaveClass(/cdk-keyboard-focused/);
+            await expect(trigger(page)).toHaveCSS('outline-style', 'solid');
+            await expect(delegated(page)).not.toBeFocused();
+            await expect(delegated(page)).not.toHaveClass(/cdk-keyboard-focused/);
+
+            await page.keyboard.press('Tab');
+            await expect(page.getByTestId('after')).toBeFocused();
+
+            await page.keyboard.press('Tab');
+            await expect(page.getByTestId('before-plain')).toBeFocused();
+            await page.keyboard.press('Tab');
+            await expect(plain(page)).toBeFocused();
+            await expect(plain(page)).toHaveClass(/cdk-keyboard-focused/);
+            await expect(plain(page)).toHaveCSS('outline-style', 'solid');
+
+            await page.keyboard.press('Tab');
+            await expect(page.getByTestId('after-plain')).toBeFocused();
+        });
+
+        test('opens from Enter and Space and returns focus to the button', async ({ page }) => {
+            await trigger(page).focus();
+            await expect(trigger(page)).not.toHaveClass(/kbq-active/);
+
+            await page.keyboard.press('Enter');
+            await expect(panel(page)).toBeVisible();
+            await expect(trigger(page)).toHaveAttribute('aria-expanded', 'true');
+            await expect(trigger(page)).toHaveAttribute('aria-controls', /.+/);
+            await expect(trigger(page)).toHaveClass(/kbq-active/);
+            await expect(delegated(page)).not.toHaveAttribute('role');
+            await expect(trigger(page)).toHaveAttribute('role', 'combobox');
+            await expect(delegated(page).locator('[role="combobox"]')).toHaveCount(1);
+
+            await page.keyboard.press('Escape');
+            await expect(panel(page)).toHaveCount(0);
+            await expect(trigger(page)).toBeFocused();
+            await expect(trigger(page)).toHaveClass(/cdk-keyboard-focused/);
+            await expect(trigger(page)).not.toHaveClass(/kbq-active/);
+            await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false');
+            await expect(trigger(page)).not.toHaveAttribute('aria-controls');
+
+            await page.keyboard.press('Space');
+            await expect(panel(page)).toBeVisible();
+            await page.keyboard.press('Alt+ArrowUp');
+            await expect(panel(page)).toHaveCount(0);
+            await expect(trigger(page)).toBeFocused();
+            await expect(trigger(page)).toHaveClass(/cdk-keyboard-focused/);
+        });
+
+        test('returns keyboard focus after a keyboard selection and mouse focus after a click', async ({ page }) => {
+            await trigger(page).focus();
+            await page.keyboard.press('Enter');
+            await page.locator('.kbq-select__panel kbq-option').first().waitFor();
+            await page.keyboard.press('Enter');
+
+            await expect(panel(page)).toHaveCount(0);
+            await expect(trigger(page)).toBeFocused();
+            await expect(trigger(page)).toHaveClass(/cdk-keyboard-focused/);
+
+            await trigger(page).click();
+            await page.getByTestId('e2eOption-b').click();
+
+            await expect(panel(page)).toHaveCount(0);
+            await expect(trigger(page)).toBeFocused();
+            await expect(trigger(page)).not.toHaveClass(/cdk-keyboard-focused/);
+        });
+
+        test('returns to the button from the footer and keeps focus moved outside', async ({ page }) => {
+            await trigger(page).click();
+            await page.getByTestId('footer-stay').click();
+
+            await expect(panel(page)).toHaveCount(0);
+            await expect(trigger(page)).toBeFocused();
+
+            await trigger(page).click();
+            await page.getByTestId('footer-leave').click();
+
+            await expect(panel(page)).toHaveCount(0);
+            await expect(page.getByTestId('outside')).toBeFocused();
+            await expect(trigger(page)).not.toBeFocused();
+        });
+    });
+
+    test.describe('panel alignment at the viewport edge', () => {
+        const TOLERANCE = 2;
+        const MIN_PANEL_WIDTH = 200;
+        const triggerOf = (page: Page) => page.locator('[data-testid="e2eSelect"] .kbq-select__trigger');
+        const panelOf = (page: Page) => page.locator('.kbq-select__panel');
+
+        const pinEdge = async (page: Page, edge: 'left' | 'right' | 'center') => {
+            await page.evaluate((nextEdge) => {
+                const host = document.querySelector<HTMLElement>('[data-testid="e2eSelectEdge"]');
+
+                if (!host) return;
+
+                host.style.position = 'fixed';
+                host.style.top = '80px';
+                host.style.left = nextEdge === 'left' ? '0px' : 'auto';
+                host.style.right = nextEdge === 'right' ? '0px' : 'auto';
+
+                if (nextEdge === 'center') {
+                    host.style.left = '400px';
+                    host.style.right = 'auto';
+                }
+            }, edge);
+        };
+
+        const expectInsideViewport = (
+            rect: { x: number; y: number; width: number; height: number },
+            viewport: { width: number; height: number }
+        ) => {
+            expect(rect.x).toBeGreaterThanOrEqual(-TOLERANCE);
+            expect(rect.y).toBeGreaterThanOrEqual(-TOLERANCE);
+            expect(rect.x + rect.width).toBeLessThanOrEqual(viewport.width + TOLERANCE);
+            expect(rect.y + rect.height).toBeLessThanOrEqual(viewport.height + TOLERANCE);
+        };
+
+        const expectAligned = (panelEdge: number, triggerEdge: number) => {
+            expect(Math.abs(panelEdge - triggerEdge)).toBeLessThanOrEqual(TOLERANCE);
+        };
+
+        const openPanel = async (page: Page) => {
+            await page.getByTestId('e2eTrigger').click();
+            await panelOf(page).waitFor();
+        };
+
+        test('keeps the configured minimum away from the edge', async ({ page }) => {
+            await page.setViewportSize({ width: 1005, height: 720 });
+            await page.goto('/E2eSelectEdgeAlignment');
+            await pinEdge(page, 'center');
+            await openPanel(page);
+
+            const triggerBox = await box(triggerOf(page));
+            const panelBox = await box(panelOf(page));
+
+            expect(panelBox.width).toBeGreaterThanOrEqual(MIN_PANEL_WIDTH - TOLERANCE);
+            expectAligned(panelBox.x, triggerBox.x);
+            expectInsideViewport(panelBox, page.viewportSize()!);
+        });
+
+        for (const width of [1005, 375]) {
+            test(`keeps a narrow trigger's panel attached at the right edge in a ${width}px window`, async ({
+                page
+            }) => {
+                await page.setViewportSize({ width, height: 720 });
+                await page.goto('/E2eSelectEdgeAlignment');
+                await pinEdge(page, 'right');
+                await openPanel(page);
+
+                const triggerBox = await box(triggerOf(page));
+                const panelBox = await box(panelOf(page));
+
+                expect(panelBox.width).toBeGreaterThanOrEqual(MIN_PANEL_WIDTH - TOLERANCE);
+                expectAligned(panelBox.x + panelBox.width, triggerBox.x + triggerBox.width);
+                expectInsideViewport(panelBox, page.viewportSize()!);
+            });
+        }
+
+        test('mirrors the narrow trigger at the left edge', async ({ page }) => {
+            await page.setViewportSize({ width: 1005, height: 720 });
+            await page.goto('/E2eSelectEdgeAlignment');
+            await pinEdge(page, 'left');
+            await openPanel(page);
+
+            const triggerBox = await box(triggerOf(page));
+            const panelBox = await box(panelOf(page));
+
+            expect(panelBox.width).toBeGreaterThanOrEqual(MIN_PANEL_WIDTH - TOLERANCE);
+            expectAligned(panelBox.x, triggerBox.x);
+            expectInsideViewport(panelBox, page.viewportSize()!);
+        });
+
+        test('flips a narrow RTL trigger at the left edge and keeps the right edge attached', async ({ page }) => {
+            await page.setViewportSize({ width: 1005, height: 720 });
+            await page.goto('/E2eSelectRtlEdgeAlignment');
+            await pinEdge(page, 'left');
+            await openPanel(page);
+
+            const triggerBox = await box(triggerOf(page));
+            const panelBox = await box(panelOf(page));
+
+            expect(panelBox.width).toBeGreaterThanOrEqual(MIN_PANEL_WIDTH - TOLERANCE);
+            expectAligned(panelBox.x, triggerBox.x);
+            expectInsideViewport(panelBox, page.viewportSize()!);
+
+            await page.keyboard.press('Escape');
+            await expect(panelOf(page)).toHaveCount(0);
+            await pinEdge(page, 'right');
+            await openPanel(page);
+
+            const rightTrigger = await box(triggerOf(page));
+            const rightPanel = await box(panelOf(page));
+
+            expect(rightPanel.width).toBeGreaterThanOrEqual(MIN_PANEL_WIDTH - TOLERANCE);
+            expectAligned(rightPanel.x + rightPanel.width, rightTrigger.x + rightTrigger.width);
+            expectInsideViewport(rightPanel, page.viewportSize()!);
+        });
+
+        test('shrinks the panel only when neither side can hold the minimum', async ({ page }) => {
+            await page.setViewportSize({ width: 160, height: 720 });
+            await page.goto('/E2eSelectEdgeAlignment');
+            await pinEdge(page, 'left');
+            await openPanel(page);
+
+            const panelBox = await box(panelOf(page));
+
+            expect(panelBox.width).toBeLessThan(MIN_PANEL_WIDTH - TOLERANCE);
+            expect(panelBox.width).toBeGreaterThan(40);
+            expectInsideViewport(panelBox, page.viewportSize()!);
+        });
+
+        test('repeats the same alignment after options change and after reopening', async ({ page }) => {
+            await page.setViewportSize({ width: 1005, height: 720 });
+            await page.goto('/E2eSelectEdgeAlignment');
+            await pinEdge(page, 'right');
+            await openPanel(page);
+
+            const firstTrigger = await box(triggerOf(page));
+            const firstPanel = await box(panelOf(page));
+
+            await page.getByTestId('e2eAddOption').click();
+            // The new option is in the DOM before `options.changes` (delayed by a tick) repositions the pane.
+            await expect(panelOf(page).locator('kbq-option')).toHaveCount(3);
+            await expect.poll(async () => (await panelOf(page).boundingBox())?.height ?? 0).not.toBe(firstPanel.height);
+
+            const addedTrigger = await box(triggerOf(page));
+            const addedPanel = await box(panelOf(page));
+
+            expectAligned(addedPanel.x + addedPanel.width, addedTrigger.x + addedTrigger.width);
+            expectAligned(addedPanel.x, firstPanel.x);
+            expectAligned(addedPanel.width, firstPanel.width);
+            expectInsideViewport(addedPanel, page.viewportSize()!);
+
+            await page.keyboard.press('Escape');
+            await expect(panelOf(page)).toHaveCount(0);
+            await openPanel(page);
+
+            const reopenedTrigger = await box(triggerOf(page));
+            const reopenedPanel = await box(panelOf(page));
+
+            expectAligned(reopenedPanel.x + reopenedPanel.width, reopenedTrigger.x + reopenedTrigger.width);
+            expectAligned(reopenedPanel.x, firstPanel.x);
+            expectAligned(reopenedPanel.width, firstPanel.width);
+            expect(Math.abs(reopenedTrigger.x - firstTrigger.x)).toBeLessThanOrEqual(TOLERANCE);
+            expectInsideViewport(reopenedPanel, page.viewportSize()!);
+        });
+    });
 });

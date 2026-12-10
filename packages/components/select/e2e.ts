@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/
 import { FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
 import { EMPTY } from 'rxjs';
 import { KbqBadgeModule } from '@koobiq/components/badge';
+import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -1056,3 +1057,118 @@ export class E2eSelectWithGroupsLabel {
 export class E2eSelectNativeTagRemove {
     value = ['steak', 'pizza'];
 }
+
+@Component({
+    selector: 'e2e-select-delegated-trigger',
+    imports: [KbqSelectModule, KbqButtonModule, ReactiveFormsModule],
+    template: `
+        <button data-testid="before" type="button">Before</button>
+        <kbq-select data-testid="e2eDelegated" aria-label="Delegated" [formControl]="control" [tabIndex]="-1">
+            <button kbq-button kbq-select-matcher data-testid="trigger" type="button">Pick</button>
+            <kbq-option data-testid="e2eOption-a" value="a">A</kbq-option>
+            <kbq-option data-testid="e2eOption-b" value="b">B</kbq-option>
+            <kbq-select-footer>
+                <button kbq-button data-testid="footer-stay" type="button">Stay</button>
+                <button kbq-button data-testid="footer-leave" type="button" (click)="focusOutside()">Leave</button>
+            </kbq-select-footer>
+        </kbq-select>
+        <button data-testid="after" type="button">After</button>
+        <button data-testid="before-plain" type="button">Before plain</button>
+        <kbq-select data-testid="e2ePlain" aria-label="Plain">
+            <kbq-option value="a">A</kbq-option>
+            <kbq-option value="b">B</kbq-option>
+        </kbq-select>
+        <button data-testid="after-plain" type="button">After plain</button>
+        <button id="outside" data-testid="outside" type="button">Outside</button>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 16px;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eSelectDelegatedTrigger'
+    }
+})
+export class E2eSelectDelegatedTrigger {
+    readonly control = new UntypedFormControl();
+
+    focusOutside(): void {
+        document.getElementById('outside')?.focus();
+    }
+}
+
+@Component({
+    selector: 'e2e-select-edge-alignment',
+    imports: [KbqSelectModule, KbqButtonModule],
+    template: `
+        <kbq-select data-testid="e2eSelect" aria-label="Edge" [panelMinWidth]="200" [tabIndex]="-1">
+            <button kbq-button kbq-select-matcher data-testid="e2eTrigger" type="button">Go</button>
+            <kbq-option value="a">A</kbq-option>
+            <kbq-option value="b">B</kbq-option>
+            @if (extra()) {
+                <kbq-option value="c">C</kbq-option>
+            }
+            <kbq-select-footer>
+                <button data-testid="e2eAddOption" type="button" (click)="addOption($event)">Add</button>
+            </kbq-select-footer>
+        </kbq-select>
+    `,
+    styles: `
+        :host {
+            display: block;
+            width: max-content;
+        }
+
+        kbq-select {
+            width: auto;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eSelectEdge'
+    }
+})
+export class E2eSelectEdgeAlignment {
+    readonly extra = signal(false);
+
+    /** Stays inside the open panel and does not let the footer's click close it. */
+    addOption(event: Event): void {
+        event.stopPropagation();
+        this.extra.set(true);
+    }
+}
+
+@Component({
+    selector: 'e2e-select-rtl-edge-alignment',
+    imports: [KbqSelectModule, KbqButtonModule],
+    template: `
+        <kbq-select data-testid="e2eSelect" aria-label="Edge" [panelMinWidth]="200" [tabIndex]="-1">
+            <button kbq-button kbq-select-matcher data-testid="e2eTrigger" type="button">Go</button>
+            <kbq-option value="a">A</kbq-option>
+            <kbq-option value="b">B</kbq-option>
+        </kbq-select>
+    `,
+    styles: `
+        :host {
+            display: block;
+            width: max-content;
+        }
+
+        kbq-select {
+            width: auto;
+        }
+    `,
+    providers: [{ provide: Directionality, useValue: { value: 'rtl', change: EMPTY } }],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        dir: 'rtl',
+        'data-testid': 'e2eSelectEdge'
+    }
+})
+export class E2eSelectRtlEdgeAlignment {}

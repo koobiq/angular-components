@@ -1,20 +1,25 @@
-﻿import { END, HOME, SPACE } from '@angular/cdk/keycodes';
+﻿import { coerceCssPixelValue } from '@angular/cdk/coercion';
+import { END, HOME, SPACE } from '@angular/cdk/keycodes';
 import {
     type CdkConnectedOverlay,
     type ConnectedPosition,
     FlexibleConnectedPositionStrategy,
     ScrollDispatcher
 } from '@angular/cdk/overlay';
+import { Platform } from '@angular/cdk/platform';
 import {
     booleanAttribute,
     ChangeDetectorRef,
+    DestroyRef,
     Directive,
-    type ElementRef,
+    effect,
+    ElementRef,
     EventEmitter,
     inject,
     InjectionToken,
     input,
     isWritableSignal,
+    Renderer2,
     type Signal,
     viewChild
 } from '@angular/core';
@@ -45,16 +50,231 @@ import { KbqSearchFieldBase } from '../search/search-field-base';
 import { KBQ_WINDOW } from '../tokens';
 import { KBQ_SELECT_SEARCH_MIN_OPTIONS_THRESHOLD, SELECT_PANEL_VIEWPORT_PADDING } from './constants';
 
+/**
+ * Trigger state delegated from `KbqSelect` to a focusable projected `kbq-select-matcher` or
+ * `kbq-select-trigger` element when the select host opts out of the tab order via `[tabIndex]="-1"`.
+ *
+ * @docs-private
+ */
+export interface KbqSelectTriggerBridge {
+    readonly isDelegatedTarget: (element: Element) => boolean;
+    readonly panelOpen: Signal<boolean>;
+    readonly ariaControls: () => string | null;
+    readonly ariaLabelledby: () => string | null;
+    readonly ariaLabel: () => string | null;
+    readonly ariaInvalid: () => boolean;
+    readonly ariaRequired: () => boolean;
+    readonly ariaDisabled: () => boolean;
+    readonly onTriggerFocus: () => void;
+    readonly onTriggerBlur: () => void;
+}
+
+/**
+ * Provides the delegated trigger contract from `KbqSelect` to projected `KbqSelectMatcher` and
+ * `KbqSelectTrigger` directives without coupling `core` to `KbqSelect`.
+ *
+ * @docs-private
+ */
+export const KBQ_SELECT_TRIGGER_BRIDGE = new InjectionToken<KbqSelectTriggerBridge>('KBQ_SELECT_TRIGGER_BRIDGE');
+
+/**
+ * Moves combobox semantics onto a real element. Host bindings cannot do this: `kbq-select-trigger`
+ * is also placed on `ng-container`, and Angular throws when a host binding writes an attribute there.
+ * Attribute and class updates run only while this element is the delegated target, so a matcher that
+ * stays presentational keeps whatever the template already set.
+ */
+function bindKbqSelectDelegatedTrigger(): void {
+    // The constructor runs during SSR. `Node` is not a global there, and delegation is off the server anyway.
+    if (!inject(Platform).isBrowser) return;
+
+    const bridge = inject(KBQ_SELECT_TRIGGER_BRIDGE, { optional: true });
+    const nativeElement = inject<ElementRef<unknown>>(ElementRef).nativeElement;
+    // `1` is `Node.ELEMENT_NODE`. A numeric compare keeps this safe if it ever runs where `Node` is missing.
+    // `ng-container` yields a comment, which must not receive attributes.
+    const element =
+        nativeElement && typeof nativeElement === 'object' && (nativeElement as { nodeType?: number }).nodeType === 1
+            ? (nativeElement as HTMLElement)
+            : null;
+
+    if (!bridge || !element) return;
+
+    const renderer = inject(Renderer2);
+    const initial = {
+        role: element.getAttribute('role'),
+        haspopup: element.getAttribute('aria-haspopup'),
+        expanded: element.getAttribute('aria-expanded'),
+        controls: element.getAttribute('aria-controls'),
+        invalid: element.getAttribute('aria-invalid'),
+        required: element.getAttribute('aria-required'),
+        disabled: element.getAttribute('aria-disabled')
+    };
+    let applied = false;
+    let holdsFocus = false;
+    let addedActiveClass = false;
+    let wroteLabel = false;
+    let wroteLabelledby = false;
+    let lastWrittenLabel: string | null = null;
+    let lastWrittenLabelledby: string | null = null;
+
+    const setAttribute = (name: string, value: string | null): void => {
+        if (value == null) {
+            renderer.removeAttribute(element, name);
+        } else {
+            renderer.setAttribute(element, name, value);
+        }
+    };
+
+    /**
+     * A name the template owns. Bindings such as `[attr.aria-label]` land after this constructor, so a
+     * snapshot taken here is still empty and must not be treated as the consumer's value.
+     */
+    const isConsumerOwned = (name: string, wrote: boolean, lastWritten: string | null): boolean => {
+        const current = element.getAttribute(name);
+
+        if (current == null) return false;
+
+        return !wrote || current !== lastWritten;
+    };
+
+    const writeName = (
+        name: string,
+        value: string | null,
+        wrote: boolean,
+        lastWritten: string | null
+    ): { wrote: boolean; lastWritten: string | null } => {
+        if (isConsumerOwned(name, wrote, lastWritten)) return { wrote, lastWritten };
+
+        setAttribute(name, value);
+
+        return { wrote: true, lastWritten: value };
+    };
+
+    const restore = (): void => {
+        setAttribute('role', initial.role);
+        setAttribute('aria-haspopup', initial.haspopup);
+        setAttribute('aria-expanded', initial.expanded);
+        setAttribute('aria-controls', initial.controls);
+        setAttribute('aria-invalid', initial.invalid);
+        setAttribute('aria-required', initial.required);
+        setAttribute('aria-disabled', initial.disabled);
+
+        if (wroteLabel && !isConsumerOwned('aria-label', wroteLabel, lastWrittenLabel)) {
+            setAttribute('aria-label', null);
+        }
+
+        if (wroteLabelledby && !isConsumerOwned('aria-labelledby', wroteLabelledby, lastWrittenLabelledby)) {
+            setAttribute('aria-labelledby', null);
+        }
+
+        wroteLabel = false;
+        wroteLabelledby = false;
+        lastWrittenLabel = null;
+        lastWrittenLabelledby = null;
+
+        if (addedActiveClass) {
+            renderer.removeClass(element, 'kbq-active');
+            addedActiveClass = false;
+        }
+    };
+
+    const releaseFocus = (): void => {
+        if (!holdsFocus) return;
+
+        holdsFocus = false;
+        bridge.onTriggerBlur();
+    };
+
+    effect(() => {
+        if (!bridge.isDelegatedTarget(element)) {
+            if (applied) {
+                applied = false;
+                restore();
+                releaseFocus();
+            }
+
+            return;
+        }
+
+        applied = true;
+
+        const expanded = bridge.panelOpen();
+
+        setAttribute('role', 'combobox');
+        setAttribute('aria-haspopup', 'listbox');
+        setAttribute('aria-expanded', String(expanded));
+        setAttribute('aria-controls', bridge.ariaControls());
+
+        const label = writeName('aria-label', bridge.ariaLabel(), wroteLabel, lastWrittenLabel);
+
+        wroteLabel = label.wrote;
+        lastWrittenLabel = label.lastWritten;
+
+        const labelledby = writeName(
+            'aria-labelledby',
+            bridge.ariaLabelledby(),
+            wroteLabelledby,
+            lastWrittenLabelledby
+        );
+
+        wroteLabelledby = labelledby.wrote;
+        lastWrittenLabelledby = labelledby.lastWritten;
+
+        setAttribute('aria-invalid', String(bridge.ariaInvalid()));
+        setAttribute('aria-required', String(bridge.ariaRequired()));
+        setAttribute('aria-disabled', String(bridge.ariaDisabled()));
+
+        if (expanded) {
+            if (!element.classList.contains('kbq-active')) {
+                renderer.addClass(element, 'kbq-active');
+                addedActiveClass = true;
+            }
+        } else if (addedActiveClass) {
+            renderer.removeClass(element, 'kbq-active');
+            addedActiveClass = false;
+        }
+    });
+
+    const onFocus = (): void => {
+        if (!bridge.isDelegatedTarget(element)) return;
+
+        holdsFocus = true;
+        bridge.onTriggerFocus();
+    };
+    const onBlur = (): void => {
+        if (!bridge.isDelegatedTarget(element)) return;
+
+        holdsFocus = false;
+        bridge.onTriggerBlur();
+    };
+
+    element.addEventListener('focus', onFocus);
+    element.addEventListener('blur', onBlur);
+    inject(DestroyRef).onDestroy(() => {
+        element.removeEventListener('focus', onFocus);
+        element.removeEventListener('blur', onBlur);
+    });
+}
+
 @Directive({
     selector: 'kbq-select-trigger, [kbq-select-trigger]'
 })
-export class KbqSelectTrigger {}
+export class KbqSelectTrigger {
+    /** @docs-private */
+    constructor() {
+        bindKbqSelectDelegatedTrigger();
+    }
+}
 
 @Directive({
     selector: 'kbq-select-matcher, [kbq-select-matcher]'
 })
 export class KbqSelectMatcher {
     readonly useDefaultHandlers = input<boolean, unknown>(true, { transform: booleanAttribute });
+
+    /** @docs-private */
+    constructor() {
+        bindKbqSelectDelegatedTrigger();
+    }
 }
 
 @Directive({
@@ -273,17 +493,11 @@ export abstract class KbqAbstractSelect {
         const leftOverflow = -overlayRect.left;
         const rightOverflow = overlayRect.right - windowWidth;
 
-        // If the element overflows on either side, reduce the offset to allow it to fit.
+        // If the element overflows on either side, adjust alignment and constrain width only when needed.
         if (leftOverflow > 0 || rightOverflow > 0) {
-            const [calculatedOffsetX = offsetX, overlayMaxWidth] = this.calculateOverlayOffsetX(offsetX);
+            const [calculatedOffsetX = offsetX] = this.calculateOverlayOffsetX(offsetX);
 
             offsetX = calculatedOffsetX;
-
-            if (overlayMaxWidth !== undefined) {
-                this.overlayDir.overlayRef.overlayElement.style.maxWidth = `${overlayMaxWidth}px`;
-                // reset the minWidth property
-                this.overlayDir.overlayRef.overlayElement.style.minWidth = '';
-            }
         }
 
         // Set the offset directly in order to avoid having to go through change detection and
@@ -295,28 +509,67 @@ export abstract class KbqAbstractSelect {
     }
 
     protected calculateOverlayOffsetX(baseOffsetX: number): number[] {
+        const triggerRect = this.getLiveTriggerRect();
+
         // Measured when the panel opens, which is what creates the overlay positioned here.
-        if (!this.triggerRect) return [baseOffsetX];
+        if (!triggerRect) return [baseOffsetX];
 
-        let offsetX = baseOffsetX;
-        const windowWidth = this.overlayDir.overlayRef?.hostElement.clientWidth;
-        const { left: leftIndent, right: triggerRight, width: triggerWidth } = this.triggerRect;
-        const { width: overlayRectWidth } = this.getOverlayRect();
-        const rightIndent = windowWidth - triggerRight;
-        // Setting direction of dropdown expansion
-        const isRightDirection = leftIndent <= rightIndent;
+        const overlayElement = this.overlayDir.overlayRef.overlayElement;
+        const windowWidth = this.overlayDir.overlayRef.hostElement.clientWidth;
+        const isRtl = this.overlayDir.overlayRef.getDirection() === 'rtl';
+        const { left: leftIndent, right: triggerRight, width: triggerWidth } = triggerRect;
+        const { width: initialOverlayWidth } = this.getOverlayRect();
+        const availableRight = Math.max(0, windowWidth - leftIndent - SELECT_PANEL_VIEWPORT_PADDING);
+        const availableLeft = Math.max(0, triggerRight - SELECT_PANEL_VIEWPORT_PADDING);
 
-        const indent = isRightDirection ? rightIndent : leftIndent;
-        const maxDropdownWidth = indent + triggerWidth - SELECT_PANEL_VIEWPORT_PADDING;
-        const overlayMaxWidth = overlayRectWidth < maxDropdownWidth ? overlayRectWidth : maxDropdownWidth;
+        // In LTR the default anchor expands rightward; in RTL it expands leftward.
+        // Flip to the opposite side without shrinking when the initial width fits there.
+        const expandRight = isRtl
+            ? initialOverlayWidth <= availableRight
+                ? true
+                : availableRight >= availableLeft
+            : initialOverlayWidth <= availableLeft
+              ? false
+              : availableRight >= availableLeft;
 
-        if (!isRightDirection) {
-            const leftOffset = triggerRight - overlayMaxWidth;
+        const maxDropdownWidth = expandRight ? availableRight : availableLeft;
+        let overlayMaxWidth: number | undefined;
 
-            offsetX -= leftIndent - leftOffset;
+        // Shrink only when neither side can fit the initial panel width.
+        if (initialOverlayWidth > maxDropdownWidth) {
+            overlayMaxWidth = maxDropdownWidth;
+            overlayElement.style.maxWidth = `${maxDropdownWidth}px`;
+            // Clear minWidth only when clamping: in CSS min-width overrides max-width.
+            overlayElement.style.minWidth = '';
         }
 
-        return [offsetX, overlayMaxWidth];
+        // Measure the resulting panel width after any width constraint is applied: `maxDropdownWidth`
+        // is an upper bound, not a minimum, so a content-sized panel may now be narrower than it.
+        const finalOverlayWidth = this.getOverlayRect().width;
+        let offsetX = baseOffsetX;
+
+        if (!isRtl && !expandRight) {
+            // LTR flipped to expand leftward: align panel right edge with trigger right edge.
+            offsetX += triggerWidth - finalOverlayWidth;
+        } else if (isRtl && expandRight) {
+            // RTL flipped to expand rightward: align panel left edge with trigger left edge.
+            offsetX += finalOverlayWidth - triggerWidth;
+        }
+
+        return overlayMaxWidth !== undefined ? [offsetX, overlayMaxWidth] : [offsetX];
+    }
+
+    private getLiveTriggerRect(): DOMRect | undefined {
+        const originElement = this.getOverlayOriginElement();
+        const liveRect = originElement?.getBoundingClientRect();
+
+        if (liveRect && (liveRect.width > 0 || liveRect.height > 0)) {
+            this.triggerRect = liveRect;
+
+            return liveRect;
+        }
+
+        return this.triggerRect;
     }
 
     protected getOverlayRect(): DOMRect {
@@ -324,9 +577,13 @@ export abstract class KbqAbstractSelect {
     }
 
     protected resetOverlay(): void {
+        const overlayElement = this.overlayDir.overlayRef.overlayElement;
+
         this.overlayDir.overlayRef.hostElement.classList.add(this.overlayPanelClass);
         this.overlayDir.offsetX = 0;
-        this.overlayDir.overlayRef.overlayElement.style.maxWidth = 'unset';
+        overlayElement.style.maxWidth = 'unset';
+        overlayElement.style.minWidth = coerceCssPixelValue(this.overlayMinWidth);
+        overlayElement.style.width = coerceCssPixelValue(this.overlayWidth);
         this.overlayDir.overlayRef.updatePosition();
     }
 
@@ -396,10 +653,9 @@ export abstract class KbqAbstractSelect {
         // component was destroyed has to be told apart by — `overlayRef` itself outlives disposal.
         if (!this.overlayDir?.overlayRef?.hostElement) return false;
 
-        // Only when the anchor actually moved. `setOverlayPosition()` is a one-shot: it clears the pane's
-        // `minWidth` and derives the panel offset from the width it had before that, so a second run over
-        // the same open measures a narrower pane. In RTL the pane's x is `documentWidth - (x + paneWidth)`,
-        // so that narrower measurement moves the panel; in LTR only `left` is written and nothing moves.
+        // Width is measured again from the restored min and max on every pass, so repeating
+        // `setOverlayPosition()` does not keep a cap from the previous one. Skip it when the anchor
+        // did not move: a resize that leaves the anchor alone only refits the height.
         if (!this.updatePanelAnchor()) return false;
 
         this.setOverlayPosition();
@@ -431,8 +687,9 @@ export abstract class KbqAbstractSelect {
 
     /**
      * An anchor change rebuilds the strategy and refits the pane. A resize that leaves the anchor alone
-     * still changes the room, and that refit must not repeat the width one-shot. Either way the visible
-     * list height changed, so the key manager's page size is measured again.
+     * still changes the room. That path only caps the height: width is measured again from the restored
+     * min and max when the anchor moves, and a cap from the previous pass is not kept. Either way the
+     * visible list height changed, so the key manager's page size is measured again.
      */
     private refitPanelAfterResize(): void {
         if (!this.tryReanchorPanel()) {
@@ -720,8 +977,8 @@ export abstract class KbqAbstractSelect {
     }
 
     /**
-     * Re-resolves the side against the stylesheet height, then caps the pane. Used when a resize did
-     * not move the anchor: `setOverlayPosition()` would repeat its width one-shot.
+     * Re-resolves the side against the stylesheet height, then caps the pane. The anchor did not
+     * move, so the horizontal offset is left as the last pass resolved it.
      */
     private refitPaneToViewport(): void {
         const overlayRef = this.overlayDir?.overlayRef;
