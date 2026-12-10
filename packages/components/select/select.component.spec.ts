@@ -11261,6 +11261,48 @@ describe('KbqSelect', () => {
             expect(pane.style.maxWidth).toBe('unset');
         });
 
+        it('should shrink a trigger that runs past the right edge and keep the left anchor', async () => {
+            const probe = await openProbe();
+            const pane = probe.overlayDir.overlayRef.overlayElement;
+
+            stubWidth(probe, 1200);
+            vi.spyOn(probe.overlayDir.overlayRef, 'getDirection').mockReturnValue('ltr');
+            vi.spyOn(probe, 'getLiveTriggerRect').mockReturnValue(
+                domRect({ left: 20, right: 1220, width: 1200, height: 32, bottom: 32 })
+            );
+            vi.spyOn(probe, 'getOverlayRect').mockReturnValue(domRect({ width: 1200, height: 80 }));
+            pane.style.minWidth = '1200px';
+
+            const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
+
+            // 1200 - 20 - 8. The trigger's right edge is off-screen, so it is not a place to align to.
+            expect(offset).toBe(0);
+            expect(maxWidth).toBe(1172);
+            expect(pane.style.maxWidth).toBe('1172px');
+            expect(pane.style.minWidth).toBe('');
+        });
+
+        it('should shrink an RTL panel toward the on-screen edge when the trigger starts off-screen', async () => {
+            const probe = await openProbe();
+            const pane = probe.overlayDir.overlayRef.overlayElement;
+
+            stubWidth(probe, 1200);
+            vi.spyOn(probe.overlayDir.overlayRef, 'getDirection').mockReturnValue('rtl');
+            vi.spyOn(probe, 'getLiveTriggerRect').mockReturnValue(
+                domRect({ left: -100, right: 1068, width: 1168, height: 32, bottom: 32 })
+            );
+            vi.spyOn(probe, 'getOverlayRect').mockReturnValue(domRect({ width: 1168, height: 80 }));
+            pane.style.minWidth = '1168px';
+
+            const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
+
+            // Right edge stays on the trigger. 1068 - 8 of room remains inside the viewport.
+            expect(offset).toBe(0);
+            expect(maxWidth).toBe(1060);
+            expect(pane.style.maxWidth).toBe('1060px');
+            expect(pane.style.minWidth).toBe('');
+        });
+
         it('should shrink only when neither side fits and offset from the width after the clamp', async () => {
             const probe = await openProbe();
             const pane = probe.overlayDir.overlayRef.overlayElement;

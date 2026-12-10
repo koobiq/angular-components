@@ -519,18 +519,31 @@ export abstract class KbqAbstractSelect {
         const isRtl = this.overlayDir.overlayRef.getDirection() === 'rtl';
         const { left: leftIndent, right: triggerRight, width: triggerWidth } = triggerRect;
         const { width: initialOverlayWidth } = this.getOverlayRect();
-        const availableRight = Math.max(0, windowWidth - leftIndent - SELECT_PANEL_VIEWPORT_PADDING);
-        const availableLeft = Math.max(0, triggerRight - SELECT_PANEL_VIEWPORT_PADDING);
+        const padding = SELECT_PANEL_VIEWPORT_PADDING;
+        // An edge that sits past the viewport is not an anchor. Counting the off-screen part as free
+        // room made a full-width trigger look like it fit, and the panel then stayed past the edge.
+        const leftOnScreen = leftIndent >= -1 && leftIndent <= windowWidth + 1;
+        const rightOnScreen = triggerRight >= -1 && triggerRight <= windowWidth + 1;
+        const anchoredLeft = Math.min(Math.max(leftIndent, 0), windowWidth);
+        const anchoredRight = Math.max(Math.min(triggerRight, windowWidth), 0);
+        const availableRight = Math.max(0, windowWidth - padding - anchoredLeft);
+        const availableLeft = Math.max(0, anchoredRight - padding);
+        const fitsRight = leftOnScreen && initialOverlayWidth <= availableRight;
+        const fitsLeft = rightOnScreen && initialOverlayWidth <= availableLeft;
 
-        // In LTR the default anchor expands rightward; in RTL it expands leftward.
-        // Flip to the opposite side without shrinking when the initial width fits there.
-        const expandRight = isRtl
-            ? initialOverlayWidth <= availableRight
-                ? true
-                : availableRight >= availableLeft
-            : initialOverlayWidth <= availableLeft
-              ? false
-              : availableRight >= availableLeft;
+        // Default anchor is the trigger's start edge: left in LTR, right in RTL. Flip without shrinking
+        // when the other side can hold the panel. When neither can, keep the edge that is still on screen.
+        let expandRight: boolean;
+
+        if (isRtl ? fitsLeft : fitsRight) {
+            expandRight = !isRtl;
+        } else if (isRtl ? fitsRight : fitsLeft) {
+            expandRight = isRtl;
+        } else if (leftOnScreen !== rightOnScreen) {
+            expandRight = leftOnScreen;
+        } else {
+            expandRight = availableRight >= availableLeft;
+        }
 
         const maxDropdownWidth = expandRight ? availableRight : availableLeft;
         let overlayMaxWidth: number | undefined;
