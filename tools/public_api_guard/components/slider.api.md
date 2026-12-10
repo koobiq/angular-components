@@ -12,6 +12,7 @@ import { DoCheck } from '@angular/core';
 import { ElementRef } from '@angular/core';
 import { ErrorStateMatcher } from '@koobiq/components/core';
 import { FocusMonitor } from '@angular/cdk/a11y';
+import { FocusOrigin } from '@angular/cdk/a11y';
 import * as i1 from '@koobiq/components/core';
 import { InjectionToken } from '@angular/core';
 import { KbqFormFieldControl } from '@koobiq/components/form-field';
@@ -33,6 +34,8 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue> extends K
     protected beginEdit(index: number): void;
     // (undocumented)
     protected readonly bigStep: _angular_core.Signal<number>;
+    // (undocumented)
+    protected commitEditor(index: number, origin?: FocusOrigin): void;
     readonly controlType = "input-slider";
     // (undocumented)
     protected readonly drafts: _angular_core.WritableSignal<(number | null)[]>;

@@ -168,12 +168,16 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
         return result?.index ?? index;
     }
 
+    protected commitEditor(index: number, origin: FocusOrigin = this.modality.mostRecentModality ?? 'program'): void {
+        const active = this.finishEdit(index);
+
+        if (active === index) this.beginEdit(index);
+        else this.focusEditor(active, origin);
+    }
+
     protected onEditorKey(event: KeyboardEvent, index: number): void {
         if (event.keyCode === ENTER) {
-            const active = this.finishEdit(index);
-
-            if (active === index) this.beginEdit(index);
-            else this.focusEditor(active, 'keyboard');
+            this.commitEditor(index, 'keyboard');
 
             return;
         }

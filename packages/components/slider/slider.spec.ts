@@ -1,5 +1,15 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
-import { END, ESCAPE, HOME, LEFT_ARROW, PAGE_DOWN, PAGE_UP, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
+import {
+    DOWN_ARROW,
+    END,
+    ESCAPE,
+    HOME,
+    LEFT_ARROW,
+    PAGE_DOWN,
+    PAGE_UP,
+    RIGHT_ARROW,
+    UP_ARROW
+} from '@angular/cdk/keycodes';
 import { Component, signal, ViewEncapsulation } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
@@ -1181,6 +1191,53 @@ describe('KbqSlider', () => {
             expect(escape()).toBe(true);
             expect(editor.value).toBe('0');
             expect(escape()).toBe(false);
+        });
+
+        it.each(['arrows', 'stepper'])('commits editor %s immediately and keeps typing as a draft', async (method) => {
+            const fixture = TestBed.createComponent(KbqInputSlider);
+            const slider = fixture.componentInstance;
+            const commits = vi.fn();
+
+            fixture.componentRef.setInput('value', 10);
+            fixture.componentRef.setInput('max', 11);
+            slider.valueCommit.subscribe(commits);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const editor: HTMLInputElement = fixture.nativeElement.querySelector('input.kbq-input');
+            const stepper: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('kbq-stepper .kbq-icon');
+            const step = (direction: 'up' | 'down') => {
+                if (method === 'arrows') {
+                    dispatchKeyboardEvent(editor, 'keydown', direction === 'up' ? UP_ARROW : DOWN_ARROW);
+                } else {
+                    const button = stepper[direction === 'up' ? 0 : 1];
+
+                    button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+                    button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+                }
+            };
+
+            editor.focus();
+            step('up');
+            expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 11, source: 'input' });
+            expect(dispatchKeyboardEvent(editor, 'keydown', ESCAPE).defaultPrevented).toBe(false);
+
+            step('up');
+            expect(commits).toHaveBeenCalledTimes(1);
+            step('down');
+            expect(commits).toHaveBeenNthCalledWith(2, { value: 10, source: 'input' });
+
+            editor.blur();
+            expect(commits).toHaveBeenCalledTimes(2);
+
+            editor.focus();
+            editor.value = '8';
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            await vi.waitFor(() => expect(slider.value()).toBe(8));
+            expect(commits).toHaveBeenCalledTimes(2);
+            editor.blur();
+            expect(commits).toHaveBeenCalledTimes(3);
+            expect(commits).toHaveBeenLastCalledWith({ value: 8, source: 'input' });
         });
 
         it('keeps subsequent fractional text while the editor stays focused after a form write', async () => {

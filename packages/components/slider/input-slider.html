@@ -20,6 +20,7 @@
                 (ngModelChange)="edit($event, $index)"
                 (focus)="beginEdit($index)"
                 (input)="startDraft()"
+                (stepped)="commitEditor($index)"
                 (blur)="finishEdit($index)"
                 (keydown)="onEditorKey($event, $index)"
             />

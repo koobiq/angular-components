@@ -31,6 +31,7 @@ import {
     input,
     NgZone,
     type OnDestroy,
+    output,
     type Provider,
     Renderer2,
     signal,
@@ -250,6 +251,9 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
      * `KbqInput` on the same element binds the native attribute. Defaults to `false`.
      */
     readonly readonly = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
+
+    /** Emits after the step value propagates to the form. @docs-private */
+    readonly stepped = output<void>();
 
     private readonly valueState = signal<number | null | undefined>(undefined);
     private readonly disabledState = signal(false);
@@ -626,6 +630,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
         this.valueState.set(res);
         this.cvaOnChange(res);
         this.valueChange.next(res);
+        this.stepped.emit();
     }
 
     stepDown(step: number) {
@@ -644,6 +649,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
         this.valueState.set(res);
         this.cvaOnChange(res);
         this.valueChange.next(res);
+        this.stepped.emit();
     }
 
     private isCtrlV = (event: KeyboardEvent) => {
