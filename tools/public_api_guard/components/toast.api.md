@@ -137,9 +137,9 @@ export class KbqToastContainerComponent extends CdkScrollable {
     // (undocumented)
     createTemplate(data: KbqToastData, template: TemplateRef<any>, onTop: boolean): EmbeddedViewRef<KbqToastTemplateContext>;
     // (undocumented)
-    createToast<C>(data: KbqToastData, componentType: Type<C>, onTop: boolean): ComponentRef<C>;
+    createToast<C>(data: KbqToastData, componentType: Type<C>, onTop: boolean, injector?: Injector): ComponentRef<C>;
     // (undocumented)
-    getInjector(data: KbqToastData): Injector;
+    getInjector(data: KbqToastData, injector?: Injector): Injector;
     // (undocumented)
     remove(viewRef: ViewRef): void;
     // (undocumented)
@@ -183,6 +183,13 @@ export class KbqToastModule {
     static ɵmod: i0.ɵɵNgModuleDeclaration<KbqToastModule, never, [typeof KbqToastComponent, typeof KbqToastCloseButton, typeof KbqToastContainerComponent], [typeof KbqToastComponent, typeof KbqToastCloseButton, typeof KbqToastContainerComponent]>;
 }
 
+// @public
+export interface KbqToastOptions {
+    duration?: number;
+    injector?: Injector;
+    onTop?: boolean;
+}
+
 // @public (undocumented)
 export enum KbqToastPosition {
     // (undocumented)
@@ -224,6 +231,10 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
     // (undocumented)
     showTemplate(data: KbqToastData, template: TemplateRef<any>, duration?: number, onTop?: boolean): {
         ref: EmbeddedViewRef<KbqToastTemplateContext>;
+        id: number;
+    };
+    showWithOptions(data: KbqToastData, options: KbqToastOptions): {
+        ref: ComponentRef<T>;
         id: number;
     };
     // (undocumented)

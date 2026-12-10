@@ -19,9 +19,11 @@ import {
     inject,
     Injectable,
     InjectionToken,
+    type InjectOptions,
     Injector,
     NgZone,
     type OnDestroy,
+    type ProviderToken,
     type Signal,
     signal,
     type TemplateRef,
@@ -51,6 +53,7 @@ import {
     KBQ_TOAST_CONFIG,
     KBQ_TOAST_STACK,
     KbqToastData,
+    type KbqToastOptions,
     KbqToastPosition,
     type KbqToastStack,
     type KbqToastTemplateContext
@@ -61,6 +64,30 @@ export const KBQ_TOAST_FACTORY = new InjectionToken('KBQ_TOAST_FACTORY', {
 });
 
 const CHECK_INTERVAL = 500;
+
+/** Sentinel distinguishing a missing token from an explicitly provided `null`, `false`, or `undefined`. */
+const NOT_FOUND = Symbol('KBQ_TOAST_INJECTOR_NOT_FOUND');
+
+/**
+ * Resolves tokens from `primary` (with its own parent chain) first, and falls back to `fallback` (with its
+ * own parent chain) only when `primary` returns the missing-token sentinel.
+ */
+class ToastFallbackInjector implements Injector {
+    constructor(
+        private readonly primary: Injector,
+        private readonly fallback: Injector
+    ) {}
+
+    get<T>(token: ProviderToken<T>, notFoundValue?: T, options?: InjectOptions): T {
+        const value = this.primary.get<T | typeof NOT_FOUND>(token, NOT_FOUND as T | typeof NOT_FOUND, options);
+
+        if (value !== NOT_FOUND) {
+            return value;
+        }
+
+        return this.fallback.get(token, notFoundValue as T, options);
+    }
+}
 
 let templateId = 0;
 
@@ -228,12 +255,45 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
         return untracked(() => this.addToast(data, duration, onTop));
     }
 
-    /** Body of `show()`. */
-    private addToast(data: KbqToastData, duration: number, onTop: boolean): { ref: ComponentRef<T>; id: number } {
+    /**
+     * Shows a toast component configured through an options object.
+     *
+     * When `options.injector` is provided, dependency lookup checks it first and falls back to the toast
+     * container's injector only when a token is not found. `KbqToastData` and `KBQ_TOAST_STACK` always
+     * resolve from the call arguments and the owning service's container. Passing an injector changes
+     * dependency lookup only: it does not change the declaration context, environment providers, or
+     * `self`/`host` resolution rules, and `DestroyRef` and `ElementRef` remain tied to the toast's own view.
+     *
+     * The caller owns `options.injector` and must keep it alive until the toast is actually destroyed,
+     * including its exit animation; the service neither destroys it nor subscribes to its lifecycle.
+     */
+    showWithOptions(data: KbqToastData, options: KbqToastOptions): { ref: ComponentRef<T>; id: number } {
+        const duration = options.duration ?? this.toastConfig.duration;
+        const onTop = options.onTop ?? this.toastConfig.onTop;
+
+        return untracked(() => this.addToast(data, duration, onTop, options.injector));
+    }
+
+    /** Body of `show()` and `showWithOptions()`. */
+    private addToast(
+        data: KbqToastData,
+        duration: number,
+        onTop: boolean,
+        injector?: Injector
+    ): { ref: ComponentRef<T>; id: number } {
         const previouslyFocused = this.document.activeElement as HTMLElement | null;
         const container = this.prepareContainer();
-        // The class generic is a hint: the runtime component is whatever `KBQ_TOAST_FACTORY` resolves to.
-        const componentRef = container.createToast<T>(data, this.toastFactory as Type<T>, onTop);
+        let componentRef: ComponentRef<T>;
+
+        try {
+            // The class generic is a hint: the runtime component is whatever `KBQ_TOAST_FACTORY` resolves to.
+            componentRef = container.createToast<T>(data, this.toastFactory as Type<T>, onTop, injector);
+        } catch (error) {
+            this.detachOverlay();
+
+            throw error;
+        }
+
         const id = componentRef.instance.id;
 
         if (typeof id !== 'number') {
@@ -713,11 +773,11 @@ export class KbqToastContainerComponent extends CdkScrollable {
             .subscribe(() => this.repositionConnectedOverlays());
     }
 
-    createToast<C>(data: KbqToastData, componentType: Type<C>, onTop: boolean): ComponentRef<C> {
-        const injector = this.getInjector(data);
+    createToast<C>(data: KbqToastData, componentType: Type<C>, onTop: boolean, injector?: Injector): ComponentRef<C> {
+        const toastInjector = this.getInjector(data, injector);
         const index = onTop ? 0 : undefined;
 
-        return this.viewContainer().createComponent(componentType, { injector, index });
+        return this.viewContainer().createComponent(componentType, { injector: toastInjector, index });
     }
 
     createTemplate(
@@ -747,10 +807,20 @@ export class KbqToastContainerComponent extends CdkScrollable {
         this.viewContainer().remove(index);
     }
 
-    getInjector(data: KbqToastData): Injector {
+    getInjector(data: KbqToastData, injector?: Injector): Injector {
+        if (!injector) {
+            return Injector.create({
+                providers: [{ provide: KbqToastData, useValue: data }],
+                parent: this.injector
+            });
+        }
+
         return Injector.create({
-            providers: [{ provide: KbqToastData, useValue: data }],
-            parent: this.injector
+            providers: [
+                { provide: KbqToastData, useValue: data },
+                { provide: KBQ_TOAST_STACK, useValue: this.injector.get(KBQ_TOAST_STACK) }
+            ],
+            parent: new ToastFallbackInjector(injector, this.injector)
         });
     }
 

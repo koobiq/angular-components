@@ -8678,6 +8678,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "toast-actions-overview-example.ts",
     "importPath": "components/toast"
   },
+  "toast-custom-injector": {
+    "packagePath": "components/toast/toast-custom-injector",
+    "title": "Toast custom injector",
+    "componentName": "ToastCustomInjectorExample",
+    "files": [
+      "toast-custom-injector-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "toast-custom-injector-example",
+    "primaryFile": "toast-custom-injector-example.ts",
+    "importPath": "components/toast"
+  },
   "toast-hide-overview": {
     "packagePath": "components/toast/toast-hide-overview",
     "title": "Toast hide",
@@ -10751,6 +10766,7 @@ export type LiveExampleId =
   | 'title-overview'
   | 'title-vertical-overflow'
   | 'toast-actions-overview'
+  | 'toast-custom-injector'
   | 'toast-hide-overview'
   | 'toast-link-overview'
   | 'toast-multiline'
