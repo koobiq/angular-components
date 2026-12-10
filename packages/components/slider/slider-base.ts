@@ -138,7 +138,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
     readonly valueChange = output<KbqSliderSelection<T>>();
 
     /** Emits once when a changed user interaction completes. */
-    readonly valueCommit = output<KbqSliderCommit>();
+    readonly valueCommit = output<KbqSliderCommit<T>>();
 
     private readonly formValueMissing = signal(false);
     private readonly current = signal<KbqSliderValue>(0);

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { delay, of, Subject, switchMap } from 'rxjs';
-import { KbqSlider, type KbqSliderCommit } from '@koobiq/components/slider';
+import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -15,7 +15,7 @@ import { TRANSLATIONS } from './l10n';
             [aria-label]="t().hue"
             [displayWith]="formatHue"
             [(value)]="hue"
-            (valueCommit)="updateColor($event)"
+            (valueCommit)="updateColor($event.value)"
         />
         <div class="example-value" aria-hidden="true">
             <output class="kbq-tabular-normal">{{ formatHue(hue()) }}</output>
@@ -74,7 +74,7 @@ export class SliderColorCommitExample {
 
     protected readonly formatHue = (value: number): string => `${value}°`;
 
-    protected updateColor({ value }: KbqSliderCommit): void {
-        if (typeof value === 'number') this.committedHue.next(value);
+    protected updateColor(value: number): void {
+        this.committedHue.next(value);
     }
 }

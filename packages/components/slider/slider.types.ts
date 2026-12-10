@@ -33,9 +33,9 @@ export type KbqSliderScale = {
 export type KbqSliderCommitSource = 'pointer' | 'keyboard' | 'input';
 
 /** A completed user interaction. Programmatic writes and cancelled gestures do not emit it. */
-export type KbqSliderCommit = {
+export type KbqSliderCommit<T extends KbqSliderValue = KbqSliderValue> = {
     /** Final selected value. */
-    value: KbqSliderValue;
+    value: KbqSliderSelection<T>;
     /** Input method that completed the change. */
     source: KbqSliderCommitSource;
 };

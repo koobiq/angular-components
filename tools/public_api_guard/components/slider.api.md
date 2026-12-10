@@ -245,7 +245,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
     protected thumbValue(index: number): number;
     readonly value: _angular_core.Signal<KbqSliderSelection<T>>;
     readonly valueChange: _angular_core.OutputEmitterRef<KbqSliderSelection<T>>;
-    readonly valueCommit: _angular_core.OutputEmitterRef<KbqSliderCommit>;
+    readonly valueCommit: _angular_core.OutputEmitterRef<KbqSliderCommit<T>>;
     readonly valueInput: _angular_core.InputSignal<T | undefined>;
     // (undocumented)
     protected readonly values: _angular_core.Signal<readonly [number, number] | readonly [number]>;
@@ -257,8 +257,8 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
 }
 
 // @public
-export type KbqSliderCommit = {
-    value: KbqSliderValue;
+export type KbqSliderCommit<T extends KbqSliderValue = KbqSliderValue> = {
+    value: KbqSliderSelection<T>;
     source: KbqSliderCommitSource;
 };
 

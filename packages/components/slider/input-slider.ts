@@ -213,7 +213,8 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
     }
 
     protected onSliderCommit(event: KbqSliderCommit): void {
-        this.valueCommit.emit(event);
+        // The inner slider receives the same selection as its host.
+        this.valueCommit.emit(event as KbqSliderCommit<T>);
     }
 
     protected override finishInteraction(): void {

@@ -32,7 +32,7 @@ import { KbqFormField, KbqFormFieldModule } from '@koobiq/components/form-field'
 import { SliderInputExample } from '../../docs-examples/components/slider/slider-input/slider-input-example';
 import { KbqInputSlider } from './input-slider';
 import { KbqSlider } from './slider';
-import type { KbqSliderValue } from './slider.types';
+import type { KbqSliderCommit, KbqSliderValue } from './slider.types';
 import { kbqSliderOptionsProvider } from './slider-options';
 import { sliderMove, sliderNormalize, type SliderSettings, sliderSnap } from './slider-value';
 
@@ -318,6 +318,14 @@ describe('KbqSlider', () => {
         });
 
         it('emits one commit after a repeated keyboard interaction', () => {
+            type SingleCommit = Parameters<KbqSlider<25>['valueCommit']['emit']>[0];
+
+            type RangeCommit = Parameters<KbqInputSlider<readonly [10, 90]>['valueCommit']['emit']>[0];
+
+            expectTypeOf<SingleCommit['value']>().toEqualTypeOf<number>();
+            expectTypeOf<RangeCommit['value']>().toEqualTypeOf<[number, number]>();
+            expectTypeOf<KbqSliderCommit['value']>().toEqualTypeOf<number | [number, number]>();
+
             const commits = vi.fn();
 
             fixture.componentInstance.valueCommit.subscribe(commits);
