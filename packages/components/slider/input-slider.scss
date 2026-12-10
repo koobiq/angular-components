@@ -1,3 +1,5 @@
+@use '../core/styles/common/squircle';
+
 .kbq-input-slider {
     position: relative;
 
@@ -30,15 +32,20 @@
     }
 
     &:dir(rtl) > .kbq-fieldset__container {
+        $radius: var(--kbq-form-field-size-border-radius);
+
         > .kbq-form-field:first-child:not(:last-child) {
             .kbq-form-field__container,
             .kbq-form-field__container .kbq-input {
-                border-radius: 0 var(--kbq-form-field-size-border-radius) var(--kbq-form-field-size-border-radius) 0;
+                @include squircle.kbq-squircle(0 $radius $radius 0);
             }
         }
 
-        > .kbq-form-field:last-child:not(:first-child) .kbq-form-field__container {
-            border-radius: var(--kbq-form-field-size-border-radius) 0 0 var(--kbq-form-field-size-border-radius);
+        > .kbq-form-field:last-child:not(:first-child) {
+            .kbq-form-field__container,
+            .kbq-form-field__container .kbq-input {
+                @include squircle.kbq-squircle($radius 0 0 $radius);
+            }
         }
     }
 }

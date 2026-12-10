@@ -9,7 +9,7 @@ import type { KbqSliderCommit, KbqSliderFill, KbqSliderThumbCollisionBehavior, K
 
 @Component({
     selector: 'e2e-slider-state-and-style',
-    imports: [Dir, KbqSlider, KbqInputSlider],
+    imports: [Dir, KbqSlider, KbqInputSlider, KbqFormFieldModule],
     template: `
         <section data-testid="states">
             <div data-testid="e2eScreenshotTarget">
@@ -84,6 +84,45 @@ import type { KbqSliderCommit, KbqSliderFill, KbqSliderThumbCollisionBehavior, K
                 <kbq-slider showTooltip aria-label="Value" [value]="30" />
             </div>
         </section>
+        <section data-testid="form-fields">
+            <div data-testid="e2eScreenshotTarget" class="e2e-form-fields">
+                @for (invalid of [false, true]; track invalid) {
+                    <kbq-form-field>
+                        <kbq-label>Volume</kbq-label>
+                        <kbq-slider [value]="70" [errorStateMatcher]="invalid ? invalidMatcher : undefined" />
+                        <kbq-hint>Recommended maximum: 60%</kbq-hint>
+                        <kbq-error>Choose a value below 60%</kbq-error>
+                    </kbq-form-field>
+                    <kbq-form-field>
+                        <kbq-label>Volume</kbq-label>
+                        <kbq-input-slider
+                            unit="%"
+                            [value]="70"
+                            [errorStateMatcher]="invalid ? invalidMatcher : undefined"
+                        />
+                        <kbq-hint>Recommended maximum: 60%</kbq-hint>
+                        <kbq-error>Choose a value below 60%</kbq-error>
+                    </kbq-form-field>
+                }
+            </div>
+        </section>
+        <section data-testid="mark-layouts">
+            <div data-testid="e2eScreenshotTarget" class="e2e-direction">
+                <div class="e2e-horizontal">
+                    <kbq-input-slider aria-label="Brightness" unit="%" [marks]="marks" [value]="50" />
+                    <div dir="rtl">
+                        <kbq-input-slider aria-label="Brightness range" unit="%" [marks]="marks" [value]="[25, 75]" />
+                    </div>
+                </div>
+                <kbq-slider vertical aria-label="Brightness" [marks]="marks" [value]="50" />
+                <kbq-slider vertical aria-label="Price" [marks]="priceMarks" [value]="[25, 75]" />
+            </div>
+        </section>
+        <section data-testid="pointer-states">
+            <div data-testid="e2eScreenshotTarget" class="e2e-tooltip">
+                <kbq-slider showTooltip aria-label="Volume" [value]="30" />
+            </div>
+        </section>
     `,
     styles: `
         [data-testid='e2eScreenshotTarget'] {
@@ -113,6 +152,13 @@ import type { KbqSliderCommit, KbqSliderFill, KbqSliderThumbCollisionBehavior, K
         .e2e-tooltip {
             padding-top: 48px;
         }
+        .e2e-form-fields kbq-form-field {
+            width: 240px;
+        }
+        .e2e-form-fields kbq-slider,
+        .e2e-form-fields kbq-input-slider {
+            width: 100%;
+        }
         .e2e-slider-round {
             --kbq-slider-thumb-width: 16px;
             --kbq-slider-thumb-height: 16px;
@@ -129,6 +175,11 @@ export class E2eSliderStateAndStyle {
     protected readonly fills: readonly KbqSliderFill[] = ['start', 'end', 'origin', 'outside', 'none'];
     protected readonly ticks = [0, 25, 50, 75, 100].map((value) => ({ value }));
     protected readonly marks = this.ticks.map(({ value }) => ({ value, label: `${value}%` }));
+    protected readonly priceMarks = [
+        { value: 0, label: '$0' },
+        { value: 50, label: '$50,000' },
+        { value: 100, label: '$100,000' }
+    ];
 }
 
 @Component({

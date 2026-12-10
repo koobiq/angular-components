@@ -418,6 +418,38 @@ describe('KbqSlider', () => {
             expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 70, source: 'pointer' });
         });
 
+        it('positions non-linear thumbs and moves the one closest to the pointer on the rail', () => {
+            fixture.componentRef.setInput('value', [0, 64]);
+            fixture.componentRef.setInput('scale', {
+                toPosition: (value: number) => Math.sqrt(value / 100),
+                toValue: (position: number) => position ** 2 * 100
+            });
+            fixture.detectChanges();
+            const surface: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__surface');
+            const rail: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__rail');
+            const upper = rail.querySelectorAll<HTMLElement>('.kbq-slider__thumb')[1];
+            const commits = vi.fn();
+
+            fixture.componentInstance.valueCommit.subscribe(commits);
+            vi.spyOn(rail, 'getBoundingClientRect').mockImplementation(() =>
+                rail.isConnected ? new DOMRect(20, 0, 200, 10) : new DOMRect()
+            );
+            surface.setPointerCapture = vi.fn();
+            surface.hasPointerCapture = () => false;
+
+            expect(upper.style.getPropertyValue('--kbq-slider-position')).toBe('80%');
+
+            // Halfway along this scale is 25. It is visually closer to the upper thumb.
+            const pointer = { pointerId: 1, clientX: 120, isPrimary: true };
+
+            surface.dispatchEvent(new PointerEvent('pointerdown', pointer));
+            surface.dispatchEvent(new PointerEvent('pointerup', pointer));
+            fixture.detectChanges();
+
+            expect(upper.style.getPropertyValue('--kbq-slider-position')).toBe('50%');
+            expect(commits).toHaveBeenCalledExactlyOnceWith({ value: [0, 25], source: 'pointer' });
+        });
+
         it('cancels a keyboard gesture when the discrete stops change', () => {
             fixture.componentRef.setInput('step', null);
             fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 20 }, { value: 30 }]);
@@ -495,6 +527,34 @@ describe('KbqSlider', () => {
             dispatchKeyboardEvent(fixture.nativeElement.querySelector('input'), 'keydown', RIGHT_ARROW);
             expect(fixture.componentInstance.value()).toBe(5);
         });
+
+        it.each([
+            { vertical: false, reversed: true, afterRight: 49, afterUp: 51 },
+            { vertical: true, reversed: false, afterRight: 51, afterUp: 51 },
+            { vertical: true, reversed: true, afterRight: 49, afterUp: 49 }
+        ])(
+            'moves with the arrow keys when vertical is $vertical and reversed is $reversed',
+            ({ vertical, reversed, afterRight, afterUp }) => {
+                fixture.componentRef.setInput('value', 50);
+                fixture.componentRef.setInput('vertical', vertical);
+                fixture.componentRef.setInput('reversed', reversed);
+                fixture.detectChanges();
+                const thumb: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
+
+                thumb.focus();
+
+                for (const [key, value] of [
+                    [RIGHT_ARROW, afterRight],
+                    [LEFT_ARROW, 50],
+                    [UP_ARROW, afterUp],
+                    [DOWN_ARROW, 50]
+                ] as const) {
+                    dispatchKeyboardEvent(thumb, 'keydown', key);
+                    dispatchKeyboardEvent(thumb, 'keyup', key);
+                    expect(fixture.componentInstance.value()).toBe(value);
+                }
+            }
+        );
 
         it('uses a static bigStepMultiplier attribute to page in both directions', () => {
             @Component({
@@ -1182,6 +1242,53 @@ describe('KbqSlider', () => {
             expect(ids).toContain(fixture.nativeElement.querySelector('kbq-hint').id);
             expect(ids).toContain(fixture.nativeElement.querySelector('kbq-error').id);
             await expect(fixture.nativeElement).toHaveNoViolations();
+        });
+
+        it('focuses the thumb and shows its focus ring when the form label is clicked', () => {
+            const fixture = TestBed.createComponent(TestForms);
+
+            fixture.detectChanges();
+            const slider: HTMLElement = fixture.nativeElement.querySelector('kbq-slider');
+            const thumb = slider.querySelector('input[type=range]');
+            const label: HTMLElement = fixture.nativeElement.querySelector('kbq-label');
+
+            label.click();
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(thumb);
+            expect(slider.classList.contains('kbq-slider_focus-visible')).toBe(true);
+        });
+
+        it('serializes the updated number and both range bounds as named hidden inputs', () => {
+            @Component({
+                imports: [KbqSlider, KbqInputSlider],
+                template: `
+                    <form>
+                        <kbq-slider name="amount" [value]="70" />
+                        <kbq-input-slider name="limit" [value]="[20, 80]" />
+                        <kbq-slider [value]="15" />
+                        <kbq-slider name="disabled" disabled [value]="65" />
+                    </form>
+                `
+            })
+            class NamedSliders {}
+
+            const fixture = TestBed.createComponent(NamedSliders);
+
+            fixture.detectChanges();
+            const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
+            const amount = form.querySelector('kbq-slider input[type=range]')!;
+            const upper = form.querySelectorAll('kbq-input-slider input[type=range]')[1];
+
+            dispatchKeyboardEvent(amount, 'keydown', RIGHT_ARROW);
+            dispatchKeyboardEvent(upper, 'keydown', LEFT_ARROW);
+            fixture.detectChanges();
+
+            expect(Array.from(new FormData(form))).toEqual([
+                ['amount', '71'],
+                ['limit[0]', '20'],
+                ['limit[1]', '79']
+            ]);
         });
 
         it('applies per-instance accessible labels to both parts of the input slider', async () => {

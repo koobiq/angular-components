@@ -30,7 +30,8 @@ test.describe('Slider appearance', () => {
         ['01', 'states'],
         ['02', 'input'],
         ['03', 'fill'],
-        ['04', 'marks-and-thumbs']
+        ['04', 'marks-and-thumbs'],
+        ['07', 'form-fields']
     ] as const) {
         test(group, async ({ page }) => {
             const target = page.getByTestId(group).getByTestId('e2eScreenshotTarget');
@@ -58,6 +59,56 @@ test.describe('Slider appearance', () => {
         await expect(thumbs.last()).toBeFocused();
         await expect(page.locator('.kbq-slider__tooltip')).toBeVisible();
         await capture(page, target, '06-focus-and-tooltip');
+    });
+
+    test('mark-layouts', async ({ page }) => {
+        const target = page.getByTestId('mark-layouts').getByTestId('e2eScreenshotTarget');
+        const fields = target.locator('kbq-input-slider .kbq-form-field__container');
+
+        await expect(fields).toHaveCount(3);
+        const [single, start, end] = await fields.evaluateAll((elements) =>
+            elements.map((element) => {
+                const { borderTopLeftRadius, borderTopRightRadius, borderBottomRightRadius, borderBottomLeftRadius } =
+                    getComputedStyle(element);
+
+                return [borderTopLeftRadius, borderTopRightRadius, borderBottomRightRadius, borderBottomLeftRadius];
+            })
+        );
+
+        expect(start).toEqual(['0px', single[1], single[2], '0px']);
+        expect(end).toEqual([single[0], '0px', '0px', single[3]]);
+        await capture(page, target, '08-mark-layouts');
+    });
+
+    test('hovered thumb', async ({ page }) => {
+        const target = page.getByTestId('pointer-states').getByTestId('e2eScreenshotTarget');
+
+        await target.scrollIntoViewIfNeeded();
+        await target.getByRole('slider').hover();
+        await expect(page.locator('.kbq-slider__tooltip')).toBeVisible();
+        await capture(page, target, '09-hovered-thumb');
+    });
+
+    test('dragged thumb', async ({ page }) => {
+        const target = page.getByTestId('pointer-states').getByTestId('e2eScreenshotTarget');
+        const slider = target.locator('kbq-slider');
+        const thumb = slider.getByRole('slider');
+
+        await target.scrollIntoViewIfNeeded();
+        await thumb.hover();
+        const area = (await thumb.boundingBox())!;
+
+        await page.mouse.down();
+
+        try {
+            await page.mouse.move(area.x + area.width / 2 + 40, area.y + area.height / 2);
+            await expect(slider).toHaveClass(/\bkbq-slider_dragging\b/);
+            await expect(thumb).not.toHaveAttribute('aria-valuenow', '30');
+            await expect(page.locator('.kbq-slider__tooltip')).toBeVisible();
+            await capture(page, target, '10-dragged-thumb');
+        } finally {
+            await page.mouse.up();
+        }
     });
 });
 
