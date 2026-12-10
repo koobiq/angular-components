@@ -67,9 +67,9 @@ import { TRANSLATIONS } from './l10n';
             <kbq-slider
                 #temperatureSlider="kbqSlider"
                 fill="origin"
+                fillOrigin="20"
                 [min]="-20"
                 [max]="80"
-                [fillOrigin]="20"
                 [value]="35"
                 [marks]="temperatureMarks"
                 [displayWith]="formatTemperature"

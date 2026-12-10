@@ -14,7 +14,8 @@ export type SliderSettings = {
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 /** @internal */
-export const sliderLargeStepMultiplier = (value: number): number => Math.max(1, Math.floor(value));
+export const sliderBigStepMultiplier = (value: number): number =>
+    Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
 
 const fractionDigits = (value: number): number => {
     const [mantissa = '', exponent = '0'] = String(value).split('e');

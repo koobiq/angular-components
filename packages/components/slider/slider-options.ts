@@ -44,7 +44,7 @@ export type KbqSliderOptions = {
     /** Whether the value tooltip is enabled. */
     showTooltip: boolean;
     /** Number of steps moved by Page Up, Page Down or Shift + arrow. */
-    largeStepMultiplier: number;
+    bigStepMultiplier: number;
     /** Unit displayed beside each numeric field in an input slider. */
     unit: string;
     /** Whether a single-value input slider shows stepper buttons. */
@@ -67,7 +67,7 @@ const KBQ_SLIDER_DEFAULT_OPTIONS: KbqSliderOptions = {
     fill: 'start',
     fillOrigin: 0,
     showTooltip: false,
-    largeStepMultiplier: 10,
+    bigStepMultiplier: 10,
     unit: '',
     showStepper: true
 };

@@ -1,5 +1,6 @@
 import { type FocusOrigin, InputModalityDetector } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
+import type { NumberInput } from '@angular/cdk/coercion';
 import {
     DOWN_ARROW,
     END,
@@ -28,6 +29,7 @@ import {
     inject,
     Injector,
     input,
+    numberAttribute,
     Renderer2,
     runInInjectionContext,
     signal,
@@ -50,9 +52,9 @@ import type {
 import { KbqSliderBase } from './slider-base';
 import {
     sliderAdd,
+    sliderBigStepMultiplier,
     sliderEqual,
     sliderGap,
-    sliderLargeStepMultiplier,
     sliderMove,
     sliderSnap,
     sliderStops
@@ -142,7 +144,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     readonly fill = input<KbqSliderFill>(this.options.fill);
 
     /** Origin of the `'origin'` fill, in value units. Defaults to `0`. */
-    readonly fillOrigin = input(this.options.fillOrigin);
+    readonly fillOrigin = input<number, NumberInput>(this.options.fillOrigin, { transform: numberAttribute });
 
     /** Optional mapping for a non-linear scale. Defaults to a linear scale. */
     readonly scale = input<KbqSliderScale | undefined>(this.options.scale);
@@ -151,9 +153,6 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     readonly showTooltip = input<boolean, boolean | string | null | undefined>(this.options.showTooltip, {
         transform: booleanAttribute
     });
-
-    /** Number of steps moved by Page Up, Page Down or Shift + arrow. Defaults to `10`. */
-    readonly largeStepMultiplier = input(this.options.largeStepMultiplier);
 
     private readonly thumbInputs = viewChildren<ElementRef<HTMLInputElement>>('thumbInput');
     private readonly rail = viewChild<ElementRef<HTMLElement>>('rail');
@@ -515,7 +514,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         const page =
             keyCode === PAGE_UP || keyCode === PAGE_DOWN || event.shiftKey
-                ? sliderLargeStepMultiplier(this.largeStepMultiplier())
+                ? sliderBigStepMultiplier(this.bigStepMultiplier())
                 : 1;
         let next = sliderAdd(this.thumbValue(index), direction * this.bounds().step * page);
 

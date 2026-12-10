@@ -23,7 +23,7 @@ import { KbqInputModule, KbqNumberInput } from '@koobiq/components/input';
 import { KbqSlider } from './slider';
 import type { KbqSliderCommit, KbqSliderSelection, KbqSliderValue } from './slider.types';
 import { KbqSliderBase } from './slider-base';
-import { sliderAdd, sliderEqual, sliderLargeStepMultiplier, sliderMove, sliderSnap, sliderStops } from './slider-value';
+import { sliderAdd, sliderBigStepMultiplier, sliderEqual, sliderMove, sliderSnap, sliderStops } from './slider-value';
 
 type SliderDraft = { value: KbqSliderValue; formValue: KbqSliderValue | null };
 
@@ -64,9 +64,7 @@ export class KbqInputSlider<T extends KbqSliderValue = KbqSliderValue>
 
     /** @docs-private */
     readonly controlType = 'input-slider';
-    protected readonly bigStep = computed(
-        () => sliderLargeStepMultiplier(this.options.largeStepMultiplier) * this.bounds().step
-    );
+    protected readonly bigStep = computed(() => sliderBigStepMultiplier(this.bigStepMultiplier()) * this.bounds().step);
     protected readonly drafts = signal<(number | null)[]>([0]);
 
     protected readonly formatValue = (value: number): string =>

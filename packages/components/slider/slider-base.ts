@@ -85,6 +85,11 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue>
         transform: (value: NumberInput) => (value === null ? null : numberAttribute(value))
     });
 
+    /** Number of steps moved by Shift + arrow or by Page Up and Page Down on the thumb. Defaults to `10`. */
+    readonly bigStepMultiplier = input<number, NumberInput>(this.options.bigStepMultiplier, {
+        transform: numberAttribute
+    });
+
     /** Visual marks, independent of the numeric step. Defaults to an empty list. */
     readonly marks = input<readonly KbqSliderMark[]>(this.options.marks);
 

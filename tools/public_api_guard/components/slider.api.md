@@ -84,7 +84,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     // (undocumented)
     protected readonly dragging: _angular_core.WritableSignal<boolean>;
     readonly fill: _angular_core.InputSignal<KbqSliderFill>;
-    readonly fillOrigin: _angular_core.InputSignal<number>;
+    readonly fillOrigin: _angular_core.InputSignalWithTransform<number, NumberInput>;
     // (undocumented)
     protected finishInteraction(): void;
     // (undocumented)
@@ -101,7 +101,6 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     protected isMarkFilled(value: number): boolean;
     // (undocumented)
     protected isMarkLabelSelectable(value: number): boolean;
-    readonly largeStepMultiplier: _angular_core.InputSignal<number>;
     // (undocumented)
     protected leave(index: number): void;
     onContainerClick(event: MouseEvent): void;
@@ -146,7 +145,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     // (undocumented)
     writeValue(value: KbqSliderValue | null): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSlider<any>, "kbq-slider", ["kbqSlider"], { "vertical": { "alias": "vertical"; "required": false; "isSignal": true; }; "reversed": { "alias": "reversed"; "required": false; "isSignal": true; }; "thumbAlignment": { "alias": "thumbAlignment"; "required": false; "isSignal": true; }; "fill": { "alias": "fill"; "required": false; "isSignal": true; }; "fillOrigin": { "alias": "fillOrigin"; "required": false; "isSignal": true; }; "scale": { "alias": "scale"; "required": false; "isSignal": true; }; "showTooltip": { "alias": "showTooltip"; "required": false; "isSignal": true; }; "largeStepMultiplier": { "alias": "largeStepMultiplier"; "required": false; "isSignal": true; }; }, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSlider<any>, "kbq-slider", ["kbqSlider"], { "vertical": { "alias": "vertical"; "required": false; "isSignal": true; }; "reversed": { "alias": "reversed"; "required": false; "isSignal": true; }; "thumbAlignment": { "alias": "thumbAlignment"; "required": false; "isSignal": true; }; "fill": { "alias": "fill"; "required": false; "isSignal": true; }; "fillOrigin": { "alias": "fillOrigin"; "required": false; "isSignal": true; }; "scale": { "alias": "scale"; "required": false; "isSignal": true; }; "showTooltip": { "alias": "showTooltip"; "required": false; "isSignal": true; }; }, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSlider<any>, never>;
 }
@@ -157,6 +156,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
     readonly ariaDescribedby: _angular_core.InputSignal<string | null>;
     readonly ariaLabel: _angular_core.InputSignal<string>;
     readonly ariaLabelledby: _angular_core.InputSignal<string | null>;
+    readonly bigStepMultiplier: _angular_core.InputSignalWithTransform<number, NumberInput>;
     // (undocumented)
     protected readonly bounds: _angular_core.Signal<{
         min: number;
@@ -251,7 +251,7 @@ export abstract class KbqSliderBase<T extends KbqSliderValue = KbqSliderValue> i
     protected readonly values: _angular_core.Signal<readonly [number, number] | readonly [number]>;
     writeValue(value: KbqSliderValue | null): void;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSliderBase<any>, never, never, { "valueInput": { "alias": "value"; "required": false; "isSignal": true; }; "range": { "alias": "range"; "required": false; "isSignal": true; }; "min": { "alias": "min"; "required": false; "isSignal": true; }; "max": { "alias": "max"; "required": false; "isSignal": true; }; "step": { "alias": "step"; "required": false; "isSignal": true; }; "marks": { "alias": "marks"; "required": false; "isSignal": true; }; "minDistance": { "alias": "minDistance"; "required": false; "isSignal": true; }; "thumbCollisionBehavior": { "alias": "thumbCollisionBehavior"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "readonly": { "alias": "readonly"; "required": false; "isSignal": true; }; "errorStateMatcher": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "ariaLabel": { "alias": "aria-label"; "required": false; "isSignal": true; }; "ariaLabelledby": { "alias": "aria-labelledby"; "required": false; "isSignal": true; }; "ariaDescribedby": { "alias": "aria-describedby"; "required": false; "isSignal": true; }; "thumbAriaLabels": { "alias": "thumbAriaLabels"; "required": false; "isSignal": true; }; "displayWith": { "alias": "displayWith"; "required": false; "isSignal": true; }; "name": { "alias": "name"; "required": false; "isSignal": true; }; "idInput": { "alias": "id"; "required": false; "isSignal": true; }; "requiredInput": { "alias": "required"; "required": false; "isSignal": true; }; }, { "valueChange": "valueChange"; "valueCommit": "valueCommit"; }, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSliderBase<any>, never, never, { "valueInput": { "alias": "value"; "required": false; "isSignal": true; }; "range": { "alias": "range"; "required": false; "isSignal": true; }; "min": { "alias": "min"; "required": false; "isSignal": true; }; "max": { "alias": "max"; "required": false; "isSignal": true; }; "step": { "alias": "step"; "required": false; "isSignal": true; }; "bigStepMultiplier": { "alias": "bigStepMultiplier"; "required": false; "isSignal": true; }; "marks": { "alias": "marks"; "required": false; "isSignal": true; }; "minDistance": { "alias": "minDistance"; "required": false; "isSignal": true; }; "thumbCollisionBehavior": { "alias": "thumbCollisionBehavior"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "readonly": { "alias": "readonly"; "required": false; "isSignal": true; }; "errorStateMatcher": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "ariaLabel": { "alias": "aria-label"; "required": false; "isSignal": true; }; "ariaLabelledby": { "alias": "aria-labelledby"; "required": false; "isSignal": true; }; "ariaDescribedby": { "alias": "aria-describedby"; "required": false; "isSignal": true; }; "thumbAriaLabels": { "alias": "thumbAriaLabels"; "required": false; "isSignal": true; }; "displayWith": { "alias": "displayWith"; "required": false; "isSignal": true; }; "name": { "alias": "name"; "required": false; "isSignal": true; }; "idInput": { "alias": "id"; "required": false; "isSignal": true; }; "requiredInput": { "alias": "required"; "required": false; "isSignal": true; }; }, { "valueChange": "valueChange"; "valueCommit": "valueCommit"; }, never, never, true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSliderBase<any>, never>;
 }
@@ -303,7 +303,7 @@ export type KbqSliderOptions = {
     fillOrigin: number;
     scale?: KbqSliderScale;
     showTooltip: boolean;
-    largeStepMultiplier: number;
+    bigStepMultiplier: number;
     unit: string;
     showStepper: boolean;
 };

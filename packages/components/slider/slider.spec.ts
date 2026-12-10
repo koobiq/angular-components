@@ -260,30 +260,50 @@ describe('KbqSlider', () => {
             expect(TestBed.createComponent(KbqSlider).componentInstance.vertical()).toBe(true);
         });
 
-        it('uses the provided large step for Shift+ArrowUp in both the editor and the thumb', async () => {
-            TestBed.configureTestingModule({
-                providers: [kbqSliderOptionsProvider({ step: 2, largeStepMultiplier: 3 })]
-            });
-            const fixture = TestBed.createComponent(KbqInputSlider);
+        it.each([
+            { selector: '#provided-step', multiplier: 3 },
+            { selector: '#explicit-step', multiplier: 4 }
+        ])(
+            'uses the big step multiplier $multiplier in both the editor and the thumb',
+            async ({ selector, multiplier }) => {
+                @Component({
+                    imports: [KbqInputSlider],
+                    template: `
+                        <kbq-input-slider id="provided-step" />
+                        <kbq-input-slider id="explicit-step" bigStepMultiplier="4" />
+                    `
+                })
+                class InputSlidersWithBigStep {}
 
-            await fixture.whenStable();
+                TestBed.configureTestingModule({
+                    providers: [kbqSliderOptionsProvider({ step: 2, bigStepMultiplier: 3 })]
+                });
+                const fixture = TestBed.createComponent(InputSlidersWithBigStep);
 
-            const editor: HTMLInputElement = fixture.nativeElement.querySelector('input.kbq-input');
-            const thumb: HTMLInputElement = fixture.nativeElement.querySelector('input[type=range]');
-            const stepUp = (input: HTMLInputElement) => {
-                input.focus();
-                input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: UP_ARROW, shiftKey: true, bubbles: true }));
-                dispatchKeyboardEvent(input, 'keyup', UP_ARROW);
-            };
+                await fixture.whenStable();
+                const host = fixture.debugElement.query(By.css(selector));
+                const slider = host.injector.get(KbqInputSlider);
+                const editor: HTMLInputElement = host.nativeElement.querySelector('input.kbq-input');
+                const thumb: HTMLInputElement = host.nativeElement.querySelector('input[type=range]');
 
-            stepUp(editor);
-            await fixture.whenStable();
-            expect(fixture.componentInstance.value()).toBe(6);
-            stepUp(thumb);
-            await fixture.whenStable();
-            expect(editor.value).toBe('12');
-            expect(thumb.value).toBe('12');
-        });
+                const stepUp = (input: HTMLInputElement) => {
+                    input.focus();
+                    input.dispatchEvent(
+                        new KeyboardEvent('keydown', { keyCode: UP_ARROW, shiftKey: true, bubbles: true })
+                    );
+                    dispatchKeyboardEvent(input, 'keyup', UP_ARROW);
+                };
+
+                expect(slider.bigStepMultiplier()).toBe(multiplier);
+                stepUp(editor);
+                await fixture.whenStable();
+                expect(slider.value()).toBe(2 * multiplier);
+                stepUp(thumb);
+                await fixture.whenStable();
+                expect(editor.value).toBe(String(4 * multiplier));
+                expect(thumb.value).toBe(String(4 * multiplier));
+            }
+        );
 
         it('uses input slider bindings for both the editor and the thumb', async () => {
             TestBed.configureTestingModule({
@@ -476,17 +496,27 @@ describe('KbqSlider', () => {
             expect(fixture.componentInstance.value()).toBe(5);
         });
 
-        it('moves by the configured page step in both directions', () => {
-            fixture.componentRef.setInput('step', 2);
-            fixture.componentRef.setInput('largeStepMultiplier', 3);
-            fixture.detectChanges();
-            const input = fixture.nativeElement.querySelector('input');
+        it('uses a static bigStepMultiplier attribute to page in both directions', () => {
+            @Component({
+                imports: [KbqSlider],
+                template: `
+                    <kbq-slider step="2" bigStepMultiplier="3" />
+                `
+            })
+            class SliderWithBigStep {}
 
+            const host = TestBed.createComponent(SliderWithBigStep);
+
+            host.detectChanges();
+            const slider = host.debugElement.query(By.directive(KbqSlider)).injector.get(KbqSlider);
+            const input = host.nativeElement.querySelector('input');
+
+            expect(slider.bigStepMultiplier()).toBe(3);
             dispatchKeyboardEvent(input, 'keydown', PAGE_UP);
-            expect(fixture.componentInstance.value()).toBe(6);
+            expect(slider.value()).toBe(6);
             dispatchKeyboardEvent(input, 'keyup', PAGE_UP);
             dispatchKeyboardEvent(input, 'keydown', PAGE_DOWN);
-            expect(fixture.componentInstance.value()).toBe(0);
+            expect(slider.value()).toBe(0);
         });
 
         it('ignores a mark click if the selected range thumb cannot reach the exact stop', () => {
@@ -573,6 +603,23 @@ describe('KbqSlider', () => {
             const ticks: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.kbq-slider__tick_filled');
 
             expect(Array.from(ticks, (tick) => tick.parentElement?.dataset['markValue'])).toEqual(filled);
+        });
+
+        it('coerces a static fillOrigin attribute to a number', () => {
+            @Component({
+                imports: [KbqSlider],
+                template: `
+                    <kbq-slider fill="origin" fillOrigin="50" [value]="70" />
+                `
+            })
+            class SliderWithStaticFillOrigin {}
+
+            const host = TestBed.createComponent(SliderWithStaticFillOrigin);
+
+            host.detectChanges();
+            const slider = host.debugElement.query(By.directive(KbqSlider)).injector.get(KbqSlider);
+
+            expect(slider.fillOrigin()).toBe(50);
         });
 
         it('keeps read-only thumbs focusable and ignores native input events', () => {
