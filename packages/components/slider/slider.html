@@ -30,7 +30,7 @@
                 @if (mark.value !== bounds().min && mark.value !== bounds().max) {
                     <span class="kbq-slider__tick" [class.kbq-slider__tick_filled]="isMarkFilled(mark.value)"></span>
                 }
-                @if (mark.label) {
+                @if (mark.label && !vertical()) {
                     <span class="kbq-slider__mark-label" (click)="selectMark(mark.value)">
                         {{ mark.label }}
                     </span>
@@ -94,6 +94,21 @@
         }
     </div>
 </div>
+@if (vertical() && hasMarkLabels()) {
+    <div class="kbq-slider__vertical-labels" aria-hidden="true" (pointerdown)="onPointerDown($event)">
+        @for (mark of visibleMarks(); track $index) {
+            @if (mark.label) {
+                <span
+                    class="kbq-slider__mark-label"
+                    [style.--kbq-slider-position]="`${position(mark.value)}%`"
+                    (click)="selectMark(mark.value)"
+                >
+                    {{ mark.label }}
+                </span>
+            }
+        }
+    </div>
+}
 @for (value of values(); track $index) {
     @if (inputName($index)) {
         <input type="hidden" [name]="inputName($index)" [value]="value" [disabled]="disabled()" />

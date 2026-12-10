@@ -258,6 +258,51 @@ test.describe('Slider interactions', () => {
         await expect(page.getByTestId('disabled').getByRole('slider')).toBeDisabled();
     });
 
+    for (const direction of ['ltr', 'rtl']) {
+        test(`fits vertical mark labels without overlapping adjacent sliders in ${direction}`, async ({ page }) => {
+            const row = page.getByTestId(`vertical-labels-${direction}`);
+
+            const [short, long, unlabelled] = await row.evaluate((element) =>
+                Array.from(element.querySelectorAll('kbq-slider'), (slider) => {
+                    const host = slider.getBoundingClientRect();
+                    const surface = slider.querySelector('.kbq-slider__surface')!.getBoundingClientRect();
+                    const positionOfMark = [...slider.querySelectorAll('.kbq-slider__mark')].map((mark) => {
+                        const { y, height } = mark.getBoundingClientRect();
+
+                        return y + height / 2;
+                    });
+                    const labels = [...slider.querySelectorAll('.kbq-slider__mark-label')].map((label, index) => {
+                        const { left, right, y, height } = label.getBoundingClientRect();
+
+                        return {
+                            fitsHost: left >= host.left - 1 && right <= host.right + 1,
+                            besideTrack:
+                                element.getAttribute('dir') === 'rtl' ? right <= surface.left : left >= surface.right,
+                            alignedToMark: Math.abs(y + height / 2 - positionOfMark[index]) < 1
+                        };
+                    });
+
+                    return { width: host.width, trackWidth: surface.width, labels };
+                })
+            );
+
+            expect(long.width).toBeGreaterThan(short.width);
+            expect(short.width).toBeGreaterThan(unlabelled.width);
+            expect(short.trackWidth).toBe(unlabelled.width);
+            expect(long.trackWidth).toBe(unlabelled.width);
+
+            for (const { labels } of [short, long]) {
+                expect(labels).toHaveLength(4);
+                expect(
+                    labels.every(({ fitsHost, besideTrack, alignedToMark }) => fitsHost && besideTrack && alignedToMark)
+                ).toBe(true);
+            }
+
+            await row.getByText('700000 ₽', { exact: true }).click();
+            await expect(row.getByRole('slider', { name: 'Long labels' })).toHaveAttribute('aria-valuenow', '70');
+        });
+    }
+
     test('allows clicking a mark label and uses discrete keyboard steps', async ({ page }) => {
         const slider = page.getByTestId('marks');
 

@@ -185,6 +185,16 @@
     height: 160px;
     padding-bottom: 0;
 
+    &.kbq-slider_with-labels {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: var(--kbq-slider-control-size) max-content;
+        column-gap: var(--kbq-size-xxs);
+
+        inline-size: max-content;
+        min-inline-size: max-content;
+    }
+
     .kbq-slider__surface {
         height: 100%;
         touch-action: pan-x;
@@ -219,10 +229,29 @@
         height: var(--kbq-slider-thumb-width);
     }
 
+    .kbq-slider__vertical-labels {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+        margin-block: var(--kbq-slider-inset);
+        pointer-events: none;
+    }
+
     .kbq-slider__mark-label {
-        top: 50%;
-        left: calc(var(--kbq-slider-thumb-height) / 2 + 4px);
+        position: relative;
+        top: var(--kbq-slider-position);
+        left: auto;
+
+        grid-area: 1 / 1;
+        place-self: start;
+
+        cursor: pointer;
+        pointer-events: auto;
+
         transform: translateY(-50%);
+    }
+
+    &:is(.kbq-disabled, .kbq-readonly) .kbq-slider__mark-label {
+        cursor: default;
     }
 }
 

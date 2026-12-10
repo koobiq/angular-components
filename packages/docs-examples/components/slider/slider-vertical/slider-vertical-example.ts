@@ -40,7 +40,6 @@ import { TRANSLATIONS } from './l10n';
             display: flex;
             justify-content: center;
             gap: var(--kbq-size-l);
-            padding-inline-end: var(--kbq-size-xxl);
         }
         .example-channels {
             display: flex;

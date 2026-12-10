@@ -171,6 +171,17 @@ class ShadowSlider {}
                 [thumbAriaLabels]="['Coincident lower', 'Coincident upper']"
             />
             <kbq-slider data-testid="vertical" vertical aria-label="Vertical" [value]="30" />
+            @for (layoutDirection of labelDirections; track layoutDirection) {
+                <div
+                    style="display: flex"
+                    [attr.data-testid]="'vertical-labels-' + layoutDirection"
+                    [dir]="layoutDirection"
+                >
+                    <kbq-slider vertical aria-label="Short labels" [marks]="marks" [value]="30" />
+                    <kbq-slider vertical aria-label="Long labels" [marks]="longMarks" [value]="30" />
+                    <kbq-slider vertical aria-label="No labels" [value]="30" />
+                </div>
+            }
             <div [dir]="direction()"><kbq-slider data-testid="direction" aria-label="Direction" [value]="30" /></div>
             <button type="button" (click)="direction.set('rtl')">RTL</button>
             <kbq-slider data-testid="readonly" readonly aria-label="Read only" [value]="30" />
@@ -229,6 +240,7 @@ export class E2eSliderInteraction {
     private readonly modal = inject(KbqModalService);
 
     protected readonly direction = signal<Direction>('ltr');
+    protected readonly labelDirections: readonly Direction[] = ['ltr', 'rtl'];
     protected readonly value = signal(30);
     protected readonly commits = signal<KbqSliderCommit[]>([]);
     protected readonly collision = signal<KbqSliderThumbCollisionBehavior>('none');
@@ -240,6 +252,7 @@ export class E2eSliderInteraction {
         { value: 70, label: '70' },
         { value: 100, label: '100' }
     ];
+    protected readonly longMarks = this.marks.map(({ value }) => ({ value, label: `${value * 10_000} ₽` }));
 
     protected addCommit(event: KbqSliderCommit): (commits: KbqSliderCommit[]) => KbqSliderCommit[] {
         return (commits) => [...commits, event];

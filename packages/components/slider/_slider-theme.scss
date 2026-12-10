@@ -49,7 +49,8 @@
             }
         }
 
-        .kbq-slider__mark {
+        .kbq-slider__mark,
+        .kbq-slider__vertical-labels {
             color: var(--kbq-slider-label-color);
         }
 
@@ -61,7 +62,8 @@
             background: var(--kbq-slider-filled-tick);
         }
 
-        &:not(.kbq-invalid, .kbq-disabled, .kbq-readonly) .kbq-slider__surface:hover {
+        &:not(.kbq-invalid, .kbq-disabled, .kbq-readonly)
+            .kbq-slider__surface:is(:hover, :has(+ :where(.kbq-slider__vertical-labels):hover)) {
             .kbq-slider__track {
                 background: var(--kbq-slider-track-hover, var(--kbq-slider-track));
             }
