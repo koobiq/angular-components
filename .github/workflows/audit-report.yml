@@ -46,7 +46,7 @@ jobs:
             if [ "$CLEAN" = 'true' ]; then
               echo 'No advisories.'
             else
-              echo 'Run `yarn npm audit --all --recursive --no-deprecations` locally to reproduce.'
+              echo "Run \`yarn npm audit --all --recursive --no-deprecations\` locally to reproduce."
               echo
               echo '<details><summary>Report</summary>'
               echo
@@ -59,8 +59,8 @@ jobs:
               echo '</details>'
             fi
             echo
-            echo 'Advisories with no available fix are recorded in `.yarnrc.yml`'
-            echo '(`npmAuditExcludePackages` / `npmAuditIgnoreAdvisories`), each with the'
+            echo "Advisories with no available fix are recorded in \`.yarnrc.yml\`"
+            echo "(\`npmAuditExcludePackages\` / \`npmAuditIgnoreAdvisories\`), each with the"
             echo 'reasoning and the condition for removing it.'
           } > body.md
 

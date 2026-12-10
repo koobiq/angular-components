@@ -96,7 +96,10 @@ jobs:
       - id: burn-in
         if: ${{ steps.burn-in-specs.outputs.specs != '' }}
         # Through the environment rather than interpolated into the script, since the pull request names the files.
-        run: npm run e2e:docker -- yarn playwright test $BURN_IN_SPECS --repeat-each=$BURN_IN_REPEAT
+        shell: bash
+        run: |
+          read -ra specs <<< "$BURN_IN_SPECS"
+          npm run e2e:docker -- yarn playwright test "${specs[@]}" --repeat-each="$BURN_IN_REPEAT"
         env:
           PLAYWRIGHT_WORKERS: 100%
           BURN_IN_SPECS: ${{ steps.burn-in-specs.outputs.specs }}
