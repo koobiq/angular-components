@@ -1,5 +1,27 @@
 @use '../core/styles/common/tokens';
 
+/* stylelint-disable-next-line scss/at-mixin-pattern -- `_` marks a local mixin; kebab-case pattern allows `-` only */
+@mixin _dropdown-trigger-icon-states {
+    --dropdown-trigger-icon-color: var(--kbq-dropdown-trigger-default-icon-color, initial);
+
+    &:not(.kbq-disabled) {
+        &:hover,
+        &.kbq-hover,
+        &.cdk-keyboard-focused {
+            --dropdown-trigger-icon-color: var(--kbq-dropdown-trigger-states-hover-icon-color, initial);
+        }
+
+        &:active,
+        &.kbq-active {
+            --dropdown-trigger-icon-color: var(--kbq-dropdown-trigger-states-active-icon-color, initial);
+        }
+    }
+
+    &.kbq-disabled {
+        --dropdown-trigger-icon-color: initial;
+    }
+}
+
 @mixin -kbq-dropdown-item-state($style-name) {
     color: var(--kbq-list-#{$style-name}-text-color);
     background: var(--kbq-list-#{$style-name}-container-background);
@@ -10,6 +32,11 @@
 }
 
 @mixin kbq-dropdown-theme() {
+    .kbq-dropdown-trigger,
+    .kbq-notification-center-trigger {
+        @include _dropdown-trigger-icon-states();
+    }
+
     .kbq-dropdown__panel {
         background: var(--kbq-dropdown-container-background);
         box-shadow: var(--kbq-dropdown-container-shadow);

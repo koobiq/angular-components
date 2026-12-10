@@ -271,7 +271,6 @@ export class KbqBreadcrumbs {
      * Ensures at least minimum number of breadcrumb items are shown.
      */
     protected readonly minVisibleItems = 2;
-    protected readonly KbqComponentColors = KbqComponentColors;
     protected readonly PopUpPlacements = PopUpPlacements;
 
     /** Consumer-authored name of the landmark, falling back to the active locale. */
