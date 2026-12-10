@@ -532,17 +532,17 @@ export abstract class KbqAbstractSelect {
         const fitsLeft = rightOnScreen && initialOverlayWidth <= availableLeft;
 
         // Default anchor is the trigger's start edge: left in LTR, right in RTL. Flip without shrinking
-        // when the other side can hold the panel. When neither can, keep the edge that is still on screen.
+        // when only the other side can hold the panel. When neither can, keep that start edge and shrink:
+        // a trigger that merely crosses the viewport edge is still the anchor, and flipping it pulls the
+        // panel across the screen.
         let expandRight: boolean;
 
         if (isRtl ? fitsLeft : fitsRight) {
             expandRight = !isRtl;
         } else if (isRtl ? fitsRight : fitsLeft) {
             expandRight = isRtl;
-        } else if (leftOnScreen !== rightOnScreen) {
-            expandRight = leftOnScreen;
         } else {
-            expandRight = availableRight >= availableLeft;
+            expandRight = !isRtl;
         }
 
         const maxDropdownWidth = expandRight ? availableRight : availableLeft;

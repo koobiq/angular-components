@@ -11282,6 +11282,27 @@ describe('KbqSelect', () => {
             expect(pane.style.minWidth).toBe('');
         });
 
+        it('should keep an RTL panel on the trigger when the trigger crosses the right edge', async () => {
+            const probe = await openProbe();
+            const pane = probe.overlayDir.overlayRef.overlayElement;
+
+            stubWidth(probe, 1200);
+            vi.spyOn(probe.overlayDir.overlayRef, 'getDirection').mockReturnValue('rtl');
+            vi.spyOn(probe, 'getLiveTriggerRect').mockReturnValue(
+                domRect({ left: 42, right: 1224, width: 1182, height: 32, bottom: 32 })
+            );
+            vi.spyOn(probe, 'getOverlayRect').mockReturnValue(domRect({ width: 1182, height: 80 }));
+            pane.style.minWidth = '1182px';
+            pane.style.maxWidth = 'unset';
+
+            const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
+
+            expect(offset).toBe(0);
+            expect(maxWidth).toBeUndefined();
+            expect(pane.style.minWidth).toBe('1182px');
+            expect(pane.style.maxWidth).toBe('unset');
+        });
+
         it('should shrink an RTL panel toward the on-screen edge when the trigger starts off-screen', async () => {
             const probe = await openProbe();
             const pane = probe.overlayDir.overlayRef.overlayElement;
