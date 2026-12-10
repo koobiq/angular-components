@@ -11,7 +11,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
-import { kbqIsVisualName, type KbqVisualName, kbqVisualSizeByName } from '@koobiq/visuals/types';
+import { type KbqVisualName, kbqVisualSizeByName } from '@koobiq/visuals/types';
 
 /** URL prefix of the served `light/` and `dark/` visual files. */
 export const KBQ_VISUAL_BASE_PATH = new InjectionToken<string>('KBQ_VISUAL_BASE_PATH');
@@ -30,6 +30,8 @@ export const kbqVisualProvider = (config: KbqVisualConfig): Provider => ({
 
 const reportedNames = new Set<string>();
 let reportedMissingBasePath = false;
+
+const isCatalogName = (name: string): name is KbqVisualName => Object.hasOwn(kbqVisualSizeByName, name);
 
 /** URL of a catalog name for one color scheme, plus the retina `srcset`. */
 const visualFile = (
@@ -85,7 +87,7 @@ export class KbqVisual {
         const name = this.name();
         const basePath = this.basePath() ?? this.configuredBasePath ?? undefined;
 
-        if (!basePath || !kbqIsVisualName(name)) return null;
+        if (!basePath || !isCatalogName(name)) return null;
 
         return visualFile(name, this.colorScheme() ?? this.theme.colorScheme(), basePath);
     });
@@ -103,7 +105,7 @@ export class KbqVisual {
                 console.warn('KbqVisual: provide kbqVisualProvider or set basePath.');
             }
 
-            if (kbqIsVisualName(name) || reportedNames.has(name)) return;
+            if (isCatalogName(name) || reportedNames.has(name)) return;
 
             reportedNames.add(name);
             // eslint-disable-next-line no-console
