@@ -135,7 +135,7 @@ export class KbqButtonCssStyler implements AfterContentInit {
 
     // A legacy template can match this directive alongside the button's composed styler.
     // Only the composed instance observes content and writes classes on that host.
-    readonly #composed: KbqButtonStyling | null =
+    private readonly composedStyler: KbqButtonStyling | null =
         this instanceof KbqButtonStyling ? null : inject(KbqButtonStyling, { self: true, optional: true });
     private readonly _isIconButton = signal(false);
     private readonly _hasNoLabel = signal(false);
@@ -152,12 +152,12 @@ export class KbqButtonCssStyler implements AfterContentInit {
 
     /** Whether the button contains only icons (at most 2). */
     get isIconButton(): boolean {
-        return this.#composed?.isIconButton ?? this._isIconButton();
+        return this.composedStyler?.isIconButton ?? this._isIconButton();
     }
 
     /** Whether the projected label holds no text at all, e.g. an icon-only button. */
     get hasNoLabel(): boolean {
-        return this.#composed?.hasNoLabel ?? this._hasNoLabel();
+        return this.composedStyler?.hasNoLabel ?? this._hasNoLabel();
     }
 
     constructor() {
@@ -165,7 +165,7 @@ export class KbqButtonCssStyler implements AfterContentInit {
 
         this.nativeElement = elementRef.nativeElement;
 
-        if (this.#composed) return;
+        if (this.composedStyler) return;
 
         // The contentChildren query tracks only KbqIcon instances, and only direct ones, while icon
         // placement and `hasNoLabel` also depend on text nodes and on content a consumer nested in
@@ -180,12 +180,12 @@ export class KbqButtonCssStyler implements AfterContentInit {
     }
 
     ngAfterContentInit() {
-        if (!this.#composed) this.updateClassModifierForIcons();
+        if (!this.composedStyler) this.updateClassModifierForIcons();
     }
 
     updateClassModifierForIcons(): void {
-        if (this.#composed) {
-            this.#composed.updateClassModifierForIcons();
+        if (this.composedStyler) {
+            this.composedStyler.updateClassModifierForIcons();
 
             return;
         }
