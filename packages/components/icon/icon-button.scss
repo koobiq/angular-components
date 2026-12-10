@@ -22,16 +22,6 @@
 }
 
 button.kbq-icon-button {
-    margin: 0;
-
-    // A native button does not inherit the control font, so its line box is a different size from
-    // the `<i>` this directive used to live on. That changes the measured width beside it.
-    font: inherit;
-    vertical-align: middle;
-
-    -webkit-appearance: none;
-    appearance: none;
-    color: inherit;
     background-color: unset;
     border: none;
 }
