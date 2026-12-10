@@ -845,12 +845,14 @@ export class KbqTag
  *
  * Example:
  *
- *     `<kbq-tag>
- *       Tag
- *       <button type="button" kbqTagRemove>
- *         <i kbq-icon="kbq-xmark-s_16"></i>
- *       </button>
- *     </kbq-tag>`
+ * ```html
+ * <kbq-tag>
+ *   Tag
+ *   <button type="button" kbqTagRemove>
+ *     <i kbq-icon="kbq-xmark-s_16"></i>
+ *   </button>
+ * </kbq-tag>
+ * ```
  *
  * You *may* use a custom icon, but you may need to override the `kbq-tag-remove` positioning
  * styles to properly center the icon within the tag.

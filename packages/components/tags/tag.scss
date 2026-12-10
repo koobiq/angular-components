@@ -35,11 +35,16 @@
     }
 
     & button.kbq-tag-remove {
-        margin: 0;
+        // Keep the end margin from `.kbq-tag-remove`. A margin shorthand here drops it and the
+        // chip's trailing edge moves.
+        margin-block: 0;
+        margin-inline-start: 0;
         padding: 0;
 
-        line-height: 1;
+        font: inherit;
 
+        -webkit-appearance: none;
+        appearance: none;
         color: inherit;
         background: transparent;
         border: 0;

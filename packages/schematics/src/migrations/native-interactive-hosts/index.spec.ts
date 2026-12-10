@@ -168,11 +168,13 @@ describe(SCHEMATIC_NAME, () => {
             <a kbqLink href="" (click)="run()">Empty</a>
             <a kbqLink href="#" (click)="run()">Hash</a>
             <a kbqLink href="javascript:void(0)" (click)="run()">Script</a>
+            <a kbqLink href="data:text/html,hi" (click)="run()">Data</a>
+            <a kbqLink href="vbscript:msgbox(1)" (click)="run()">Vb</a>
             <span kbq-icon-button="kbq-xmark_16" (click)="close()" (keyup.enter)="close()"></span>
         `;
         const { logs } = await runMigration({ '/app.component.html': template });
 
-        expect(logs.filter((msg) => msg.includes('with kbqLink/kbq-link'))).toHaveLength(3);
+        expect(logs.filter((msg) => msg.includes('with kbqLink/kbq-link'))).toHaveLength(5);
         expect(logs.some((msg) => msg.includes('Interactive <span kbq-icon-button>'))).toBe(true);
         expect(logs.some((msg) => msg.includes('Remove manual Enter/Space handlers'))).toBe(true);
         expect(logs.some((msg) => msg.includes('/app.component.html:2'))).toBe(true);

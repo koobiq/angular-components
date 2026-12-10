@@ -40,11 +40,22 @@ function mentionsLegacyHost(content: string): boolean {
     );
 }
 
-/** `href=""`, `href="#"` and `javascript:` URLs are not navigation. */
-function isPlaceholderHref(value: string): boolean {
-    const href = value.trim().toLowerCase();
+const NON_NAVIGATION_PROTOCOLS = new Set(['javascript:', 'data:', 'vbscript:']);
 
-    return href === '' || href === '#' || href.startsWith('javascript:');
+/**
+ * `href=""`, `href="#"` and script-scheme URLs (`javascript:`, `data:`, `vbscript:`) are not navigation.
+ * The scheme comes from the URL parser so a prefix check cannot miss another script scheme.
+ */
+function isPlaceholderHref(value: string): boolean {
+    const href = value.trim();
+
+    if (href === '' || href === '#') return true;
+
+    try {
+        return NON_NAVIGATION_PROTOCOLS.has(new URL(href, 'https://koobiq.io').protocol);
+    } catch {
+        return false;
+    }
 }
 
 function isBinding(name: string): boolean {
