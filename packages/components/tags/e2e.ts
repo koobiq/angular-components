@@ -454,3 +454,39 @@ export class E2eTagInputSeparators {
         }
     }
 }
+
+/** Native tag remove: one activation, and Enter/Space must not edit or select the tag. */
+@Component({
+    selector: 'e2e-tag-remove-native',
+    imports: [KbqTagsModule, KbqIconModule],
+    template: `
+        <button type="button" data-testid="e2eTagRemoveBefore">Before</button>
+        <kbq-tag
+            editable
+            selectable
+            (removed)="removed.update((count) => count + 1)"
+            (editChange)="edits.update((count) => count + 1)"
+            (selectionChange)="selections.update((count) => count + 1)"
+        >
+            Alpha
+            <button type="button" kbqTagRemove [tabIndex]="0" (click)="clicks.update((count) => count + 1)">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
+            <input kbqTagEditInput />
+        </kbq-tag>
+        <span data-testid="e2eTagRemoveClicks">{{ clicks() }}</span>
+        <span data-testid="e2eTagRemoveEdits">{{ edits() }}</span>
+        <span data-testid="e2eTagRemoveSelections">{{ selections() }}</span>
+        <span data-testid="e2eTagRemoveRemoved">{{ removed() }}</span>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTagRemoveNative'
+    }
+})
+export class E2eTagRemoveNative {
+    readonly clicks = signal(0);
+    readonly edits = signal(0);
+    readonly selections = signal(0);
+    readonly removed = signal(0);
+}

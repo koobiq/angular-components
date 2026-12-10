@@ -20,6 +20,7 @@
 
     cursor: default;
 
+    & .kbq-tag-remove,
     & .kbq-icon.kbq-tag-remove {
         display: flex;
         flex-shrink: 0;
@@ -33,6 +34,20 @@
         }
     }
 
+    & button.kbq-tag-remove {
+        margin: 0;
+        padding: 0;
+
+        line-height: 1;
+
+        color: inherit;
+        background: transparent;
+        border: 0;
+        border-radius: var(--kbq-size-3xs);
+        outline: none;
+    }
+
+    &.kbq-disabled .kbq-tag-remove:hover,
     &.kbq-disabled .kbq-icon.kbq-tag-remove:hover {
         cursor: default;
     }

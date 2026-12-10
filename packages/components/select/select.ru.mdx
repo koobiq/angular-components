@@ -41,7 +41,9 @@
     <kbq-tag [selectable]="false" [disabled]="option.disabled || select.disabled">
         {{ option.viewValue }}
         @if (!option.disabled && !select.disabled) {
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove (click)="select.onRemoveMatcherItem(option, $event)"></i>
+            <button type="button" kbqTagRemove [tabIndex]="0" (click)="select.onRemoveMatcherItem(option, $event)">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         }
     </kbq-tag>
 </ng-template>

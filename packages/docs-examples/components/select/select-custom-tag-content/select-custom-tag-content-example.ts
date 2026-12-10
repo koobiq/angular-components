@@ -29,11 +29,14 @@ import { TRANSLATIONS } from './l10n';
                         {{ option.viewValue }}
                         <!-- The custom template replaces the built-in markup, so the remove control is up to us. -->
                         @if (!option.disabled && !select.disabled()) {
-                            <i
-                                kbq-icon="kbq-xmark-s_16"
+                            <button
+                                type="button"
                                 kbqTagRemove
+                                [tabIndex]="0"
                                 (click)="select.onRemoveMatcherItem(option, $event)"
-                            ></i>
+                            >
+                                <i kbq-icon="kbq-xmark-s_16"></i>
+                            </button>
                         }
                     </kbq-tag>
                 </ng-template>

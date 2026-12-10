@@ -102,12 +102,14 @@ export const DATA_OBJECT = {
                         {{ option.viewValue }}
                         <!-- remove control; hidden when the tag or the whole select is disabled -->
                         @if (!select.disabled() && !option.disabled) {
-                            <i
-                                kbq-icon="kbq-xmark-s_16"
+                            <button
+                                type="button"
                                 kbqTagRemove
-                                [color]="deletedIds.has(option.value) ? 'error' : ''"
+                                [tabIndex]="0"
                                 (click)="select.onRemoveSelectedOption(option, $event)"
-                            ></i>
+                            >
+                                <i kbq-icon="kbq-xmark-s_16" [color]="deletedIds.has(option.value) ? 'error' : ''"></i>
+                            </button>
                         }
                     </kbq-tag>
                 </ng-template>

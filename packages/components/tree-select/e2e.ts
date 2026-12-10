@@ -839,3 +839,27 @@ export class E2eTreeSelectScrollbarNoOverflow extends BaseTreeSelectStates {
         this.dataSource.data = buildFileTree({ 'Item 1': 'ts', 'Item 2': 'ts', 'Item 3': 'ts' }, 0);
     }
 }
+
+/** Built-in tag remove on a multi tree-select: keyboard removal must not open the panel. */
+@Component({
+    selector: 'e2e-tree-select-native-tag-remove',
+    imports: [KbqTreeModule, KbqTreeSelectModule, ReactiveFormsModule],
+    template: `
+        <kbq-form-field>
+            <kbq-tree-select data-testid="e2eTreeSelect" multiple [formControl]="control">
+                <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                    <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                        {{ treeControl.getViewValue(node) }}
+                    </kbq-tree-option>
+                </kbq-tree-selection>
+            </kbq-tree-select>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTreeSelectNativeTagRemove'
+    }
+})
+export class E2eTreeSelectNativeTagRemove extends BaseTreeSelectStates {
+    readonly control = new UntypedFormControl(['Pictures', 'Documents']);
+}

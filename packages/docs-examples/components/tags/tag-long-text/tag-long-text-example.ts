@@ -17,7 +17,9 @@ import { KbqTagsModule } from '@koobiq/components/tags';
             Typically, tags are associated with the «Delete» button, allowing users to remove the selected value from
             the input field. However, there are instances when it is desirable to prevent the deletion of a tag, in
             which case the cross must be concealed.
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+            <button type="button" kbqTagRemove>
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         </kbq-tag>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

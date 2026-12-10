@@ -14,18 +14,24 @@ import { TRANSLATIONS } from './l10n';
         <div>
             <div class="kbq-text-compact layout-margin-bottom-m icon-button-style-example__style-label">Normal</div>
 
-            <i kbq-icon-button="kbq-magnifying-glass_24" [attr.aria-label]="t().search" [color]="colors.Theme"></i>
+            <button
+                type="button"
+                kbq-icon-button="kbq-magnifying-glass_24"
+                [attr.aria-label]="t().search"
+                [color]="colors.Theme"
+            ></button>
         </div>
 
         <div>
             <div class="kbq-text-compact layout-margin-bottom-m icon-button-style-example__style-label">Compact</div>
 
-            <i
+            <button
+                type="button"
                 kbq-icon-button="kbq-magnifying-glass_16"
                 size="compact"
                 [attr.aria-label]="t().search"
                 [color]="colors.Theme"
-            ></i>
+            ></button>
         </div>
     `,
     styles: `

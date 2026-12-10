@@ -53,9 +53,9 @@ type ExampleTechnique = {
                 <kbq-badge compact class="layout-margin-right-xxs" [kbqOverflowItem]="$index">{{ host }}</kbq-badge>
             }
             @if (list.hasToggle()) {
-                <a kbqLink pseudo kbqClampedListTrigger kbqOverflowItemsResult>
+                <button kbqLink type="button" kbqClampedListTrigger kbqOverflowItemsResult>
                     {{ collapsed() ? t().moreCount(list.exceededItemCount()) : t().collapseLink }}
-                </a>
+                </button>
             }
         </div>
     `,
@@ -122,10 +122,9 @@ export class ExampleOverflowBadgesCellRenderer implements ICellRendererAngularCo
                     {{ technique.id }}
                 </a>
             }
-            <a
+            <button
                 kbqLink
-                pseudo
-                role="button"
+                type="button"
                 kbqOverflowItemsResult
                 kbqPopover
                 [kbqPopoverContent]="allTechniquesContent"
@@ -136,7 +135,7 @@ export class ExampleOverflowBadgesCellRenderer implements ICellRendererAngularCo
                 [(kbqPopoverVisible)]="popoverVisible"
             >
                 {{ t().allCount(techniques().length) }}
-            </a>
+            </button>
         </div>
 
         <ng-template #allTechniquesContent>

@@ -87,16 +87,13 @@ class ExampleSaveError extends Error {
 
         <!-- The failure is not about the value, so the same value is worth sending again. -->
         <ng-template #retryActions let-toast>
-            <a kbqLink pseudo (click)="retry(toast)">{{ t().retry }}</a>
-            /a>
+            <button kbqLink type="button" (click)="retry(toast)">{{ t().retry }}</button>
         </ng-template>
 
         <!-- The server rejected the value, so the user either fixes it or drops it. -->
         <ng-template #rejectedActions let-toast>
-            <a kbqLink pseudo class="layout-margin-right-m" (click)="edit(toast)">{{ t().edit }}</a>
-            /a>
-            <a kbqLink pseudo (click)="discard(toast)">{{ t().discardChanges }}</a>
-            /a>
+            <button kbqLink type="button" class="layout-margin-right-m" (click)="edit(toast)">{{ t().edit }}</button>
+            <button kbqLink type="button" (click)="discard(toast)">{{ t().discardChanges }}</button>
         </ng-template>
 
         <!-- Closing the notification without reacting discards the unsaved value as well. -->

@@ -68,17 +68,16 @@
                                 <div class="kbq-file-upload__size kbq-file-upload__grid-cell">
                                     {{ file.file.size | kbqDataSize }}
                                 </div>
-                                <i
+                                <button
                                     #fileAction
+                                    type="button"
                                     kbq-icon-button="kbq-circle-xmark_16"
                                     class="kbq-file-upload__action kbq-file-upload__grid-cell"
                                     [attr.aria-label]="`${a11yNames().remove} ${file.file.name}`"
                                     [color]="file.hasError ? 'error' : 'contrast-fade'"
                                     [disabled]="disabled"
                                     (click)="deleteFile($index, $event, 'program')"
-                                    (keydown.enter)="deleteFile($index, $event, 'program')"
-                                    (keydown.space)="$event.preventDefault(); deleteFile($index, $event, 'program')"
-                                ></i>
+                                ></button>
                             </div>
                         </kbq-list-item>
                     }

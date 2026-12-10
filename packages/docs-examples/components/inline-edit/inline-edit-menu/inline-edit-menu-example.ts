@@ -64,7 +64,8 @@ import { TRANSLATIONS } from './l10n';
                 </kbq-inline-edit>
 
                 <kbq-inline-edit>
-                    <i
+                    <button
+                        type="button"
                         kbqInlineEditMenu
                         kbq-icon-button="kbq-undo_16"
                         kbqTooltip="Reset to default value: 1991"
@@ -72,9 +73,7 @@ import { TRANSLATIONS } from './l10n';
                         [attr.aria-label]="t().reset"
                         [kbqTooltipArrow]="false"
                         (click)="resetFoundDate()"
-                        (keydown.enter)="resetFoundDate()"
-                        (keydown.space)="$event.preventDefault(); resetFoundDate()"
-                    ></i>
+                    ></button>
                     <kbq-label>{{ t().founded }}</kbq-label>
                     <div class="example-inline-text" kbqInlineEditViewMode>
                         <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.foundDate.value }" />
@@ -121,7 +120,8 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-dt>Founded</kbq-dt>
                 <kbq-dd>
                     <kbq-inline-edit>
-                        <i
+                        <button
+                            type="button"
                             kbqInlineEditMenu
                             kbq-icon-button="kbq-undo_16"
                             kbqTooltip="Reset to default value: 1991"
@@ -129,9 +129,7 @@ import { TRANSLATIONS } from './l10n';
                             [attr.aria-label]="t().reset"
                             [kbqTooltipArrow]="false"
                             (click)="resetFoundDate()"
-                            (keydown.enter)="resetFoundDate()"
-                            (keydown.space)="$event.preventDefault(); resetFoundDate()"
-                        ></i>
+                        ></button>
                         <div class="example-inline-text" kbqInlineEditViewMode>
                             <ng-container
                                 *ngTemplateOutlet="view; context: { $implicit: form.controls.foundDate.value }"

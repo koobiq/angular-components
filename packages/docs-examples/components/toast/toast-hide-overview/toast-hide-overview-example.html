@@ -1,7 +1,7 @@
 <ng-template #action let-actionText="text" let-toast>
-    <a kbqLink pseudo (click)="toast.close()">
+    <button kbqLink type="button" (click)="toast.close()">
         {{ actionText }}
-    </a>
+    </button>
 </ng-template>
 
 <ng-template #toastActionInfo let-toast>
@@ -26,7 +26,7 @@
 </ng-template>
 
 <ng-template #toastPermanentActionsTemplate let-toast>
-    <a kbqLink pseudo (click)="toast.close()">{{ t().cancel }}</a>
+    <button kbqLink type="button" (click)="toast.close()">{{ t().cancel }}</button>
 </ng-template>
 
 <div style="gap: 16px" class="layout-row">

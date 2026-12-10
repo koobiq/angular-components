@@ -1373,4 +1373,25 @@ test.describe('KbqSelectModule', () => {
             expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(triggerBox.y);
         });
     });
+
+    test.describe('E2eSelectNativeTagRemove', () => {
+        test('removes a value from the keyboard without opening the panel', async ({ page }) => {
+            await page.goto('/E2eSelectNativeTagRemove');
+
+            const steak = page.getByRole('button', { name: 'Удалить Steak' });
+            const pizza = page.getByRole('button', { name: 'Удалить Pizza' });
+            const panel = page.locator('.cdk-overlay-pane .kbq-select__panel');
+
+            await steak.focus();
+            await page.keyboard.press('Enter');
+            await expect(panel).toHaveCount(0);
+            await expect(pizza).toBeFocused();
+            await expect(page.getByRole('button', { name: 'Удалить Steak' })).toHaveCount(0);
+
+            await page.keyboard.press('Space');
+            await expect(panel).toHaveCount(0);
+            await expect(page.getByTestId('e2eSelect')).toBeFocused();
+            await expect(page.locator('[kbqTagRemove]')).toHaveCount(0);
+        });
+    });
 });

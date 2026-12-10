@@ -42,13 +42,15 @@
                                                     its own in the trigger, so the control has to opt in or
                                                     it is left mouse-only.
                                                 -->
-                                                <i
-                                                    kbq-icon="kbq-xmark-s_16"
+                                                <button
+                                                    type="button"
                                                     kbqTagRemove
                                                     [tabIndex]="0"
                                                     [aria-label]="removeItemAriaLabel(option)"
                                                     (click)="onRemoveSelectedOption(option, $event)"
-                                                ></i>
+                                                >
+                                                    <i kbq-icon="kbq-xmark-s_16"></i>
+                                                </button>
                                             }
                                         </kbq-tag>
                                     }

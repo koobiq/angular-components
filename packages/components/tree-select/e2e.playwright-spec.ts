@@ -858,4 +858,24 @@ test.describe('KbqTreeSelectModule', () => {
             await expect(row).toHaveAttribute('aria-checked', 'true');
         });
     });
+
+    test.describe('E2eTreeSelectNativeTagRemove', () => {
+        test('removes a value from the keyboard without opening the panel', async ({ page }) => {
+            await page.goto('/E2eTreeSelectNativeTagRemove');
+
+            const pictures = page.getByRole('button', { name: 'Удалить Pictures view' });
+            const documents = page.getByRole('button', { name: 'Удалить Documents view' });
+            const panel = page.locator('.kbq-tree-select__panel, .cdk-overlay-pane .kbq-select__panel');
+
+            await pictures.focus();
+            await page.keyboard.press('Enter');
+            await expect(panel).toHaveCount(0);
+            await expect(documents).toBeFocused();
+
+            await page.keyboard.press('Space');
+            await expect(panel).toHaveCount(0);
+            await expect(page.getByTestId('e2eTreeSelect')).toBeFocused();
+            await expect(page.locator('[kbqTagRemove]')).toHaveCount(0);
+        });
+    });
 });

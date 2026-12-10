@@ -210,4 +210,27 @@ test.describe('KbqLink', () => {
             }
         });
     });
+
+    test.describe('E2eLinkButtonAction', () => {
+        test('activates once from click, Enter and Space', async ({ page }) => {
+            await page.goto('/E2eLinkButtonAction');
+
+            const button = page.getByRole('button', { name: 'Scan report' });
+            const count = page.getByTestId('e2eLinkButtonClicks');
+
+            await expect(button).toHaveAttribute('type', 'button');
+            await page.getByRole('link', { name: 'Next' }).focus();
+            await page.keyboard.press('Tab');
+            await expect(button).toBeFocused();
+
+            await page.keyboard.press('Enter');
+            await expect(count).toHaveText('1');
+
+            await page.keyboard.press('Space');
+            await expect(count).toHaveText('2');
+
+            await button.click();
+            await expect(count).toHaveText('3');
+        });
+    });
 });

@@ -42,8 +42,8 @@ import { KbqToastStyle } from './toast.type';
             </ng-template>
 
             <ng-template #toastActionsTemplate>
-                <a kbqLink pseudo>Кнопка 1</a>
-                <a kbqLink pseudo>Кнопка 1</a>
+                <button kbqLink type="button">Кнопка 1</button>
+                <button kbqLink type="button">Кнопка 1</button>
             </ng-template>
 
             <kbq-toast-container
@@ -171,8 +171,8 @@ export class E2eToastStates implements AfterViewInit {
         <button kbq-button data-testid="e2eShowStickyToast" (click)="show(0)">Show sticky</button>
         <button kbq-button data-testid="e2eShowLongActionsToast" (click)="showLongActions()">Show long actions</button>
         <ng-template #longActions>
-            <a kbqLink pseudo data-testid="e2eToastActionOpen">Open additional details</a>
-            <a kbqLink pseudo data-testid="e2eToastActionDismiss">Do not show this again</a>
+            <button kbqLink type="button" data-testid="e2eToastActionOpen">Open additional details</button>
+            <button kbqLink type="button" data-testid="e2eToastActionDismiss">Do not show this again</button>
         </ng-template>
         <button kbq-button data-testid="e2eOpenOverlay" (click)="openOverlay()">Open overlay</button>
         <button

@@ -5,21 +5,21 @@
 </ng-template>
 
 <ng-template #toastSingleActonActionsTemplate let-toast>
-    <a kbqLink pseudo (click)="toast.close()">{{ t().restore }}</a>
+    <button kbqLink type="button" (click)="toast.close()">{{ t().restore }}</button>
 </ng-template>
 
 <ng-template #toastTwoActonActionsTemplate let-toast>
-    <a kbqLink pseudo class="layout-margin-right-m" (click)="toast.close()">{{ t().view }}</a>
-    <a kbqLink pseudo (click)="toast.close()">{{ t().reject }}</a>
+    <button kbqLink type="button" class="layout-margin-right-m" (click)="toast.close()">{{ t().view }}</button>
+    <button kbqLink type="button" (click)="toast.close()">{{ t().reject }}</button>
 </ng-template>
 
 <ng-template #toastManyActionActionsTemplate let-toast>
-    <a kbqLink pseudo class="layout-margin-right-m" (click)="toast.close()">Action 1</a>
-    <a kbqLink pseudo class="layout-margin-right-m" (click)="toast.close()">Action 2</a>
-    <a kbqLink pseudo role="button" [kbqDropdownTriggerFor]="dropdown">
+    <button kbqLink type="button" class="layout-margin-right-m" (click)="toast.close()">Action 1</button>
+    <button kbqLink type="button" class="layout-margin-right-m" (click)="toast.close()">Action 2</button>
+    <button kbqLink type="button" [kbqDropdownTriggerFor]="dropdown">
         {{ t().more }}
         <i kbqLinkSuffix kbq-icon="kbq-chevron-down-s_16"></i>
-    </a>
+    </button>
 </ng-template>
 <kbq-dropdown #dropdown="kbqDropdown">
     <button kbq-dropdown-item type="button">Secondary action 1</button>

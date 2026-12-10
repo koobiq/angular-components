@@ -173,4 +173,39 @@ test.describe('KbqTagModule', () => {
             await expect(target).toHaveScreenshot('06-dark.png');
         });
     });
+
+    test.describe('E2eTagRemoveNative', () => {
+        test('removes the tag once and does not edit or select it', async ({ page }) => {
+            await page.goto('/E2eTagRemoveNative');
+
+            const remove = page.getByRole('button', { name: 'Удалить' });
+
+            await expect(remove).toHaveAttribute('type', 'button');
+            await page.getByTestId('e2eTagRemoveBefore').focus();
+            // The selectable tag is a tab stop of its own, ahead of the remove button inside it.
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await expect(remove).toBeFocused();
+            // A standalone selectable tag selects itself when it takes keyboard focus. The remove
+            // control must leave that selection alone and must not start editing.
+            await expect(page.getByTestId('e2eTagRemoveSelections')).toHaveText('1');
+            await expect(page.locator('kbq-tag.kbq-selected')).toHaveCount(1);
+
+            await page.keyboard.press('Enter');
+            await expect(page.getByTestId('e2eTagRemoveClicks')).toHaveText('1');
+            await expect(page.getByTestId('e2eTagRemoveRemoved')).toHaveText('1');
+
+            await page.keyboard.press('Space');
+            await expect(page.getByTestId('e2eTagRemoveClicks')).toHaveText('2');
+            await expect(page.getByTestId('e2eTagRemoveRemoved')).toHaveText('2');
+
+            await remove.click();
+            await expect(page.getByTestId('e2eTagRemoveClicks')).toHaveText('3');
+            await expect(page.getByTestId('e2eTagRemoveRemoved')).toHaveText('3');
+            await expect(page.getByTestId('e2eTagRemoveEdits')).toHaveText('0');
+            await expect(page.getByTestId('e2eTagRemoveSelections')).toHaveText('1');
+            await expect(page.locator('kbq-tag.kbq-tag_editing')).toHaveCount(0);
+            await expect(page.locator('kbq-tag.kbq-selected')).toHaveCount(1);
+        });
+    });
 });
