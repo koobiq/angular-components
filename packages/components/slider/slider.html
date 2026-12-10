@@ -31,7 +31,11 @@
                     <span class="kbq-slider__tick" [class.kbq-slider__tick_filled]="isMarkFilled(mark.value)"></span>
                 }
                 @if (mark.label && !vertical()) {
-                    <span class="kbq-slider__mark-label" (click)="selectMark(mark.value)">
+                    <span
+                        class="kbq-slider__mark-label"
+                        [class.kbq-slider__mark-label_selectable]="isMarkLabelSelectable(mark.value)"
+                        (click)="selectMark(mark.value)"
+                    >
                         {{ mark.label }}
                     </span>
                 }
@@ -100,6 +104,7 @@
             @if (mark.label) {
                 <span
                     class="kbq-slider__mark-label"
+                    [class.kbq-slider__mark-label_selectable]="isMarkLabelSelectable(mark.value)"
                     [style.--kbq-slider-position]="`${position(mark.value)}%`"
                     (click)="selectMark(mark.value)"
                 >

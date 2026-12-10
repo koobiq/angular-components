@@ -96,6 +96,8 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue> extends KbqSli
     protected hover(index: number, event: PointerEvent): void;
     // (undocumented)
     protected isMarkFilled(value: number): boolean;
+    // (undocumented)
+    protected isMarkLabelSelectable(value: number): boolean;
     readonly largeStepMultiplier: _angular_core.InputSignal<number>;
     // (undocumented)
     protected leave(index: number): void;

@@ -471,6 +471,27 @@ describe('KbqSlider', () => {
             expect(fixture.componentInstance.value()).toBe(0);
         });
 
+        it('ignores a mark click if the selected range thumb cannot reach the exact stop', () => {
+            fixture.componentRef.setInput('value', [10, 90]);
+            fixture.componentRef.setInput('step', 10);
+            fixture.componentRef.setInput('minDistance', 60);
+            fixture.componentRef.setInput('marks', [{ value: 40, label: '40' }]);
+            fixture.detectChanges();
+            const label: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__mark-label');
+            const commit = vi.fn();
+
+            fixture.componentInstance.valueCommit.subscribe(commit);
+            label.click();
+            expect(fixture.componentInstance.value()).toEqual([10, 90]);
+            expect(commit).not.toHaveBeenCalled();
+
+            fixture.componentRef.setInput('thumbCollisionBehavior', 'push');
+            fixture.detectChanges();
+            label.click();
+            expect(fixture.componentInstance.value()).toEqual([40, 100]);
+            expect(commit).toHaveBeenCalledExactlyOnceWith({ value: [40, 100], source: 'pointer' });
+        });
+
         it('skips mark animation when reduced motion is enabled after the slider renders', () => {
             fixture.componentRef.setInput('marks', [
                 { value: 25, label: '25' },

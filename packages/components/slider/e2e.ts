@@ -194,6 +194,17 @@ class ShadowSlider {}
                 [value]="15"
                 (valueCommit)="commits.update(addCommit($event))"
             />
+            <kbq-slider
+                data-testid="stepped-marks"
+                aria-label="Stepped marks"
+                step="10"
+                [marks]="[
+                    { value: 33, label: '33' },
+                    { value: 60, label: '60' }
+                ]"
+                [value]="10"
+                (valueCommit)="commits.update(addCommit($event))"
+            />
             <kbq-slider data-testid="reactive" aria-label="Reactive" [formControl]="control" />
             <button type="button" (click)="control.reset()">Reset</button>
             <kbq-input-slider data-testid="hybrid" aria-label="Hybrid" [value]="70" />

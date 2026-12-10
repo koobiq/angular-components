@@ -63,7 +63,10 @@
         }
 
         &:not(.kbq-invalid, .kbq-disabled, .kbq-readonly)
-            .kbq-slider__surface:is(:hover, :has(+ :where(.kbq-slider__vertical-labels):hover)) {
+            .kbq-slider__surface:is(
+                :hover:not(:where(:has(.kbq-slider__mark-label:hover:not(.kbq-slider__mark-label_selectable)))),
+                :has(+ :where(.kbq-slider__vertical-labels) :where(.kbq-slider__mark-label_selectable):hover)
+            ) {
             .kbq-slider__track {
                 background: var(--kbq-slider-track-hover, var(--kbq-slider-track));
             }

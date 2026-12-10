@@ -330,6 +330,17 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         return this.filledRanges().some(([start, end]) => value > Math.min(start, end) && value < Math.max(start, end));
     }
 
+    protected isMarkLabelSelectable(value: number): boolean {
+        if (this.disabled() || this.readonly()) return false;
+        const start = this.value();
+
+        if (typeof start === 'number') {
+            return this.step() === null || sliderSnap(value, this.settings()) === value;
+        }
+
+        return this.selectionAtMark(start, value) !== undefined;
+    }
+
     protected position(value: number): number {
         const { min, max } = this.bounds();
         const fraction = this.scale()?.toPosition(value) ?? (max === min ? 0 : (value - min) / (max - min));
@@ -358,10 +369,19 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         const target = event.target as HTMLElement;
 
-        if (target.closest('.kbq-slider__mark-label')) {
+        const markLabel = target.closest('.kbq-slider__mark-label');
+
+        if (markLabel) {
             event.stopPropagation();
             event.preventDefault();
-            if (event.isPrimary && event.button === 0) this.setPointerMotion(true);
+
+            if (
+                event.isPrimary &&
+                event.button === 0 &&
+                markLabel.classList.contains('kbq-slider__mark-label_selectable')
+            ) {
+                this.setPointerMotion(true);
+            }
 
             return;
         }
@@ -762,13 +782,13 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     }
 
     protected selectMark(value: number): void {
-        if (this.disabled() || this.readonly() || this.pointer) return;
+        if (this.pointer || !this.isMarkLabelSelectable(value)) return;
 
         this.finishKeyboard();
         const start = this.value();
-        const next = sliderMove(start, this.nearest(value), value, this.settings(), this.thumbCollisionBehavior());
+        const next = this.selectionAtMark(start, value);
 
-        if (!this.empty() && sliderEqual(start, next.value)) return;
+        if (!next || (!this.empty() && sliderEqual(start, next.value))) return;
 
         this.keyboardTooltipIndex = null;
         this.prepareMarkAnimation(next.index);
@@ -781,6 +801,13 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         }
 
         this.commitValue(start, 'pointer');
+    }
+
+    private selectionAtMark(start: KbqSliderValue, value: number) {
+        const next = sliderMove(start, this.nearest(value), value, this.settings(), this.thumbCollisionBehavior());
+        const thumbValue = typeof next.value === 'number' ? next.value : next.value[next.index];
+
+        return thumbValue === value ? next : undefined;
     }
 
     private prepareMarkAnimation(index: number): void {

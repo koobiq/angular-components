@@ -312,6 +312,31 @@ test.describe('Slider interactions', () => {
         await expect(slider.getByRole('slider')).toHaveAttribute('aria-valuenow', '15');
     });
 
+    test('only highlights and selects mark labels that are on the step grid', async ({ page }) => {
+        const slider = page.getByTestId('stepped-marks');
+        const thumb = slider.getByRole('slider');
+        const offGrid = slider.getByText('33', { exact: true });
+        const onGrid = slider.getByText('60', { exact: true });
+        const track = slider.locator('.kbq-slider__track');
+        const idleColor = await offGrid.evaluate((element) => getComputedStyle(element).color);
+        const idleTrack = await track.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+        await offGrid.hover();
+        await expect(offGrid).toHaveCSS('color', idleColor);
+        await expect(offGrid).toHaveCSS('cursor', 'default');
+        await expect(track).toHaveCSS('background-color', idleTrack);
+        await offGrid.click();
+        await expect(thumb).toHaveAttribute('aria-valuenow', '10');
+        await expect(page.getByTestId('commits')).toHaveText('0');
+
+        await onGrid.hover();
+        await expect(onGrid).not.toHaveCSS('color', idleColor);
+        await expect(onGrid).toHaveCSS('cursor', 'pointer');
+        await onGrid.click();
+        await expect(thumb).toHaveAttribute('aria-valuenow', '60');
+        await expect(page.getByTestId('commits')).toHaveText('1');
+    });
+
     test('finishes the keyboard change before committing a click on a mark', async ({ page }) => {
         const slider = page.getByTestId('marks');
         const thumb = slider.getByRole('slider');
