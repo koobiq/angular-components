@@ -9,6 +9,7 @@ import {
     inject,
     Injector,
     type OnDestroy,
+    type OnInit,
     type Signal,
     signal,
     TemplateRef,
@@ -77,12 +78,13 @@ const assertiveStyles: string[] = [KbqToastStyle.Warning, KbqToastStyle.Error];
     },
     hostDirectives: [KbqReadStateDirective]
 })
-export class KbqToastComponent implements OnDestroy {
+export class KbqToastComponent implements OnInit, OnDestroy {
     readonly data = inject(KbqToastData);
     private readonly stack = inject(KBQ_TOAST_STACK);
     private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly focusMonitor = inject(FocusMonitor);
     private readonly injector = inject(Injector);
+    private readonly destroyRef = inject(DestroyRef);
     protected readonly readStateDirective = inject(KbqReadStateDirective, { host: true });
     protected readonly a11yLocaleConfiguration = kbqInjectA11yLocaleConfiguration();
 
@@ -129,13 +131,16 @@ export class KbqToastComponent implements OnDestroy {
         return this.hovered() || this.focused();
     }
 
-    constructor() {
-        this.runFocusMonitor(inject(DestroyRef));
+    /** @docs-private */
+    ngOnInit(): void {
+        // Deferred out of the constructor so that a subclass throwing during field injection never leaves
+        // a detached host element registered with `FocusMonitor` or subscribed to `readStateDirective`.
+        this.runFocusMonitor(this.destroyRef);
 
         // `read` is a `BehaviorSubject` re-emitted by every hover long enough to count as read, while a toast
         // is read exactly once.
         this.readStateDirective.read
-            .pipe(filter(Boolean), take(1), takeUntilDestroyed())
+            .pipe(filter(Boolean), take(1), takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.markAsRead());
     }
 

@@ -193,5 +193,24 @@ test.describe('KbqToastModule', () => {
             await expect(toastValue).toBeHidden();
             await expect(page.locator('.kbq-toast-overlay kbq-toast-container')).toBeHidden();
         });
+
+        test('hands keyboard focus to the surviving custom toast when one is closed', async ({ page }) => {
+            await page.goto('/E2eToastConsumerInjector');
+
+            const trigger = page.getByTestId('e2eShowConsumerToast');
+            const closeButtons = page.getByTestId('e2eConsumerToastClose');
+
+            await trigger.click();
+            await trigger.click();
+            await expect(closeButtons).toHaveCount(2);
+
+            await page.keyboard.press('Tab');
+            await expect(closeButtons.first()).toBeFocused();
+
+            await page.keyboard.press('Enter');
+
+            await expect(closeButtons).toHaveCount(1);
+            await expect(closeButtons.first()).toBeFocused();
+        });
     });
 });

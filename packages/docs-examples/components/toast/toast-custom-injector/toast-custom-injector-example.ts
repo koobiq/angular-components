@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, InjectionToken, Injector, type Signal } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqLink } from '@koobiq/components/link';
-import { KBQ_TOAST_FACTORY, KbqToastComponent, KbqToastService, KbqToastStyle } from '@koobiq/components/toast';
+import {
+    KBQ_TOAST_FACTORY,
+    KbqToastCloseButton,
+    KbqToastComponent,
+    KbqToastService,
+    KbqToastStyle
+} from '@koobiq/components/toast';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { type ExampleTranslation, TRANSLATIONS } from './l10n';
 
@@ -9,15 +14,17 @@ const TOAST_CONSUMER_CONTEXT = new InjectionToken<Signal<ExampleTranslation>>('T
 
 @Component({
     selector: 'toast-custom-injector-content',
-    imports: [KbqLink],
+    imports: [KbqButtonModule, KbqToastCloseButton],
     template: `
-        <div class="kbq-toast__content">
-            <div class="kbq-toast__header">
+        <div class="kbq-toast__container">
+            <div class="kbq-toast__content">
                 <div class="kbq-toast__title">{{ data.title }}</div>
-            </div>
-            <div class="kbq-toast__caption">{{ context().providerValue }}</div>
-            <div class="kbq-toast__actions">
-                <a kbqLink pseudo (click)="close()">{{ context().close }}</a>
+                <div class="kbq-toast__caption">{{ context().providerValue }}</div>
+                <div class="kbq-toast__actions">
+                    <button kbq-button kbq-toast-close-button type="button" (click)="close()">
+                        {{ context().close }}
+                    </button>
+                </div>
             </div>
         </div>
     `,

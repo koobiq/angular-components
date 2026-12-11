@@ -107,6 +107,9 @@ export interface KbqToastOptions {
      *
      * The caller owns this injector and must keep it alive until the toast is actually destroyed, including
      * its exit animation. The service neither destroys it nor subscribes to its lifecycle.
+     *
+     * Must belong to the same Angular application as the toast service; passing an injector from a different
+     * `ApplicationRef` throws an error.
      * Defaults to `undefined`.
      */
     injector?: Injector;

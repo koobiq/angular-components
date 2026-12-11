@@ -16,6 +16,7 @@ import { KbqReadStateDirective } from '@koobiq/components/core';
 import * as _koobiq_components_core from '@koobiq/components/core';
 import { Observable } from 'rxjs';
 import { OnDestroy } from '@angular/core';
+import { OnInit } from '@angular/core';
 import { Provider } from '@angular/core';
 import { Signal } from '@angular/core';
 import { Subject } from 'rxjs';
@@ -45,9 +46,8 @@ export class KbqToastCloseButton {
 }
 
 // @public (undocumented)
-export class KbqToastComponent implements OnDestroy {
+export class KbqToastComponent implements OnInit, OnDestroy {
     readonly $implicit: this;
-    constructor();
     // (undocumented)
     protected readonly a11yLocaleConfiguration: Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
     // (undocumented)
@@ -91,6 +91,7 @@ export class KbqToastComponent implements OnDestroy {
     protected readonly leavingHeight: i0.WritableSignal<number | null>;
     // (undocumented)
     ngOnDestroy(): void;
+    ngOnInit(): void;
     // (undocumented)
     protected readonly readStateDirective: KbqReadStateDirective;
     // (undocumented)

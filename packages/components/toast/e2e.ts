@@ -17,7 +17,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLink } from '@koobiq/components/link';
 import { KbqProgressBarModule } from '@koobiq/components/progress-bar';
-import { KbqToastComponent } from './toast.component';
+import { KbqToastCloseButton, KbqToastComponent } from './toast.component';
 import { KbqToastModule } from './toast.module';
 import { KBQ_TOAST_FACTORY, type KbqToastContainerComponent, KbqToastService } from './toast.service';
 import { KbqToastStyle } from './toast.type';
@@ -297,13 +297,23 @@ const E2E_CONSUMER_VALUE = new InjectionToken<string>('E2E_CONSUMER_VALUE');
 
 @Component({
     selector: 'e2e-consumer-injector-toast',
-    imports: [KbqButtonModule],
+    imports: [KbqButtonModule, KbqToastCloseButton],
     template: `
-        <div class="kbq-toast__content">
-            <div class="kbq-toast__title">{{ data.title }}</div>
-            <div class="kbq-toast__caption" data-testid="e2eConsumerToastValue">{{ consumerValue }}</div>
-            <div class="kbq-toast__actions">
-                <button kbq-button type="button" data-testid="e2eConsumerToastClose" (click)="close()">Close</button>
+        <div class="kbq-toast__container">
+            <div class="kbq-toast__content">
+                <div class="kbq-toast__title">{{ data.title }}</div>
+                <div class="kbq-toast__caption" data-testid="e2eConsumerToastValue">{{ consumerValue }}</div>
+                <div class="kbq-toast__actions">
+                    <button
+                        kbq-button
+                        kbq-toast-close-button
+                        type="button"
+                        data-testid="e2eConsumerToastClose"
+                        (click)="close()"
+                    >
+                        Close
+                    </button>
+                </div>
             </div>
         </div>
     `,

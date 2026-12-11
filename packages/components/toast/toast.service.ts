@@ -12,6 +12,7 @@ import {
 import { ComponentPortal } from '@angular/cdk/portal';
 import { DOCUMENT } from '@angular/common';
 import {
+    ApplicationRef,
     ChangeDetectionStrategy,
     Component,
     type ComponentRef,
@@ -69,25 +70,20 @@ const CHECK_INTERVAL = 500;
 const NOT_FOUND = Symbol('KBQ_TOAST_INJECTOR_NOT_FOUND');
 
 /**
- * Resolves tokens from `primary` (with its own parent chain) first, and falls back to `fallback` (with its
- * own parent chain) only when `primary` returns the missing-token sentinel.
+ * Creates an `Injector` that resolves tokens from `primary` (with its own parent chain) first, and falls back
+ * to `fallback` (with its own parent chain) only when `primary` returns the missing-token sentinel.
  */
-class ToastFallbackInjector implements Injector {
-    constructor(
-        private readonly primary: Injector,
-        private readonly fallback: Injector
-    ) {}
-
+const createFallbackInjector = (primary: Injector, fallback: Injector): Injector => ({
     get<T>(token: ProviderToken<T>, notFoundValue?: T, options?: InjectOptions): T {
-        const value = this.primary.get<T | typeof NOT_FOUND>(token, NOT_FOUND as T | typeof NOT_FOUND, options);
+        const value = primary.get<T | typeof NOT_FOUND>(token, NOT_FOUND as T | typeof NOT_FOUND, options);
 
         if (value !== NOT_FOUND) {
             return value;
         }
 
-        return this.fallback.get(token, notFoundValue as T, options);
+        return fallback.get(token, notFoundValue as T, options);
     }
-}
+});
 
 let templateId = 0;
 
@@ -211,6 +207,7 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
     private readonly hoveredToasts = new Set<number>();
     private readonly focusedToasts = new Map<number, FocusOrigin>();
     private wasPaused = false;
+    private pendingCreations = 0;
 
     get toasts(): ComponentRef<T>[] {
         return [...this.toastsDict.values()]
@@ -241,6 +238,7 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
         this.templatesDict.clear();
         this.hoveredToasts.clear();
         this.focusedToasts.clear();
+        this.pendingCreations = 0;
         this.stackSize.next(0);
     }
 
@@ -266,6 +264,7 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
      *
      * The caller owns `options.injector` and must keep it alive until the toast is actually destroyed,
      * including its exit animation; the service neither destroys it nor subscribes to its lifecycle.
+     * `options.injector` must belong to the same Angular application as the toast service.
      */
     showWithOptions(data: KbqToastData, options: KbqToastOptions): { ref: ComponentRef<T>; id: number } {
         const duration = options.duration ?? this.toastConfig.duration;
@@ -285,14 +284,19 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
         const container = this.prepareContainer();
         let componentRef: ComponentRef<T>;
 
+        this.pendingCreations++;
+
         try {
             // The class generic is a hint: the runtime component is whatever `KBQ_TOAST_FACTORY` resolves to.
             componentRef = container.createToast<T>(data, this.toastFactory as Type<T>, onTop, injector);
         } catch (error) {
+            this.pendingCreations--;
             this.detachOverlay();
 
             throw error;
         }
+
+        this.pendingCreations--;
 
         const id = componentRef.instance.id;
 
@@ -493,7 +497,12 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
 
     /** Detaching destroys the container, so it waits for the stack to empty and the last exit to end. */
     private detachOverlay(): void {
-        if (this.toasts.length !== 0 || this.templates.length !== 0 || this.leaving.size !== 0) {
+        if (
+            this.toasts.length !== 0 ||
+            this.templates.length !== 0 ||
+            this.leaving.size !== 0 ||
+            this.pendingCreations !== 0
+        ) {
             return;
         }
 
@@ -740,7 +749,9 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
 @Component({
     selector: 'kbq-toast-container',
     template: '<ng-container #container />',
-    styleUrl: './toast-container.component.scss',
+    // Also loads shared toast styles and tokens so custom `KbqToastComponent` subclasses (which do not inherit
+    // component `styleUrls`) and template toasts render styled even before a default `KbqToastComponent` appears.
+    styleUrls: ['./toast-container.component.scss', './toast.component.scss', './toast-tokens.scss'],
     // A container written into a consumer's template has no stack above it — `KbqToastService` provides
     // itself only for the container it creates — so `createToast()` would leave the toast without one.
     providers: [{ provide: KBQ_TOAST_STACK, useExisting: KbqToastService }],
@@ -815,12 +826,21 @@ export class KbqToastContainerComponent extends CdkScrollable {
             });
         }
 
+        const ownerAppRef = this.injector.get(ApplicationRef, null);
+        const consumerAppRef = injector.get(ApplicationRef, null);
+
+        if (ownerAppRef && consumerAppRef && consumerAppRef !== ownerAppRef) {
+            throw new Error(
+                'KbqToastService: `options.injector` must belong to the same Angular application as the toast service.'
+            );
+        }
+
         return Injector.create({
             providers: [
                 { provide: KbqToastData, useValue: data },
                 { provide: KBQ_TOAST_STACK, useValue: this.injector.get(KBQ_TOAST_STACK) }
             ],
-            parent: new ToastFallbackInjector(injector, this.injector)
+            parent: createFallbackInjector(injector, this.injector)
         });
     }
 
