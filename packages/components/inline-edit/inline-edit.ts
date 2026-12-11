@@ -1370,7 +1370,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
         // A preset directive reads one control, so cancel and rollback hand back that one value.
         if (!Array.isArray(value)) {
-            if (formFieldRefList.length === 1) this.writeControl(formFieldRefList[0], value);
+            const formFieldRef = formFieldRefList[0];
+
+            if (formFieldRefList.length === 1 && formFieldRef) this.writeControl(formFieldRef, value);
 
             return;
         }
