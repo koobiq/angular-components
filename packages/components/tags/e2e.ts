@@ -1,6 +1,6 @@
 import { ENTER } from '@angular/cdk/keycodes';
 import { ChangeDetectionStrategy, Component, model, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { KbqAutocompleteModule } from '@koobiq/components/autocomplete';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -271,6 +271,30 @@ export class E2eTagListStates {}
     }
 })
 export class E2eTagInputStates {}
+
+@Component({
+    selector: 'e2e-tag-input-validation-colors',
+    imports: [KbqTagsModule, KbqIconModule, KbqInputModule, ReactiveFormsModule],
+    template: `
+        <kbq-form-field>
+            <i kbqPrefix kbq-icon="kbq-magnifying-glass_16"></i>
+            <kbq-tag-list #tagList [formControl]="control">
+                @for (color of control.value; track color) {
+                    <kbq-tag [color]="color" [value]="color">
+                        {{ color }}
+                        <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                    </kbq-tag>
+                }
+                <input kbqInput aria-label="Tags" [kbqTagInputFor]="tagList" />
+            </kbq-tag-list>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-testid': 'e2eTagInputValidationColors' }
+})
+export class E2eTagInputValidationColors {
+    protected readonly control = new FormControl(['contrast-fade', 'warning', 'error'], Validators.maxLength(2));
+}
 
 @Component({
     selector: 'e2e-tag-autocomplete-states',

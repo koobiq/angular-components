@@ -8344,7 +8344,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-autocomplete-with-form-control-validators-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-autocomplete-with-form-control-validators-example",
     "primaryFile": "tag-autocomplete-with-form-control-validators-example.ts",
     "importPath": "components/tags"
@@ -8489,7 +8492,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-input-with-form-control-validators-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-input-with-form-control-validators-example",
     "primaryFile": "tag-input-with-form-control-validators-example.ts",
     "importPath": "components/tags"

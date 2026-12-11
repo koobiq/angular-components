@@ -3,7 +3,7 @@
 // wins here, and an icon left alone resolves exactly the value it always did.
 @mixin kbq-icon-theme() {
     .kbq-icon {
-        color: var(--kbq-icon-contrast-color, var(--kbq-icon-contrast));
+        color: var(--kbq-icon-empty-color, var(--kbq-icon-contrast-color, var(--kbq-icon-contrast)));
 
         &.kbq-theme {
             color: var(--kbq-icon-theme-color, var(--kbq-icon-theme));

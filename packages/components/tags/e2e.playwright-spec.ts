@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
+import { e2eEnableDarkTheme, e2eResolveCssValue } from '../../e2e/utils';
 
 test.describe('KbqTagModule', () => {
     test.describe('E2eTagStateAndStyle', () => {
@@ -56,6 +56,40 @@ test.describe('KbqTagModule', () => {
             await expect(getComponent(page)).toHaveScreenshot('04-dark.png');
         });
     });
+
+    for (const [theme, switchTheme] of [
+        ['light', async () => {}],
+        ['dark', e2eEnableDarkTheme]
+    ] as const) {
+        test(`keeps each tag remove icon color in an invalid field (${theme})`, async ({ page }) => {
+            await page.goto('/E2eTagInputValidationColors');
+            await switchTheme(page);
+
+            const field = page.getByTestId('e2eTagInputValidationColors').locator('kbq-form-field');
+            const icons = field.locator('.kbq-tag-remove');
+            const input = field.getByRole('textbox');
+            const prefix = field.locator('.kbq-prefix');
+
+            await expect(icons).toHaveCount(3);
+            await expect(field).not.toHaveClass(/kbq-form-field_invalid/);
+            const readColors = () =>
+                icons.evaluateAll((elements) =>
+                    elements.map((element) => getComputedStyle(element).webkitTextFillColor)
+                );
+            const colors = await readColors();
+
+            expect(new Set(colors).size).toBe(3);
+
+            await input.focus();
+            await input.blur();
+            await expect(field).toHaveClass(/kbq-form-field_invalid/);
+            await expect(prefix).toHaveCSS(
+                '-webkit-text-fill-color',
+                await e2eResolveCssValue(field, 'color', 'var(--kbq-form-field-states-error-text)')
+            );
+            await expect.poll(readColors).toEqual(colors);
+        });
+    }
 
     test.describe('E2eTagListStates', () => {
         const getComponent = (page: Page): Locator => page.getByTestId('e2eTagListStates');
