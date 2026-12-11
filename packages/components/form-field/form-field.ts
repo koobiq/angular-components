@@ -460,7 +460,10 @@ export class KbqFormField
 
         if (event.defaultPrevented || selectsText || control.disabled()) return;
 
-        if (!interactive || !caption.contains(interactive)) control.focus();
+        if (!interactive || !caption.contains(interactive)) {
+            if (control.focusFromLabel) control.focusFromLabel();
+            else control.focus();
+        }
     }
 
     /**

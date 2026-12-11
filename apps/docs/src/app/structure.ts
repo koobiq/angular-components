@@ -71,6 +71,7 @@ export enum DocsStructureItemId {
     Sidepanel = 'sidepanel',
     Skeleton = 'skeleton',
     Splitter = 'splitter',
+    Slider = 'slider',
     SplitButton = 'split-button',
     Table = 'table',
     Tabs = 'tabs',
@@ -994,6 +995,16 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'splitter',
                     hasExamples: false
+                },
+                {
+                    id: DocsStructureItemId.Slider,
+                    name: { ru: 'Slider', en: 'Slider' },
+                    path: 'packages/components/slider',
+                    svgPreview: 'slider',
+                    hasApi: true,
+                    apiId: 'slider',
+                    hasExamples: true,
+                    isNew: expiresAt('2026-12-31')
                 },
                 {
                     id: DocsStructureItemId.SplitButton,

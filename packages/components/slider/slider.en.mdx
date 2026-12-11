@@ -1,0 +1,150 @@
+A slider selects a numeric value or range. It suits approximate adjustments with immediate visual feedback. A [numeric input](#slider-and-input) can accompany the slider when an exact value matters.
+
+<Example id="slider-overview" />
+
+### Step and bounds
+
+`min` and `max` set the bounds of the track, and `step` sets how far the thumb moves in one step. With `[step]="null"`, users can [choose from presets](/en/components/slider/examples#choosing-from-presets). Use `scale` for a [nonlinear scale](/en/components/slider/examples#nonlinear-scale).
+
+By default, the large step moves ten regular steps or ten marks when `[step]="null"`. Set `bigStep` to specify the size of the large step in value units. If the result is unavailable, the slider selects the nearest available value.
+
+<Example id="slider-step" />
+
+### Marks and labels on the track
+
+`marks` adds marks to the track. Each mark has a `value` and an optional `label`.
+
+<Example id="slider-marks" />
+
+### States
+
+The `disabled` attribute locks the slider. Pressing Tab skips it. With `readonly`, the thumb can receive focus and the value is read-only.
+
+<Example id="slider-states" />
+
+### Range
+
+A slider with two thumbs lets you choose the lower and upper bounds of a range. To enable range mode, pass a pair of numbers to `value`.
+
+<Example id="slider-range-overview" />
+
+#### Thumb collision behavior
+
+`thumbCollisionBehavior` controls what happens when one thumb reaches the other.
+
+| Value  | Description                                                          |
+| ------ | -------------------------------------------------------------------- |
+| `none` | The thumb stops at its neighbor. This is the default.                |
+| `swap` | The other boundary becomes active when the thumbs cross.             |
+| `push` | The thumb pushes its neighbor while preserving the minimum distance. |
+
+<Example id="slider-range" />
+
+#### Minimum distance
+
+`minDistance` sets the minimum difference between the upper and lower values of the selected range. When the thumbs reach that separation, `thumbCollisionBehavior` determines how they move.
+
+<Example id="slider-distance" />
+
+### Range fill
+
+The `fill` attribute determines which part of the track is highlighted.
+
+| Value     | Filled area                                                             |
+| --------- | ----------------------------------------------------------------------- |
+| `start`   | From the start of the scale to the selected value. This is the default. |
+| `end`     | From the selected value to the end of the scale.                        |
+| `outside` | Outside the selected range. For a single value, behaves like `end`.     |
+| `origin`  | From `fillOrigin` to the selected value. The default origin is 0.       |
+| `none`    | No fill.                                                                |
+
+<Example id="slider-fill" />
+
+### Form field
+
+The component supports `[(value)]`, reactive forms and `[(ngModel)]`. A `kbq-form-field` wrapper associates the label, hint and error message with the slider.
+
+Use a number for a single thumb and a pair of numbers for a range in `FormControl`. Add the `range` attribute if the range starts at `null`. A single slider displays the lowest available value when the form value is `null`. A range slider displays the full available range. The form retains `null` until the user confirms a value, including the value already displayed.
+
+When an HTML form is submitted, the slider value is included under the `name` attribute. Ranges use `name[0]` and `name[1]` for their bounds.
+
+<Example id="slider-forms" />
+
+### Label and selected value
+
+You can show the current value and its unit next to the label.
+
+<Example id="slider-labels" />
+
+### Value tooltip
+
+The `showTooltip` attribute enables a tooltip that displays the thumb value. The `displayWith` function formats the value. The tooltip is off by default.
+
+<Example id="slider-tooltip" />
+
+### Thumb alignment
+
+The default `thumbAlignment="contain"` keeps thumbs inside the slider. The `center` value aligns the center of the thumb with the selected point. Leave room for the thumb beyond the scale endpoints. Use [CSS custom properties](/en/components/slider/examples#styling) to change the thumb size or shape.
+
+<Example id="slider-alignment" />
+
+### Reversed scale
+
+The `reversed` attribute swaps the minimum and maximum ends of the scale.
+
+<Example id="slider-keyboard" />
+
+### Slider and input
+
+Place a numeric field beside a slider for precise input.
+
+<Example id="slider-input" />
+
+The compact `kbq-input-slider` combines a numeric field with a track along its bottom edge.
+
+<Example id="slider-input-compact" />
+
+### Vertical layout
+
+The `vertical` attribute displays a vertical scale. Values increase from bottom to top.
+
+<Example id="slider-vertical" />
+
+### Committing a change
+
+`valueChange` reports the current value as it changes. When the interaction ends, `valueCommit` reports the final `value` and the input method `source`. If you cancel a change with Esc, the slider does not emit `valueCommit`. For example, a price filter can update its range label on `valueChange` and fetch search results on `valueCommit`.
+
+In the example, the number updates immediately. The color changes with a delay after the interaction ends.
+
+<Example id="slider-color-commit" />
+
+### Application defaults
+
+`kbqSliderOptionsProvider` sets shared slider defaults in the application configuration.
+
+```ts
+import type { ApplicationConfig } from '@angular/core';
+import { kbqSliderOptionsProvider } from '@koobiq/components/slider';
+
+export const appConfig: ApplicationConfig = {
+    providers: [kbqSliderOptionsProvider({ thumbAlignment: 'center' })]
+};
+```
+
+### Accessibility
+
+Place the slider and its `kbq-label` in the same `kbq-form-field`. Screen readers announce the label when the slider receives focus. In range mode, use `thumbAriaLabels` to give each thumb an accessible name, such as “Minimum price” and “Maximum price”. Use `displayWith` so screen readers announce the value with its unit.
+
+### Keyboard interaction
+
+| Key                                                                                          | Action                                                                                                           |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| <span class="docs-hot-key-button">Tab</span>                                                 | Moves focus to the next range thumb or the next focusable element                                                |
+| <span class="docs-hot-key-button">Shift</span>+<span class="docs-hot-key-button">Tab</span>  | Moves focus to the previous range thumb or the previous focusable element                                        |
+| <span class="docs-hot-key-button">→</span>, <span class="docs-hot-key-button">↑</span>       | Increases the value by one step                                                                                  |
+| <span class="docs-hot-key-button">←</span>, <span class="docs-hot-key-button">↓</span>       | Decreases the value by one step                                                                                  |
+| <span class="docs-hot-key-button">Shift</span>+arrow                                         | Changes the value by one large step                                                                              |
+| <span class="docs-hot-key-button">PgUp</span>, <span class="docs-hot-key-button">PgDn</span> | Changes the value by one large step                                                                              |
+| <span class="docs-hot-key-button">Home</span>                                                | Selects the lowest available value                                                                               |
+| <span class="docs-hot-key-button">End</span>                                                 | Selects the highest available value                                                                              |
+| <span class="docs-hot-key-button">Esc</span>                                                 | Hides the tooltip. Restores the original value while dragging the thumb or holding a key that changes the value. |

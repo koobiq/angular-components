@@ -178,6 +178,7 @@ export abstract class KbqFormFieldControl<T> {
     abstract readonly errorState: Signal<boolean>;
     abstract focus(options?: FocusOptions): void;
     abstract readonly focused: Signal<boolean>;
+    focusFromLabel?: () => void;
     abstract readonly id: Signal<string>;
     readonly isNativeLabelSupported?: boolean;
     abstract readonly ngControl: NgControl | null;

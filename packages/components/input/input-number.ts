@@ -31,6 +31,7 @@ import {
     input,
     NgZone,
     type OnDestroy,
+    output,
     type Provider,
     Renderer2,
     signal,
@@ -177,8 +178,7 @@ export const KBQ_NUMBER_INPUT_VALUE_ACCESSOR: any = {
         role: 'spinbutton',
         '[attr.inputmode]': "integer() ? 'numeric' : 'decimal'",
         '[attr.aria-valuenow]': 'value',
-        // The formatted, locale-correct string, so the grouped value is announced rather than the raw number.
-        '[attr.aria-valuetext]': 'viewValue || null',
+        '[attr.aria-valuetext]': 'ariaValueText',
         '[attr.aria-valuemin]': 'ariaValueMin()',
         '[attr.aria-valuemax]': 'ariaValueMax()',
         '(blur)': 'focusChanged(false)',
@@ -220,6 +220,12 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
     /** Step applied by the arrow keys and by `kbq-stepper`. */
     readonly step = input<number, NumberInput>(SMALL_STEP, { transform: numberAttribute(SMALL_STEP) });
 
+    /** Custom stepping for a compound control with a discrete scale. @docs-private */
+    readonly stepValue = input<(value: number, delta: number, isBigStep?: boolean) => number>(add);
+
+    /** Formats the accessible value of the editor in a compound control. @docs-private */
+    readonly ariaValueTextFormatter = input<(value: number, viewValue: string) => string>();
+
     /** Lower bound the value is clamped to when stepping. */
     readonly min = input<number, NumberInput>(-Infinity, { transform: numberAttribute(-Infinity) });
 
@@ -248,11 +254,14 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
      */
     readonly readonly = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
+    /** Emits after the step value propagates to the form. @docs-private */
+    readonly stepped = output<void>();
+
     private readonly valueState = signal<number | null | undefined>(undefined);
     private readonly disabledState = signal(false);
     private valueFromPaste?: number | null;
 
-    /** Pending `onInput` reformats by timer handle: cancelled on destroy, run at once before a step. */
+    /** Pending `onInput` reformats by timer handle: cancelled on destroy, flushed before stepping or leaving the field. */
     private readonly pendingReformats = new Map<ReturnType<typeof setTimeout>, (correctCaret: boolean) => void>();
 
     /** Emits when the value changes (either due to user input or programmatic change). */
@@ -314,6 +323,13 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
         const parsed = Number(normalizeNumber(this.viewValue, this.config));
 
         return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    protected get ariaValueText(): string | null {
+        const formatter = this.ariaValueTextFormatter();
+        const value = formatter && this.valueAsNumber;
+
+        return formatter && value != null ? formatter(value, this.viewValue) : this.viewValue || null;
     }
 
     protected get fractionSeparator(): KbqInputNumberLocaleConfiguration['fractionSeparator'] {
@@ -378,10 +394,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
             });
         });
 
-        this.destroyRef.onDestroy(() => {
-            this.pendingReformats.forEach((_, handle) => clearTimeout(handle));
-            this.pendingReformats.clear();
-        });
+        this.destroyRef.onDestroy(() => this.cancelPendingReformats());
     }
 
     ngOnDestroy(): void {
@@ -407,6 +420,28 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
         this.setValue(value);
     }
 
+    /**
+     * Replaces the editor's pending draft with a committed value.
+     *
+     * @docs-private
+     */
+    setCommittedValue(value: number): void {
+        this.cancelPendingReformats();
+
+        if (this.valueState() === value) {
+            this.setViewValue(this.formatNumber(value));
+
+            return;
+        }
+
+        this.setValue(value);
+    }
+
+    private cancelPendingReformats(): void {
+        this.pendingReformats.forEach((_, handle) => clearTimeout(handle));
+        this.pendingReformats.clear();
+    }
+
     // Implemented as part of ControlValueAccessor.
     registerOnChange(fn: (value: any) => void): void {
         this.cvaOnChange = fn;
@@ -429,6 +464,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
         }
 
         if (!isFocused) {
+            this.commitPendingReformats();
             this.clampToSafeRange();
             this.syncModelWithView();
             this.onTouched();
@@ -513,14 +549,14 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
             if (this.readonly()) return;
 
             // process steps
-            const step = event.shiftKey ? this.bigStep() : this.step();
-
-            if (keyCode === UP_ARROW) {
-                this.stepUp(step);
-            }
-
-            if (keyCode === DOWN_ARROW) {
-                this.stepDown(step);
+            if (keyCode === UP_ARROW || keyCode === DOWN_ARROW) {
+                if (event.shiftKey) {
+                    this.applyStep(this.bigStep(), keyCode === UP_ARROW ? 1 : -1, true);
+                } else if (keyCode === UP_ARROW) {
+                    this.stepUp(this.step());
+                } else {
+                    this.stepDown(this.step());
+                }
             }
         }
     }
@@ -588,39 +624,34 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
     }
 
     stepUp(step: number) {
-        this.nativeElement.focus();
-        this.commitPendingReformats();
-
-        // A value set past the limit from outside is not moved down by a step up.
-        if (this.value !== null && this.value > Number.MAX_SAFE_INTEGER) return;
-
-        this.clampToSafeRange();
-
-        const res = Math.max(Math.min(add(this.value || 0, step), this.stepMax), this.stepMin);
-
-        this.setViewValue(this.formatNumber(res));
-
-        this.valueState.set(res);
-        this.cvaOnChange(res);
-        this.valueChange.next(res);
+        this.applyStep(step, 1);
     }
 
     stepDown(step: number) {
+        this.applyStep(step, -1);
+    }
+
+    private applyStep(step: number, direction: 1 | -1, isBigStep = false): void {
         this.nativeElement.focus();
         this.commitPendingReformats();
 
-        // A value set below the limit from outside is not moved up by a step down.
-        if (this.value !== null && this.value < -Number.MAX_SAFE_INTEGER) return;
+        // A value set past the limit from outside can only step back towards the safe range.
+        if (this.value !== null && this.value * direction > Number.MAX_SAFE_INTEGER) return;
 
         this.clampToSafeRange();
 
-        const res = Math.min(Math.max(add(this.value || 0, -step), this.stepMin), this.stepMax);
+        const next = this.stepValue()(this.value || 0, direction * step, isBigStep);
+        const res =
+            direction === 1
+                ? Math.max(Math.min(next, this.stepMax), this.stepMin)
+                : Math.min(Math.max(next, this.stepMin), this.stepMax);
 
         this.setViewValue(this.formatNumber(res));
 
         this.valueState.set(res);
         this.cvaOnChange(res);
         this.valueChange.next(res);
+        this.stepped.emit();
     }
 
     private isCtrlV = (event: KeyboardEvent) => {
@@ -645,9 +676,7 @@ export class KbqNumberInput implements ControlValueAccessor, OnDestroy, KbqStepp
     private cvaOnChange: (value: any) => void = () => {};
 
     /**
-     * Commits a keystroke whose reformat is still pending, so a step pressed right after typing starts from
-     * the typed value rather than the last committed one. The caret correction is skipped: the step rewrites
-     * the value it would apply to.
+     * Flushes the last keystroke before a step or blur uses the value. Neither interaction needs caret correction.
      */
     private commitPendingReformats(): void {
         this.pendingReformats.forEach((reformat, handle) => {

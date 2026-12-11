@@ -82,6 +82,9 @@ export abstract class KbqFormFieldControl<T> {
     /** Opens control's overlay. */
     open?: () => void;
 
+    /** Focuses the control when its form-field label is clicked. @docs-private */
+    focusFromLabel?: () => void;
+
     /** Handles a click on the control's container. */
     abstract onContainerClick(event: MouseEvent): void;
 

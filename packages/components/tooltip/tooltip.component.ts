@@ -264,8 +264,8 @@ function coercePanelClasses(panelClass: string | string[] | undefined): string[]
     return Array.isArray(panelClass) ? panelClass : [panelClass];
 }
 
-/** Default `kbqEnterDelay`, in milliseconds. */
-const defaultEnterDelay = 400;
+/** Default `kbqEnterDelay`, in milliseconds. @docs-private */
+export const KBQ_TOOLTIP_DEFAULT_ENTER_DELAY = 400;
 
 /** Panel class that makes the tooltip pane transparent to pointer events. */
 const IGNORE_POINTER_EVENTS_PANEL_CLASS = 'cdk-overlay-pane_ignore-pointer-events';
@@ -577,7 +577,7 @@ export class KbqTooltipTrigger
     protected readonly derivedDisabledWins: boolean = false;
 
     /** Input (`kbqEnterDelay`) — delay in milliseconds before the tooltip is shown. Defaults to `400`. */
-    override enterDelay = defaultEnterDelay;
+    override enterDelay = KBQ_TOOLTIP_DEFAULT_ENTER_DELAY;
 
     /** Input (`kbqLeaveDelay`) — delay in milliseconds before the tooltip is hidden. Defaults to `0`. */
     override leaveDelay = 0;
@@ -890,7 +890,7 @@ export class KbqTooltipTrigger
         }
 
         if (changes['enterDelayInput']) {
-            this.enterDelay = this.enterDelayInput() ?? defaultEnterDelay;
+            this.enterDelay = this.enterDelayInput() ?? KBQ_TOOLTIP_DEFAULT_ENTER_DELAY;
         }
 
         if (changes['leaveDelayInput']) {
