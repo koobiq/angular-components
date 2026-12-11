@@ -845,9 +845,14 @@ export class KbqTag
  *
  * Example:
  *
- *     `<kbq-tag>
- *       <kbq-icon kbqTagRemove>cancel</kbq-icon>
- *     </kbq-tag>`
+ * ```html
+ * <kbq-tag>
+ *   Tag
+ *   <button type="button" kbqTagRemove>
+ *     <i kbq-icon="kbq-xmark-s_16"></i>
+ *   </button>
+ * </kbq-tag>
+ * ```
  *
  * You *may* use a custom icon, but you may need to override the `kbq-tag-remove` positioning
  * styles to properly center the icon within the tag.
@@ -856,9 +861,8 @@ export class KbqTag
     selector: '[kbqTagRemove]',
     host: {
         class: 'kbq-tag-remove kbq-tag-trailing-icon',
-        // The trailing icon is an icon-only control: without a role and an accessible name it is announced
-        // as an unlabeled graphic, and with no keys bound it can only ever be operated with a pointer.
-        role: 'button',
+        // A non-button host needs an explicit button role; a native `<button>` already has it.
+        '[attr.role]': 'isNativeButton ? null : "button"',
         '[attr.aria-label]': 'accessibleName()',
         '[attr.tabindex]': 'tabIndex()',
         '(click)': 'handleClick($event)',
@@ -884,6 +888,13 @@ export class KbqTagRemove {
      * tab stop of its own, or the control is left mouse-only.
      */
     readonly tabIndex = input<number, unknown>(-1, { transform: numberAttribute });
+
+    /**
+     * A `<button>` already activates from the keyboard; a legacy host does not.
+     *
+     * @docs-private
+     */
+    protected readonly isNativeButton = this.elementRef.nativeElement.tagName === 'BUTTON';
 
     /** @docs-private */
     protected readonly accessibleName = computed(() => this.ariaLabel() || this.a11yLocaleConfiguration().remove);
@@ -914,16 +925,18 @@ export class KbqTagRemove {
     }
 
     /**
-     * Activates the button from the keyboard by synthesizing a click, so that a `(click)` listener the
-     * host template put on this very element — the way `KbqSelect` and `KbqTreeSelect` deselect the
-     * option behind the tag — runs as well, and not only `handleClick` below.
+     * Stops Enter/Space from bubbling to the parent tag (where Space selects and Enter starts editing)
+     * or to a host Select/TreeSelect (which opens its panel). On a legacy non-button host, prevents
+     * default scrolling and synthesizes a click so host `(click)` listeners run; on a native `<button>`,
+     * lets the browser's own keyboard activation fire a single native click.
      */
     protected handleKeydown(event: KeyboardEvent): void {
-        // Space scrolls the page, and both keys are acted on by the tag list and by the select the tag
-        // may be rendered in.
-        event.preventDefault();
         event.stopPropagation();
 
+        if (this.isNativeButton) return;
+
+        // Space scrolls the page on a non-button host, and the browser does not synthesize a click for it.
+        event.preventDefault();
         this.elementRef.nativeElement.click();
     }
 }

@@ -22,7 +22,7 @@ import { TRANSLATIONS } from './l10n';
         </ng-template>
 
         <ng-template #toastStickyActionsTemplate let-toast>
-            <a kbqLink pseudo (click)="toast.close()">{{ t().cancel }}</a>
+            <button kbqLink type="button" (click)="toast.close()">{{ t().cancel }}</button>
         </ng-template>
 
         <button

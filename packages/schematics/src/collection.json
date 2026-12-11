@@ -164,6 +164,11 @@
             "factory": "./migrations/keycodes-import-path/index",
             "schema": "./migrations/keycodes-import-path/schema.json"
         },
+        "native-interactive-hosts": {
+            "description": "Reports legacy non-native interactive hosts of kbq-icon-button, kbqLink/kbq-link and kbqTagRemove, including hosts that already listen for Enter or Space by hand. An icon button or a link on an element other than a button (and, for a link, other than a label) that handles (click) or (keydown) is reported, unless it is an anchor with href or routerLink. A kbqTagRemove that is not a button, and a button that also carries kbq-icon (which hides the button from assistive technology), are reported too. Warn-only: the host is left unchanged, because rewriting the tag can break template references, CSS selectors, custom handlers or a decorative kbq-icon on the same element. The recommended hosts are a button with type=button for an icon action or a link action, an anchor with href for navigation, and a button with type=button and kbqTagRemove whose icon is a nested i. Nothing in the library changes a button type at runtime, so an existing submit or reset button stays one.",
+            "factory": "./migrations/native-interactive-hosts/index",
+            "schema": "./migrations/native-interactive-hosts/schema.json"
+        },
         "option-signals": {
             "description": "Migrates the signal inputs of KbqOption, KbqOptgroup, KbqOptionActionComponent and KbqTimezoneOption. The option state consumers read through events and models (value, viewValue, disabled, showCheckbox, timezone) stays a property read, so only programmatic writes are reported. A read of disabled on KbqOptgroup and KbqOptionActionComponent becomes a call. Also reports KbqOption.stateChanges, which no longer emits for disabled, the now optional textElement and the changed KbqOptionBase.",
             "factory": "./migrations/option-signals/index",

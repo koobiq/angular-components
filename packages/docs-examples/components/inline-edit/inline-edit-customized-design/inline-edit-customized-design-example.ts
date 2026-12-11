@@ -68,7 +68,9 @@ import { TRANSLATIONS } from './l10n';
                                 (removed)="removed($event)"
                             >
                                 {{ option }}
-                                <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                                <button type="button" kbqTagRemove>
+                                    <i kbq-icon="kbq-xmark-s_16"></i>
+                                </button>
                             </kbq-tag>
                         }
                     </kbq-tag-list>

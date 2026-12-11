@@ -10,11 +10,11 @@
             <i kbq-icon="kbq-circle-info_16" color="error"></i>
             <span>
                 {{ t().fillAtLeastOne }}
-                <span kbqLink (click)="seriesInput.focus()">{{ t().series }},</span>
+                <button kbqLink type="button" (click)="seriesInput.focus()">{{ t().series }},</button>
                 <span>&nbsp;</span>
-                <span kbqLink (click)="numberInput.focus()">{{ t().number }}</span>
+                <button kbqLink type="button" (click)="numberInput.focus()">{{ t().number }}</button>
                 {{ t().or }}
-                <span kbqLink (click)="lastNameInput.focus()">{{ t().lastName }}</span>
+                <button kbqLink type="button" (click)="lastNameInput.focus()">{{ t().lastName }}</button>
             </span>
         </kbq-alert>
     }

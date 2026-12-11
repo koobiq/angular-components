@@ -55,12 +55,12 @@ const createSearchPipe = (name: string): KbqPipe => ({
 
         <kbq-dl [verticalBreakpoint]="590">
             <kbq-dt>{{ t().user }}</kbq-dt>
-            <kbq-dd><span kbqLink (click)="setUser(t().user, 'rturov')">rturov</span></kbq-dd>
+            <kbq-dd><button kbqLink type="button" (click)="setUser(t().user, 'rturov')">rturov</button></kbq-dd>
 
             @for (item of t().readonlyPipes; track item) {
                 <kbq-dt>{{ item.name }}</kbq-dt>
                 <kbq-dd>
-                    <span kbqLink (click)="addPipe(item.name, item.value)">{{ item.value }}</span>
+                    <button kbqLink type="button" (click)="addPipe(item.name, item.value)">{{ item.value }}</button>
                 </kbq-dd>
             }
         </kbq-dl>

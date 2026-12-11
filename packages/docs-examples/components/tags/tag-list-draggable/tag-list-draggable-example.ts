@@ -23,17 +23,18 @@ const getTags = () => Array.from({ length: 6 }, (_, id) => ({ id, value: `Dragga
             @for (tag of tags(); track tag.id) {
                 <kbq-tag [value]="tag.value" (removed)="removed($event)">
                     {{ tag.value }}
-                    <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                    <button type="button" kbqTagRemove>
+                        <i kbq-icon="kbq-xmark-s_16"></i>
+                    </button>
                 </kbq-tag>
             } @empty {
-                <i
+                <button
+                    type="button"
                     kbq-icon-button="kbq-arrow-rotate-left_16"
                     [color]="color.ContrastFade"
                     [attr.aria-label]="t().restore"
                     (click)="restart()"
-                    (keydown.enter)="restart()"
-                    (keydown.space)="$event.preventDefault(); restart()"
-                ></i>
+                ></button>
             }
         </kbq-tag-list>
     `,

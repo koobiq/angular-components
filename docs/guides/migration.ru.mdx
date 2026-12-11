@@ -43,6 +43,7 @@
 - **21.1.0**: типы полей и геттеров, которые бывают пустыми, говорят об этом, а события и `KbqFormFieldControl` получили конструкторы и абстрактные члены.
 - **21.2.0**: константы клавиш в `core` — устаревший реэкспорт из `@angular/cdk/keycodes`; импортируйте их из CDK, реэкспорт будет удалён в 22.0.0.
 - **21.3.0**: standalone-импорты кнопки и бейджа.
+- **21.3.0**: нативные кнопки и ссылки для действий icon-button, ссылки и удаления тега.
 
 ### Обновление до 18.5.3
 
@@ -3651,6 +3652,77 @@ ng g @koobiq/components:keycodes-import-path --project "<your project>"
 ```bash
 ng g @koobiq/components:button-badge-stylers --project "<your project>"
 ```
+
+### Нативные хосты icon button, link и удаления тега (21.3.0)
+
+{/* migration-step-components(icon-button, link, tag, tag-list, tag-input, tag-autocomplete, select, tree-select) */}
+
+Действие размещайте на `<button type="button">`, переход — на `<a href>`. Старые хосты продолжают работать: icon button на `<i>` сохраняет `role="button"` и сам не синтезирует клавиатурный клик, псевдоссылка по-прежнему срабатывает на Enter и Space, а `kbqTagRemove` не на кнопке по-прежнему превращает эти клавиши в один клик. Библиотека не записывает `type` на кнопку после отрисовки, поэтому кнопка без `type` и кнопка с `submit` или `reset` сохраняют свой тип.
+
+`link-deprecated-path` только переносит импорт в `@koobiq/components/link/deprecated`. Селектор и шаблон она не меняет.
+
+#### Icon button
+
+```html
+<!-- Before -->
+<i
+    kbq-icon-button="kbq-plus_16"
+    (click)="add()"
+    (keydown.enter)="add()"
+    (keydown.space)="$event.preventDefault(); add()"
+></i>
+
+<!-- After -->
+<button type="button" kbq-icon-button="kbq-plus_16" aria-label="Add" (click)="add()"></button>
+```
+
+Уберите обработчики Enter/Space, которые только повторяют `(click)`. Сочетание, которое принадлежит родителю, например списку, оставьте.
+
+#### Link
+
+```html
+<!-- Before: действие на псевдоссылке -->
+<a kbq-link pseudo (click)="retry()">Retry</a>
+
+<!-- After: действие. На кнопке `pseudo` не нужен. -->
+<button kbqLink type="button" (click)="retry()">Retry</button>
+
+<!-- Навигация остаётся ссылкой -->
+<a kbqLink href="/report">Report</a>
+```
+
+`<button kbqLink>` не получает второй, синтетический клик. `<label kbqLink>` и `<a kbqLink href>` не меняются.
+
+`[kbqLink]` стилизует `KbqLink` из `@koobiq/components/link`. `link-deprecated-path` оставляет в `imports` `KbqLink` или `KbqLinkModule` из `@koobiq/components/link/deprecated`, и эта сборка новый селектор не обслуживает. Добавьте `KbqLink` из `@koobiq/components/link` в `imports` компонента, иначе кнопка останется без стилей ссылки.
+
+#### Удаление тега
+
+```html
+<!-- Before -->
+<i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+
+<!-- Тоже before: kbq-icon прячет кнопку -->
+<button type="button" kbq-icon="kbq-xmark-s_16" kbqTagRemove></button>
+
+<!-- After -->
+<button type="button" kbqTagRemove>
+    <i kbq-icon="kbq-xmark-s_16"></i>
+</button>
+```
+
+Имя кнопке даёт `KbqTagRemove`. `aria-hidden` принадлежит вложенной иконке, а не кнопке. Enter и Space больше не всплывают к тегу (там Space выбирает, а Enter начинает редактирование) и к select, который открыл бы панель. На `<button>` единственный клик даёт браузер; на старом хосте директива по-прежнему даёт один.
+
+В списке тегов у контрола остаётся `tabIndex` `-1`: таб-стоп — сам тег. Отдельный тег, в том числе в триггере select или tree-select, сам ставит `0`. После удаления значения фокус переходит на следующий контрол удаления или возвращается к select, когда таких контролов не осталось.
+
+#### Запуск миграции
+
+Схематик `native-interactive-hosts` зарегистрирован на 21.3.0, поэтому `ng update` на эту версию запустит его сам:
+
+```bash
+ng g @koobiq/components:native-interactive-hosts --project "<your project>"
+```
+
+Он сообщает о хостах выше и ничего не переписывает. `ignoreWithDirectives` для `click-events-have-key-events` остаётся, пока оставшиеся шаблоны не перейдут.
 
 ### После миграции
 

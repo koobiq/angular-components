@@ -26,7 +26,9 @@ import { type KbqTagEvent, type KbqTagInputEvent, KbqTagsModule } from '@koobiq/
                 @for (tag of tags(); track tag) {
                     <kbq-tag [value]="tag" (removed)="removed($event)">
                         {{ tag }}
-                        <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+                        <button type="button" kbqTagRemove>
+                            <i kbq-icon="kbq-xmark-s_16"></i>
+                        </button>
                     </kbq-tag>
                 }
 

@@ -6204,7 +6204,11 @@ describe('KbqTreeSelect', () => {
         it('should name the tag remove button and put it in the tab order', () => {
             const removeButton = getRemoveButton();
 
-            expect(removeButton.getAttribute('role')).toBe('button');
+            expect(removeButton.tagName).toBe('BUTTON');
+            expect(removeButton.getAttribute('type')).toBe('button');
+            expect(removeButton.hasAttribute('role')).toBe(false);
+            expect(removeButton.hasAttribute('aria-hidden')).toBe(false);
+            expect(removeButton.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
             expect(removeButton.getAttribute('tabindex')).toBe('0');
             expect(removeButton.getAttribute('aria-label')).toBeTruthy();
         });
@@ -6219,10 +6223,20 @@ describe('KbqTreeSelect', () => {
             expect(fixture.componentInstance.control.value.length).toBe(0);
         });
 
-        it('should deselect the option from the keyboard', async () => {
+        it('should deselect from the click a native button fires for Enter, not from the keydown', async () => {
             expect(fixture.componentInstance.control.value.length).toBe(1);
 
-            dispatchEvent(getRemoveButton(), createKeyboardEvent('keydown', ENTER, undefined, 'Enter'));
+            const button = getRemoveButton();
+            const event = createKeyboardEvent('keydown', ENTER, undefined, 'Enter');
+
+            dispatchEvent(button, event);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(fixture.componentInstance.control.value.length).toBe(1);
+
+            button.click();
             fixture.detectChanges();
             await vi.runOnlyPendingTimersAsync();
 
@@ -6238,7 +6252,13 @@ describe('KbqTreeSelect', () => {
 
         const removeFromKeyboard = async (button: HTMLElement) => {
             button.focus();
-            dispatchEvent(button, createKeyboardEvent('keydown', ENTER, undefined, 'Enter'));
+
+            const event = createKeyboardEvent('keydown', ENTER, undefined, 'Enter');
+
+            dispatchEvent(button, event);
+            expect(event.defaultPrevented).toBe(false);
+            // jsdom does not turn Enter into a click; a native button does.
+            button.click();
             fixture.detectChanges();
             await vi.runOnlyPendingTimersAsync();
         };

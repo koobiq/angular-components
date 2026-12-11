@@ -10,7 +10,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'link-pseudo-example',
     imports: [KbqLink],
     template: `
-        <span kbqLink>{{ t().scanReport }}</span>
+        <button kbqLink type="button" (click)="onAction()">{{ t().scanReport }}</button>
     `,
     styles: `
         :host {
@@ -24,4 +24,8 @@ import { TRANSLATIONS } from './l10n';
 })
 export class LinkPseudoExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
+
+    protected onAction(): void {
+        console.log('Scan report action');
+    }
 }

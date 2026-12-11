@@ -453,3 +453,26 @@ export class E2eIconSvgDropdown {}
     }
 })
 export class E2eIconUnresolvedName {}
+
+/** A recommended icon action: one click per pointer, Enter and Space activation. */
+@Component({
+    selector: 'e2e-icon-button-native-activation',
+    imports: [KbqIconButton],
+    template: `
+        <a href="#next">Next</a>
+        <button
+            type="button"
+            kbq-icon-button="kbq-plus_16"
+            aria-label="Add"
+            (click)="clicks.update((count) => count + 1)"
+        ></button>
+        <span data-testid="e2eIconButtonClicks">{{ clicks() }}</span>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eIconButtonNativeActivation'
+    }
+})
+export class E2eIconButtonNativeActivation {
+    readonly clicks = signal(0);
+}

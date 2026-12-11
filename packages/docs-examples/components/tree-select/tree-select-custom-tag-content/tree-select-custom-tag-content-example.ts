@@ -46,13 +46,15 @@ export class FileFlatNode {
                         {{ option.viewValue }}
                         <!-- The custom template replaces the built-in markup, so the remove control is up to us. -->
                         @if (!option.disabled && !select.disabled()) {
-                            <i
-                                kbq-icon="kbq-xmark-s_16"
+                            <button
+                                type="button"
                                 kbqTagRemove
                                 [tabIndex]="0"
                                 [aria-label]="t().removeItem(option.viewValue)"
                                 (click)="select.onRemoveSelectedOption(option, $event)"
-                            ></i>
+                            >
+                                <i kbq-icon="kbq-xmark-s_16"></i>
+                            </button>
                         }
                     </kbq-tag>
                 </ng-template>

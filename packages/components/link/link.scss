@@ -132,3 +132,14 @@ $-kbq-link-word-joiner: string.unquote('"\\2060"');
         }
     }
 }
+
+button.kbq-link:where([kbqlink]) {
+    margin: 0;
+    padding: 0;
+
+    text-align: start;
+    vertical-align: baseline;
+
+    background: transparent;
+    border: 0;
+}

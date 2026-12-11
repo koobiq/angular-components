@@ -18,12 +18,13 @@ import { TRANSLATIONS } from './l10n';
                     {{ color | titlecase }}
                 </div>
 
-                <i
+                <button
+                    type="button"
                     kbq-icon-button="kbq-magnifying-glass_16"
                     size="compact"
                     [attr.aria-label]="t().search"
                     [color]="color"
-                ></i>
+                ></button>
             </div>
         }
     `,

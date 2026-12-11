@@ -50,7 +50,9 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-badge [badgeColor]="badgeColors.FadeSuccess">{{ t().active }}</kbq-badge>
                 <kbq-tag>
                     LDAP
-                    <i kbqTagRemove kbq-icon-button="kbq-xmark-s_16"></i>
+                    <button type="button" kbqTagRemove [tabIndex]="0">
+                        <i kbq-icon="kbq-xmark-s_16"></i>
+                    </button>
                 </kbq-tag>
                 <i aria-label="Edit" kbq-icon-button="kbq-pencil_16"></i>
                 <a kbqLink pseudo>{{ t().history }}</a>

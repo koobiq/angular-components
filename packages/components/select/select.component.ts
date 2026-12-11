@@ -1,4 +1,4 @@
-import { CdkMonitorFocus, InteractivityChecker } from '@angular/cdk/a11y';
+import { CdkMonitorFocus, FocusMonitor, InputModalityDetector, InteractivityChecker } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
 import { SelectionModel } from '@angular/cdk/collections';
 import {
@@ -317,6 +317,8 @@ export class KbqSelect
     private readonly _ngZone = inject(NgZone);
     private readonly injector = inject(Injector);
     private readonly hiddenItemsMeasurer = inject(KbqSelectHiddenItemsMeasurer);
+    private readonly focusMonitor = inject(FocusMonitor);
+    private readonly inputModalityDetector = inject(InputModalityDetector);
     private readonly interactivityChecker = inject(InteractivityChecker);
     defaultErrorStateMatcher = inject(ErrorStateMatcher);
     elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -1918,7 +1920,68 @@ export class KbqSelect
         $event.stopPropagation();
         $event.preventDefault();
 
+        const triggerElement = this.trigger()?.nativeElement as HTMLElement | undefined;
+        const activeElement = _getFocusedElementPierceShadowDom();
+        const hadFocus = !!triggerElement && !!activeElement && triggerElement.contains(activeElement);
+        const eventTarget = $event.target instanceof Element ? $event.target : null;
+        const removedControl = eventTarget?.closest<HTMLElement>('[kbqTagRemove]') ?? null;
+        // Index among the buttons that are actually in the tab order. A custom tag can omit the
+        // button, so the option's place in the selection is not the button's place.
+        const controlsBefore = triggerElement
+            ? Array.from(triggerElement.querySelectorAll<HTMLElement>('[kbqTagRemove]')).filter(
+                  (control) => control.tabIndex >= 0
+              )
+            : [];
+        const removedIndex = removedControl ? controlsBefore.indexOf(removedControl) : -1;
+        const origin = this.inputModalityDetector.mostRecentModality ?? 'program';
+
         option.deselect();
+
+        if (!hadFocus || !triggerElement) return;
+
+        // A click on the remove control focuses that button. With the panel open, following focus onto the
+        // next chip pulls it out of the search field and the option list. Put it back on the search, or on
+        // the combobox when the panel has no search. With the panel closed, the removed control is destroyed
+        // on the next render, so move focus to the next visible remove control or back to the select
+        // (WCAG 2.4.3). A `selectionChange` handler may have moved focus on purpose; that target wins.
+        afterNextRender(
+            () => {
+                const activeNow = _getFocusedElementPierceShadowDom();
+                const host = this.elementRef.nativeElement;
+                const insideHost = !!activeNow && host.contains(activeNow);
+                const focusDropped =
+                    !activeNow ||
+                    activeNow === host.ownerDocument.body ||
+                    activeNow === host.ownerDocument.documentElement;
+
+                if (!insideHost && !focusDropped) return;
+
+                if (this.panelOpen) {
+                    // The search field is projected into the overlay, outside the select host.
+                    const panelElement = this.panel()?.nativeElement as HTMLElement | undefined;
+                    const searchInput = panelElement?.querySelector<HTMLElement>('.kbq-select__search-container input');
+
+                    if (searchInput && this.search() && this.shouldShowSearch()) {
+                        this.focusMonitor.focusVia(searchInput, origin);
+                    } else {
+                        this.focusMonitor.focusVia(host, origin);
+                    }
+
+                    return;
+                }
+
+                const removeControls = Array.from(
+                    triggerElement.querySelectorAll<HTMLElement>('[kbqTagRemove]')
+                ).filter((control) => control.tabIndex >= 0);
+                const next =
+                    removedIndex < 0
+                        ? undefined
+                        : removeControls[Math.min(removedIndex, Math.max(removeControls.length - 1, 0))];
+
+                this.focusMonitor.focusVia(next ?? host, origin);
+            },
+            { injector: this.injector }
+        );
     }
 
     /** Accessible name of the control that removes a selected value from the trigger. */

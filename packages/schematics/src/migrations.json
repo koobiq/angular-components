@@ -430,6 +430,11 @@
             "version": "21.2.0-0",
             "description": "Moves the keycode constants off @koobiq/components/core onto @angular/cdk/keycodes. The 119 constants (ENTER, SPACE, TAB, the arrows, the numpad and function keys, and the rest) are deprecated in core — the library imports them from the CDK from 21.2.0 on — and will be removed in 22.0.0. Splits the keycode bindings of every import/export statement from core into a statement from the CDK, leaving the other bindings on core; the values are identical, so an unmigrated import keeps compiling.",
             "factory": "./migrations/keycodes-import-path/index"
+        },
+        "native-interactive-hosts": {
+            "version": "21.3.0-0",
+            "description": "Reports legacy non-native interactive hosts of kbq-icon-button, kbqLink/kbq-link and kbqTagRemove, including hosts that already listen for Enter or Space by hand. An icon button or a link on an element other than a button (and, for a link, other than a label) that handles (click) or (keydown) is reported, unless it is an anchor with href or routerLink. A kbqTagRemove that is not a button, and a button that also carries kbq-icon (which hides the button from assistive technology), are reported too. Warn-only: the host is left unchanged, because rewriting the tag can break template references, CSS selectors, custom handlers or a decorative kbq-icon on the same element. The recommended hosts are a button with type=button for an icon action or a link action, an anchor with href for navigation, and a button with type=button and kbqTagRemove whose icon is a nested i. Nothing in the library changes a button type at runtime, so an existing submit or reset button stays one.",
+            "factory": "./migrations/native-interactive-hosts/index"
         }
     }
 }

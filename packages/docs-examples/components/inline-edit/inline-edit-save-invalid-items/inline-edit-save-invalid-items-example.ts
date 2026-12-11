@@ -84,7 +84,7 @@ class ExampleRolesError extends Error {
                     }
 
                     <!-- The tags carry the same marks as the badges, so the refused role is visible while editing. -->
-                    <ng-template #kbqSelectTagContent let-option let-select="select">
+                    <ng-template #kbqSelectTagContent let-option let-select="select" let-visible="visible">
                         <kbq-tag
                             [selectable]="false"
                             [disabled]="option.disabled || select.disabled()"
@@ -93,11 +93,14 @@ class ExampleRolesError extends Error {
                             {{ option.viewValue }}
                             <!-- The custom template replaces the built-in markup, so the remove control is up to us. -->
                             @if (!option.disabled && !select.disabled()) {
-                                <i
-                                    kbq-icon="kbq-xmark-s_16"
+                                <button
+                                    type="button"
                                     kbqTagRemove
+                                    [tabIndex]="visible ? 0 : -1"
                                     (click)="select.onRemoveMatcherItem(option, $event)"
-                                ></i>
+                                >
+                                    <i kbq-icon="kbq-xmark-s_16"></i>
+                                </button>
                             }
                         </kbq-tag>
                     </ng-template>
@@ -111,10 +114,8 @@ class ExampleRolesError extends Error {
         </ng-template>
 
         <ng-template #actions let-toast>
-            <a kbqLink pseudo class="layout-margin-right-m" (click)="edit(toast)">{{ t().edit }}</a>
-            /a>
-            <a kbqLink pseudo (click)="discard(toast)">{{ t().discardChanges }}</a>
-            /a>
+            <button kbqLink type="button" class="layout-margin-right-m" (click)="edit(toast)">{{ t().edit }}</button>
+            <button kbqLink type="button" (click)="discard(toast)">{{ t().discardChanges }}</button>
         </ng-template>
 
         <!-- Closing the notification without reacting discards the unsaved value as well. -->

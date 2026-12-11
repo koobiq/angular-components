@@ -1035,3 +1035,24 @@ export class E2eSelectWithGroupsLabel {
     ];
     readonly selected = ['bulbasaur-0', 'oddish-1'];
 }
+
+/** Built-in tag remove on a multi-select: keyboard removal must not open the panel. */
+@Component({
+    selector: 'e2e-select-native-tag-remove',
+    imports: [KbqSelectModule, KbqFormFieldModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <kbq-select data-testid="e2eSelect" multiple [(ngModel)]="value">
+                <kbq-option value="steak">Steak</kbq-option>
+                <kbq-option value="pizza">Pizza</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eSelectNativeTagRemove'
+    }
+})
+export class E2eSelectNativeTagRemove {
+    value = ['steak', 'pizza'];
+}

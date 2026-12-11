@@ -54,7 +54,9 @@ const latinValidator = (): ValidatorFn => {
                     @for (tag of tags.value; track tag) {
                         <kbq-tag [value]="tag" (removed)="reactiveInputOnRemoveTag(tag)">
                             {{ tag }}
-                            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+                            <button type="button" kbqTagRemove>
+                                <i kbq-icon="kbq-xmark-s_16"></i>
+                            </button>
                         </kbq-tag>
                     }
                     <input

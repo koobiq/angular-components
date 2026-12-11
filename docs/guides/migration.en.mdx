@@ -43,6 +43,7 @@ New versions include improvements but also contain **breaking changes**; they mu
 - **21.1.0**: the types of fields and getters that can be empty say so, and the events and `KbqFormFieldControl` got constructors and abstract members.
 - **21.2.0**: the keycode constants in `core` are deprecated re-exports of `@angular/cdk/keycodes` — import them from the CDK; the re-export is removed in 22.0.0.
 - **21.3.0**: standalone button and badge imports.
+- **21.3.0**: native buttons and links for icon-button, link and tag-remove actions.
 
 ### Upgrade to 18.5.3
 
@@ -3647,6 +3648,77 @@ For a template that renders a `KbqButton` subclass, keep the subclass and remove
 ```bash
 ng g @koobiq/components:button-badge-stylers --project "<your project>"
 ```
+
+### Native hosts for icon button, link and tag remove (21.3.0)
+
+{/* migration-step-components(icon-button, link, tag, tag-list, tag-input, tag-autocomplete, select, tree-select) */}
+
+Actions belong on `<button type="button">` and navigation on `<a href>`. The old hosts still work: an icon button on `<i>` keeps `role="button"` and does not grow a keyboard click of its own, a pseudo link still activates from Enter and Space, and `kbqTagRemove` on a non-button still turns those keys into one click. The library does not write `type` onto a button after render, so a button without `type`, and one with `submit` or `reset`, keeps the type it had.
+
+`link-deprecated-path` only moves the import to `@koobiq/components/link/deprecated`. It does not change the selector or the template.
+
+#### Icon button
+
+```html
+<!-- Before -->
+<i
+    kbq-icon-button="kbq-plus_16"
+    (click)="add()"
+    (keydown.enter)="add()"
+    (keydown.space)="$event.preventDefault(); add()"
+></i>
+
+<!-- After -->
+<button type="button" kbq-icon-button="kbq-plus_16" aria-label="Add" (click)="add()"></button>
+```
+
+Drop Enter/Space handlers that only repeat `(click)`. Keep a shortcut that belongs to a parent, such as a list.
+
+#### Link
+
+```html
+<!-- Before: an action on a pseudo link -->
+<a kbq-link pseudo (click)="retry()">Retry</a>
+
+<!-- After: an action. `pseudo` is unnecessary on a button. -->
+<button kbqLink type="button" (click)="retry()">Retry</button>
+
+<!-- Navigation stays an anchor -->
+<a kbqLink href="/report">Report</a>
+```
+
+A `<button kbqLink>` does not receive a second, synthesized click. A `<label kbqLink>` and an `<a kbqLink href>` stay as they are.
+
+`[kbqLink]` is styled by `KbqLink` from `@koobiq/components/link`. `link-deprecated-path` leaves `KbqLink` or `KbqLinkModule` imported from `@koobiq/components/link/deprecated`, and that build does not match the new selector. Add `KbqLink` from `@koobiq/components/link` to the component `imports`, or the button renders with no link styles.
+
+#### Tag remove
+
+```html
+<!-- Before -->
+<i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+
+<!-- Also before: kbq-icon hides the button -->
+<button type="button" kbq-icon="kbq-xmark-s_16" kbqTagRemove></button>
+
+<!-- After -->
+<button type="button" kbqTagRemove>
+    <i kbq-icon="kbq-xmark-s_16"></i>
+</button>
+```
+
+`KbqTagRemove` names the button. `aria-hidden` belongs on the nested icon, not on the button. Enter and Space no longer bubble to the tag (where Space selects and Enter starts editing) or to a select that would open its panel. On a `<button>` the browser fires the single click; on a legacy host the directive still fires one.
+
+Inside a tag list the control stays at `tabIndex` `-1`, because the tag is the tab stop. A tag that stands alone, including one in a select or tree-select trigger, opts into `0`. After a value is removed, focus moves to the next remove control, or back to the select when none remain.
+
+#### Running the migration
+
+`native-interactive-hosts` is registered for 21.3.0, so an `ng update` to that version runs it:
+
+```bash
+ng g @koobiq/components:native-interactive-hosts --project "<your project>"
+```
+
+It reports the hosts above and rewrites nothing. `ignoreWithDirectives` for `click-events-have-key-events` stays until the remaining templates have moved.
 
 ### After the migration
 

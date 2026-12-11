@@ -77,7 +77,7 @@ const createSearchPipe = (name: string): KbqPipe => ({
         </ng-template>
 
         <ng-template #errorToastActions let-toast>
-            <a kbqLink [pseudo]="true" (click)="toast.close()">{{ t().retry }}</a>
+            <button kbqLink type="button" (click)="toast.close()">{{ t().retry }}</button>
         </ng-template>
     `,
     providers: [DateFormatter],

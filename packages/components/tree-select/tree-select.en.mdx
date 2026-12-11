@@ -81,7 +81,9 @@ In multiple selection mode the markup of every tag can be replaced with your own
     <kbq-tag [selectable]="false" [disabled]="option.disabled || select.disabled()">
         {{ option.viewValue }}
         @if (!option.disabled && !select.disabled()) {
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove [tabIndex]="0" [aria-label]="removeItem(option.viewValue)" (click)="select.onRemoveSelectedOption(option, $event)"></i>
+            <button type="button" kbqTagRemove [tabIndex]="0" [aria-label]="removeItem(option.viewValue)" (click)="select.onRemoveSelectedOption(option, $event)">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         }
     </kbq-tag>
 </ng-template>
