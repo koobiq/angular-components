@@ -21,6 +21,7 @@ import {
     isWritableSignal,
     Renderer2,
     type Signal,
+    untracked,
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -78,6 +79,38 @@ export interface KbqSelectTriggerBridge {
 export const KBQ_SELECT_TRIGGER_BRIDGE = new InjectionToken<KbqSelectTriggerBridge>('KBQ_SELECT_TRIGGER_BRIDGE');
 
 /**
+ * Carries `KBQ_SELECT_TRIGGER_BRIDGE` on `KbqSelect` and any subclass with its own `@Component`
+ * decorator: Angular inherits `hostDirectives` where it does not inherit `providers`.
+ *
+ * @docs-private
+ */
+@Directive({
+    providers: [
+        {
+            provide: KBQ_SELECT_TRIGGER_BRIDGE,
+            useFactory: () => inject(KbqSelectTriggerBridgeHost).bridge
+        }
+    ]
+})
+export class KbqSelectTriggerBridgeHost {
+    /** @docs-private */
+    bridge?: KbqSelectTriggerBridge;
+}
+
+/** Open-state class the bridge toggles. Consumer `kbq-active` bindings stay untouched. */
+const KBQ_SELECT_DELEGATED_OPEN_CLASS = 'kbq-select-delegated-open';
+
+const DELEGATED_ATTRIBUTES = [
+    'role',
+    'aria-haspopup',
+    'aria-expanded',
+    'aria-controls',
+    'aria-invalid',
+    'aria-required',
+    'aria-disabled'
+] as const;
+
+/**
  * Moves combobox semantics onto a real element. Host bindings cannot do this: `kbq-select-trigger`
  * is also placed on `ng-container`, and Angular throws when a host binding writes an attribute there.
  * Attribute and class updates run only while this element is the delegated target, so a matcher that
@@ -99,81 +132,135 @@ function bindKbqSelectDelegatedTrigger(): void {
     if (!bridge || !element) return;
 
     const renderer = inject(Renderer2);
-    const initial = {
-        role: element.getAttribute('role'),
-        haspopup: element.getAttribute('aria-haspopup'),
-        expanded: element.getAttribute('aria-expanded'),
-        controls: element.getAttribute('aria-controls'),
-        invalid: element.getAttribute('aria-invalid'),
-        required: element.getAttribute('aria-required'),
-        disabled: element.getAttribute('aria-disabled')
-    };
+    // Static attributes only. Template bindings such as `[attr.role]` have not run yet, so they are not
+    // in this map; a later binding write is what marks the attribute as consumer-owned.
+    const initial = new Map<string, string | null>(
+        DELEGATED_ATTRIBUTES.map((name) => [name, element.getAttribute(name)])
+    );
     let applied = false;
     let holdsFocus = false;
-    let addedActiveClass = false;
+    let addedOpenClass = false;
     let wroteLabel = false;
     let wroteLabelledby = false;
-    let lastWrittenLabel: string | null = null;
-    let lastWrittenLabelledby: string | null = null;
+    // Set from the attribute writes themselves, not from comparing strings. A binding that lands on the
+    // same text the bridge already wrote is still the consumer's.
+    let labelOwnedByConsumer = element.hasAttribute('aria-label');
+    let labelledbyOwnedByConsumer = element.hasAttribute('aria-labelledby');
+    // Last value a template binding wrote. Ivy skips the write when the bound value did not change, so
+    // the handoff cannot look at this turn's DOM calls or at the constructor snapshot.
+    const consumerValues = new Map<string, string | null>();
+    let writing = false;
+    let destroyed = false;
+    const hadOwnSetAttribute = Object.prototype.hasOwnProperty.call(element, 'setAttribute');
+    const hadOwnRemoveAttribute = Object.prototype.hasOwnProperty.call(element, 'removeAttribute');
+    const originalSetAttribute = element.setAttribute;
+    const originalRemoveAttribute = element.removeAttribute;
+    const nativeSetAttribute = originalSetAttribute.bind(element);
+    const nativeRemoveAttribute = originalRemoveAttribute.bind(element);
 
     const setAttribute = (name: string, value: string | null): void => {
-        if (value == null) {
-            renderer.removeAttribute(element, name);
-        } else {
-            renderer.setAttribute(element, name, value);
+        writing = true;
+
+        try {
+            if (value == null) nativeRemoveAttribute(name);
+            else nativeSetAttribute(name, value);
+        } finally {
+            writing = false;
         }
     };
 
-    /**
-     * A name the template owns. Bindings such as `[attr.aria-label]` land after this constructor, so a
-     * snapshot taken here is still empty and must not be treated as the consumer's value.
-     */
-    const isConsumerOwned = (name: string, wrote: boolean, lastWritten: string | null): boolean => {
-        const current = element.getAttribute(name);
+    const syncAccessibleName = (label: string | null, labelledby: string | null): void => {
+        // `aria-labelledby` wins over `aria-label`. Adding the form-field label beside a name the
+        // button already has would hide that name, so the pair is owned together.
+        if (labelOwnedByConsumer || labelledbyOwnedByConsumer) {
+            if (wroteLabel && !labelOwnedByConsumer) {
+                setAttribute('aria-label', null);
+                wroteLabel = false;
+            }
 
-        if (current == null) return false;
+            if (wroteLabelledby && !labelledbyOwnedByConsumer) {
+                setAttribute('aria-labelledby', null);
+                wroteLabelledby = false;
+            }
 
-        return !wrote || current !== lastWritten;
+            return;
+        }
+
+        setAttribute('aria-label', label);
+        wroteLabel = label != null;
+        setAttribute('aria-labelledby', labelledby);
+        wroteLabelledby = labelledby != null;
     };
 
-    const writeName = (
-        name: string,
-        value: string | null,
-        wrote: boolean,
-        lastWritten: string | null
-    ): { wrote: boolean; lastWritten: string | null } => {
-        if (isConsumerOwned(name, wrote, lastWritten)) return { wrote, lastWritten };
+    element.setAttribute = (name: string, value: string) => {
+        let nameChanged = false;
 
-        setAttribute(name, value);
+        if (!writing) {
+            if (name === 'aria-label') {
+                labelOwnedByConsumer = true;
+                nameChanged = true;
+            }
 
-        return { wrote: true, lastWritten: value };
+            if (name === 'aria-labelledby') {
+                labelledbyOwnedByConsumer = true;
+                nameChanged = true;
+            }
+
+            if ((DELEGATED_ATTRIBUTES as readonly string[]).includes(name)) consumerValues.set(name, value);
+        }
+
+        nativeSetAttribute(name, value);
+
+        if (nameChanged && applied) {
+            untracked(() => syncAccessibleName(bridge.ariaLabel(), bridge.ariaLabelledby()));
+        }
+    };
+
+    element.removeAttribute = (name: string) => {
+        let nameChanged = false;
+
+        if (!writing) {
+            // A binding that clears the name gives it back to the bridge. A binding that clears `role`
+            // or `aria-expanded` records that absence, so handoff must not put the snapshot back.
+            if (name === 'aria-label') {
+                labelOwnedByConsumer = false;
+                nameChanged = true;
+            }
+
+            if (name === 'aria-labelledby') {
+                labelledbyOwnedByConsumer = false;
+                nameChanged = true;
+            }
+
+            if ((DELEGATED_ATTRIBUTES as readonly string[]).includes(name)) consumerValues.set(name, null);
+        }
+
+        nativeRemoveAttribute(name);
+
+        if (nameChanged && applied) {
+            untracked(() => syncAccessibleName(bridge.ariaLabel(), bridge.ariaLabelledby()));
+        }
     };
 
     const restore = (): void => {
-        setAttribute('role', initial.role);
-        setAttribute('aria-haspopup', initial.haspopup);
-        setAttribute('aria-expanded', initial.expanded);
-        setAttribute('aria-controls', initial.controls);
-        setAttribute('aria-invalid', initial.invalid);
-        setAttribute('aria-required', initial.required);
-        setAttribute('aria-disabled', initial.disabled);
+        for (const name of DELEGATED_ATTRIBUTES) {
+            // Prefer the value the binding last wrote. The constructor snapshot is only the fallback
+            // for an attribute the template never touched.
+            const value = consumerValues.has(name) ? consumerValues.get(name)! : (initial.get(name) ?? null);
 
-        if (wroteLabel && !isConsumerOwned('aria-label', wroteLabel, lastWrittenLabel)) {
-            setAttribute('aria-label', null);
+            setAttribute(name, value);
         }
 
-        if (wroteLabelledby && !isConsumerOwned('aria-labelledby', wroteLabelledby, lastWrittenLabelledby)) {
-            setAttribute('aria-labelledby', null);
-        }
+        if (wroteLabel && !labelOwnedByConsumer) setAttribute('aria-label', null);
+
+        if (wroteLabelledby && !labelledbyOwnedByConsumer) setAttribute('aria-labelledby', null);
 
         wroteLabel = false;
         wroteLabelledby = false;
-        lastWrittenLabel = null;
-        lastWrittenLabelledby = null;
 
-        if (addedActiveClass) {
-            renderer.removeClass(element, 'kbq-active');
-            addedActiveClass = false;
+        if (addedOpenClass) {
+            renderer.removeClass(element, KBQ_SELECT_DELEGATED_OPEN_CLASS);
+            addedOpenClass = false;
         }
     };
 
@@ -185,7 +272,16 @@ function bindKbqSelectDelegatedTrigger(): void {
     };
 
     effect(() => {
-        if (!bridge.isDelegatedTarget(element)) {
+        const delegated = bridge.isDelegatedTarget(element);
+        const expanded = bridge.panelOpen();
+        const label = bridge.ariaLabel();
+        const labelledby = bridge.ariaLabelledby();
+        const controls = bridge.ariaControls();
+        const invalid = bridge.ariaInvalid();
+        const required = bridge.ariaRequired();
+        const disabled = bridge.ariaDisabled();
+
+        if (!delegated) {
             if (applied) {
                 applied = false;
                 restore();
@@ -196,41 +292,37 @@ function bindKbqSelectDelegatedTrigger(): void {
         }
 
         applied = true;
-
-        const expanded = bridge.panelOpen();
-
         setAttribute('role', 'combobox');
         setAttribute('aria-haspopup', 'listbox');
         setAttribute('aria-expanded', String(expanded));
-        setAttribute('aria-controls', bridge.ariaControls());
-
-        const label = writeName('aria-label', bridge.ariaLabel(), wroteLabel, lastWrittenLabel);
-
-        wroteLabel = label.wrote;
-        lastWrittenLabel = label.lastWritten;
-
-        const labelledby = writeName(
-            'aria-labelledby',
-            bridge.ariaLabelledby(),
-            wroteLabelledby,
-            lastWrittenLabelledby
-        );
-
-        wroteLabelledby = labelledby.wrote;
-        lastWrittenLabelledby = labelledby.lastWritten;
-
-        setAttribute('aria-invalid', String(bridge.ariaInvalid()));
-        setAttribute('aria-required', String(bridge.ariaRequired()));
-        setAttribute('aria-disabled', String(bridge.ariaDisabled()));
+        setAttribute('aria-controls', controls);
+        syncAccessibleName(label, labelledby);
+        setAttribute('aria-invalid', String(invalid));
+        setAttribute('aria-required', String(required));
+        setAttribute('aria-disabled', String(disabled));
 
         if (expanded) {
-            if (!element.classList.contains('kbq-active')) {
-                renderer.addClass(element, 'kbq-active');
-                addedActiveClass = true;
+            if (!addedOpenClass) {
+                renderer.addClass(element, KBQ_SELECT_DELEGATED_OPEN_CLASS);
+                addedOpenClass = true;
             }
-        } else if (addedActiveClass) {
-            renderer.removeClass(element, 'kbq-active');
-            addedActiveClass = false;
+        } else if (addedOpenClass) {
+            renderer.removeClass(element, KBQ_SELECT_DELEGATED_OPEN_CLASS);
+            addedOpenClass = false;
+        }
+
+        // `focus()` can land before this element is published as the delegated target, so the focus
+        // listener never saw it. Reconcile once delegation exists. The signal write cannot run inside
+        // this effect, so it is deferred to a microtask.
+        if (!holdsFocus && element.ownerDocument.activeElement === element) {
+            queueMicrotask(() => {
+                if (destroyed || holdsFocus || !bridge.isDelegatedTarget(element)) return;
+
+                if (element.ownerDocument.activeElement !== element) return;
+
+                holdsFocus = true;
+                bridge.onTriggerFocus();
+            });
         }
     });
 
@@ -250,8 +342,26 @@ function bindKbqSelectDelegatedTrigger(): void {
     element.addEventListener('focus', onFocus);
     element.addEventListener('blur', onBlur);
     inject(DestroyRef).onDestroy(() => {
+        destroyed = true;
         element.removeEventListener('focus', onFocus);
         element.removeEventListener('blur', onBlur);
+
+        if (hadOwnSetAttribute) {
+            element.setAttribute = originalSetAttribute;
+        } else {
+            delete (element as Partial<HTMLElement>).setAttribute;
+        }
+
+        if (hadOwnRemoveAttribute) {
+            element.removeAttribute = originalRemoveAttribute;
+        } else {
+            delete (element as Partial<HTMLElement>).removeAttribute;
+        }
+
+        // The select destroys projected content before its own hook. Releasing here covers a matcher
+        // removed while it still holds focus and the browser does not emit `blur`. The select is still
+        // alive at that point; skipping the call leaves `focused()` and the touched callback stuck.
+        releaseFocus();
     });
 }
 
@@ -404,6 +514,9 @@ export abstract class KbqAbstractSelect {
     private panelMaxHeightCap = KBQ_PANEL_DEFAULT_MAX_HEIGHT;
     private resizeSubscription = Subscription.EMPTY;
 
+    /** Viewport width and trigger x captured when the panel opened, so a later resize can see a change. */
+    private horizontalRoom: { width: number; left: number } | null = null;
+
     /** Overlay directive of the panel. Subclasses resolve it with their own view query. */
     protected abstract overlayDir: CdkConnectedOverlay;
 
@@ -495,9 +608,19 @@ export abstract class KbqAbstractSelect {
 
         // If the element overflows on either side, adjust alignment and constrain width only when needed.
         if (leftOverflow > 0 || rightOverflow > 0) {
-            const [calculatedOffsetX = offsetX] = this.calculateOverlayOffsetX(offsetX);
+            const [calculatedOffsetX = offsetX, overlayMaxWidth] = this.calculateOverlayOffsetX(offsetX);
 
             offsetX = calculatedOffsetX;
+
+            // Apply the returned cap here. The base implementation also writes it, but a subclass that
+            // overrides `calculateOverlayOffsetX` can return a width without that side effect.
+            if (overlayMaxWidth !== undefined) {
+                const pane = this.overlayDir.overlayRef.overlayElement;
+
+                pane.style.maxWidth = `${overlayMaxWidth}px`;
+                // Clear minWidth only when clamping: in CSS min-width overrides max-width.
+                pane.style.minWidth = '';
+            }
         }
 
         // Set the offset directly in order to avoid having to go through change detection and
@@ -532,15 +655,18 @@ export abstract class KbqAbstractSelect {
         const fitsLeft = rightOnScreen && initialOverlayWidth <= availableLeft;
 
         // Default anchor is the trigger's start edge: left in LTR, right in RTL. Flip without shrinking
-        // when only the other side can hold the panel. When neither can, keep that start edge and shrink:
-        // a trigger that merely crosses the viewport edge is still the anchor, and flipping it pulls the
-        // panel across the screen.
+        // when only the other side can hold the panel. When neither can and the trigger is fully on
+        // screen, use the larger span so a wide panel is not crushed against the near edge. A trigger
+        // that crosses the viewport stays on its start edge: flipping it pulls the panel across the screen.
+        const triggerOnScreen = leftOnScreen && rightOnScreen;
         let expandRight: boolean;
 
         if (isRtl ? fitsLeft : fitsRight) {
             expandRight = !isRtl;
         } else if (isRtl ? fitsRight : fitsLeft) {
             expandRight = isRtl;
+        } else if (triggerOnScreen) {
+            expandRight = availableRight >= availableLeft;
         } else {
             expandRight = !isRtl;
         }
@@ -556,9 +682,9 @@ export abstract class KbqAbstractSelect {
             overlayElement.style.minWidth = '';
         }
 
-        // Measure the resulting panel width after any width constraint is applied: `maxDropdownWidth`
-        // is an upper bound, not a minimum, so a content-sized panel may now be narrower than it.
-        const finalOverlayWidth = this.getOverlayRect().width;
+        // Measure the resulting panel width after a clamp: `maxDropdownWidth` is an upper bound,
+        // not a minimum, so a content-sized panel may now be narrower than it.
+        const finalOverlayWidth = overlayMaxWidth !== undefined ? this.getOverlayRect().width : initialOverlayWidth;
         let offsetX = baseOffsetX;
 
         if (!isRtl && !expandRight) {
@@ -667,8 +793,8 @@ export abstract class KbqAbstractSelect {
         if (!this.overlayDir?.overlayRef?.hostElement) return false;
 
         // Width is measured again from the restored min and max on every pass, so repeating
-        // `setOverlayPosition()` does not keep a cap from the previous one. Skip it when the anchor
-        // did not move: a resize that leaves the anchor alone only refits the height.
+        // `setOverlayPosition()` does not keep a cap from the previous one. Skip it when the vertical
+        // anchor did not move. A resize that only changes the horizontal room is handled by the caller.
         if (!this.updatePanelAnchor()) return false;
 
         this.setOverlayPosition();
@@ -687,6 +813,7 @@ export abstract class KbqAbstractSelect {
      * the cap once that scroll has actually moved the trigger.
      */
     protected subscribeToPanelResize(): void {
+        this.rememberHorizontalRoom();
         this.resizeSubscription.unsubscribe();
         this.resizeSubscription = new Subscription();
 
@@ -699,17 +826,39 @@ export abstract class KbqAbstractSelect {
     }
 
     /**
-     * An anchor change rebuilds the strategy and refits the pane. A resize that leaves the anchor alone
-     * still changes the room. That path only caps the height: width is measured again from the restored
-     * min and max when the anchor moves, and a cap from the previous pass is not kept. Either way the
+     * An anchor change rebuilds the strategy and refits the pane. A resize that leaves the vertical
+     * anchor alone still refits the height, and reruns the horizontal fit when the viewport width or
+     * the trigger's x position changed. A cap from the previous pass is not kept. Either way the
      * visible list height changed, so the key manager's page size is measured again.
      */
     private refitPanelAfterResize(): void {
-        if (!this.tryReanchorPanel()) {
+        const roomChanged = this.rememberHorizontalRoom();
+        const anchorMoved = this.tryReanchorPanel();
+
+        if (!anchorMoved) {
+            if (roomChanged) this.setOverlayPosition();
+
             this.refitPaneToViewport();
         }
 
         this.updateScrollSize();
+    }
+
+    /**
+     * Records the viewport width and the trigger's x, and reports whether either moved since the
+     * panel opened or the previous resize.
+     */
+    private rememberHorizontalRoom(): boolean {
+        const width = this.overlayDir?.overlayRef?.hostElement?.clientWidth ?? 0;
+        const left = Math.round(
+            this.getOverlayOriginElement()?.getBoundingClientRect().left ?? this.triggerRect?.left ?? 0
+        );
+        const previous = this.horizontalRoom;
+        const changed = !previous || previous.width !== width || previous.left !== left;
+
+        this.horizontalRoom = { width, left };
+
+        return changed;
     }
 
     /**

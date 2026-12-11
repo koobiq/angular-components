@@ -4616,6 +4616,15 @@ export interface KbqSelectTriggerBridge {
 }
 
 // @public
+export class KbqSelectTriggerBridgeHost {
+    bridge?: KbqSelectTriggerBridge;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSelectTriggerBridgeHost, never, never, {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSelectTriggerBridgeHost, never>;
+}
+
+// @public
 export class KbqSessionStorageStateStore extends KbqWebStorageStateStore {
     // (undocumented)
     protected getStorage(window: Window): Storage;

@@ -108,7 +108,6 @@ import {
     KBQ_SELECT_LOCALE_CONFIGURATION,
     KBQ_SELECT_SCROLL_STRATEGY,
     KBQ_SELECT_SEARCH_POPUP,
-    KBQ_SELECT_TRIGGER_BRIDGE,
     KbqAbstractSelect,
     KbqComponentColors,
     KbqErrorStateTracker,
@@ -137,6 +136,7 @@ import {
     KbqSelectSearchEmptyResult,
     KbqSelectTrigger,
     type KbqSelectTriggerBridge,
+    KbqSelectTriggerBridgeHost,
     type KbqSiblingPopup,
     kbqSiblingPopupProvider,
     KbqVirtualOption,
@@ -266,7 +266,6 @@ export const minimumTimeToDisplayLoading = 300;
         }),
         { provide: KBQ_OPTION_PARENT_COMPONENT, useExisting: KbqSelect },
         { provide: KBQ_SELECT_SEARCH_POPUP, useFactory: () => inject(KbqSelect).searchFieldPopup },
-        { provide: KBQ_SELECT_TRIGGER_BRIDGE, useFactory: () => inject(KbqSelect).triggerBridge },
         { provide: KBQ_PARENT_POPUP, useExisting: KbqSelect },
         kbqSiblingPopupProvider(KbqSelect),
         KbqSelectHiddenItemsMeasurer
@@ -299,6 +298,7 @@ export const minimumTimeToDisplayLoading = 300;
         '(blur)': 'onBlur()'
     },
     hostDirectives: [
+        KbqSelectTriggerBridgeHost,
         { directive: KbqLocaleOverridesDirective, inputs: ['kbqLocaleOverrides: localeOverrides'] }
     ],
     exportAs: 'kbqSelect'
@@ -336,6 +336,7 @@ export class KbqSelect
     ngControl = inject(NgControl, { self: true, optional: true });
     private readonly scrollStrategyFactory = inject(KBQ_SELECT_SCROLL_STRATEGY);
     private readonly carrier = inject(KbqLocaleOverridesDirective, { self: true });
+    private readonly triggerBridgeHost = inject(KbqSelectTriggerBridgeHost, { self: true });
 
     /** Localized strings of the select, following the active locale. */
     private readonly localeConfiguration = this.carrier.read('select', KBQ_SELECT_LOCALE_CONFIGURATION);
@@ -956,6 +957,14 @@ export class KbqSelect
      */
     private readonly delegatedTrigger = signal<HTMLElement | null>(null);
 
+    /** Hint and error ids from the form field, written onto whichever element currently owns the combobox. */
+    private describedByIds: string[] = [];
+
+    /** Element that last received `describedByIds`, so a handoff can drop them from the previous one. */
+    private describedByTarget: HTMLElement | null = null;
+    private delegatedTriggerObserver: MutationObserver | null = null;
+    private observedTrigger: HTMLElement | null = null;
+
     /**
      * Trigger state delegated to a focusable projected `kbq-select-matcher` or `kbq-select-trigger`
      * when the select host opts out of the tab order via `[tabIndex]="-1"`.
@@ -1283,6 +1292,8 @@ export class KbqSelect
     constructor() {
         super();
 
+        this.triggerBridgeHost.bridge = this.triggerBridge;
+
         // After the DOM this render produced. Reads the signals that add, remove or disable the projected
         // trigger, including a local `empty()` change under OnPush, and skips `getComputedStyle` until one
         // of them changes. Writing the signal here is a later pass, so host `role` does not change mid-check.
@@ -1296,12 +1307,11 @@ export class KbqSelect
             this.trigger();
             this.disabled();
 
-            const resolved = this.resolveDelegatedTrigger();
+            const candidate = this.projectedTriggerCandidate();
 
             untracked(() => {
-                if (resolved !== this.delegatedTrigger()) {
-                    this.delegatedTrigger.set(resolved);
-                }
+                this.watchDelegatedCandidate(candidate);
+                this.publishDelegatedTrigger();
             });
         });
 
@@ -1531,6 +1541,7 @@ export class KbqSelect
 
     /** Lifecycle hook when component is destroyed. Cleans up subscriptions. */
     ngOnDestroy() {
+        this.delegatedTriggerObserver?.disconnect();
         this.visibleChanges.complete();
         // Before `openedChange`: the panel stream is what emits into it.
         this.panelDoneAnimatingStream.complete();
@@ -1956,10 +1967,12 @@ export class KbqSelect
 
     /** Focuses the select element. */
     focus(): void {
-        const target = this.getFocusTarget();
-        const origin = this.inputModalityDetector.mostRecentModality ?? 'program';
+        untracked(() => {
+            const target = this.getFocusTarget();
+            const origin = this.inputModalityDetector.mostRecentModality ?? 'program';
 
-        this.focusMonitor.focusVia(target, origin);
+            this.focusMonitor.focusVia(target, origin);
+        });
     }
 
     /** @docs-private */
@@ -1970,6 +1983,20 @@ export class KbqSelect
     /** @docs-private */
     protected hostAriaControls(): string | null {
         return this.panelOpen && !!this.panel() ? this.panelId : null;
+    }
+
+    /**
+     * Puts the form field's hint and error ids on the current combobox.
+     *
+     * The form field would otherwise write them on this host. Once the combobox role moves to the
+     * projected trigger, the description has to follow it. Ids the consumer already set on that element
+     * stay.
+     *
+     * @docs-private
+     */
+    setDescribedByIds(ids: string[]): void {
+        this.describedByIds = ids;
+        this.applyDescribedByIds();
     }
 
     private getFocusTarget(): HTMLElement {
@@ -1986,7 +2013,21 @@ export class KbqSelect
      * is not rendered while `empty()`). Only a real, visible, enabled, tabbable DOM element qualifies;
      * `ng-container` or a non-focusable `<kbq-select-matcher>` leaves the host in charge.
      */
-    private resolveDelegatedTrigger(): HTMLElement | null {
+    private publishDelegatedTrigger(): void {
+        const resolved = this.resolveDelegatedTrigger();
+
+        if (resolved !== this.delegatedTrigger()) {
+            this.delegatedTrigger.set(resolved);
+        }
+
+        this.applyDescribedByIds();
+    }
+
+    /**
+     * The projected matcher or trigger, before the focusability check. Attribute changes on this
+     * element do not touch the select's inputs, so a mutation observer is what republishes delegation.
+     */
+    private projectedTriggerCandidate(): HTMLElement | null {
         if (this.tabIndexInput() >= 0) return null;
 
         const candidate = this.customMatcher()
@@ -1995,31 +2036,91 @@ export class KbqSelect
               ? this.customTriggerElement()?.nativeElement
               : null;
 
+        if (!candidate || typeof candidate !== 'object' || (candidate as { nodeType?: number }).nodeType !== 1) {
+            return null;
+        }
+
+        return candidate as HTMLElement;
+    }
+
+    private watchDelegatedCandidate(element: HTMLElement | null): void {
+        if (element === this.observedTrigger) return;
+
+        this.delegatedTriggerObserver?.disconnect();
+        this.delegatedTriggerObserver = null;
+        this.observedTrigger = element;
+
+        if (!element || typeof MutationObserver === 'undefined') return;
+
+        this.delegatedTriggerObserver = new MutationObserver(() => this.publishDelegatedTrigger());
+        this.delegatedTriggerObserver.observe(element, {
+            attributes: true,
+            attributeFilter: ['disabled', 'hidden', 'tabindex', 'style', 'class', 'aria-hidden', 'href']
+        });
+    }
+
+    private resolveDelegatedTrigger(): HTMLElement | null {
+        const candidate = this.projectedTriggerCandidate();
+
         return this.isDelegatableTriggerElement(candidate) ? candidate : null;
     }
 
-    private isDelegatableTriggerElement(element: unknown): element is HTMLElement {
-        if (!this.isBrowser || !element || typeof element !== 'object') return false;
+    private isDelegatableTriggerElement(element: HTMLElement | null): element is HTMLElement {
+        if (!this.isBrowser || !element) return false;
 
-        if ((element as Node).nodeType !== 1) return false;
+        if (!element.isConnected) return false;
 
-        const htmlElement = element as HTMLElement;
         const triggerElement = this.trigger()?.nativeElement as HTMLElement | undefined;
 
-        if (!htmlElement.isConnected) return false;
+        if (triggerElement && !triggerElement.contains(element)) return false;
 
-        if (triggerElement && !triggerElement.contains(htmlElement)) return false;
+        // `combobox` is not a permitted override for a link with an `href`.
+        if ((element.tagName === 'A' || element.tagName === 'AREA') && element.hasAttribute('href')) return false;
 
-        if (htmlElement.closest('[hidden]')) return false;
-
-        const style = this.window.getComputedStyle(htmlElement);
-
-        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        // A nonnegative `tabIndex` is not proof the browser can focus the element. `isFocusable`
+        // without `ignoreVisibility` also demands layout geometry, which a `display: none` ancestor
+        // removes in a browser and which jsdom never has — so the ancestor styles are checked here,
+        // and the checker still rejects a disabled control or `tabindex="-1"`.
+        if (!this.isShownForFocus(element)) return false;
 
         return (
-            this.interactivityChecker.isFocusable(htmlElement, { ignoreVisibility: true }) &&
-            this.interactivityChecker.isTabbable(htmlElement)
+            this.interactivityChecker.isFocusable(element, { ignoreVisibility: true }) &&
+            this.interactivityChecker.isTabbable(element)
         );
+    }
+
+    /**
+     * Whether `element` is hidden by its own or an ancestor's `hidden` attribute, `display: none`,
+     * or `visibility`. The button's own computed `display` stays untouched when a wrapper is hidden.
+     */
+    private isShownForFocus(element: HTMLElement): boolean {
+        const view = element.ownerDocument.defaultView;
+
+        for (let node: Element | null = element; node; node = node.parentElement) {
+            if (node instanceof HTMLElement && node.hasAttribute('hidden')) return false;
+
+            if (!view) continue;
+
+            const style = view.getComputedStyle(node);
+
+            if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private applyDescribedByIds(): void {
+        const host = this.elementRef.nativeElement;
+        const target = untracked(this.delegatedTrigger) ?? host;
+
+        if (this.describedByTarget && this.describedByTarget !== target) {
+            writeDescribedByIds(this.describedByTarget, []);
+        }
+
+        writeDescribedByIds(target, this.describedByIds);
+        this.describedByTarget = target;
     }
 
     /**
@@ -2948,5 +3049,25 @@ export class KbqSelect
         const selected = selectableOptions.length > 0 && selectableOptions.every((option) => option.selected);
 
         select.onSelectAll.emit(new KbqSelectAllEvent(select, selectableOptions, selected));
+    }
+}
+
+/** Ids this helper wrote, so a later update keeps ids the consumer set on the same element. */
+const describedByOwnedIds = new WeakMap<HTMLElement, string[]>();
+
+function writeDescribedByIds(element: HTMLElement, ids: string[]): void {
+    const previouslyOwned = describedByOwnedIds.get(element) ?? [];
+
+    if (!previouslyOwned.length && !ids.length) return;
+
+    const current = (element.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    const next = Array.from(new Set([...current.filter((id) => !previouslyOwned.includes(id)), ...ids]));
+
+    describedByOwnedIds.set(element, ids);
+
+    if (next.length) {
+        element.setAttribute('aria-describedby', next.join(' '));
+    } else {
+        element.removeAttribute('aria-describedby');
     }
 }

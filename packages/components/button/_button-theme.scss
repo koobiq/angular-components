@@ -29,7 +29,8 @@
     }
 
     &:active:not(.kbq-disabled),
-    &.kbq-active:not(.kbq-disabled) {
+    &.kbq-active:not(.kbq-disabled),
+    &.kbq-select-delegated-open:not(.kbq-disabled) {
         background: var(--kbq-#{$base-path}-states-active-background);
     }
 

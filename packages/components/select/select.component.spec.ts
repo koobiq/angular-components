@@ -11184,6 +11184,7 @@ describe('KbqSelect', () => {
 
         type OverlayProbe = {
             calculateOverlayOffsetX(base: number): number[];
+            setOverlayPosition(): void;
             resetOverlay(): void;
             getLiveTriggerRect(): DOMRect | undefined;
             getOverlayRect(): DOMRect;
@@ -11275,7 +11276,7 @@ describe('KbqSelect', () => {
 
             const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
 
-            // 1200 - 20 - 8. The trigger's right edge is off-screen, so it is not a place to align to.
+            // 1200 - 20 - 8. The trigger's right edge is off-screen, so it stays on the left anchor.
             expect(offset).toBe(0);
             expect(maxWidth).toBe(1172);
             expect(pane.style.maxWidth).toBe('1172px');
@@ -11324,6 +11325,64 @@ describe('KbqSelect', () => {
             expect(pane.style.minWidth).toBe('');
         });
 
+        it('should clamp an on-screen LTR trigger to the larger side', async () => {
+            const probe = await openProbe();
+            const pane = probe.overlayDir.overlayRef.overlayElement;
+            const widths = [1100, 992];
+
+            stubWidth(probe, 1000);
+            vi.spyOn(probe.overlayDir.overlayRef, 'getDirection').mockReturnValue('ltr');
+            vi.spyOn(probe, 'getLiveTriggerRect').mockReturnValue(
+                domRect({ left: 920, right: 1000, width: 80, height: 32, bottom: 32 })
+            );
+            vi.spyOn(probe, 'getOverlayRect').mockImplementation(() => domRect({ width: widths.shift() ?? 992 }));
+            pane.style.minWidth = '1100px';
+
+            const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
+
+            // 1000 - 8 on the left, not the 72px left beside the trigger.
+            expect(maxWidth).toBe(992);
+            expect(offset).toBe(80 - 992);
+            expect(pane.style.maxWidth).toBe('992px');
+            expect(pane.style.minWidth).toBe('');
+        });
+
+        it('should clamp an on-screen RTL trigger to the larger side', async () => {
+            const probe = await openProbe();
+            const pane = probe.overlayDir.overlayRef.overlayElement;
+            const widths = [1100, 992];
+
+            stubWidth(probe, 1000);
+            vi.spyOn(probe.overlayDir.overlayRef, 'getDirection').mockReturnValue('rtl');
+            vi.spyOn(probe, 'getLiveTriggerRect').mockReturnValue(
+                domRect({ left: 0, right: 80, width: 80, height: 32, bottom: 32 })
+            );
+            vi.spyOn(probe, 'getOverlayRect').mockImplementation(() => domRect({ width: widths.shift() ?? 992 }));
+            pane.style.minWidth = '1100px';
+
+            const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
+
+            expect(maxWidth).toBe(992);
+            expect(offset).toBe(992 - 80);
+            expect(pane.style.maxWidth).toBe('992px');
+            expect(pane.style.minWidth).toBe('');
+        });
+
+        it('should apply the width calculateOverlayOffsetX returns', async () => {
+            const probe = await openProbe();
+            const pane = probe.overlayDir.overlayRef.overlayElement;
+
+            stubWidth(probe, 400);
+            vi.spyOn(probe, 'getOverlayRect').mockReturnValue(domRect({ left: -20, right: 300, width: 200 }));
+            vi.spyOn(probe, 'calculateOverlayOffsetX').mockReturnValue([12, 80]);
+
+            probe.setOverlayPosition();
+
+            expect(probe.overlayDir.offsetX).toBe(12);
+            expect(pane.style.maxWidth).toBe('80px');
+            expect(pane.style.minWidth).toBe('');
+        });
+
         it('should shrink only when neither side fits and offset from the width after the clamp', async () => {
             const probe = await openProbe();
             const pane = probe.overlayDir.overlayRef.overlayElement;
@@ -11332,14 +11391,15 @@ describe('KbqSelect', () => {
             stubWidth(probe, 160);
             vi.spyOn(probe.overlayDir.overlayRef, 'getDirection').mockReturnValue('ltr');
             vi.spyOn(probe, 'getLiveTriggerRect').mockReturnValue(
-                domRect({ left: 8, right: 48, width: 40, height: 32, bottom: 32 })
+                domRect({ left: 112, right: 152, width: 40, height: 32, bottom: 32 })
             );
             vi.spyOn(probe, 'getOverlayRect').mockImplementation(() => domRect({ width: widths.shift() ?? 100 }));
             pane.style.minWidth = '200px';
 
             const [offset, maxWidth] = probe.calculateOverlayOffsetX(0);
 
-            expect(offset).toBe(0);
+            // Clamped to 144px on the wider left side, then measured at 100px: offset uses 100, not 200 or 144.
+            expect(offset).toBe(40 - 100);
             expect(maxWidth).toBe(144);
             expect(pane.style.maxWidth).toBe('144px');
             expect(pane.style.minWidth).toBe('');
@@ -11680,6 +11740,37 @@ describe('KbqSelect', () => {
             await vi.advanceTimersByTimeAsync(50);
 
             expect(refit).toHaveBeenCalledTimes(1);
+        });
+
+        it('should rerun horizontal fit when a resize changes the viewport width', async () => {
+            TestBed.configureTestingModule({ imports: [StandaloneSelect] });
+
+            const fixture = TestBed.createComponent(StandaloneSelect);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+
+            select.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const probed = select as unknown as {
+                setOverlayPosition(): void;
+                overlayDir: { overlayRef: { hostElement: HTMLElement } };
+            };
+            const setOverlayPosition = vi.spyOn(probed, 'setOverlayPosition');
+
+            Object.defineProperty(probed.overlayDir.overlayRef.hostElement, 'clientWidth', {
+                configurable: true,
+                get: () => 1400
+            });
+
+            window.dispatchEvent(new Event('resize'));
+            await vi.advanceTimersByTimeAsync(50);
+
+            expect(setOverlayPosition).toHaveBeenCalled();
         });
 
         it('should recompute the pane cap when a scroll moves the trigger', async () => {
@@ -12039,7 +12130,7 @@ describe('KbqSelect', () => {
 
             afterEach(() => flush());
 
-            it('should move focus, combobox semantics and kbq-active onto the button', async () => {
+            it('should move focus, combobox semantics and open-state class onto the button', async () => {
                 expect(comboboxes(fixture.nativeElement)).toEqual([button]);
                 expect(host.getAttribute('role')).toBeNull();
                 expect(host.getAttribute('aria-haspopup')).toBeNull();
@@ -12054,7 +12145,7 @@ describe('KbqSelect', () => {
                 expect(button.getAttribute('aria-expanded')).toBe('false');
                 expect(button.getAttribute('aria-controls')).toBeNull();
                 expect(button.getAttribute('aria-label')).toBe('Pick a food');
-                expect(button.classList.contains('kbq-active')).toBe(false);
+                expect(button.classList.contains('kbq-select-delegated-open')).toBe(false);
 
                 const focusVia = focusViaSpy();
 
@@ -12069,7 +12160,7 @@ describe('KbqSelect', () => {
                 expect(fixture.componentInstance.select().panelOpen).toBe(true);
                 expect(button.getAttribute('aria-expanded')).toBe('true');
                 expect(button.getAttribute('aria-controls')).toBe(options?.id);
-                expect(button.classList.contains('kbq-active')).toBe(true);
+                expect(button.classList.contains('kbq-select-delegated-open')).toBe(true);
                 expect(comboboxes(document)).toEqual([button]);
                 expect(host.classList.contains('kbq-active')).toBe(true);
 
@@ -12078,7 +12169,7 @@ describe('KbqSelect', () => {
 
                 expect(button.getAttribute('aria-expanded')).toBe('false');
                 expect(button.getAttribute('aria-controls')).toBeNull();
-                expect(button.classList.contains('kbq-active')).toBe(false);
+                expect(button.classList.contains('kbq-select-delegated-open')).toBe(false);
             });
 
             it('should mark the control touched when focus leaves the button and keep focused while open', async () => {
@@ -12481,8 +12572,238 @@ describe('KbqSelect', () => {
             const fixture = TestBed.createComponent(SelectFocusDuringInit);
 
             await settle(fixture);
+            await Promise.resolve();
 
             expect(focusVia).toHaveBeenCalledWith(matcherButton(fixture.nativeElement), expect.any(String));
+            expect(fixture.componentInstance.select().focused()).toBe(true);
+        });
+
+        it('should drop delegation when the button is disabled, hidden or removed from the tab order', async () => {
+            configureKbqSelectTestingModule([SelectWithToggleableMatcher]);
+
+            const fixture = TestBed.createComponent(SelectWithToggleableMatcher);
+
+            await settle(fixture);
+
+            const host = getSelectElement(fixture);
+            const button = matcherButton(fixture.nativeElement);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([button]);
+
+            fixture.componentInstance.disabled.set(true);
+            await settle(fixture);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([host]);
+            expect(button.getAttribute('role')).toBeNull();
+
+            fixture.componentInstance.disabled.set(false);
+            await settle(fixture);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([button]);
+
+            fixture.componentInstance.hidden.set(true);
+            await settle(fixture);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([host]);
+
+            fixture.componentInstance.hidden.set(false);
+            fixture.componentInstance.tabIndex.set(-1);
+            await settle(fixture);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([host]);
+        });
+
+        it('should not delegate to a button inside a display:none wrapper', async () => {
+            configureKbqSelectTestingModule([SelectWithHiddenWrapper]);
+
+            const fixture = TestBed.createComponent(SelectWithHiddenWrapper);
+
+            await settle(fixture);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([getSelectElement(fixture)]);
+            expect(matcherButton(fixture.nativeElement).getAttribute('role')).toBeNull();
+        });
+
+        it('should not put combobox on a link with an href', async () => {
+            configureKbqSelectTestingModule([SelectWithLinkMatcher]);
+
+            const fixture = TestBed.createComponent(SelectWithLinkMatcher);
+
+            await settle(fixture);
+
+            const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([getSelectElement(fixture)]);
+            expect(link.getAttribute('role')).toBeNull();
+        });
+
+        it('should keep a role binding that does not change when delegation ends', async () => {
+            configureKbqSelectTestingModule([SelectWithStableRole]);
+
+            const fixture = TestBed.createComponent(SelectWithStableRole);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+
+            expect(button.getAttribute('role')).toBe('combobox');
+
+            fixture.componentInstance.tabIndex.set(0);
+            await settle(fixture);
+
+            expect(button.getAttribute('role')).toBe('button');
+            expect(button.getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('should keep a consumer label that matches the text the bridge already wrote', async () => {
+            configureKbqSelectTestingModule([SelectWithSameLabelHandoff]);
+
+            const fixture = TestBed.createComponent(SelectWithSameLabelHandoff);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+
+            expect(button.getAttribute('aria-label')).toBe('Fallback');
+
+            fixture.componentInstance.label.set('Fallback');
+            await settle(fixture);
+            fixture.componentInstance.tabIndex.set(0);
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-label')).toBe('Fallback');
+            expect(button.getAttribute('role')).toBeNull();
+        });
+
+        it('should not add the form-field label beside a name the button already has', async () => {
+            configureKbqSelectTestingModule([SelectWithNamedButtonInField]);
+
+            const fixture = TestBed.createComponent(SelectWithNamedButtonInField);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+
+            expect(button.getAttribute('aria-label')).toBe('Custom name');
+            expect(button.getAttribute('aria-labelledby')).toBeNull();
+        });
+
+        it('should move the form-field description onto the button and keep the consumer id', async () => {
+            configureKbqSelectTestingModule([SelectWithDescribedButton]);
+
+            const fixture = TestBed.createComponent(SelectWithDescribedButton);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+            const hint = fixture.nativeElement.querySelector('kbq-hint') as HTMLElement;
+            const describedBy = button.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+
+            expect(describedBy).toContain('extra');
+            expect(describedBy).toContain(hint.id);
+            expect(getSelectElement(fixture).getAttribute('aria-describedby')).toBeNull();
+        });
+
+        it('should release focus when a focused matcher is removed', async () => {
+            configureKbqSelectTestingModule([SelectWithRemovableMatcher]);
+
+            const fixture = TestBed.createComponent(SelectWithRemovableMatcher);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+
+            button.focus();
+            await settle(fixture);
+            expect(fixture.componentInstance.select().focused()).toBe(true);
+
+            fixture.componentInstance.shown.set(false);
+            await settle(fixture);
+
+            expect(fixture.componentInstance.select().focused()).toBe(false);
+            expect(fixture.componentInstance.control.touched).toBe(true);
+            expect(comboboxes(fixture.nativeElement)).toEqual([getSelectElement(fixture)]);
+        });
+
+        it('should leave a consumer kbq-active class in place when the panel closes', async () => {
+            configureKbqSelectTestingModule([SelectWithConsumerActive]);
+
+            const fixture = TestBed.createComponent(SelectWithConsumerActive);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+
+            fixture.componentInstance.select().open();
+            await settle(fixture);
+            expect(button.classList.contains('kbq-select-delegated-open')).toBe(true);
+            expect(button.classList.contains('kbq-active')).toBe(false);
+
+            fixture.componentInstance.active.set(true);
+            await settle(fixture);
+            fixture.componentInstance.select().close();
+            await settle(fixture);
+
+            expect(button.classList.contains('kbq-active')).toBe(true);
+            expect(button.classList.contains('kbq-select-delegated-open')).toBe(false);
+        });
+
+        it('should inherit the trigger bridge on a subclass with its own component decorator', async () => {
+            configureKbqSelectTestingModule([SelectSubclassHost]);
+
+            const fixture = TestBed.createComponent(SelectSubclassHost);
+
+            await settle(fixture);
+
+            const host = fixture.nativeElement.querySelector('select-subclass') as HTMLElement;
+            const button = matcherButton(fixture.nativeElement);
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([button]);
+            expect(host.getAttribute('role')).toBeNull();
+            expect(button.getAttribute('aria-label')).toBe('Subclass');
+        });
+
+        it('should not subscribe a caller effect to select signals when focus() runs', async () => {
+            configureKbqSelectTestingModule([SelectFocusedFromEffect]);
+
+            const fixture = TestBed.createComponent(SelectFocusedFromEffect);
+
+            await settle(fixture);
+
+            expect(fixture.componentInstance.runs).toBe(1);
+
+            fixture.componentInstance.value.set('a');
+            await settle(fixture);
+            fixture.componentInstance.value.set(null);
+            await settle(fixture);
+
+            expect(fixture.componentInstance.runs).toBe(1);
+        });
+
+        it('should drop form-field aria-labelledby when a dynamic button label appears and restore it when cleared', async () => {
+            configureKbqSelectTestingModule([SelectWithDynamicNamedButtonInField]);
+
+            const fixture = TestBed.createComponent(SelectWithDynamicNamedButtonInField);
+
+            await settle(fixture);
+
+            const button = matcherButton(fixture.nativeElement);
+            const label = fixture.nativeElement.querySelector('.kbq-form-field__label') as HTMLElement;
+
+            expect(button.getAttribute('aria-labelledby')).toBe(label.id);
+            expect(button.getAttribute('aria-label')).toBeNull();
+
+            fixture.componentInstance.label.set('Custom name');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-label')).toBe('Custom name');
+            expect(button.getAttribute('aria-labelledby')).toBeNull();
+
+            fixture.componentInstance.label.set(null);
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-label')).toBeNull();
+            expect(button.getAttribute('aria-labelledby')).toBe(label.id);
         });
     });
 });
@@ -12667,4 +12988,213 @@ class SelectFocusDuringInit implements AfterViewInit {
     ngAfterViewInit(): void {
         this.select().focus();
     }
+}
+
+@Component({
+    selector: 'select-with-toggleable-matcher',
+    imports: [KbqSelectModule],
+    template: `
+        <kbq-select aria-label="Toggle" [tabIndex]="-1">
+            <button
+                kbq-select-matcher
+                type="button"
+                [disabled]="disabled()"
+                [hidden]="hidden()"
+                [attr.tabindex]="tabIndex()"
+            >
+                Pick
+            </button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithToggleableMatcher {
+    readonly disabled = signal(false);
+    readonly hidden = signal(false);
+    readonly tabIndex = signal<number | null>(null);
+}
+
+@Component({
+    selector: 'select-with-hidden-wrapper',
+    imports: [KbqSelectModule],
+    template: `
+        <div style="display: none">
+            <kbq-select aria-label="Hidden wrap" [tabIndex]="-1">
+                <button kbq-select-matcher type="button">Pick</button>
+                <kbq-option value="a">A</kbq-option>
+            </kbq-select>
+        </div>
+    `
+})
+class SelectWithHiddenWrapper {}
+
+@Component({
+    selector: 'select-with-link-matcher',
+    imports: [KbqSelectModule],
+    template: `
+        <kbq-select aria-label="Link" [tabIndex]="-1">
+            <a kbq-select-matcher href="#pick">Pick</a>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithLinkMatcher {}
+
+@Component({
+    selector: 'select-with-stable-role',
+    imports: [KbqSelectModule],
+    template: `
+        <kbq-select aria-label="Role" [tabIndex]="tabIndex()">
+            <button kbq-select-matcher type="button" [attr.role]="'button'" [attr.aria-expanded]="'false'">Pick</button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithStableRole {
+    readonly tabIndex = signal(-1);
+}
+
+@Component({
+    selector: 'select-with-same-label-handoff',
+    imports: [KbqSelectModule],
+    template: `
+        <kbq-select aria-label="Fallback" [tabIndex]="tabIndex()">
+            <button kbq-select-matcher type="button" [attr.aria-label]="label()">Pick</button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithSameLabelHandoff {
+    readonly label = signal<string | null>(null);
+    readonly tabIndex = signal(-1);
+}
+
+@Component({
+    selector: 'select-with-named-button-in-field',
+    imports: [KbqFormFieldModule, KbqSelectModule],
+    template: `
+        <kbq-form-field>
+            <kbq-label>City</kbq-label>
+            <kbq-select [tabIndex]="-1">
+                <button kbq-select-matcher type="button" aria-label="Custom name">City</button>
+                <kbq-option value="a">A</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class SelectWithNamedButtonInField {}
+
+@Component({
+    selector: 'select-with-described-button',
+    imports: [KbqFormFieldModule, KbqSelectModule],
+    template: `
+        <kbq-form-field>
+            <kbq-label>City</kbq-label>
+            <kbq-select [tabIndex]="-1">
+                <button kbq-select-matcher type="button" aria-describedby="extra">City</button>
+                <kbq-option value="a">A</kbq-option>
+            </kbq-select>
+            <kbq-hint>Help</kbq-hint>
+        </kbq-form-field>
+    `
+})
+class SelectWithDescribedButton {}
+
+@Component({
+    selector: 'select-with-removable-matcher',
+    imports: [KbqSelectModule, ReactiveFormsModule],
+    template: `
+        <kbq-select aria-label="Remove" [formControl]="control" [tabIndex]="-1">
+            @if (shown()) {
+                <button kbq-select-matcher type="button">Pick</button>
+            }
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithRemovableMatcher {
+    readonly select = viewChild.required(KbqSelect);
+
+    readonly control = new FormControl<string | null>(null);
+    readonly shown = signal(true);
+}
+
+@Component({
+    selector: 'select-with-consumer-active',
+    imports: [KbqSelectModule],
+    template: `
+        <kbq-select aria-label="Active" [tabIndex]="-1">
+            <button kbq-select-matcher type="button" [class.kbq-active]="active()">Pick</button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithConsumerActive {
+    readonly select = viewChild.required(KbqSelect);
+
+    readonly active = signal(false);
+}
+
+@Component({
+    selector: 'select-subclass',
+    template: `
+        <div #trigger class="kbq-select__trigger">
+            <ng-content select="kbq-select-matcher, [kbq-select-matcher]" />
+        </div>
+    `,
+    providers: [KbqSelectHiddenItemsMeasurer],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class SelectSubclass extends KbqSelect {}
+
+@Component({
+    selector: 'select-subclass-host',
+    imports: [KbqSelectModule, SelectSubclass],
+    template: `
+        <select-subclass aria-label="Subclass" [tabIndex]="-1">
+            <button kbq-select-matcher type="button">Pick</button>
+        </select-subclass>
+    `
+})
+class SelectSubclassHost {}
+
+@Component({
+    selector: 'select-focused-from-effect',
+    imports: [KbqSelectModule],
+    template: `
+        <kbq-select aria-label="Effect focus" [tabIndex]="-1" [value]="value()">
+            <button kbq-select-trigger type="button">Shown</button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectFocusedFromEffect {
+    readonly select = viewChild.required(KbqSelect);
+
+    readonly value = signal<string | null>(null);
+    runs = 0;
+
+    constructor() {
+        effect(() => {
+            this.runs++;
+            this.select().focus();
+        });
+    }
+}
+
+@Component({
+    selector: 'select-with-dynamic-named-button-in-field',
+    imports: [KbqFormFieldModule, KbqSelectModule],
+    template: `
+        <kbq-form-field>
+            <kbq-label>City</kbq-label>
+            <kbq-select [tabIndex]="-1">
+                <button kbq-select-matcher type="button" [attr.aria-label]="label()">City</button>
+                <kbq-option value="a">A</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class SelectWithDynamicNamedButtonInField {
+    readonly label = signal<string | null>(null);
 }

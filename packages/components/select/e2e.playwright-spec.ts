@@ -1430,13 +1430,13 @@ test.describe('KbqSelectModule', () => {
 
         test('opens from Enter and Space and returns focus to the button', async ({ page }) => {
             await trigger(page).focus();
-            await expect(trigger(page)).not.toHaveClass(/kbq-active/);
+            await expect(trigger(page)).not.toHaveClass(/kbq-select-delegated-open/);
 
             await page.keyboard.press('Enter');
             await expect(panel(page)).toBeVisible();
             await expect(trigger(page)).toHaveAttribute('aria-expanded', 'true');
             await expect(trigger(page)).toHaveAttribute('aria-controls', /.+/);
-            await expect(trigger(page)).toHaveClass(/kbq-active/);
+            await expect(trigger(page)).toHaveClass(/kbq-select-delegated-open/);
             await expect(delegated(page)).not.toHaveAttribute('role');
             await expect(trigger(page)).toHaveAttribute('role', 'combobox');
             await expect(delegated(page).locator('[role="combobox"]')).toHaveCount(1);
@@ -1445,7 +1445,7 @@ test.describe('KbqSelectModule', () => {
             await expect(panel(page)).toHaveCount(0);
             await expect(trigger(page)).toBeFocused();
             await expect(trigger(page)).toHaveClass(/cdk-keyboard-focused/);
-            await expect(trigger(page)).not.toHaveClass(/kbq-active/);
+            await expect(trigger(page)).not.toHaveClass(/kbq-select-delegated-open/);
             await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false');
             await expect(trigger(page)).not.toHaveAttribute('aria-controls');
 
