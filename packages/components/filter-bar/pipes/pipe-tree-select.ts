@@ -36,7 +36,7 @@ import { KbqTreeSelectPipeBase } from './tree-select-pipe-base';
         NgTemplateOutlet
     ],
     templateUrl: './pipe-tree-select.html',
-    styleUrls: ['./base-pipe.scss', './pipe-tree-select.scss'],
+    styleUrl: './base-pipe.scss',
     providers: [
         {
             provide: KbqBasePipe,

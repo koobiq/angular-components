@@ -1,5 +1,9 @@
 .kbq-pipe-add {
-    & .kbq-select .kbq-select__trigger {
+    // Same cascade as the pipe trigger: beat `.kbq-select .kbq-select__trigger:not(...)` so the 32px
+    // button matcher sizes the control, and `kbq-filter-reset` cannot stretch the bar (#DS-5926).
+    > .kbq-select > .kbq-select__trigger:not(.kbq-select__trigger_multiline),
+    > .kbq-select > .kbq-select__trigger.kbq-select__trigger_empty {
         height: unset;
+        min-height: unset;
     }
 }
