@@ -10,7 +10,7 @@ import { KbqTagInput, type KbqTagInputEvent, KbqTagsModule } from '@koobiq/compo
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
-const AVAILABLE_PROTOCOLS = ['TLS 1.3', 'SSH', 'HTTPS', 'SSL'];
+const AVAILABLE_PROTOCOLS = ['TLS 1.3', 'SSH', 'HTTPS'];
 const WARNING_PROTOCOLS = ['SSL', 'TLS 1.0'];
 const KNOWN_PROTOCOLS = new Set([...AVAILABLE_PROTOCOLS, ...WARNING_PROTOCOLS]);
 
