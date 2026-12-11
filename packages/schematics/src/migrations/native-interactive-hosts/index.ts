@@ -294,9 +294,9 @@ function isComponentDecorator(decorator: ts.Decorator, names: ReadonlySet<string
  * A line continuation (`\` before a real newline) produces no cooked character.
  */
 function readStringEscape(raw: string, index: number): { cooked: string; next: number; continuation: boolean } | null {
-    if (raw[index] !== '\\' || index + 1 >= raw.length) return null;
-
     const next = raw[index + 1];
+
+    if (raw[index] !== '\\' || next === undefined) return null;
 
     if (next === '\n') return { cooked: '', next: index + 2, continuation: true };
 
@@ -318,8 +318,10 @@ function readStringEscape(raw: string, index: number): { cooked: string; next: n
         '`': '`'
     };
 
-    if (Object.prototype.hasOwnProperty.call(simple, next)) {
-        return { cooked: simple[next], next: index + 2, continuation: false };
+    const simpleCooked = Object.prototype.hasOwnProperty.call(simple, next) ? simple[next] : undefined;
+
+    if (simpleCooked !== undefined) {
+        return { cooked: simpleCooked, next: index + 2, continuation: false };
     }
 
     if (next === 'u' && raw[index + 2] === '{') {
