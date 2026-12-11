@@ -3693,6 +3693,8 @@ ng g @koobiq/components:button-badge-stylers --project "<your project>"
 
 `<button kbqLink>` не получает второй, синтетический клик. `<label kbqLink>` и `<a kbqLink href>` не меняются.
 
+`[kbqLink]` стилизует `KbqLink` из `@koobiq/components/link`. `link-deprecated-path` оставляет в `imports` `KbqLink` или `KbqLinkModule` из `@koobiq/components/link/deprecated`, и эта сборка новый селектор не обслуживает. Добавьте `KbqLink` из `@koobiq/components/link` в `imports` компонента, иначе кнопка останется без стилей ссылки.
+
 #### Удаление тега
 
 ```html

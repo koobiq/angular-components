@@ -19,7 +19,7 @@ import { TRANSLATIONS } from './l10n';
                     <kbq-option [value]="name">{{ name }}</kbq-option>
                 }
 
-                <ng-template #kbqSelectTagContent let-option let-select="select">
+                <ng-template #kbqSelectTagContent let-option let-select="select" let-visible="visible">
                     <kbq-tag
                         [selectable]="false"
                         [disabled]="option.disabled || select.disabled()"
@@ -32,7 +32,7 @@ import { TRANSLATIONS } from './l10n';
                             <button
                                 type="button"
                                 kbqTagRemove
-                                [tabIndex]="0"
+                                [tabIndex]="visible ? 0 : -1"
                                 (click)="select.onRemoveMatcherItem(option, $event)"
                             >
                                 <i kbq-icon="kbq-xmark-s_16"></i>

@@ -16,28 +16,28 @@ import { KbqTagsModule } from '@koobiq/components/tags';
         <kbq-tag [color]="colors.ContrastFade">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Contrast
-            <button type="button" kbqTagRemove>
+            <button type="button" kbqTagRemove [tabIndex]="0">
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         </kbq-tag>
         <kbq-tag [color]="colors.Theme">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Theme
-            <button type="button" kbqTagRemove>
+            <button type="button" kbqTagRemove [tabIndex]="0">
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         </kbq-tag>
         <kbq-tag [color]="colors.Error">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Error
-            <button type="button" kbqTagRemove>
+            <button type="button" kbqTagRemove [tabIndex]="0">
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         </kbq-tag>
         <kbq-tag [color]="colors.Warning">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Warning
-            <button type="button" kbqTagRemove>
+            <button type="button" kbqTagRemove [tabIndex]="0">
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         </kbq-tag>

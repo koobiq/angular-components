@@ -84,7 +84,7 @@ class ExampleRolesError extends Error {
                     }
 
                     <!-- The tags carry the same marks as the badges, so the refused role is visible while editing. -->
-                    <ng-template #kbqSelectTagContent let-option let-select="select">
+                    <ng-template #kbqSelectTagContent let-option let-select="select" let-visible="visible">
                         <kbq-tag
                             [selectable]="false"
                             [disabled]="option.disabled || select.disabled()"
@@ -96,7 +96,7 @@ class ExampleRolesError extends Error {
                                 <button
                                     type="button"
                                     kbqTagRemove
-                                    [tabIndex]="0"
+                                    [tabIndex]="visible ? 0 : -1"
                                     (click)="select.onRemoveMatcherItem(option, $event)"
                                 >
                                     <i kbq-icon="kbq-xmark-s_16"></i>

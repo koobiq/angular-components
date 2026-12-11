@@ -31,7 +31,11 @@
                                     @for (option of triggerValues; track option) {
                                         <ng-container
                                             [ngTemplateOutlet]="tagTemplate"
-                                            [ngTemplateOutletContext]="{ $implicit: option, select: this }"
+                                            [ngTemplateOutletContext]="{
+                                                $implicit: option,
+                                                select: this,
+                                                visible: isTriggerValueVisible($index)
+                                            }"
                                         />
                                     }
                                 } @else {

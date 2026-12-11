@@ -50,7 +50,7 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-badge [badgeColor]="badgeColors.FadeSuccess">{{ t().active }}</kbq-badge>
                 <kbq-tag>
                     LDAP
-                    <button type="button" kbqTagRemove>
+                    <button type="button" kbqTagRemove [tabIndex]="0">
                         <i kbq-icon="kbq-xmark-s_16"></i>
                     </button>
                 </kbq-tag>

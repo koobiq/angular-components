@@ -1923,7 +1923,16 @@ export class KbqSelect
         const triggerElement = this.trigger()?.nativeElement as HTMLElement | undefined;
         const activeElement = _getFocusedElementPierceShadowDom();
         const hadFocus = !!triggerElement && !!activeElement && triggerElement.contains(activeElement);
-        const removedIndex = this.triggerValues.filter((item) => !item.disabled && !this.disabled()).indexOf(option);
+        const eventTarget = $event.target instanceof Element ? $event.target : null;
+        const removedControl = eventTarget?.closest<HTMLElement>('[kbqTagRemove]') ?? null;
+        // Index among the buttons that are actually in the tab order. A custom tag can omit the
+        // button, so the option's place in the selection is not the button's place.
+        const controlsBefore = triggerElement
+            ? Array.from(triggerElement.querySelectorAll<HTMLElement>('[kbqTagRemove]')).filter(
+                  (control) => control.tabIndex >= 0
+              )
+            : [];
+        const removedIndex = removedControl ? controlsBefore.indexOf(removedControl) : -1;
         const origin = this.inputModalityDetector.mostRecentModality ?? 'program';
 
         option.deselect();
@@ -1934,16 +1943,28 @@ export class KbqSelect
         // next chip pulls it out of the search field and the option list. Put it back on the search, or on
         // the combobox when the panel has no search. With the panel closed, the removed control is destroyed
         // on the next render, so move focus to the next visible remove control or back to the select
-        // (WCAG 2.4.3).
+        // (WCAG 2.4.3). A `selectionChange` handler may have moved focus on purpose; that target wins.
         afterNextRender(
             () => {
-                if (this.panelOpen) {
-                    const search = this.search();
+                const activeNow = _getFocusedElementPierceShadowDom();
+                const host = this.elementRef.nativeElement;
+                const insideHost = !!activeNow && host.contains(activeNow);
+                const focusDropped =
+                    !activeNow ||
+                    activeNow === host.ownerDocument.body ||
+                    activeNow === host.ownerDocument.documentElement;
 
-                    if (search && this.shouldShowSearch()) {
-                        search.focus();
+                if (!insideHost && !focusDropped) return;
+
+                if (this.panelOpen) {
+                    // The search field is projected into the overlay, outside the select host.
+                    const panelElement = this.panel()?.nativeElement as HTMLElement | undefined;
+                    const searchInput = panelElement?.querySelector<HTMLElement>('.kbq-select__search-container input');
+
+                    if (searchInput && this.search() && this.shouldShowSearch()) {
+                        this.focusMonitor.focusVia(searchInput, origin);
                     } else {
-                        this.focusMonitor.focusVia(this.elementRef.nativeElement, origin);
+                        this.focusMonitor.focusVia(host, origin);
                     }
 
                     return;
@@ -1952,9 +1973,12 @@ export class KbqSelect
                 const removeControls = Array.from(
                     triggerElement.querySelectorAll<HTMLElement>('[kbqTagRemove]')
                 ).filter((control) => control.tabIndex >= 0);
-                const next = removeControls[Math.min(Math.max(removedIndex, 0), removeControls.length - 1)];
+                const next =
+                    removedIndex < 0
+                        ? undefined
+                        : removeControls[Math.min(removedIndex, Math.max(removeControls.length - 1, 0))];
 
-                this.focusMonitor.focusVia(next ?? this.elementRef.nativeElement, origin);
+                this.focusMonitor.focusVia(next ?? host, origin);
             },
             { injector: this.injector }
         );

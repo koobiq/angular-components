@@ -27,7 +27,7 @@
         align-items: center;
         justify-content: center;
 
-        margin-right: var(--kbq-tag-size-close-button-margin-right);
+        margin-inline-end: var(--kbq-tag-size-close-button-margin-right);
 
         &:hover {
             cursor: pointer;
@@ -36,7 +36,8 @@
 
     & button.kbq-tag-remove {
         // Keep the end margin from `.kbq-tag-remove`. A margin shorthand here drops it and the
-        // chip's trailing edge moves.
+        // chip's trailing edge moves. Only the start side is cleared: in RTL `margin-inline-start`
+        // is the physical right, and zeroing it would erase that end gap.
         margin-block: 0;
         margin-inline-start: 0;
         padding: 0;

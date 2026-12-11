@@ -3689,6 +3689,8 @@ Drop Enter/Space handlers that only repeat `(click)`. Keep a shortcut that belon
 
 A `<button kbqLink>` does not receive a second, synthesized click. A `<label kbqLink>` and an `<a kbqLink href>` stay as they are.
 
+`[kbqLink]` is styled by `KbqLink` from `@koobiq/components/link`. `link-deprecated-path` leaves `KbqLink` or `KbqLinkModule` imported from `@koobiq/components/link/deprecated`, and that build does not match the new selector. Add `KbqLink` from `@koobiq/components/link` to the component `imports`, or the button renders with no link styles.
+
 #### Tag remove
 
 ```html

@@ -2647,6 +2647,53 @@ class MultiSelectWithDefaultTags {
     control = new UntypedFormControl();
 }
 
+/** The first selected value has no remove button, so the button list is not the option list. */
+@Component({
+    selector: 'multi-select-with-partial-remove',
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        KbqTagsModule,
+        KbqIconModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple [formControl]="control">
+                @for (food of foods; track food) {
+                    <kbq-option [value]="food.value">{{ food.viewValue }}</kbq-option>
+                }
+                <ng-template #kbqSelectTagContent let-option let-select="select">
+                    <kbq-tag [selectable]="false">
+                        {{ option.viewValue }}
+                        @if (option.value !== 'steak-0') {
+                            <button
+                                type="button"
+                                kbqTagRemove
+                                [tabIndex]="0"
+                                (click)="select.onRemoveMatcherItem(option, $event)"
+                            >
+                                <i kbq-icon="kbq-xmark-s_16"></i>
+                            </button>
+                        }
+                    </kbq-tag>
+                </ng-template>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class MultiSelectWithPartialRemove {
+    readonly select = viewChild.required(KbqSelect);
+
+    foods = [
+        { value: 'steak-0', viewValue: 'Steak' },
+        { value: 'pizza-1', viewValue: 'Pizza' },
+        { value: 'tacos-2', viewValue: 'Tacos' },
+        { value: 'nachos-3', viewValue: 'Nachos' }
+    ];
+    control = new UntypedFormControl(['steak-0', 'pizza-1', 'tacos-2', 'nachos-3']);
+}
+
 /** Panel order is deliberately the reverse of the numeric order the removed comparator would impose. */
 @Component({
     selector: 'multi-select-with-numeric-values',
@@ -10295,6 +10342,26 @@ describe('KbqSelect', () => {
             expect(document.activeElement).toBe(next);
         });
 
+        it('should not pull focus back when selectionChange moves it elsewhere', async () => {
+            const outside = document.createElement('input');
+
+            document.body.append(outside);
+
+            const subscription = testInstance.select().selectionChange.subscribe(() => outside.focus());
+            const [first] = getRemoveControls();
+
+            first.focus();
+            first.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(outside);
+
+            subscription.unsubscribe();
+            outside.remove();
+        });
+
         it('should keep focus on the select when a value is removed with the panel open', async () => {
             const select = testInstance.select();
 
@@ -10360,6 +10427,39 @@ describe('KbqSelect', () => {
 
             expect(select.panelOpen).toBe(true);
             expect(document.activeElement).toBe(searchInput);
+            // FocusMonitor marks the monitored form field, not the input inside it.
+            const searchField = searchInput.closest('kbq-form-field');
+
+            expect(searchField?.classList.contains('cdk-program-focused')).toBe(true);
+        });
+    });
+
+    describe('removing a value when a neighbouring tag has no remove button', () => {
+        it('should move focus to the next remove button, not skip it', async () => {
+            configureKbqSelectTestingModule([MultiSelectWithPartialRemove]);
+
+            const fixture = TestBed.createComponent(MultiSelectWithPartialRemove);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const trigger = getSelectTriggerDebugElement(fixture).nativeElement as HTMLElement;
+            const removes = () => Array.from(trigger.querySelectorAll<HTMLElement>('.kbq-tag-remove'));
+            const tagText = (button: HTMLElement) => button.closest('kbq-tag')?.textContent ?? '';
+
+            expect(removes()).toHaveLength(3);
+            expect(tagText(removes()[0])).toContain('Pizza');
+
+            removes()[0].focus();
+            removes()[0].click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.control.value).toEqual(['steak-0', 'tacos-2', 'nachos-3']);
+            expect(document.activeElement).toBe(removes()[0]);
+            expect(tagText(removes()[0])).toContain('Tacos');
         });
     });
 

@@ -33,15 +33,20 @@ chevron and the cleaner stay visible and clickable.
 
 ### Customizing tags
 
-In multiple selection mode the markup of every tag can be replaced with your own. Declare an `<ng-template #kbqSelectTagContent>` inside `<kbq-select>` — it is rendered once per selected option and receives the option as `$implicit` and the `KbqSelect` instance as `select`:
+In multiple selection mode the markup of every tag can be replaced with your own. Declare an `<ng-template #kbqSelectTagContent>` inside `<kbq-select>` — it is rendered once per selected option and receives the option as `$implicit`, the `KbqSelect` instance as `select`, and `visible`. `visible` is false for a tag hidden behind the `+N` counter. A remove button on that tag has to leave the tab order, or Tab lands on it and the browser scrolls the clipped row.
 
 {/* prettier-ignore */}
 ```html
-<ng-template #kbqSelectTagContent let-option let-select="select">
+<ng-template #kbqSelectTagContent let-option let-select="select" let-visible="visible">
     <kbq-tag [selectable]="false" [disabled]="option.disabled || select.disabled">
         {{ option.viewValue }}
         @if (!option.disabled && !select.disabled) {
-            <button type="button" kbqTagRemove [tabIndex]="0" (click)="select.onRemoveMatcherItem(option, $event)">
+            <button
+                type="button"
+                kbqTagRemove
+                [tabIndex]="visible ? 0 : -1"
+                (click)="select.onRemoveMatcherItem(option, $event)"
+            >
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         }

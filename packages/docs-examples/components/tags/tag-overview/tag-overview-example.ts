@@ -15,7 +15,7 @@ import { KbqTagsModule } from '@koobiq/components/tags';
     template: `
         <kbq-tag [color]="colors.ContrastFade">
             Tag
-            <button type="button" kbqTagRemove>
+            <button type="button" kbqTagRemove [tabIndex]="0">
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         </kbq-tag>

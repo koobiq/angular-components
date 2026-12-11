@@ -33,15 +33,20 @@
 
 ### Настройка тегов
 
-При множественном выборе разметку каждого тега можно заменить своей. Объявите внутри `<kbq-select>` шаблон `<ng-template #kbqSelectTagContent>` — он разворачивается для каждой выбранной опции и получает саму опцию как `$implicit`, а экземпляр `KbqSelect` — как `select`:
+При множественном выборе разметку каждого тега можно заменить своей. Объявите внутри `<kbq-select>` шаблон `<ng-template #kbqSelectTagContent>` — он разворачивается для каждой выбранной опции и получает саму опцию как `$implicit`, экземпляр `KbqSelect` как `select` и флаг `visible`. `visible` равен false у тега, скрытого за счетчиком `+N`. Кнопка удаления такого тега должна выйти из порядка обхода, иначе Tab попадает на неё и браузер прокручивает обрезанную строку.
 
 {/* prettier-ignore */}
 ```html
-<ng-template #kbqSelectTagContent let-option let-select="select">
+<ng-template #kbqSelectTagContent let-option let-select="select" let-visible="visible">
     <kbq-tag [selectable]="false" [disabled]="option.disabled || select.disabled">
         {{ option.viewValue }}
         @if (!option.disabled && !select.disabled) {
-            <button type="button" kbqTagRemove [tabIndex]="0" (click)="select.onRemoveMatcherItem(option, $event)">
+            <button
+                type="button"
+                kbqTagRemove
+                [tabIndex]="visible ? 0 : -1"
+                (click)="select.onRemoveMatcherItem(option, $event)"
+            >
                 <i kbq-icon="kbq-xmark-s_16"></i>
             </button>
         }
