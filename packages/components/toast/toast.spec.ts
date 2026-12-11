@@ -14,8 +14,13 @@ import {
     ApplicationRef,
     ChangeDetectionStrategy,
     Component,
+    type ComponentRef,
+    DestroyRef,
     ElementRef,
     inject,
+    Injectable,
+    InjectionToken,
+    Injector,
     NgZone,
     type TemplateRef,
     type ValueProvider,
@@ -26,15 +31,18 @@ import { NEVER, Subject, type Subscription } from 'rxjs';
 import type { Mock, MockInstance } from 'vitest';
 import { dispatchKeyboardEvent, dispatchMouseEvent, kbqShadowDomOverlayProvider } from '@koobiq/components/core';
 import { KbqToolTipModule, KbqTooltipTrigger } from '@koobiq/components/tooltip';
-import { KbqToastComponent } from './toast.component';
+import { KbqToastCloseButton, KbqToastComponent } from './toast.component';
 import { KbqToastModule } from './toast.module';
 import { KBQ_TOAST_FACTORY, KbqToastContainerComponent, KbqToastService } from './toast.service';
 import {
     defaultToastConfig,
+    KBQ_TOAST_STACK,
     type KbqToastConfig,
     kbqToastConfigurationProvider,
-    type KbqToastData,
+    KbqToastData,
+    type KbqToastOptions,
     KbqToastPosition,
+    type KbqToastStack,
     KbqToastStyle
 } from './toast.type';
 
@@ -108,6 +116,16 @@ class CustomToast extends KbqToastComponent {}
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class IdlessToast {}
+
+/** Always reports the same numeric `id` to test duplicate-id rejection. */
+@Component({
+    selector: 'duplicate-id-toast',
+    template: '{{ data.title }}',
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class DuplicateIdToast extends KbqToastComponent {
+    override id = 1;
+}
 
 const DETACH_PROBE_TAG = 'toast-detach-probe';
 
@@ -1206,6 +1224,28 @@ describe('KbqToastService factory', () => {
         expect(overlayContainerElement.querySelectorAll('idless-toast').length).toBe(0);
         service.ngOnDestroy();
     });
+
+    it('rejects a duplicate numeric id and removes only the newly created view', () => {
+        const service = configureWithFactory(DuplicateIdToast);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+
+        const first = service.show(createToastData({ title: 'First' }), 0);
+
+        service.setHovered(first.id, true);
+
+        expect(() => service.show(createToastData({ title: 'Second' }), 0)).toThrow(/duplicate id/);
+        expect(service.toasts).toEqual([first.ref]);
+        expect(service.hovered()).toBe(true);
+        expect(overlayContainerElement.querySelectorAll('duplicate-id-toast').length).toBe(1);
+
+        service.hide(first.id);
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(service.toasts).toHaveLength(0);
+        expect(overlayContainerElement.querySelectorAll('duplicate-id-toast').length).toBe(0);
+
+        service.ngOnDestroy();
+    });
 });
 
 @Component({
@@ -1527,5 +1567,496 @@ describe('KbqToastService: stack reflow', () => {
 
         expect(scrolled).toHaveBeenCalledTimes(1);
         expect((scrolled.mock.calls[0][0] as CdkScrollable).getElementRef().nativeElement).toBe(container);
+    });
+});
+
+const CONSUMER_VALUE = new InjectionToken<string>('CONSUMER_VALUE');
+const CONTAINER_ONLY_VALUE = new InjectionToken<string>('CONTAINER_ONLY_VALUE');
+const NULLABLE_VALUE = new InjectionToken<string | null>('NULLABLE_VALUE');
+const BOOLEAN_VALUE = new InjectionToken<boolean>('BOOLEAN_VALUE');
+const FAILING_VALUE = new InjectionToken<string>('FAILING_VALUE');
+const REQUIRED_MISSING_VALUE = new InjectionToken<string>('REQUIRED_MISSING_VALUE');
+
+@Component({
+    selector: 'injector-aware-toast',
+    imports: [KbqToastCloseButton],
+    template: `
+        {{ consumerValue }}|{{ containerValue }}
+        <button kbq-toast-close-button type="button" (click)="close()">Close</button>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class InjectorAwareToast extends KbqToastComponent {
+    readonly consumerValue = inject(CONSUMER_VALUE, { optional: true });
+    readonly containerValue = inject(CONTAINER_ONLY_VALUE, { optional: true });
+    readonly nullableValue = inject(NULLABLE_VALUE, { optional: true });
+    readonly booleanValue = inject(BOOLEAN_VALUE, { optional: true });
+    readonly toastDestroyRef = inject(DestroyRef);
+    readonly toastElementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+}
+
+@Component({
+    selector: 'failing-di-toast',
+    template: 'failing',
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class FailingDiToast extends KbqToastComponent {
+    readonly required = inject(REQUIRED_MISSING_VALUE);
+}
+
+@Component({
+    selector: 'throwing-factory-toast',
+    template: 'throwing-factory',
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class ThrowingFactoryToast extends KbqToastComponent {
+    readonly value = inject(FAILING_VALUE);
+}
+
+@Component({
+    selector: 'toast-consumer-host',
+    template: '',
+    providers: [{ provide: CONSUMER_VALUE, useValue: 'from-consumer-element' }],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class ToastConsumerHost {
+    readonly injector = inject(Injector);
+    readonly destroyRef = inject(DestroyRef);
+    readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    readonly toastService = inject(KbqToastService<InjectorAwareToast>);
+}
+
+/** Compile-time compatibility check: subclasses overriding the legacy `show` signature must keep type-checking. */
+@Injectable()
+class LegacyShowSubclass extends KbqToastService {
+    override show(
+        data: KbqToastData,
+        duration?: number,
+        onTop?: boolean
+    ): { ref: ComponentRef<KbqToastComponent>; id: number } {
+        return super.show(data, duration, onTop);
+    }
+}
+
+describe('KbqToastService showWithOptions and consumer injector', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('resolves providers from a real consumer element injector and falls back to the container injector', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast }]
+        });
+        TestBed.overrideComponent(KbqToastContainerComponent, {
+            add: { providers: [{ provide: CONTAINER_ONLY_VALUE, useValue: 'from-container' }] }
+        });
+
+        const hostFixture = TestBed.createComponent(ToastConsumerHost);
+
+        hostFixture.detectChanges();
+
+        const host = hostFixture.componentInstance;
+
+        // Prove the token is absent from the consumer's injector chain, so only container fallback can supply it.
+        expect(host.injector.get(CONTAINER_ONLY_VALUE, null)).toBeNull();
+
+        const { ref } = host.toastService.showWithOptions(createToastData({ title: 'Injected' }), {
+            duration: 0,
+            injector: host.injector
+        });
+
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(ref.instance.consumerValue).toBe('from-consumer-element');
+        expect(ref.instance.containerValue).toBe('from-container');
+        expect(ref.instance.toastDestroyRef).not.toBe(host.destroyRef);
+        expect(ref.instance.toastElementRef.nativeElement).not.toBe(host.elementRef.nativeElement);
+
+        host.toastService.ngOnDestroy();
+    });
+
+    it('does not fall back to the container when the consumer injector provides null or false', () => {
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast },
+                { provide: NULLABLE_VALUE, useValue: 'container-fallback' },
+                { provide: BOOLEAN_VALUE, useValue: true }
+            ]
+        });
+
+        const service = TestBed.inject(KbqToastService<InjectorAwareToast>);
+        const consumerInjector = Injector.create({
+            providers: [
+                { provide: NULLABLE_VALUE, useValue: null },
+                { provide: BOOLEAN_VALUE, useValue: false }
+            ]
+        });
+
+        const { ref } = service.showWithOptions(createToastData(), { duration: 0, injector: consumerInjector });
+
+        expect(ref.instance.nullableValue).toBeNull();
+        expect(ref.instance.booleanValue).toBe(false);
+
+        service.ngOnDestroy();
+    });
+
+    it('propagates factory exceptions from the consumer injector instead of falling back to the container', () => {
+        const factoryError = new Error('consumer-factory-boom');
+
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: KBQ_TOAST_FACTORY, useValue: ThrowingFactoryToast },
+                { provide: FAILING_VALUE, useValue: 'container-fallback' }
+            ]
+        });
+
+        const service = TestBed.inject(KbqToastService<ThrowingFactoryToast>);
+        const consumerInjector = Injector.create({
+            providers: [
+                {
+                    provide: FAILING_VALUE,
+                    useFactory: () => {
+                        throw factoryError;
+                    }
+                }
+            ]
+        });
+
+        expect(() => service.showWithOptions(createToastData(), { duration: 0, injector: consumerInjector })).toThrow(
+            factoryError
+        );
+        expect(service.toasts).toHaveLength(0);
+
+        service.ngOnDestroy();
+    });
+
+    it('cannot shadow KbqToastData or KBQ_TOAST_STACK from a consumer injector and closes via the owning stack', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<InjectorAwareToast>);
+        const fakeStack: KbqToastStack = {
+            read: new Subject<KbqToastData | null>(),
+            hide: vi.fn(),
+            setHovered: vi.fn(),
+            setFocused: vi.fn()
+        };
+        const fakeData = createToastData({ title: 'Fake data' });
+        const realData = createToastData({ title: 'Real data' });
+        const consumerInjector = Injector.create({
+            providers: [
+                { provide: KbqToastData, useValue: fakeData },
+                { provide: KBQ_TOAST_STACK, useValue: fakeStack }
+            ]
+        });
+
+        const { ref } = service.showWithOptions(realData, { duration: 0, injector: consumerInjector });
+
+        expect(ref.instance.data).toBe(realData);
+        expect(service.toasts).toHaveLength(1);
+
+        ref.instance.close();
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(fakeStack.hide).not.toHaveBeenCalled();
+        expect(service.toasts).toHaveLength(0);
+
+        service.ngOnDestroy();
+    });
+
+    it('closes from the correct stack when another toast injector is passed', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast }]
+        });
+
+        const rootInjector = TestBed.inject(Injector);
+        const serviceA = TestBed.inject(KbqToastService<InjectorAwareToast>);
+        const childInjector = Injector.create({
+            providers: [KbqToastService],
+            parent: rootInjector
+        });
+        const serviceB = childInjector.get(KbqToastService<InjectorAwareToast>);
+
+        const dataA = createToastData({ title: 'Toast A' });
+        const dataB = createToastData({ title: 'Toast B' });
+
+        const toastA = serviceA.show(dataA, 0);
+        const toastB = serviceB.showWithOptions(dataB, { duration: 0, injector: toastA.ref.injector });
+
+        expect(toastB.ref.instance.data).toBe(dataB);
+        expect(serviceA.toasts).toHaveLength(1);
+        expect(serviceB.toasts).toHaveLength(1);
+
+        toastB.ref.instance.close();
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(serviceB.toasts).toHaveLength(0);
+        expect(serviceA.toasts).toHaveLength(1);
+
+        serviceA.ngOnDestroy();
+        serviceB.ngOnDestroy();
+        childInjector.destroy();
+    });
+
+    it('detaches an empty overlay and records no toast or timer when creation throws a DI error', async () => {
+        vi.useFakeTimers();
+
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: FailingDiToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<FailingDiToast>);
+        const focusMonitor = TestBed.inject(FocusMonitor);
+        const monitorSpy = vi.spyOn(focusMonitor, 'monitor');
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+        const timerTick = vi.fn();
+        const subscription = service.timer.subscribe(timerTick);
+
+        expect(() => service.showWithOptions(createToastData(), { duration: 5000 })).toThrow(/REQUIRED_MISSING_VALUE/);
+        expect(service.toasts).toHaveLength(0);
+        expect(overlayContainerElement.querySelector('kbq-toast-container')).toBeNull();
+        expect(monitorSpy).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(CHECK_INTERVAL * 3);
+        expect(timerTick).not.toHaveBeenCalled();
+
+        subscription.unsubscribe();
+        service.ngOnDestroy();
+    });
+
+    it('keeps the container attached when a provider catches a failed nested showWithOptions() during creation', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: FailingDiToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<FailingDiToast>);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+        const nestedInjector = Injector.create({
+            providers: [
+                {
+                    provide: REQUIRED_MISSING_VALUE,
+                    useFactory: () => {
+                        expect(() =>
+                            service.showWithOptions(createToastData({ title: 'Inner failed' }), { duration: 0 })
+                        ).toThrow(/REQUIRED_MISSING_VALUE/);
+
+                        return 'outer-value';
+                    }
+                }
+            ]
+        });
+
+        const { ref } = service.showWithOptions(createToastData({ title: 'Outer' }), {
+            duration: 0,
+            injector: nestedInjector
+        });
+
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(ref.instance.required).toBe('outer-value');
+        expect(service.toasts).toHaveLength(1);
+        expect(overlayContainerElement.querySelector('kbq-toast-container')).not.toBeNull();
+        expect(overlayContainerElement.querySelector('failing-di-toast')).not.toBeNull();
+
+        nestedInjector.destroy();
+        service.ngOnDestroy();
+    });
+
+    it('rejects a consumer injector belonging to a different Angular application', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<InjectorAwareToast>);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+        const foreignAppRef = {} as ApplicationRef;
+        const foreignInjector = Injector.create({
+            providers: [{ provide: ApplicationRef, useValue: foreignAppRef }]
+        });
+
+        expect(() => service.showWithOptions(createToastData(), { duration: 0, injector: foreignInjector })).toThrow(
+            /same Angular application/
+        );
+        expect(service.toasts).toHaveLength(0);
+        expect(overlayContainerElement.querySelector('kbq-toast-container')).toBeNull();
+
+        foreignInjector.destroy();
+        service.ngOnDestroy();
+    });
+
+    it('hands keyboard focus to the surviving custom toast when one is closed', async () => {
+        vi.useFakeTimers();
+
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast }]
+        });
+
+        const hostFixture = TestBed.createComponent(ToastConsumerHost);
+
+        hostFixture.detectChanges();
+
+        const host = hostFixture.componentInstance;
+        const focusMonitor = TestBed.inject(FocusMonitor);
+        const appRef = TestBed.inject(ApplicationRef);
+
+        const first = host.toastService.showWithOptions(createToastData({ title: 'First' }), {
+            duration: 0,
+            injector: host.injector
+        });
+        const second = host.toastService.showWithOptions(createToastData({ title: 'Second' }), {
+            duration: 0,
+            injector: host.injector
+        });
+
+        appRef.tick();
+
+        const firstClose = (first.ref.location.nativeElement as HTMLElement).querySelector<HTMLElement>(
+            '[kbq-toast-close-button]'
+        )!;
+        const secondClose = (second.ref.location.nativeElement as HTMLElement).querySelector<HTMLElement>(
+            '[kbq-toast-close-button]'
+        )!;
+
+        focusMonitor.focusVia(firstClose, 'keyboard');
+        await vi.advanceTimersByTimeAsync(0);
+
+        first.ref.instance.close();
+        appRef.tick();
+
+        expect(document.activeElement).toBe(secondClose);
+
+        host.toastService.ngOnDestroy();
+    });
+
+    it('keeps an existing component stack attached when a subsequent toast fails DI creation', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: FailingDiToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<FailingDiToast>);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+        const validInjector = Injector.create({
+            providers: [{ provide: REQUIRED_MISSING_VALUE, useValue: 'present' }]
+        });
+
+        service.showWithOptions(createToastData({ title: 'Existing' }), { duration: 0, injector: validInjector });
+
+        expect(() => service.showWithOptions(createToastData({ title: 'Broken' }), { duration: 5000 })).toThrow(
+            /REQUIRED_MISSING_VALUE/
+        );
+
+        expect(service.toasts).toHaveLength(1);
+        expect(overlayContainerElement.querySelector('kbq-toast-container')).not.toBeNull();
+
+        service.ngOnDestroy();
+    });
+
+    it('keeps an existing template stack attached when a subsequent toast fails DI creation', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: FailingDiToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<FailingDiToast>);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+        const fixture = TestBed.createComponent(ToastTemplateWrapper);
+
+        fixture.detectChanges();
+
+        service.showTemplate(createToastData({ title: 'Template' }), fixture.componentInstance.template(), 0);
+
+        expect(() => service.showWithOptions(createToastData({ title: 'Broken' }), { duration: 5000 })).toThrow(
+            /REQUIRED_MISSING_VALUE/
+        );
+
+        expect(service.templates).toHaveLength(1);
+        expect(service.toasts).toHaveLength(0);
+        expect(overlayContainerElement.querySelector('kbq-toast-container')).not.toBeNull();
+
+        service.ngOnDestroy();
+    });
+
+    it('does not destroy the consumer injector when the toast is closed and destroyed', () => {
+        TestBed.configureTestingModule({
+            providers: [{ provide: KBQ_TOAST_FACTORY, useValue: InjectorAwareToast }]
+        });
+
+        const service = TestBed.inject(KbqToastService<InjectorAwareToast>);
+        const consumerInjector = Injector.create({
+            providers: [{ provide: CONSUMER_VALUE, useValue: 'alive' }]
+        });
+        const destroySpy = vi.spyOn(consumerInjector, 'destroy');
+
+        const { ref } = service.showWithOptions(createToastData(), { duration: 0, injector: consumerInjector });
+
+        ref.instance.close();
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(ref.hostView.destroyed).toBe(true);
+        expect(destroySpy).not.toHaveBeenCalled();
+        expect(consumerInjector.get(CONSUMER_VALUE)).toBe('alive');
+
+        consumerInjector.destroy();
+        service.ngOnDestroy();
+    });
+
+    it('preserves positional show(data, undefined, true) and subclass override compatibility', () => {
+        TestBed.configureTestingModule({
+            providers: [LegacyShowSubclass]
+        });
+
+        const service = TestBed.inject(LegacyShowSubclass);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+
+        // Compile-time check: Parameters<KbqToastService['show']> remains the 3-tuple positional signature.
+        const positionalArgs: Parameters<KbqToastService['show']> = [
+            createToastData({ title: 'Top' }),
+            undefined,
+            true
+        ];
+
+        service.show(createToastData({ title: 'First' }), 0);
+        service.show(...positionalArgs);
+        TestBed.inject(ApplicationRef).tick();
+
+        const titles = [...overlayContainerElement.querySelectorAll('.kbq-toast__title')].map((el) =>
+            el.textContent?.trim()
+        );
+
+        expect(titles).toEqual(['Top', 'First']);
+
+        service.ngOnDestroy();
+    });
+
+    it('respects explicit duration: 0 and onTop: false in showWithOptions when config sets onTop: true', async () => {
+        vi.useFakeTimers();
+
+        TestBed.configureTestingModule({
+            providers: [kbqToastConfigurationProvider({ duration: 1000, onTop: true })]
+        });
+
+        const service = TestBed.inject(KbqToastService);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+
+        const options: KbqToastOptions = { duration: 0, onTop: false };
+
+        service.showWithOptions(createToastData({ title: 'First' }), options);
+        service.showWithOptions(createToastData({ title: 'Second' }), options);
+        TestBed.inject(ApplicationRef).tick();
+
+        const titles = [...overlayContainerElement.querySelectorAll('.kbq-toast__title')].map((el) =>
+            el.textContent?.trim()
+        );
+
+        // With onTop: false, the second toast appends at the bottom despite config.onTop === true.
+        expect(titles).toEqual(['First', 'Second']);
+
+        // With duration: 0, neither toast auto-dismisses even well past config.duration.
+        await vi.advanceTimersByTimeAsync(5000);
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(service.toasts).toHaveLength(2);
+
+        service.ngOnDestroy();
     });
 });

@@ -1217,6 +1217,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/title').then((m) => m.TitleVerticalOverflowExample);
         case 'toast-actions-overview':
             return import('@koobiq/docs-examples/components/toast').then((m) => m.ToastActionsOverviewExample);
+        case 'toast-custom-injector':
+            return import('@koobiq/docs-examples/components/toast').then((m) => m.ToastCustomInjectorExample);
         case 'toast-hide-overview':
             return import('@koobiq/docs-examples/components/toast').then((m) => m.ToastHideOverviewExample);
         case 'toast-link-overview':

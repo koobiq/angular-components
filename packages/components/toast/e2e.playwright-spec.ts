@@ -176,4 +176,41 @@ test.describe('KbqToastModule', () => {
             await expect(page.locator('.kbq-toast-overlay kbq-toast-container')).toBeHidden();
         });
     });
+
+    test.describe('E2eToastConsumerInjector', () => {
+        test('renders a value from the consumer local provider and closes from its own UI', async ({ page }) => {
+            await page.goto('/E2eToastConsumerInjector');
+
+            await page.getByTestId('e2eShowConsumerToast').click();
+
+            const toastValue = page.getByTestId('e2eConsumerToastValue');
+
+            await expect(toastValue).toBeVisible();
+            await expect(toastValue).toHaveText('Local consumer value');
+
+            await page.getByTestId('e2eConsumerToastClose').click();
+
+            await expect(toastValue).toBeHidden();
+            await expect(page.locator('.kbq-toast-overlay kbq-toast-container')).toBeHidden();
+        });
+
+        test('hands keyboard focus to the surviving custom toast when one is closed', async ({ page }) => {
+            await page.goto('/E2eToastConsumerInjector');
+
+            const trigger = page.getByTestId('e2eShowConsumerToast');
+            const closeButtons = page.getByTestId('e2eConsumerToastClose');
+
+            await trigger.click();
+            await trigger.click();
+            await expect(closeButtons).toHaveCount(2);
+
+            await page.keyboard.press('Tab');
+            await expect(closeButtons.first()).toBeFocused();
+
+            await page.keyboard.press('Enter');
+
+            await expect(closeButtons).toHaveCount(1);
+            await expect(closeButtons.first()).toBeFocused();
+        });
+    });
 });

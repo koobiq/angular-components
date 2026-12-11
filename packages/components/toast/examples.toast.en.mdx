@@ -13,3 +13,9 @@
 #### Line breaks
 
 <Example id="toast-multiline" />
+
+#### Consumer injector
+
+Pass the caller's `injector` through `showWithOptions()` so a custom toast component can resolve dependencies from the consumer's DI hierarchy. The caller owns the passed injector and must keep it alive until the toast is destroyed, including its exit animation.
+
+<Example id="toast-custom-injector" />
