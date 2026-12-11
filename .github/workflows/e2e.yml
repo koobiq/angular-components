@@ -37,6 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # The merge commit of a pull request and its parents: the burn-in below diffs it against the base.
           fetch-depth: 2
       # No setup-node and no browser install: node is already on the runner, tools/e2e/run.js only
@@ -96,7 +97,10 @@ jobs:
       - id: burn-in
         if: ${{ steps.burn-in-specs.outputs.specs != '' }}
         # Through the environment rather than interpolated into the script, since the pull request names the files.
-        run: npm run e2e:docker -- yarn playwright test $BURN_IN_SPECS --repeat-each=$BURN_IN_REPEAT
+        shell: bash
+        run: |
+          read -ra specs <<< "$BURN_IN_SPECS"
+          npm run e2e:docker -- yarn playwright test "${specs[@]}" --repeat-each="$BURN_IN_REPEAT"
         env:
           PLAYWRIGHT_WORKERS: 100%
           BURN_IN_SPECS: ${{ steps.burn-in-specs.outputs.specs }}
@@ -128,9 +132,11 @@ jobs:
       contents: read # for actions/checkout to read the repository
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/workflows/actions/setup-node
-      - uses: ./.github/workflows/actions/build-packages
-      - uses: ./.github/workflows/actions/build-docs
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-node
+      - uses: $/.github/actions/build-packages
+      - uses: $/.github/actions/build-docs
       # Only Chromium: the docs smoke has a single project, unlike `e2e:setup`, which also pulls WebKit.
       - name: Install Playwright browser
         run: npx playwright install chromium --with-deps
