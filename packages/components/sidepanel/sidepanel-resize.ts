@@ -21,6 +21,34 @@ export function kbqSidepanelResizeDirection(position: KbqSidepanelPosition): Kbq
 }
 
 /**
+ * Cursor for the remaining drag: `col-resize` while both ways are open,
+ * `e-resize` / `w-resize` at a bound, `default` when min equals max.
+ * Vertical panels have no handle.
+ */
+export function kbqSidepanelResizeCursor(
+    position: KbqSidepanelPosition,
+    width: number,
+    minWidth: number,
+    maxWidth: number
+): string | null {
+    const direction = kbqSidepanelResizeDirection(position);
+
+    if (!direction) return null;
+
+    const atMin = width <= minWidth;
+    const atMax = width >= maxWidth;
+
+    if (atMin && atMax) return 'default';
+
+    const growsLeft = direction[0] < 0;
+
+    if (atMin) return growsLeft ? 'w-resize' : 'e-resize';
+    if (atMax) return growsLeft ? 'e-resize' : 'w-resize';
+
+    return 'col-resize';
+}
+
+/**
  * Holds a width inside the minimum, the maximum, and the viewport.
  * The minimum wins when it is greater than either upper bound. A non-positive viewport is ignored.
  */

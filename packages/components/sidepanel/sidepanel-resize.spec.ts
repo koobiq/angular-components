@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { KbqSidepanelPosition, KbqSidepanelSize } from './sidepanel-config';
-import { kbqSidepanelClampWidth, kbqSidepanelPresetWidth, kbqSidepanelResizeDirection } from './sidepanel-resize';
+import {
+    kbqSidepanelClampWidth,
+    kbqSidepanelPresetWidth,
+    kbqSidepanelResizeCursor,
+    kbqSidepanelResizeDirection
+} from './sidepanel-resize';
 
 describe('kbqSidepanelResize', () => {
     it('maps presets to pixels and treats an unset size as medium', () => {
@@ -15,6 +20,16 @@ describe('kbqSidepanelResize', () => {
         expect(kbqSidepanelResizeDirection(KbqSidepanelPosition.Left)).toEqual([1, 0]);
         expect(kbqSidepanelResizeDirection(KbqSidepanelPosition.Top)).toBeNull();
         expect(kbqSidepanelResizeDirection(KbqSidepanelPosition.Bottom)).toBeNull();
+    });
+
+    it('advertises the remaining resize direction through the cursor', () => {
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Right, 640, 400, 960)).toBe('col-resize');
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Right, 400, 400, 960)).toBe('w-resize');
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Right, 960, 400, 960)).toBe('e-resize');
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Left, 400, 400, 960)).toBe('e-resize');
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Left, 960, 400, 960)).toBe('w-resize');
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Right, 400, 400, 400)).toBe('default');
+        expect(kbqSidepanelResizeCursor(KbqSidepanelPosition.Top, 640, 400, 960)).toBeNull();
     });
 
     it('lets the minimum win when it passes the maximum or the viewport', () => {

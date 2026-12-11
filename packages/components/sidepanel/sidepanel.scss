@@ -160,7 +160,8 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
 
 .kbq-sidepanel-resizer {
     position: absolute;
-    inset-block: 0;
+    // Same vertical inset as the panel window — not the 8px viewport gutter.
+    inset-block: var(--kbq-sidepanel-size-panel-viewport-margin);
     z-index: 1;
 
     inline-size: var(--kbq-size-l);

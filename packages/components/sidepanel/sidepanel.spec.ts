@@ -1867,6 +1867,23 @@ describe('resize', () => {
         expect(handle()?.getAttribute('data-direction')).toBe('1,0');
     });
 
+    it('changes the handle cursor at the width bounds', () => {
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            resizable: true,
+            position: KbqSidepanelPosition.Right
+        });
+
+        expect(handle()?.style.cursor).toBe('col-resize');
+
+        ref.containerInstance.useWidth(400);
+        fixture.detectChanges();
+        expect(handle()?.style.cursor).toBe('w-resize');
+
+        ref.containerInstance.useWidth(960);
+        fixture.detectChanges();
+        expect(handle()?.style.cursor).toBe('e-resize');
+    });
+
     it('exposes the handle as a vertical separator', () => {
         sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Right });
 

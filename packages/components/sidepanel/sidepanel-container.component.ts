@@ -34,7 +34,12 @@ import {
     kbqSidepanelTransformAnimation
 } from './sidepanel-animations';
 import { KbqSidepanelConfig, KbqSidepanelPosition, KbqSidepanelSize } from './sidepanel-config';
-import { kbqSidepanelClampWidth, kbqSidepanelPresetWidth, kbqSidepanelResizeDirection } from './sidepanel-resize';
+import {
+    kbqSidepanelClampWidth,
+    kbqSidepanelPresetWidth,
+    kbqSidepanelResizeCursor,
+    kbqSidepanelResizeDirection
+} from './sidepanel-resize';
 
 export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepanel-with-indent');
 
@@ -214,6 +219,11 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
 
     /** @docs-private */
     protected readonly resolvedMax = computed(() => this.widthBounds().max);
+
+    /** @docs-private */
+    protected readonly resizeCursor = computed(() =>
+        kbqSidepanelResizeCursor(this.position, this.width(), this.resolvedMin(), this.resolvedMax())
+    );
 
     private readonly viewportResize: Subscription = fromEvent(this.window, 'resize').subscribe(() =>
         this.onWindowResize()

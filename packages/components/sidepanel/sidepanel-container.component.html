@@ -10,6 +10,7 @@
         [attr.aria-valuenow]="width()"
         [attr.aria-valuetext]="`${width()} px`"
         [disableSizeUpdate]="true"
+        [cursor]="resizeCursor()"
         [kbqResizer]="direction"
         (dblclick)="resetWidth($event)"
         (sizeChange)="resizeFromPointer($event)"
