@@ -9,9 +9,19 @@
     .kbq-select {
         color: var(--kbq-foreground-contrast);
 
+        // The host draws the ring only when it is the combobox. A delegated trigger carries
+        // `role="combobox"` itself, and `kbq-button` already paints that element's ring.
+        &.cdk-keyboard-focused:not(.kbq-disabled):not(:has([role='combobox'])) {
+            outline: 2px solid var(--kbq-states-line-focus-theme);
+        }
+
         // Invalid by control `ErrorStateMatcher`
         &.kbq-invalid {
             color: var(--kbq-foreground-error);
+
+            &.cdk-keyboard-focused:not(.kbq-disabled):not(:has([role='combobox'])) {
+                outline-color: var(--kbq-states-line-focus-error);
+            }
 
             .kbq-select__placeholder {
                 color: var(--kbq-form-field-states-error-placeholder);

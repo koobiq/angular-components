@@ -101,11 +101,11 @@ export function kbqResolvePanelWidth(
     const min = Number.isFinite(panelMinWidth) ? Math.max(panelMinWidth as number, 0) : 0;
     const floor = Math.max(min, Number.isFinite(triggerWidth) ? triggerWidth : 0);
 
-    // Trigger-sized. The floor is resolved here rather than emitted as `minWidth` because
-    // `KbqAbstractSelect.setOverlayPosition()` clears `minWidth` on viewport overflow, after having
-    // derived the panel offset from the pre-clear width. A floor of `0` means the trigger could not
-    // be measured, not that a zero-width panel was asked for, so the width stays unset and the panel
-    // sizes to its content.
+    // Trigger-sized. The floor is resolved here rather than emitted as `minWidth` because the clamp
+    // used when neither side of the viewport can hold the panel clears `minWidth` (min-width overrides
+    // max-width). A floor stored only as `minWidth` would disappear on that pass. A floor of `0` means
+    // the trigger could not be measured, not that a zero-width panel was asked for, so the width stays
+    // unset and the panel sizes to its content.
     if (panelWidth === 'auto') {
         return { width: floor > 0 ? coerceCssPixelValue(floor) : '', minWidth: '' };
     }

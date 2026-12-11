@@ -126,6 +126,16 @@ describe('KbqPipeAdd', () => {
             expect(pipeAddDebug.nativeElement.classList).toContain('kbq-pipe-add');
         });
 
+        it('should keep the dynamic add-button name and pass axe', async () => {
+            const pipeAddDebug = fixture.debugElement.query(By.directive(KbqPipeAdd));
+            const button = pipeAddDebug.nativeElement.querySelector('[kbq-select-matcher]') as HTMLButtonElement;
+            const name = getFilterBar().localeConfiguration().add.tooltip;
+
+            expect(button.getAttribute('role')).toBe('combobox');
+            expect(button.getAttribute('aria-label')).toBe(name);
+            await expect(pipeAddDebug.nativeElement).toHaveNoViolations();
+        }, 15000);
+
         it('should open the template select on trigger click', () => {
             const pipeAdd = getPipeAdd();
             const pipeAddDebug = fixture.debugElement.query(By.directive(KbqPipeAdd));

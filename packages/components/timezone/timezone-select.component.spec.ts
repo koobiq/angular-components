@@ -342,6 +342,24 @@ class TimezoneSelectWithCustomMatcher {
 }
 
 @Component({
+    selector: 'timezone-select-with-delegated-matcher',
+    imports: [KbqSelectMatcher, KbqTimezoneModule],
+    template: `
+        <kbq-timezone-select aria-label="Zone" [tabIndex]="-1" [(value)]="selected">
+            <button kbq-select-matcher type="button">Zone</button>
+
+            @for (zone of zones; track zone) {
+                <kbq-timezone-option [timezone]="zone" />
+            }
+        </kbq-timezone-select>
+    `
+})
+class TimezoneSelectWithDelegatedMatcher {
+    readonly zones = groupedZones[0].zones;
+    selected = groupedZones[0].zones[0].id;
+}
+
+@Component({
     selector: 'multiple-timezone-select',
     imports: [KbqTimezoneModule],
     template: '<kbq-timezone-select [multiple]="true" />'
@@ -1405,6 +1423,25 @@ describe('KbqTimezoneSelect', () => {
 
             expect(trigger.querySelector('kbq-select-matcher').textContent).toBe('Custom matcher');
             expect(trigger.querySelector('.kbq-select__matcher')).toBeNull();
+        });
+    });
+
+    describe('delegated matcher', () => {
+        beforeEach(() => configureTestingModule([TimezoneSelectWithDelegatedMatcher]));
+
+        it('should move the combobox onto the projected button', () => {
+            const fixture = TestBed.createComponent(TimezoneSelectWithDelegatedMatcher);
+
+            fixture.detectChanges();
+
+            const host = fixture.nativeElement.querySelector('kbq-timezone-select') as HTMLElement;
+            const button = fixture.nativeElement.querySelector('[kbq-select-matcher]') as HTMLButtonElement;
+
+            expect(button.getAttribute('role')).toBe('combobox');
+            expect(button.getAttribute('aria-haspopup')).toBe('listbox');
+            expect(button.getAttribute('aria-label')).toBe('Zone');
+            expect(host.getAttribute('role')).toBeNull();
+            expect(host.getAttribute('aria-label')).toBeNull();
         });
     });
 
