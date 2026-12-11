@@ -51,6 +51,7 @@ const PUBLIC_GUIDES = [
 
 /** Named, public-looking, and deliberately not shipped. */
 const WITHHELD: Record<string, string> = {
+    'code-style': 'describes linting conventions for contributors to the repository',
     versioning: 'states the semver policy; nothing an agent would act on',
     'directory-structure': 'repository layout, only meaningful to contributors',
     'theming-deprecated': 'superseded by theming; shipping it would offer dead advice',
