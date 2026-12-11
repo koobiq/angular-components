@@ -7084,6 +7084,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "sidepanel-overview-example.ts",
     "importPath": "components/sidepanel"
   },
+  "sidepanel-resizable": {
+    "packagePath": "components/sidepanel/sidepanel-resizable",
+    "title": "Sidepanel resizing",
+    "componentName": "SidepanelResizableExample",
+    "files": [
+      "sidepanel-resizable-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "sidepanel-resizable-example",
+    "primaryFile": "sidepanel-resizable-example.ts",
+    "importPath": "components/sidepanel"
+  },
   "sidepanel-sizes": {
     "packagePath": "components/sidepanel/sidepanel-sizes",
     "title": "Sidepanel sizes",
@@ -10966,6 +10981,7 @@ export type LiveExampleId =
   | 'sidepanel-normal-mode'
   | 'sidepanel-overlayed'
   | 'sidepanel-overview'
+  | 'sidepanel-resizable'
   | 'sidepanel-sizes'
   | 'sidepanel-state-saving'
   | 'sidepanel-with-custom-injector'

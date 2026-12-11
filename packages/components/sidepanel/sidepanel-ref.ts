@@ -49,6 +49,9 @@ export class KbqSidepanelRef<T = any, R = any> {
      */
     readonly bodyOverflow = signal<KbqOverflowShadowState>({ top: false, bottom: false });
 
+    /** Current width in pixels. Starts at the size preset and follows a restored or dragged width. */
+    readonly width = this.containerInstance.width;
+
     /** Instance of the component making up the content of the sidepanel, `undefined` when it was opened with a template. */
     instance: T | undefined;
 

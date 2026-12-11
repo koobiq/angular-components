@@ -1,3 +1,22 @@
+@if (resizeDirection(); as direction) {
+    <div
+        class="kbq-sidepanel-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        [attr.data-direction]="`${direction[0]},${direction[1]}`"
+        [attr.aria-label]="a11yLocaleConfiguration().resizePanels"
+        [attr.aria-valuemin]="resolvedMin()"
+        [attr.aria-valuemax]="resolvedMax()"
+        [attr.aria-valuenow]="width()"
+        [attr.aria-valuetext]="`${width()} px`"
+        [disableSizeUpdate]="true"
+        [cursor]="resizeCursor()"
+        [kbqResizer]="direction"
+        (dblclick)="resetWidth($event)"
+        (sizeChange)="resizeFromPointer($event)"
+    ></div>
+}
+
 <div class="kbq-sidepanel-wrapper">
     @if (withIndent) {
         <div class="kbq-sidepanel-indent" (click)="indentClickEmitter.next($event)"></div>

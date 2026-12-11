@@ -55,6 +55,15 @@ export class KbqSidepanelConfig<D = any> {
     position?: KbqSidepanelPosition = KbqSidepanelPosition.Right;
     size?: KbqSidepanelSize = KbqSidepanelSize.Medium;
 
+    /** Lets the user drag the width of a left or right side panel. Defaults to `false`. Top and bottom ignore it. */
+    resizable?: boolean = false;
+
+    /** Minimum width in pixels while `resizable` is set. Defaults to `400`. */
+    minWidth?: number = 400;
+
+    /** Maximum width in pixels while `resizable` is set. Defaults to `960`. The viewport can make the limit lower. */
+    maxWidth?: number = 960;
+
     /** Whether the sidepanel has a backdrop. */
     hasBackdrop?: boolean = true;
     backdropClass?: string;

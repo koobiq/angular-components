@@ -1531,6 +1531,138 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: true });
     });
 
+    it('keeps a saved width off the record until a resize commits one', () => {
+        sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('restores a saved width onto the ref when the panel is resizable', () => {
+        store.setState(key, { opened: true, width: 700 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            resizable: true,
+            size: KbqSidepanelSize.Medium
+        });
+
+        expect(ref.width()).toBe(700);
+        expect(store.getState(key)).toEqual({ opened: true, width: 700 });
+    });
+
+    it('ignores a saved width when the panel is not resizable', () => {
+        store.setState(key, { opened: true, width: 700 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            size: KbqSidepanelSize.Small
+        });
+
+        expect(ref.width()).toBe(400);
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('drops a non-numeric width and still reports the panel as open', () => {
+        store.setState(key, { opened: true, width: 'wide' });
+
+        expect(sidepanelService.wasOpen(key)).toBe(true);
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        expect(ref.width()).toBe(640);
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('clamps a restored width to the bounds of this open', () => {
+        store.setState(key, { opened: false, width: 1200 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            resizable: true,
+            minWidth: 500,
+            maxWidth: 800
+        });
+
+        expect(ref.width()).toBe(800);
+        expect(store.getState(key)).toEqual({ opened: true, width: 800 });
+    });
+
+    it('writes a dragged width once the drag settles', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        ref.containerInstance.resizeFromPointer({ width: 700, height: 0 });
+        expect(store.getState(key)).toEqual({ opened: true });
+
+        await vi.advanceTimersByTimeAsync(300);
+        expect(store.getState(key)).toEqual({ opened: true, width: 700 });
+    });
+
+    it('stores the last width when the panel closes during the debounce', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        ref.containerInstance.resizeFromPointer({ width: 710, height: 0 });
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(store.getState(key)).toEqual({ opened: false, width: 710 });
+    });
+
+    it('completes width commits when the container is destroyed', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+        const container = ref.containerInstance;
+        let completed = false;
+
+        container.widthCommit.subscribe({
+            complete: () => {
+                completed = true;
+            }
+        });
+
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(completed).toBe(true);
+        expect(store.getState(key)).toEqual({ opened: false });
+
+        store.setState(key, { opened: false, width: 500 });
+        container.widthCommit.next(999);
+
+        expect(store.getState(key)).toEqual({ opened: false, width: 500 });
+    });
+
+    it('stores a double-click reset without waiting', () => {
+        vi.useFakeTimers();
+        store.setState(key, { opened: true, width: 700 });
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            stateSavingKey: key,
+            resizable: true,
+            size: KbqSidepanelSize.Medium
+        });
+
+        ref.containerInstance.resetWidth(new MouseEvent('dblclick'));
+
+        expect(store.getState(key)).toEqual({ opened: true, width: 640 });
+    });
+
+    it('keeps the preset width when reset follows a drag still in debounce', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        ref.containerInstance.resizeFromPointer({ width: 700, height: 0 });
+        ref.containerInstance.resetWidth(new MouseEvent('dblclick'));
+
+        await vi.advanceTimersByTimeAsync(300);
+        expect(store.getState(key)).toEqual({ opened: true, width: 640 });
+    });
+
     it('records the sidepanel as closed once it is closed on its own', async () => {
         vi.useFakeTimers();
 
@@ -1622,6 +1754,54 @@ describe('KbqSidepanelService state saving', () => {
         expect(store.getState(key)).toEqual({ opened: false });
     });
 
+    it('forgets a resized width when the saved state is cleared', async () => {
+        vi.useFakeTimers();
+
+        const ref = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        fixture.detectChanges();
+        ref.containerInstance.useWidth(700);
+        sidepanelService.clearSavedState(key);
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(store.getState(key)).toEqual({ opened: false });
+    });
+
+    it('drops a remembered width when the same key opens without resize', async () => {
+        vi.useFakeTimers();
+
+        const resized = sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        fixture.detectChanges();
+        resized.containerInstance.useWidth(700);
+        resized.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key });
+
+        expect(store.getState(key)).toEqual({ opened: true });
+    });
+
+    it('forgets a width the root cleared when the child service closes', async () => {
+        vi.useFakeTimers();
+
+        const childFixture = TestBed.createComponent(SidepanelFromDropdownComponent);
+        const child = childFixture.componentInstance.ss;
+
+        childFixture.detectChanges();
+
+        const ref = child.open(SimpleSidepanelExample, { stateSavingKey: key, resizable: true });
+
+        childFixture.detectChanges();
+        ref.containerInstance.useWidth(700);
+        sidepanelService.clearSavedState(key);
+        ref.close();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(store.getState(key)).toEqual({ opened: false });
+    });
+
     it('claims the key it writes, so it is not reported as orphaned', () => {
         sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key });
 
@@ -1653,6 +1833,102 @@ describe('KbqSidepanelService state saving', () => {
         sidepanelService.open(SimpleSidepanelExample, { stateSavingKey: key });
 
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('already persists under the state saving key'));
+    });
+});
+
+describe('resize', () => {
+    let sidepanelService: KbqSidepanelService;
+    let overlayContainer: OverlayContainer;
+    let fixture: ComponentFixture<RootComponent>;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [KbqSidepanelModule, SidepanelTestModule]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(RootComponent);
+        fixture.detectChanges();
+
+        sidepanelService = TestBed.inject(KbqSidepanelService);
+        overlayContainer = TestBed.inject(OverlayContainer);
+    });
+
+    afterEach(() => {
+        overlayContainer.ngOnDestroy();
+    });
+
+    const handle = () => overlayContainer.getContainerElement().querySelector<HTMLElement>('.kbq-sidepanel-resizer');
+
+    it('renders no handle unless the panel is resizable and horizontal', () => {
+        sidepanelService.open(SimpleSidepanelExample, { position: KbqSidepanelPosition.Right });
+        expect(handle()).toBeNull();
+
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Top });
+        expect(handle()).toBeNull();
+    });
+
+    it('places the handle on the inner edge of a right panel', () => {
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Right });
+        expect(handle()?.getAttribute('data-direction')).toBe('-1,0');
+    });
+
+    it('places the handle on the inner edge of a left panel', () => {
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Left });
+        expect(handle()?.getAttribute('data-direction')).toBe('1,0');
+    });
+
+    it('changes the handle cursor at the width bounds', () => {
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            resizable: true,
+            position: KbqSidepanelPosition.Right
+        });
+
+        expect(handle()?.style.cursor).toBe('col-resize');
+
+        ref.containerInstance.useWidth(400);
+        fixture.detectChanges();
+        expect(handle()?.style.cursor).toBe('w-resize');
+
+        ref.containerInstance.useWidth(960);
+        fixture.detectChanges();
+        expect(handle()?.style.cursor).toBe('e-resize');
+    });
+
+    it('exposes the handle as a vertical separator', () => {
+        sidepanelService.open(SimpleSidepanelExample, { resizable: true, position: KbqSidepanelPosition.Right });
+
+        expect(handle()?.getAttribute('role')).toBe('separator');
+        expect(handle()?.getAttribute('aria-orientation')).toBe('vertical');
+        expect(handle()?.hasAttribute('tabindex')).toBe(false);
+        expect(handle()?.getAttribute('aria-valuemin')).toBe('400');
+        expect(handle()?.getAttribute('aria-valuemax')).toBe('960');
+        expect(handle()?.getAttribute('aria-valuetext')).toMatch(/px$/);
+    });
+
+    it('does not resize from the keyboard', () => {
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            resizable: true,
+            position: KbqSidepanelPosition.Right
+        });
+        const separator = handle()!;
+
+        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        separator.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }));
+
+        expect(ref.containerInstance.widthManaged()).toBe(false);
+        expect(ref.width()).toBe(640);
+    });
+
+    it('returns to the size preset on double-click', () => {
+        const ref = sidepanelService.open(SimpleSidepanelExample, {
+            resizable: true,
+            size: KbqSidepanelSize.Large
+        });
+
+        ref.containerInstance.useWidth(700);
+        handle()?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+        expect(ref.width()).toBe(960);
     });
 });
 

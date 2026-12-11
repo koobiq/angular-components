@@ -4,6 +4,7 @@ import { SidepanelDisableCloseExample } from './sidepanel-disable-close/sidepane
 import { SidepanelNormalModeExample } from './sidepanel-normal-mode/sidepanel-normal-mode-example';
 import { SidepanelOverlayedExample } from './sidepanel-overlayed/sidepanel-overlayed-example';
 import { SidepanelOverviewExample } from './sidepanel-overview/sidepanel-overview-example';
+import { SidepanelResizableExample } from './sidepanel-resizable/sidepanel-resizable-example';
 import { SidepanelSizesExample } from './sidepanel-sizes/sidepanel-sizes-example';
 import { SidepanelStateSavingExample } from './sidepanel-state-saving/sidepanel-state-saving-example';
 import { SidepanelWithCustomInjectorExample } from './sidepanel-with-custom-injector/sidepanel-with-custom-injector-example';
@@ -15,6 +16,7 @@ export {
     SidepanelNormalModeExample,
     SidepanelOverlayedExample,
     SidepanelOverviewExample,
+    SidepanelResizableExample,
     SidepanelSizesExample,
     SidepanelStateSavingExample,
     SidepanelWithCustomInjectorExample,
@@ -25,6 +27,7 @@ const EXAMPLES = [
     SidepanelOverviewExample,
     SidepanelNormalModeExample,
     SidepanelOverlayedExample,
+    SidepanelResizableExample,
     SidepanelSizesExample,
     SidepanelStateSavingExample,
     SidepanelWithCustomInjectorExample,

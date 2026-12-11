@@ -4,15 +4,14 @@
 
 ```ts
 
+import * as _angular_core from '@angular/core';
 import { BasePortalOutlet } from '@angular/cdk/portal';
 import { CdkPortalOutlet } from '@angular/cdk/portal';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { ComponentRef } from '@angular/core';
 import { ComponentType } from '@angular/cdk/portal';
 import { EmbeddedViewRef } from '@angular/core';
-import * as i0 from '@angular/core';
-import * as i1$1 from '@angular/cdk/overlay';
-import * as i1 from '@koobiq/components/core';
+import * as i1 from '@angular/cdk/overlay';
 import * as i2$1 from '@angular/cdk/portal';
 import * as i2 from '@koobiq/components/scrollbar';
 import * as i3 from '@koobiq/components/button';
@@ -24,6 +23,9 @@ import { Injector } from '@angular/core';
 import { KbqCanClose } from '@koobiq/components/core';
 import { KbqCloseReason } from '@koobiq/components/core';
 import { KbqOverflowShadowState } from '@koobiq/components/core';
+import { KbqResizerSizeChangeEvent } from '@koobiq/components/resizer';
+import * as _koobiq_components_core from '@koobiq/components/core';
+import * as _koobiq_components_resizer from '@koobiq/components/resizer';
 import { Observable } from 'rxjs';
 import { OnDestroy } from '@angular/core';
 import { OverlayRef } from '@angular/cdk/overlay';
@@ -44,30 +46,30 @@ export const KBQ_SIDEPANEL_WITH_INDENT: InjectionToken<boolean>;
 // @public
 export class KbqSidepanelActions {
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSidepanelActions, "kbq-sidepanel-actions, [kbq-sidepanel-actions], kbqSidepanelActions", never, {}, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSidepanelActions, "kbq-sidepanel-actions, [kbq-sidepanel-actions], kbqSidepanelActions", never, {}, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelActions, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelActions, never>;
 }
 
 // @public
 export class KbqSidepanelBody {
     constructor();
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSidepanelBody, "kbq-sidepanel-body, [kbq-sidepanel-body], kbqSidepanelBody", never, {}, {}, never, never, true, [{ directive: typeof i1.KbqOverflowShadowContainer; inputs: {}; outputs: {}; }, { directive: typeof i2.KbqScrollbarViewport; inputs: {}; outputs: {}; }]>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSidepanelBody, "kbq-sidepanel-body, [kbq-sidepanel-body], kbqSidepanelBody", never, {}, {}, never, never, true, [{ directive: typeof _koobiq_components_core.KbqOverflowShadowContainer; inputs: {}; outputs: {}; }, { directive: typeof i2.KbqScrollbarViewport; inputs: {}; outputs: {}; }]>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelBody, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelBody, never>;
 }
 
 // @public
 export class KbqSidepanelClose {
     constructor();
-    readonly kbqSidepanelClose: i0.InputSignal<any>;
+    readonly kbqSidepanelClose: _angular_core.InputSignal<any>;
     get sidepanelRef(): KbqSidepanelRef;
-    readonly sidepanelResult: i0.InputSignal<any>;
+    readonly sidepanelResult: _angular_core.InputSignal<any>;
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSidepanelClose, "button[kbq-sidepanel-close], button[kbqSidepanelClose]", never, { "sidepanelResult": { "alias": "kbq-sidepanel-close"; "required": false; "isSignal": true; }; "kbqSidepanelClose": { "alias": "kbqSidepanelClose"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSidepanelClose, "button[kbq-sidepanel-close], button[kbqSidepanelClose]", never, { "sidepanelResult": { "alias": "kbq-sidepanel-close"; "required": false; "isSignal": true; }; "kbqSidepanelClose": { "alias": "kbqSidepanelClose"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelClose, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelClose, never>;
 }
 
 // @public (undocumented)
@@ -82,9 +84,12 @@ export class KbqSidepanelConfig<D = any> {
     hasBackdrop?: boolean;
     id?: string;
     injector?: Injector;
+    maxWidth?: number;
+    minWidth?: number;
     overlayPanelClass?: string | string[];
     // (undocumented)
     position?: KbqSidepanelPosition;
+    resizable?: boolean;
     scrollStrategy?: () => ScrollStrategy;
     // (undocumented)
     size?: KbqSidepanelSize;
@@ -95,9 +100,10 @@ export class KbqSidepanelConfig<D = any> {
 
 // @public (undocumented)
 export class KbqSidepanelContainerComponent extends BasePortalOutlet implements OnDestroy {
+    protected readonly a11yLocaleConfiguration: _angular_core.Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
     protected readonly animationsDisabled: boolean;
     // Warning: (ae-forgotten-export) The symbol "KbqSidepanelAnimationState" needs to be exported by the entry point koobiq-components-sidepanel.d.ts
-    readonly animationState: i0.WritableSignal<KbqSidepanelAnimationState>;
+    readonly animationState: _angular_core.WritableSignal<KbqSidepanelAnimationState>;
     // Warning: (ae-forgotten-export) The symbol "KbqSidepanelAnimationEvent" needs to be exported by the entry point koobiq-components-sidepanel.d.ts
     readonly animationStateChanged: Subject<KbqSidepanelAnimationEvent>;
     get ariaLabelledBy(): string | null;
@@ -111,56 +117,70 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     protected readonly indentClickEmitter: Subject<MouseEvent>;
     // (undocumented)
     ngOnDestroy(): void;
-    readonly portalOutlet: i0.Signal<CdkPortalOutlet>;
+    readonly portalOutlet: _angular_core.Signal<CdkPortalOutlet>;
+    resetWidth(event: Event): void;
+    protected readonly resizeCursor: _angular_core.Signal<string | null>;
+    protected readonly resizeDirection: _angular_core.Signal<_koobiq_components_resizer.KbqResizerDirection | null>;
+    resizeFromPointer(input: KbqResizerSizeChangeEvent): void;
+    protected readonly resolvedMax: _angular_core.Signal<number>;
+    protected readonly resolvedMin: _angular_core.Signal<number>;
     setAnimationState(state: KbqSidepanelAnimationState): void;
     setAriaLabelledBy(id: string): void;
     setWithIndent(withIndent: boolean): void;
     // (undocumented)
     sidepanelConfig: KbqSidepanelConfig<any>;
     get size(): string;
-    protected readonly stateOpacity: i0.Signal<number | null>;
-    protected readonly stateTransform: i0.Signal<string | null>;
+    protected readonly stateOpacity: _angular_core.Signal<number | null>;
+    protected readonly stateTransform: _angular_core.Signal<string | null>;
     get trapFocus(): boolean;
     get trapFocusAutoCapture(): boolean;
+    // (undocumented)
+    useWidth(width: number): void;
+    // (undocumented)
+    readonly width: _angular_core.WritableSignal<number>;
+    // (undocumented)
+    readonly widthCommit: Subject<number>;
+    // (undocumented)
+    readonly widthManaged: _angular_core.WritableSignal<boolean>;
     get withIndent(): boolean;
     set withIndent(value: boolean);
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqSidepanelContainerComponent, "kbq-sidepanel-container", never, {}, {}, never, never, true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSidepanelContainerComponent, "kbq-sidepanel-container", never, {}, {}, never, never, true, [{ directive: typeof _koobiq_components_resizer.KbqResizable; inputs: {}; outputs: {}; }, { directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelContainerComponent, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelContainerComponent, never>;
 }
 
 // @public
 export class KbqSidepanelFooter {
     protected sidepanelRef: KbqSidepanelRef<any, any>;
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSidepanelFooter, "kbq-sidepanel-footer, [kbq-sidepanel-footer], kbqSidepanelFooter", never, {}, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqSidepanelFooter, "kbq-sidepanel-footer, [kbq-sidepanel-footer], kbqSidepanelFooter", never, {}, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelFooter, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelFooter, never>;
 }
 
 // @public
 export class KbqSidepanelHeader {
     constructor();
-    protected readonly a11yLocaleConfiguration: i0.Signal<i1.KbqA11yLocaleConfiguration>;
-    readonly closeable: i0.InputSignalWithTransform<boolean, unknown>;
+    protected readonly a11yLocaleConfiguration: _angular_core.Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
+    readonly closeable: _angular_core.InputSignalWithTransform<boolean, unknown>;
     protected sidepanelRef: KbqSidepanelRef<any, any>;
     protected readonly titleId: string;
-    readonly truncateText: i0.InputSignalWithTransform<boolean, unknown>;
+    readonly truncateText: _angular_core.InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqSidepanelHeader, "kbq-sidepanel-header", never, { "closeable": { "alias": "closeable"; "required": false; "isSignal": true; }; "truncateText": { "alias": "truncateText"; "required": false; "isSignal": true; }; }, {}, never, ["*"], true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqSidepanelHeader, "kbq-sidepanel-header", never, { "closeable": { "alias": "closeable"; "required": false; "isSignal": true; }; "truncateText": { "alias": "truncateText"; "required": false; "isSignal": true; }; }, {}, never, ["*"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelHeader, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelHeader, never>;
 }
 
 // @public (undocumented)
 export class KbqSidepanelModule {
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelModule, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelModule, never>;
     // (undocumented)
-    static ɵinj: i0.ɵɵInjectorDeclaration<KbqSidepanelModule>;
+    static ɵinj: _angular_core.ɵɵInjectorDeclaration<KbqSidepanelModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqSidepanelModule, never, [typeof i1$1.OverlayModule, typeof i2$1.PortalModule, typeof i3.KbqButtonModule, typeof i4.KbqIconModule, typeof i5.KbqTitleModule, typeof i6.A11yModule, typeof KbqSidepanelContainerComponent, typeof KbqSidepanelClose, typeof KbqSidepanelHeader, typeof KbqSidepanelBody, typeof KbqSidepanelFooter, typeof KbqSidepanelActions], [typeof KbqSidepanelContainerComponent, typeof KbqSidepanelClose, typeof KbqSidepanelHeader, typeof KbqSidepanelBody, typeof KbqSidepanelFooter, typeof KbqSidepanelActions]>;
+    static ɵmod: _angular_core.ɵɵNgModuleDeclaration<KbqSidepanelModule, never, [typeof i1.OverlayModule, typeof i2$1.PortalModule, typeof i3.KbqButtonModule, typeof i4.KbqIconModule, typeof i5.KbqTitleModule, typeof i6.A11yModule, typeof KbqSidepanelContainerComponent, typeof KbqSidepanelClose, typeof KbqSidepanelHeader, typeof KbqSidepanelBody, typeof KbqSidepanelFooter, typeof KbqSidepanelActions], [typeof KbqSidepanelContainerComponent, typeof KbqSidepanelClose, typeof KbqSidepanelHeader, typeof KbqSidepanelBody, typeof KbqSidepanelFooter, typeof KbqSidepanelActions]>;
 }
 
 // @public (undocumented)
@@ -181,7 +201,7 @@ export class KbqSidepanelRef<T = any, R = any> {
     afterClosed(): Observable<R | undefined>;
     afterOpened(): Observable<void>;
     beforeClosed(): Observable<void>;
-    readonly bodyOverflow: i0.WritableSignal<KbqOverflowShadowState>;
+    readonly bodyOverflow: _angular_core.WritableSignal<KbqOverflowShadowState>;
     canClose: KbqCanClose | undefined;
     close(result?: R): void;
     // (undocumented)
@@ -194,6 +214,7 @@ export class KbqSidepanelRef<T = any, R = any> {
     // (undocumented)
     readonly overlayRef: OverlayRef;
     requestClose(reason: KbqCloseReason, result?: R, force?: boolean): void;
+    readonly width: _angular_core.WritableSignal<number>;
 }
 
 // @public (undocumented)
@@ -208,9 +229,9 @@ export class KbqSidepanelService implements OnDestroy {
     get openedSidepanels(): KbqSidepanelRef[];
     wasOpen(key: string): boolean;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSidepanelService, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidepanelService, never>;
     // (undocumented)
-    static ɵprov: i0.ɵɵInjectableDeclaration<KbqSidepanelService>;
+    static ɵprov: _angular_core.ɵɵInjectableDeclaration<KbqSidepanelService>;
 }
 
 // @public (undocumented)
@@ -227,6 +248,8 @@ export enum KbqSidepanelSize {
 export interface KbqSidepanelState {
     // (undocumented)
     opened: boolean;
+    // (undocumented)
+    width?: number;
 }
 
 // (No @packageDocumentation comment for this package)
