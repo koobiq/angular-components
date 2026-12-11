@@ -1427,7 +1427,7 @@ describe('KbqSidepanelService', () => {
             expect(canClose).toHaveBeenCalledTimes(1);
         });
 
-        it('should not close on the close button when disableClose is set', async () => {
+        it('should close on the header and footer close buttons when disableClose is set', async () => {
             vi.useFakeTimers();
 
             sidepanelService.open(ComponentForSidepanel, { disableClose: true });
@@ -1438,7 +1438,17 @@ describe('KbqSidepanelService', () => {
                 .click();
             await vi.runOnlyPendingTimersAsync();
 
-            expect(overlayContainerElement.querySelector('kbq-sidepanel-container')).not.toBeNull();
+            expect(overlayContainerElement.querySelector('kbq-sidepanel-container')).toBeNull();
+
+            sidepanelService.open(ComponentForSidepanel, { disableClose: true });
+            rootComponentFixture.detectChanges();
+
+            overlayContainerElement
+                .querySelector<HTMLButtonElement>('kbq-sidepanel-footer button[kbq-sidepanel-close]')!
+                .click();
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(overlayContainerElement.querySelector('kbq-sidepanel-container')).toBeNull();
         });
 
         it('should bypass the guard on closeAll', async () => {

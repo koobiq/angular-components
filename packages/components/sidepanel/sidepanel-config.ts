@@ -59,7 +59,7 @@ export class KbqSidepanelConfig<D = any> {
     hasBackdrop?: boolean = true;
     backdropClass?: string;
 
-    /** Whether the user can close the sidepanel by any UI action: escape, clicking outside or the close button. */
+    /** Whether the user can close the sidepanel by escape or clicking outside. The close button is not affected. */
     disableClose?: boolean = false;
 
     /**

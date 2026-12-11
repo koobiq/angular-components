@@ -138,7 +138,7 @@ export class KbqSidepanelRef<T = any, R = any> {
                 this.requestClose('escape');
             });
 
-        this.containerInstance.indentClick().subscribe(() => this.requestClose('close'));
+        this.containerInstance.indentClick().subscribe(() => this.requestClose('backdrop'));
 
         overlayRef
             .outsidePointerEvents()
@@ -152,7 +152,7 @@ export class KbqSidepanelRef<T = any, R = any> {
     }
 
     /**
-     * Asks `canClose` and closes with `result` when allowed. User-initiated reasons are dropped
+     * Asks `canClose` and closes with `result` when allowed. Backdrop and escape are dropped
      * under `disableClose`; repeated attempts are ignored while an async decision is pending.
      * A `programmatic` attempt re-reads the guard instead: assigning `canClose` and calling
      * `close()` is the way to force-close past a pending decision. `force` closes unconditionally,
@@ -162,7 +162,7 @@ export class KbqSidepanelRef<T = any, R = any> {
         if (this.closing || this.afterClosed$.closed) return;
 
         if (!force) {
-            if (reason !== 'programmatic' && this.config.disableClose) return;
+            if ((reason === 'backdrop' || reason === 'escape') && this.config.disableClose) return;
             if (this.isGuarding && reason !== 'programmatic') return;
         } else {
             untracked(() => this.doClose(result));
