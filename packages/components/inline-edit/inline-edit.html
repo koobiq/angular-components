@@ -19,6 +19,8 @@
         >
             @if (viewTemplate(); as view) {
                 <ng-container *ngTemplateOutlet="view.template; context: { $implicit: displayedValue() }" />
+            } @else if (registeredView(); as presetView) {
+                <ng-container *ngTemplateOutlet="presetView; context: { $implicit: displayedValue() }" />
             } @else {
                 <ng-content select="[kbqInlineEditViewMode]" />
             }
@@ -125,6 +127,7 @@
     <div #editHostHome class="kbq-inline-edit__edit-host-home">
         <div #editHost class="kbq-inline-edit__edit-host" [hidden]="!isEditMode()">
             <ng-content select="[kbqInlineEditEditMode]" />
+            <ng-content />
         </div>
     </div>
 </div>

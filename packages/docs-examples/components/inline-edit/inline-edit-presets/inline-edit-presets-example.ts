@@ -2,9 +2,15 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import type { DateTime } from 'luxon';
 import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
-import { DateAdapter, DateFormatter, KBQ_DATE_LOCALE } from '@koobiq/components/core';
+import { DateAdapter, DateFormatter, KBQ_DATE_LOCALE, KbqOption } from '@koobiq/components/core';
+import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqDd, KbqDl, KbqDt } from '@koobiq/components/dl';
+import { KbqFormField, KbqSuffix } from '@koobiq/components/form-field';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
+import { KbqInput } from '@koobiq/components/input';
+import { KbqSelect } from '@koobiq/components/select';
+import { KbqTextarea } from '@koobiq/components/textarea';
+import { KbqTimepicker } from '@koobiq/components/timepicker';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -17,6 +23,14 @@ import { TRANSLATIONS } from './l10n';
         ReactiveFormsModule,
         LuxonDateModule,
         KbqInlineEditModule,
+        KbqFormField,
+        KbqSuffix,
+        KbqInput,
+        KbqTextarea,
+        KbqSelect,
+        KbqOption,
+        KbqDatepickerModule,
+        KbqTimepicker,
         KbqDl,
         KbqDt,
         KbqDd
@@ -26,36 +40,75 @@ import { TRANSLATIONS } from './l10n';
             <kbq-dl>
                 <kbq-dt>{{ t().text }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit-input [formControl]="form.controls.text" />
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <input kbqInput kbqInlineEditText [formControl]="form.controls.text" />
+                        </kbq-form-field>
+                    </kbq-inline-edit>
                 </kbq-dd>
 
                 <kbq-dt class="example-presets__textarea-label">{{ t().textarea }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit-textarea [formControl]="form.controls.textarea" />
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <textarea
+                                kbqTextarea
+                                kbqInlineEditTextarea
+                                [formControl]="form.controls.textarea"
+                            ></textarea>
+                        </kbq-form-field>
+                    </kbq-inline-edit>
                 </kbq-dd>
 
                 <kbq-dt>{{ t().select }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit-select [formControl]="form.controls.select" [options]="singleOptions" />
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <kbq-select kbqInlineEditSelect [formControl]="form.controls.select">
+                                <kbq-option value="editor">{{ t().editor }}</kbq-option>
+                                <kbq-option value="reader">{{ t().reader }}</kbq-option>
+                            </kbq-select>
+                        </kbq-form-field>
+                    </kbq-inline-edit>
                 </kbq-dd>
 
                 <kbq-dt>{{ t().multiple }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit-select
-                        multiple
-                        [formControl]="form.controls.multiple"
-                        [options]="multipleOptions"
-                    />
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <kbq-select kbqInlineEditSelect multiple [formControl]="form.controls.multiple">
+                                <kbq-option value="editor">{{ t().editor }}</kbq-option>
+                                <kbq-option value="reader">{{ t().reader }}</kbq-option>
+                            </kbq-select>
+                        </kbq-form-field>
+                    </kbq-inline-edit>
                 </kbq-dd>
 
                 <kbq-dt>{{ t().date }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit-date [formControl]="form.controls.date" />
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <input kbqInlineEditDate [formControl]="form.controls.date" [kbqDatepicker]="dayPicker" />
+                            <kbq-datepicker-toggle-icon kbqSuffix [for]="dayPicker" />
+                            <kbq-datepicker #dayPicker />
+                        </kbq-form-field>
+                    </kbq-inline-edit>
                 </kbq-dd>
 
                 <kbq-dt>{{ t().dateTime }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit-datetime [formControl]="form.controls.dateTime" />
+                    <kbq-inline-edit>
+                        <ng-container kbqInlineEditDateTime>
+                            <kbq-form-field>
+                                <input [formControl]="form.controls.whenDate" [kbqDatepicker]="whenPicker" />
+                                <kbq-datepicker-toggle-icon kbqSuffix [for]="whenPicker" />
+                                <kbq-datepicker #whenPicker />
+                            </kbq-form-field>
+                            <kbq-form-field>
+                                <input kbqTimepicker [formControl]="form.controls.whenTime" />
+                            </kbq-form-field>
+                        </ng-container>
+                    </kbq-inline-edit>
                 </kbq-dd>
             </kbq-dl>
         </form>
@@ -92,23 +145,16 @@ export class InlineEditPresetsExample {
         select: new FormControl('editor'),
         multiple: new FormControl<string[]>(['reader']),
         date: new FormControl<DateTime | null>(null),
-        dateTime: new FormControl<DateTime | null>(null)
+        whenDate: new FormControl<DateTime | null>(null),
+        whenTime: new FormControl<DateTime | null>(null)
     });
 
-    protected get singleOptions(): { value: string; label: string }[] {
-        return [
-            { value: 'editor', label: this.t().editor },
-            { value: 'reader', label: this.t().reader }
-        ];
-    }
-
-    protected get multipleOptions(): { value: string; label: string }[] {
-        return this.singleOptions;
-    }
-
     constructor() {
+        const when = this.adapter.createDateTime(2026, 5, 15, 14, 30, 0, 0);
+
         this.form.controls.textarea.setValue(this.t().textareaValue);
         this.form.controls.date.setValue(this.adapter.createDate(2026, 5, 15));
-        this.form.controls.dateTime.setValue(this.adapter.createDateTime(2026, 5, 15, 14, 30, 0, 0));
+        this.form.controls.whenDate.setValue(when);
+        this.form.controls.whenTime.setValue(when);
     }
 }

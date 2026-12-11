@@ -1,7 +1,7 @@
 import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
 import { Component, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import {
@@ -12,6 +12,8 @@ import {
     KBQ_LOCALE_ID,
     kbqLocaleServiceProvider
 } from '@koobiq/components/core';
+import { KbqFormField } from '@koobiq/components/form-field';
+import { KbqTextarea } from '@koobiq/components/textarea';
 import { KbqInlineEdit, KbqInlineEditViewMode } from '../inline-edit';
 import { KbqInlineEditTextarea } from './inline-edit-textarea';
 
@@ -56,6 +58,9 @@ const openEditMode = async (fixture: ComponentFixture<unknown>): Promise<HTMLTex
     return textarea;
 };
 
+const saveButton = (): HTMLButtonElement | null =>
+    document.querySelector('.kbq-inline-edit__panel .kbq-inline-edit__action-buttons button[aria-label="Сохранить"]');
+
 const pressEnter = (textarea: HTMLTextAreaElement, ctrl = false): void => {
     const event = createKeyboardEvent('keydown', ENTER, textarea, 'Enter');
 
@@ -68,11 +73,26 @@ const pressEnter = (textarea: HTMLTextAreaElement, ctrl = false): void => {
     dispatchEvent(textarea, event);
 };
 
-const actionButtonLabels = (): Array<string | null> =>
-    Array.from(
-        document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-pane .kbq-inline-edit__action-buttons button'),
-        (button) => button.getAttribute('aria-label')
-    );
+const textareaHostTemplate = (extras: { placeholder?: string; saveHandler?: string; customView?: boolean } = {}) => {
+    const placeholder = extras.placeholder ? `placeholder="${extras.placeholder}"` : '';
+    const saveHandler = extras.saveHandler ?? '';
+    const customView = extras.customView
+        ? `<ng-template let-value kbqInlineEditViewMode>
+                <span class="custom-view">{{ value }}</span>
+            </ng-template>`
+        : '';
+
+    return `
+        <form [formGroup]="form">
+            <kbq-inline-edit showActions ${saveHandler}>
+                ${customView}
+                <kbq-form-field>
+                    <textarea kbqTextarea kbqInlineEditTextarea formControlName="note" ${placeholder}></textarea>
+                </kbq-form-field>
+            </kbq-inline-edit>
+        </form>
+    `;
+};
 
 describe('KbqInlineEditTextarea', () => {
     afterEach(() => vi.useRealTimers());
@@ -109,23 +129,11 @@ describe('KbqInlineEditTextarea', () => {
     it('should follow the control while idle', () => {
         const fixture = setup(EmptyHost);
 
-        fixture.componentInstance.control.setValue('Line one\nLine two');
+        fixture.componentInstance.form.controls.note.setValue('Line one\nLine two');
         fixture.detectChanges();
 
         expect(viewText(fixture)).toBe('Line one\nLine two');
         expect(viewElement(fixture)?.textContent).toContain('\n');
-    });
-
-    it('should show save and cancel buttons in the edit panel by default', async () => {
-        vi.useFakeTimers();
-
-        const fixture = setup(ValueHost);
-
-        expect(inlineEdit(fixture).showActions()).toBe(true);
-
-        await openEditMode(fixture);
-
-        expect(actionButtonLabels()).toEqual(['Сохранить', 'Отменить']);
     });
 
     it('should stay in edit mode when Enter is pressed in the textarea', async () => {
@@ -163,7 +171,7 @@ describe('KbqInlineEditTextarea', () => {
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(viewElement(fixture)?.textContent).toContain('\n');
         expect(viewText(fixture)).toBe('Line one\nLine two');
-        expect(fixture.componentInstance.control.value).toBe('Line one\nLine two');
+        expect(fixture.componentInstance.form.controls.note.value).toBe('Line one\nLine two');
     });
 
     it('should save on the save button and keep the line break', async () => {
@@ -172,21 +180,22 @@ describe('KbqInlineEditTextarea', () => {
         const fixture = setup(ValueHost);
         const textarea = await openEditMode(fixture);
 
+        await vi.runAllTimersAsync();
+        fixture.detectChanges();
+
+        expect(saveButton()).toBeTruthy();
+
         typeInTextarea('Line one\nLine two', textarea);
         fixture.detectChanges();
 
-        const saveButton = document.querySelector<HTMLButtonElement>(
-            '.cdk-overlay-pane .kbq-inline-edit__action-buttons button[aria-label="Сохранить"]'
-        );
-
-        saveButton?.click();
+        saveButton()?.click();
         await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
 
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(viewElement(fixture)?.textContent).toContain('\n');
         expect(viewText(fixture)).toBe('Line one\nLine two');
-        expect(fixture.componentInstance.control.value).toBe('Line one\nLine two');
+        expect(fixture.componentInstance.form.controls.note.value).toBe('Line one\nLine two');
     });
 
     it('should restore the opened value when escape cancels the draft', async () => {
@@ -203,7 +212,7 @@ describe('KbqInlineEditTextarea', () => {
         fixture.detectChanges();
 
         expect(viewText(fixture)).toBe('Spain');
-        expect(fixture.componentInstance.control.value).toBe('Spain');
+        expect(fixture.componentInstance.form.controls.note.value).toBe('Spain');
     });
 
     it('should restore the opened value when rollback follows a failed save', async () => {
@@ -224,7 +233,7 @@ describe('KbqInlineEditTextarea', () => {
         fixture.detectChanges();
 
         expect(viewText(fixture)).toBe('Spain');
-        expect(fixture.componentInstance.control.value).toBe('Spain');
+        expect(fixture.componentInstance.form.controls.note.value).toBe('Spain');
     });
 
     it('should stay in edit mode when a required control is cleared', async () => {
@@ -252,85 +261,81 @@ describe('KbqInlineEditTextarea', () => {
 });
 
 @Component({
-    selector: 'empty-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea],
-    template: `
-        <kbq-inline-edit-textarea [formControl]="control" />
-    `
+    imports: [ReactiveFormsModule, KbqFormField, KbqTextarea, KbqInlineEdit, KbqInlineEditTextarea],
+    template: textareaHostTemplate()
 })
 class EmptyHost {
-    readonly control = new FormControl('', { nonNullable: true });
+    readonly form = new FormGroup({
+        note: new FormControl('', { nonNullable: true })
+    });
 }
 
 @Component({
-    selector: 'placeholder-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea],
-    template: `
-        <kbq-inline-edit-textarea placeholder="Not assigned" [formControl]="control" />
-    `
+    imports: [ReactiveFormsModule, KbqFormField, KbqTextarea, KbqInlineEdit, KbqInlineEditTextarea],
+    template: textareaHostTemplate({ placeholder: 'Not assigned' })
 })
 class PlaceholderHost {
-    readonly control = new FormControl('', { nonNullable: true });
+    readonly form = new FormGroup({
+        note: new FormControl('', { nonNullable: true })
+    });
 }
 
 @Component({
-    selector: 'multiline-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea],
-    template: `
-        <kbq-inline-edit-textarea [formControl]="control" />
-    `
+    imports: [ReactiveFormsModule, KbqFormField, KbqTextarea, KbqInlineEdit, KbqInlineEditTextarea],
+    template: textareaHostTemplate()
 })
 class MultilineHost {
-    readonly control = new FormControl('Line one\nLine two', { nonNullable: true });
+    readonly form = new FormGroup({
+        note: new FormControl('Line one\nLine two', { nonNullable: true })
+    });
 }
 
 @Component({
-    selector: 'value-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea],
-    template: `
-        <kbq-inline-edit-textarea [formControl]="control" />
-    `
+    imports: [ReactiveFormsModule, KbqFormField, KbqTextarea, KbqInlineEdit, KbqInlineEditTextarea],
+    template: textareaHostTemplate()
 })
 class ValueHost {
-    readonly control = new FormControl('Spain', { nonNullable: true });
+    readonly form = new FormGroup({
+        note: new FormControl('Spain', { nonNullable: true })
+    });
 }
 
 @Component({
-    selector: 'custom-view-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea, KbqInlineEditViewMode],
-    template: `
-        <kbq-inline-edit-textarea [formControl]="control">
-            <ng-template let-value kbqInlineEditViewMode>
-                <span class="custom-view">{{ value }}</span>
-            </ng-template>
-        </kbq-inline-edit-textarea>
-    `
+    imports: [
+        ReactiveFormsModule,
+        KbqFormField,
+        KbqTextarea,
+        KbqInlineEdit,
+        KbqInlineEditTextarea,
+        KbqInlineEditViewMode
+    ],
+    template: textareaHostTemplate({ customView: true })
 })
 class CustomViewHost {
-    readonly control = new FormControl('Line one\nLine two', { nonNullable: true });
+    readonly form = new FormGroup({
+        note: new FormControl('Line one\nLine two', { nonNullable: true })
+    });
 }
 
 @Component({
-    selector: 'save-handler-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea],
-    template: `
-        <kbq-inline-edit-textarea [formControl]="control" [saveHandler]="saveHandler" />
-    `
+    imports: [ReactiveFormsModule, KbqFormField, KbqTextarea, KbqInlineEdit, KbqInlineEditTextarea],
+    template: textareaHostTemplate({ saveHandler: '[saveHandler]="saveHandler"' })
 })
 class SaveHandlerHost {
-    readonly control = new FormControl('Spain', { nonNullable: true });
+    readonly form = new FormGroup({
+        note: new FormControl('Spain', { nonNullable: true })
+    });
     readonly request$ = new Subject<void>();
 
     readonly saveHandler = () => this.request$;
 }
 
 @Component({
-    selector: 'required-inline-edit-textarea-host',
-    imports: [ReactiveFormsModule, KbqInlineEditTextarea],
-    template: `
-        <kbq-inline-edit-textarea [formControl]="control" />
-    `
+    imports: [ReactiveFormsModule, KbqFormField, KbqTextarea, KbqInlineEdit, KbqInlineEditTextarea],
+    template: textareaHostTemplate()
 })
 class RequiredHost {
-    readonly control = new FormControl('Spain', { nonNullable: true, validators: Validators.required });
+    readonly form = new FormGroup({
+        note: new FormControl('Spain', { nonNullable: true, validators: Validators.required })
+    });
 }

@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { type AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { delay, map, of } from 'rxjs';
-import { KbqLabel } from '@koobiq/components/form-field';
+import { KbqFormField, KbqLabel } from '@koobiq/components/form-field';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
+import { KbqInput } from '@koobiq/components/input';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -11,11 +12,14 @@ import { TRANSLATIONS } from './l10n';
  */
 @Component({
     selector: 'inline-edit-preset-async-example',
-    imports: [ReactiveFormsModule, KbqInlineEditModule, KbqLabel],
+    imports: [ReactiveFormsModule, KbqInlineEditModule, KbqFormField, KbqLabel, KbqInput],
     template: `
-        <kbq-inline-edit-input [formControl]="control" [validationTooltip]="t().taken">
+        <kbq-inline-edit [validationTooltip]="t().taken">
             <kbq-label>{{ t().label }}</kbq-label>
-        </kbq-inline-edit-input>
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
         <p class="example-preset-async__status">{{ t().status }}: {{ control.status }}</p>
     `,
     styles: `
