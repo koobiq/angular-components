@@ -1,3 +1,40 @@
+# 21.3.0 (2026-12-11)
+
+### Components
+
+ * bug fix  apply button and badge styles on standalone import (#DS-5501) ([#2495](https://github.com/koobiq/angular-components/issues/2495)) ([97761f3](https://github.com/koobiq/angular-components/commit/97761f34e5e472b37191e1a4b0e079ad3bb85a96))
+ * feature  add a readonly state to datepicker and timepicker (#DS-5890) ([#2497](https://github.com/koobiq/angular-components/issues/2497)) ([08457e7](https://github.com/koobiq/angular-components/commit/08457e73ebf58e9d743e5d24db66ccd89495e275))
+ * feature  support native button and link hosts for icon button, link, and tag remove (#DS-5363) ([#2517](https://github.com/koobiq/angular-components/issues/2517)) ([4eb191a](https://github.com/koobiq/angular-components/commit/4eb191a370fe247997cdff15ad0c70514c6e1176))
+
+### Koobiq
+
+ * bug fix  **code-block:** keep the actionbar keyboard focus ring unclipped (#DS-5900) ([#2481](https://github.com/koobiq/angular-components/issues/2481)) ([284404a](https://github.com/koobiq/angular-components/commit/284404ac73766d8250474dfc81da3109d8e26ada))
+ * bug fix  **code-block:** set the base text color for unhighlighted code (#DS-5582) ([#2503](https://github.com/koobiq/angular-components/issues/2503)) ([4a014f2](https://github.com/koobiq/angular-components/commit/4a014f2eaa4ecc7f1e3e93eec68188f4b7c5e23d))
+ * bug fix  **code-block:** use kbq-arrow-down-to-bracket_16 for download icon (#DS-5936) ([#2509](https://github.com/koobiq/angular-components/issues/2509)) ([fa1ff1d](https://github.com/koobiq/angular-components/commit/fa1ff1d1f0725bd8a28fd71a556ed73d21c3af9a))
+ * bug fix  **datepicker:** keep the month list scrollable on a short viewport (#DS-5925) ([#2506](https://github.com/koobiq/angular-components/issues/2506)) ([2a42bdf](https://github.com/koobiq/angular-components/commit/2a42bdfcbbe69287acfc688aed393e67e993699d))
+ * bug fix  **dropdown:** support keyboard navigation for items in child components (#DS-5480) ([#2460](https://github.com/koobiq/angular-components/issues/2460)) ([5f5a314](https://github.com/koobiq/angular-components/commit/5f5a3140d36be008f83033dd62aff283813f3326))
+ * bug fix  **filter-bar:** keep the bar height when the reset button appears (#DS-5926) ([#2504](https://github.com/koobiq/angular-components/issues/2504)) ([45e8746](https://github.com/koobiq/angular-components/commit/45e8746c213cd95122072b44078ab53befe2ed0e))
+ * bug fix  **list:** support interactive states and selected styling for kbq-list-item (#DS-5376) ([#2502](https://github.com/koobiq/angular-components/issues/2502)) ([654da84](https://github.com/koobiq/angular-components/commit/654da845f6941b261ba76eb1c6f19ae13b0b3e83))
+ * bug fix  **select:** delegate custom trigger focus and align panel at viewport edge (#DS-5893) ([#2516](https://github.com/koobiq/angular-components/issues/2516)) ([660fdfd](https://github.com/koobiq/angular-components/commit/660fdfd856fdbe270b84b79faee0d96d00efe204))
+ * bug fix  **sidepanel, modal, content-panel:** paint overflow shadows above scrolling body (#DS-5410) ([#2501](https://github.com/koobiq/angular-components/issues/2501)) ([403a62e](https://github.com/koobiq/angular-components/commit/403a62edbf7c3b7f253681e1a2f19a4bf60ee1b0))
+ * bug fix  **sidepanel:** let close buttons work with disableClose ([#2520](https://github.com/koobiq/angular-components/issues/2520)) ([ea3a624](https://github.com/koobiq/angular-components/commit/ea3a6248c0d6ad0c3483172ae617d65c89137396))
+ * bug fix  **tags:** preserve remove icon colors in invalid form fields (#DS-5377) ([#2507](https://github.com/koobiq/angular-components/issues/2507)) ([7308303](https://github.com/koobiq/angular-components/commit/73083036d6e7bb0d68ec07d93f42ef723ee97062))
+ * bug fix  **toggle:** contain visually-hidden input in the layout (#DS-5898) ([#2493](https://github.com/koobiq/angular-components/issues/2493)) ([a6ca38a](https://github.com/koobiq/angular-components/commit/a6ca38acdb0c093e69340f39da6db659df59480f))
+ * feature  **breadcrumbs:** add dropdownItemTemplate for collapsed items (#DS-3913) ([#2491](https://github.com/koobiq/angular-components/issues/2491)) ([39fa5f1](https://github.com/koobiq/angular-components/commit/39fa5f1ad625fd2f3775289269fceee59916e0fa))
+ * feature  **clamped-text:** add overflow mode to clamped list (#DS-5637) ([#2452](https://github.com/koobiq/angular-components/issues/2452)) ([6874889](https://github.com/koobiq/angular-components/commit/68748898f462471da2bd31f87461f9db4eb2126e))
+ * feature  **dropdown:** apply host-owned trigger icon states (#DS-3354) ([#2512](https://github.com/koobiq/angular-components/issues/2512)) ([f7fa772](https://github.com/koobiq/angular-components/commit/f7fa772b8ce93ea40c63147faedebfa9be9c0875))
+ * feature  **file-upload:** project field label and error (#DS-5365) ([#2494](https://github.com/koobiq/angular-components/issues/2494)) ([1757a5f](https://github.com/koobiq/angular-components/commit/1757a5fcbe9706b0b32d635e62d05450566f5ce9))
+ * feature  **filter-bar:** count multi-tree selection by leaves or branches (#DS-5413) ([#2505](https://github.com/koobiq/angular-components/issues/2505)) ([260ed54](https://github.com/koobiq/angular-components/commit/260ed5451f44bc5862d49299ba297739d20fa816))
+ * feature  **sidepanel:** drag-resize left and right panels (#DS-2758) ([#2518](https://github.com/koobiq/angular-components/issues/2518)) ([b0d164e](https://github.com/koobiq/angular-components/commit/b0d164ed56f0b8e1deb864b997e6369eeab20e93))
+ * feature  **slider:** add slider and input slider controls (#DS-5872) ([#2422](https://github.com/koobiq/angular-components/issues/2422)) ([4fe60cb](https://github.com/koobiq/angular-components/commit/4fe60cbb9e36780a52f0881334f3a21d34fdf6f3))
+ * feature  **toast:** add showWithOptions with consumer injector support (#DS-3711) ([#2515](https://github.com/koobiq/angular-components/issues/2515)) ([d79348b](https://github.com/koobiq/angular-components/commit/d79348b8b4a08106ea1e38052b57ecf40deb880d))
+ * feature  **tooltip:** add option to hide tooltip while sibling pop-up is open (#DS-5412) ([#2500](https://github.com/koobiq/angular-components/issues/2500)) ([4586b57](https://github.com/koobiq/angular-components/commit/4586b578092ec675221a979e577e3f1b3d1d8d6c))
+ * feature  **tree:** use non-selectable rows as toggles (#DS-2566) ([#2498](https://github.com/koobiq/angular-components/issues/2498)) ([d19ba53](https://github.com/koobiq/angular-components/commit/d19ba53991ac83bc926f8f4a0210be9b49fc799f))
+
+### Documentation
+
+ * docs  document Koobiq code style (#DS-4615) (#2508) ([undefined](https://github.com/koobiq/angular-components/commit/2fdaf5ee672e6d08048e5f0b25f68067638b9bd0))
+
 # 21.2.0 (2026-12-03)
 
 ### Components
