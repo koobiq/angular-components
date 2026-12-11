@@ -25,9 +25,9 @@ import { TRANSLATIONS } from './l10n';
         KbqToggleModule
     ],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="readonly">{{ t().readonly }}</kbq-toggle>
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="readonly">{{ t().readonly }}</kbq-toggle>
 
-        <kbq-form-field style="width: 320px" class="layout-margin-bottom-m">
+        <kbq-form-field style="width: 320px" class="kbq-layout-margin-bottom-m">
             <kbq-label>{{ t().templateDriven }}</kbq-label>
             <i kbq-icon="kbq-clock_16" kbqPrefix></i>
             <input kbqTimepicker [readonly]="readonly()" [(ngModel)]="time" />
@@ -43,7 +43,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class TimepickerReadonlyExample {

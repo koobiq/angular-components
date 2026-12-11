@@ -49,7 +49,7 @@ const restSymbolsRegex = /[^0-9a-zA-Zа-яА-ЯйЙёЁ]+/g;
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class ValidationOnTypeExample {

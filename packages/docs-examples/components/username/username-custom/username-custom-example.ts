@@ -53,7 +53,7 @@ const mapping: KbqFormatKeyToProfileMappingExtended = {
                 </kbq-username-custom-view>
             </kbq-username>
         </div>
-        <div class="layout-row layout-gap-l">
+        <div class="kbq-layout-row kbq-layout-gap-l">
             <kbq-form-field style="width: 100px">
                 <kbq-label>{{ t().nameFormat }}</kbq-label>
                 <textarea kbqTextarea rows="1" [maxRows]="1" [(ngModel)]="fullNameFormat"></textarea>

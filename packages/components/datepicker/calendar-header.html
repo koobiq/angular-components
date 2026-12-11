@@ -12,14 +12,13 @@
             kbq-button
             kbq-select-matcher
             type="button"
-            class="layout-padding-right-xs"
             color="contrast"
             kbqStyle="transparent"
             [class.kbq-active]="monthSelect.panelOpen"
         >
             {{ monthNames[selectedMonth]?.nameShort | titlecase }}
 
-            <i kbq-icon="kbq-chevron-down-s_16" class="layout-padding-left-3xs" color="contrast"></i>
+            <i kbq-icon="kbq-chevron-down-s_16" color="contrast"></i>
         </button>
 
         @for (month of monthNames; track month.nameShort) {
@@ -41,14 +40,13 @@
             kbq-button
             kbq-select-matcher
             type="button"
-            class="layout-padding-right-xs"
             color="contrast"
             kbqStyle="transparent"
             [class.kbq-active]="yearSelect.panelOpen"
         >
             {{ selectedYear }}
 
-            <i kbq-icon="kbq-chevron-down-s_16" class="layout-padding-left-3xs"></i>
+            <i kbq-icon="kbq-chevron-down-s_16"></i>
         </button>
 
         @for (year of years; track year) {

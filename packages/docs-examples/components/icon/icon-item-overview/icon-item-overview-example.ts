@@ -11,7 +11,7 @@ import { KbqIconModule } from '@koobiq/components/icon';
         KbqIconModule
     ],
     template: `
-        <div class="example-icon-item-container layout-column">
+        <div class="example-icon-item-container kbq-layout-column">
             <i kbq-icon-item="kbq-bell_16" [color]="colors.Theme"></i>
         </div>
     `,

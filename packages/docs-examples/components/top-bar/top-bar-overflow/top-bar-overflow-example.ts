@@ -63,9 +63,9 @@ type ExampleAction = {
     ],
     template: `
         <kbq-top-bar [withShadow]="hasOverflow()">
-            <div class="layout-align-center-center" kbqTopBarContainer placement="start">
+            <div class="kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                 <div class="example-kbq-top-bar__title" kbqTopBarTitle>
-                    <span class="kbq-truncate-line layout-margin-right-xs">{{ t().page }}</span>
+                    <span class="kbq-truncate-line kbq-layout-margin-right-xs">{{ t().page }}</span>
 
                     <span class="example-kbq-top-bar__counter">{{ 13294 | kbqNumber: '' : 'en-US' }}</span>
                 </div>

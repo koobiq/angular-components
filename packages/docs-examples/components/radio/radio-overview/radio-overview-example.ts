@@ -10,10 +10,12 @@ import { KbqRadioModule } from '@koobiq/components/radio';
         KbqRadioModule
     ],
     template: `
-        <div class="kbq-text-big layout-wrap">
-            <div class="layout-row layout-wrap" style="gap: 24px">
+        <div class="kbq-text-big kbq-layout-wrap">
+            <div class="kbq-layout-row kbq-layout-wrap" style="gap: 24px">
                 <div class="example-radio-group">
-                    <div id="radio-overview-normal-label" class="layout-margin-bottom-m kbq-form__label">Normal</div>
+                    <div id="radio-overview-normal-label" class="kbq-layout-margin-bottom-m kbq-form__label">
+                        Normal
+                    </div>
                     <kbq-radio-group aria-labelledby="radio-overview-normal-label">
                         <kbq-radio-button value="option_1" [checked]="true">William Anderson</kbq-radio-button>
 
@@ -27,7 +29,7 @@ import { KbqRadioModule } from '@koobiq/components/radio';
                     </kbq-radio-group>
                 </div>
                 <div class="example-radio-group">
-                    <div id="radio-overview-big-label" class="layout-margin-bottom-m kbq-form__label">Big</div>
+                    <div id="radio-overview-big-label" class="kbq-layout-margin-bottom-m kbq-form__label">Big</div>
                     <kbq-radio-group aria-labelledby="radio-overview-big-label" [big]="true">
                         <kbq-radio-button value="option_1" [checked]="true">William Anderson</kbq-radio-button>
 

@@ -9,13 +9,13 @@
 </ng-template>
 
 <ng-template #toastTwoActonActionsTemplate let-toast>
-    <button kbqLink type="button" class="layout-margin-right-m" (click)="toast.close()">{{ t().view }}</button>
+    <button kbqLink type="button" class="kbq-layout-margin-right-m" (click)="toast.close()">{{ t().view }}</button>
     <button kbqLink type="button" (click)="toast.close()">{{ t().reject }}</button>
 </ng-template>
 
 <ng-template #toastManyActionActionsTemplate let-toast>
-    <button kbqLink type="button" class="layout-margin-right-m" (click)="toast.close()">Action 1</button>
-    <button kbqLink type="button" class="layout-margin-right-m" (click)="toast.close()">Action 2</button>
+    <button kbqLink type="button" class="kbq-layout-margin-right-m" (click)="toast.close()">Action 1</button>
+    <button kbqLink type="button" class="kbq-layout-margin-right-m" (click)="toast.close()">Action 2</button>
     <button kbqLink type="button" [kbqDropdownTriggerFor]="dropdown">
         {{ t().more }}
         <i kbqLinkSuffix kbq-icon="kbq-chevron-down-s_16"></i>
@@ -28,7 +28,7 @@
     <button kbq-dropdown-item type="button">Secondary action 4</button>
 </kbq-dropdown>
 
-<div style="gap: 16px" class="layout-row">
+<div style="gap: 16px" class="kbq-layout-row">
     <button
         kbq-button
         type="button"

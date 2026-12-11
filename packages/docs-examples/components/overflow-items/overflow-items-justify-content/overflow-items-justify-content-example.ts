@@ -23,11 +23,11 @@ import { TRANSLATIONS } from './l10n';
 
         <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems [style.justify-content]="justifyContent()">
             @for (item of items; track item) {
-                <kbq-badge [kbqOverflowItem]="item" [class.layout-margin-right-xs]="!$last">
+                <kbq-badge [kbqOverflowItem]="item" [class.kbq-layout-margin-right-xs]="!$last">
                     {{ item }}
                 </kbq-badge>
             }
-            <div class="layout-margin-right-xs" kbqOverflowItemsResult>
+            <div class="kbq-layout-margin-right-xs" kbqOverflowItemsResult>
                 {{ t().andMore(kbqOverflowItems.hiddenItemIDs().size) }}
             </div>
         </div>

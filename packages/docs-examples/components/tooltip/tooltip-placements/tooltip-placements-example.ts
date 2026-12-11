@@ -11,7 +11,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'tooltip-placements-example',
     imports: [KbqToolTipModule, KbqButtonModule],
     template: `
-        <div class="layout-row layout-gap-l layout-align-center-center">
+        <div class="kbq-layout-row kbq-layout-gap-l kbq-layout-align-center-center">
             <button
                 kbq-button
                 type="button"
@@ -37,7 +37,7 @@ import { TRANSLATIONS } from './l10n';
 
         <br />
 
-        <div class="layout-row layout-gap-l layout-align-space-between">
+        <div class="kbq-layout-row kbq-layout-gap-l kbq-layout-align-space-between">
             <button
                 kbq-button
                 type="button"
@@ -60,7 +60,7 @@ import { TRANSLATIONS } from './l10n';
 
         <br />
 
-        <div class="layout-row layout-gap-l layout-align-space-between">
+        <div class="kbq-layout-row kbq-layout-gap-l kbq-layout-align-space-between">
             <button kbq-button type="button" kbqPlacement="left" [kbqTooltip]="tooltipText()" [kbqTooltipArrow]="true">
                 left
             </button>
@@ -71,7 +71,7 @@ import { TRANSLATIONS } from './l10n';
 
         <br />
 
-        <div class="layout-row layout-gap-l layout-align-space-between">
+        <div class="kbq-layout-row kbq-layout-gap-l kbq-layout-align-space-between">
             <button
                 kbq-button
                 type="button"
@@ -94,7 +94,7 @@ import { TRANSLATIONS } from './l10n';
 
         <br />
 
-        <div class="layout-row layout-gap-l layout-align-center-center">
+        <div class="kbq-layout-row kbq-layout-gap-l kbq-layout-align-center-center">
             <button
                 kbq-button
                 type="button"

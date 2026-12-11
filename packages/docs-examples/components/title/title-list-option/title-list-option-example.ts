@@ -19,8 +19,8 @@ import { KbqTitleModule } from '@koobiq/components/title';
         <kbq-list-selection class="example-title-list" [(ngModel)]="selected">
             @for (server of servers; track server.value) {
                 <kbq-list-option [value]="server.value">
-                    <div kbq-title class="layout-row layout-align-space-between-center">
-                        <div #kbqTitleContainer class="layout-column example-title-list__text">
+                    <div kbq-title class="kbq-layout-row kbq-layout-align-space-between-center">
+                        <div #kbqTitleContainer class="kbq-layout-column example-title-list__text">
                             <div #kbqTitleText class="server__name kbq-truncate-line">{{ server.name }}</div>
 
                             <div #kbqTitleText kbq-list-option-caption class="server__description kbq-truncate-line">

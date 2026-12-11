@@ -20,7 +20,7 @@ import { TRANSLATIONS } from './l10n';
         FormsModule
     ],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m layout-margin-right-m" [(ngModel)]="viewAll">
+        <kbq-toggle class="kbq-layout-margin-bottom-m kbq-layout-margin-right-m" [(ngModel)]="viewAll">
             {{ t().showAll }}
         </kbq-toggle>
         <kbq-toggle [(ngModel)]="filled">{{ t().filled }}</kbq-toggle>

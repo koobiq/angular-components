@@ -12,7 +12,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'dl-vertical-example',
     imports: [KbqDl, KbqDt, KbqDd, KbqToggleModule, FormsModule],
     template: `
-        <div class="layout-row layout-align-center-center">
+        <div class="kbq-layout-row kbq-layout-align-center-center">
             <kbq-toggle [(ngModel)]="vertical">Vertical</kbq-toggle>
         </div>
 

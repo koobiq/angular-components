@@ -750,6 +750,7 @@ const structure: DocsStructure = makeStructure({
                     },
                     path: 'packages/components/core/styles',
                     svgPreview: 'layout flex',
+                    isUpdated: expiresAt('2027-01-10'),
                     hasApi: false,
                     hasExamples: false
                 },

@@ -24,7 +24,7 @@ import { TRANSLATIONS } from './l10n';
 
             <kbq-dt>{{ t().tags }}</kbq-dt>
             <kbq-dd>
-                <div class="layout-row layout-wrap layout-gap-xxs">
+                <div class="kbq-layout-row kbq-layout-wrap kbq-layout-gap-xxs">
                     <kbq-badge>{{ t().tagPhishing }}</kbq-badge>
                     <kbq-badge>{{ t().tagMalware }}</kbq-badge>
                     <kbq-badge>{{ t().tagWorkstation }}</kbq-badge>

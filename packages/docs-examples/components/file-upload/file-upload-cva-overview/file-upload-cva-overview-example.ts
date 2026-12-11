@@ -17,9 +17,9 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <div class="kbq-form-horizontal">
-            <div class="kbq-form__row layout-margin-bottom-m">
-                <label class="kbq-form__label flex-20">{{ t().singleWithFormControl }}</label>
-                <kbq-file-upload class="kbq-form__control flex-80" [formControl]="control">
+            <div class="kbq-form__row kbq-layout-margin-bottom-m">
+                <label class="kbq-form__label kbq-flex-20">{{ t().singleWithFormControl }}</label>
+                <kbq-file-upload class="kbq-form__control kbq-flex-80" [formControl]="control">
                     <i kbq-icon="kbq-file-o_16"></i>
                 </kbq-file-upload>
             </div>

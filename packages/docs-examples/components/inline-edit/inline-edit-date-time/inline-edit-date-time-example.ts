@@ -30,7 +30,7 @@ import { TRANSLATIONS } from './l10n';
         <kbq-inline-edit showActions (saved)="update()" (modeChange)="onModeChange($event)">
             <kbq-label>{{ t().label }}</kbq-label>
 
-            <div class="layout-row layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
+            <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
                 @if (displayValue()) {
                     {{ displayValue() }}
                 } @else {

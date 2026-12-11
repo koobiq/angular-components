@@ -102,7 +102,7 @@ export class DevDocsExamples {}
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        class: 'layout-column layout-align-center-center'
+        class: 'kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class DevApp {

@@ -10,20 +10,20 @@ import { KbqSplitter, KbqSplitterPanel } from '@koobiq/components/splitter';
     template: `
         <kbq-splitter class="example-splitter" appearance="transparent">
             <kbq-splitter-panel minSize="125">
-                <div class="example-splitter-panel-content layout-margin-right-s">
+                <div class="example-splitter-panel-content kbq-layout-margin-right-s">
                     Panel 1
                     <small>min: 125px</small>
                 </div>
             </kbq-splitter-panel>
             <kbq-splitter-panel size="30%" minSize="150" maxSize="30vw">
-                <div class="example-splitter-panel-content layout-margin-left-s layout-margin-right-s">
+                <div class="example-splitter-panel-content kbq-layout-margin-left-s kbq-layout-margin-right-s">
                     Panel 2
                     <small>size: 30%</small>
                     <small>min: 150px, max: 30vw</small>
                 </div>
             </kbq-splitter-panel>
             <kbq-splitter-panel minSize="125">
-                <div class="example-splitter-panel-content layout-margin-left-s">
+                <div class="example-splitter-panel-content kbq-layout-margin-left-s">
                     Panel 3
                     <small>min: 125px</small>
                 </div>

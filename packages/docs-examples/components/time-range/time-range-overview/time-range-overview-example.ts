@@ -25,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-row layout-align-center-center layout-gap-xxs'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-xxs'
     }
 })
 export class TimeRangeOverviewExample {

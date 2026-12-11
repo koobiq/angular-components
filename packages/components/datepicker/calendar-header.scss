@@ -18,6 +18,14 @@
     flex-direction: row;
 }
 
+.kbq-calendar-header__select-group [kbq-select-matcher] {
+    padding-right: var(--kbq-size-xs);
+
+    .kbq-icon {
+        padding-left: var(--kbq-size-3xs);
+    }
+}
+
 .kbq-calendar-select-panel {
     min-width: 98% !important;
     margin-top: 2px;

@@ -12,7 +12,7 @@ import { DocsLocaleState } from 'src/app/services/locale';
     template: `
         <h1 class="docs-page-not-found__title kbq-display-compact">{{ t('pageNotFound') }}</h1>
 
-        <a class="layout-margin-top-s" kbqLink routerLink="/">
+        <a class="kbq-layout-margin-top-s" kbqLink routerLink="/">
             {{ t('goToMainPage') }}
         </a>
     `,

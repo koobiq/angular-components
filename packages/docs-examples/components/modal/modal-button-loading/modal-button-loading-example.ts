@@ -45,12 +45,12 @@ type CheckResult = 'success' | 'error';
         </ng-template>
 
         <ng-template #footer>
-            <div class="layout-row flex-grow layout-align-space-between-center">
+            <div class="kbq-layout-row kbq-flex-grow kbq-layout-align-space-between-center">
                 <div>
                     <button type="button" color="contrast" kbq-button kbq-modal-main-action (click)="save()">
                         {{ t().save }}
                     </button>
-                    <button type="button" class="layout-margin-left-m" kbq-button (click)="close()">
+                    <button type="button" class="kbq-layout-margin-left-m" kbq-button (click)="close()">
                         {{ t().cancel }}
                     </button>
                 </div>

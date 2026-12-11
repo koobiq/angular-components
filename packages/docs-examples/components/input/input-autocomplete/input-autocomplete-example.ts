@@ -34,7 +34,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-gap-l layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-gap-l kbq-layout-align-center-center'
     }
 })
 export class InputAutocompleteExample {

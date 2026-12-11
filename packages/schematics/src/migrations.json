@@ -435,6 +435,11 @@
             "version": "21.3.0-0",
             "description": "Reports legacy non-native interactive hosts of kbq-icon-button, kbqLink/kbq-link and kbqTagRemove, including hosts that already listen for Enter or Space by hand. An icon button or a link on an element other than a button (and, for a link, other than a label) that handles (click) or (keydown) is reported, unless it is an anchor with href or routerLink. A kbqTagRemove that is not a button, and a button that also carries kbq-icon (which hides the button from assistive technology), are reported too. Warn-only: the host is left unchanged, because rewriting the tag can break template references, CSS selectors, custom handlers or a decorative kbq-icon on the same element. The recommended hosts are a button with type=button for an icon action or a link action, an anchor with href for navigation, and a button with type=button and kbqTagRemove whose icon is a nested i. Nothing in the library changes a button type at runtime, so an existing submit or reset button stays one.",
             "factory": "./migrations/native-interactive-hosts/index"
+        },
+        "layout-class-prefix": {
+            "version": "21.3.0-0",
+            "description": "Adds the kbq- prefix to static Koobiq layout utility classes in templates and Angular host metadata.",
+            "factory": "./migrations/layout-class-prefix/index#onUpdate"
         }
     }
 }

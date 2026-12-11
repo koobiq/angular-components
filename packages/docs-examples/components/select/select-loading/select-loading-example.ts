@@ -128,8 +128,8 @@ export class SelectFacade {
         KbqButtonModule
     ],
     template: `
-        <div class="layout-column layout-align-center-start layout-gap-l">
-            <div class="layout-column layout-gap-xs">
+        <div class="kbq-layout-column kbq-layout-align-center-start kbq-layout-gap-l">
+            <div class="kbq-layout-column kbq-layout-gap-xs">
                 Option Loading Time
                 <kbq-button-toggle-group [ngModel]="100" (ngModelChange)="facade.setDelay($event)">
                     <kbq-button-toggle [value]="100">100 ms</kbq-button-toggle>
@@ -201,7 +201,7 @@ export class SelectFacade {
     providers: [SelectFacade, OptionsApiService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class SelectLoadingExample {

@@ -117,8 +117,8 @@ export const DATA_OBJECT = [
         KbqPseudoCheckboxModule
     ],
     template: `
-        <div class="layout-row">
-            <div class="flex-30">
+        <div class="kbq-layout-row">
+            <div class="kbq-flex-30">
                 <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl" [(ngModel)]="modelValue">
                     <kbq-tree-option
                         *kbqTreeNodeDef="let node"
@@ -144,8 +144,8 @@ export const DATA_OBJECT = [
                 </kbq-tree-selection>
             </div>
 
-            <div class="layout-padding-left-l layout-padding-right-l flex-70">
-                <div class="kbq-subheading layout-padding-bottom-s">{{ modelValue.name }}</div>
+            <div class="kbq-layout-padding-left-l kbq-layout-padding-right-l kbq-flex-70">
+                <div class="kbq-subheading kbq-layout-padding-bottom-s">{{ modelValue.name }}</div>
                 <div class="kbq-text-normal">{{ modelValue.description }}</div>
             </div>
         </div>

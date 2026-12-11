@@ -445,6 +445,7 @@ this.keyManager = new FocusKeyManager(this.items)
 
 ```scss
 @use '@koobiq/components' as components;
+@use '@koobiq/components/layout-flex';
 @use '@koobiq/components/core/styles/visual';
 
 // Общие стили: overlay, скрытый для глаз текст, индикатор загрузки.
@@ -456,7 +457,6 @@ this.keyManager = new FocusKeyManager(this.items)
 // Классы типографики.
 @include components.koobiq-typography();
 
-// Базовые стили страницы и раскладка по контрольным точкам.
+// Базовые стили страницы.
 @include visual.body-html();
-@include visual.layouts-for-breakpoint();
 ```

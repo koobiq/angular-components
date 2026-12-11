@@ -13,7 +13,7 @@ import { KbqIconModule } from '@koobiq/components/icon';
     selector: 'file-upload-single-with-signal-example',
     imports: [KbqIconModule, KbqSingleFileUploadComponent, KbqMultipleFileUploadComponent],
     template: `
-        <div class="layout-margin-bottom-l">
+        <div class="kbq-layout-margin-bottom-l">
             <kbq-file-upload [file]="file()" (fileChange)="onSingleChange($event)">
                 <i kbq-icon="kbq-file-o_16"></i>
             </kbq-file-upload>

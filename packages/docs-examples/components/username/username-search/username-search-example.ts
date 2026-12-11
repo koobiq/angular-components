@@ -120,7 +120,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-margin-5xl'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-margin-5xl'
     }
 })
 export class UsernameSearchExample {

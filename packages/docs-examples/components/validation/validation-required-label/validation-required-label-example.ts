@@ -89,7 +89,7 @@ import { TRANSLATIONS } from './l10n';
                     </kbq-form-field>
                 </div>
 
-                <div class="kbq-form__row layout-margin-bottom-xxl">
+                <div class="kbq-form__row kbq-layout-margin-bottom-xxl">
                     <kbq-form-field horizontal labelClass="flex-25" contentClass="flex-75">
                         <kbq-label>{{ t().comment }}</kbq-label>
                         <textarea formControlName="comment" kbqTextarea></textarea>
@@ -97,8 +97,8 @@ import { TRANSLATIONS } from './l10n';
                 </div>
 
                 <div class="kbq-form__row">
-                    <div class="flex-25"></div>
-                    <div class="flex-75">
+                    <div class="kbq-flex-25"></div>
+                    <div class="kbq-flex-75">
                         <button color="contrast" kbq-button type="submit">{{ t().submit }}</button>
                     </div>
                 </div>
@@ -121,7 +121,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class ValidationRequiredLabelExample {

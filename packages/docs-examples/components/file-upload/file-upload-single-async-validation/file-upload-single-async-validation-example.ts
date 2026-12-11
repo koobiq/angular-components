@@ -79,7 +79,7 @@ function maxLinesValidator(maxLines: number): AsyncValidatorFn {
         <form [formGroup]="form" (ngSubmit)="onSubmit()">
             <kbq-file-upload
                 #kbqFileUpload
-                class="layout-margin-bottom-s"
+                class="kbq-layout-margin-bottom-s"
                 formControlName="fileUpload"
                 progressMode="indeterminate"
                 [errorStateMatcher]="errorStateMatcher"
@@ -109,7 +109,7 @@ function maxLinesValidator(maxLines: number): AsyncValidatorFn {
                 <kbq-hint>{{ t().onlyTxtWithLines(maxLines) }}</kbq-hint>
             </kbq-file-upload>
 
-            <button class="layout-margin-top-m" kbq-button type="submit" [disabled]="form.pending">Submit</button>
+            <button class="kbq-layout-margin-top-m" kbq-button type="submit" [disabled]="form.pending">Submit</button>
         </form>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

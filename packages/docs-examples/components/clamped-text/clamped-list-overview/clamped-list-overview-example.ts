@@ -14,12 +14,12 @@ import { KbqLink, KbqLinkPrefix } from '@koobiq/components/link';
         <div
             #clampedList="kbqClampedList"
             kbqClampedList
-            class="layout-column layout-gap-xxs"
+            class="kbq-layout-column kbq-layout-gap-xxs"
             [items]="items"
             (isCollapsedChange)="focusWhenExpanded($event)"
         >
             @for (item of clampedList.visibleItems(); track item.id) {
-                <div class="layout-row layout-align-space-between-start">
+                <div class="kbq-layout-row kbq-layout-align-space-between-start">
                     <a kbqLink target="_blank" [href]="item.url">
                         {{ item.name }}
                     </a>

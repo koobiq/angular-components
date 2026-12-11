@@ -10,7 +10,7 @@
     @for (category of structureCategories; track category) {
         <div class="docs-welcome__category">
             <h2 class="docs-welcome__category-title kbq-title">{{ category.name[locale()] }}</h2>
-            <div class="docs-welcome__category-items layout-row layout-margin-top-l">
+            <div class="docs-welcome__category-items kbq-layout-row kbq-layout-margin-top-l">
                 @let theme = currentTheme();
 
                 @for (item of category.items; track item) {

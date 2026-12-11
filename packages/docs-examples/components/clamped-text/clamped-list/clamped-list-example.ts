@@ -12,11 +12,11 @@ import { TRANSLATIONS } from './l10n';
     selector: 'clamped-list-example',
     imports: [KbqClampedList, KbqClampedListTrigger, KbqLink, LowerCasePipe],
     template: `
-        <div class="layout-margin-bottom-l layout-margin-top-l">
+        <div class="kbq-layout-margin-bottom-l kbq-layout-margin-top-l">
             <div
                 #clampedList="kbqClampedList"
                 kbqClampedList
-                class="layout-row layout-wrap"
+                class="kbq-layout-row kbq-layout-wrap"
                 [items]="countries()"
                 [(isCollapsed)]="collapsed"
             >

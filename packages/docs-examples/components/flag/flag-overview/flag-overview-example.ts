@@ -12,7 +12,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'flag-overview-example',
     imports: [KbqFlag],
     template: `
-        <div class="layout-row layout-wrap layout-align-center-center layout-gap-m example-flag-grid">
+        <div class="kbq-layout-row kbq-layout-wrap kbq-layout-align-center-center kbq-layout-gap-m example-flag-grid">
             @for (country of countries(); track country.name) {
                 <kbq-flag [label]="country.name" [svg]="country.svg" />
             }
@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center layout-gap-m'
+        class: 'kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-m'
     }
 })
 export class FlagOverviewExample {

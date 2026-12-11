@@ -44,6 +44,7 @@ New versions include improvements but also contain **breaking changes**; they mu
 - **21.2.0**: the keycode constants in `core` are deprecated re-exports of `@angular/cdk/keycodes` — import them from the CDK; the re-export is removed in 22.0.0.
 - **21.3.0**: standalone button and badge imports.
 - **21.3.0**: native buttons and links for icon-button, link and tag-remove actions.
+- **21.3.0**: prefix the flex layout utility classes.
 
 ### Upgrade to 18.5.3
 
@@ -3719,6 +3720,16 @@ ng g @koobiq/components:native-interactive-hosts --project "<your project>"
 ```
 
 It reports the hosts above and rewrites nothing. `ignoreWithDirectives` for `click-events-have-key-events` stays until the remaining templates have moved.
+
+### Layout utility classes (21.3.0)
+
+{/* migration-step-components(layout-flex) */}
+
+Add `@use '@koobiq/components/layout-flex';` to your global Sass stylesheet. If you already include the default classes with `@include visual.layouts-for-breakpoint()`, replace that call with the `@use` rule. The migration prefixes static layout classes in templates and host metadata. Review custom styles, class queries, dynamic class names and named breakpoints manually. The old names remain supported throughout 21.x.
+
+```bash
+ng g @koobiq/components:layout-class-prefix --project "<your project>"
+```
 
 ### After the migration
 

@@ -226,6 +226,7 @@ describe(DocsStackblitzWriter.name, () => {
             ]
         });
 
+        expect(css).toContain('.kbq-layout-row');
         expect(css).toContain('.layout-row');
     });
 

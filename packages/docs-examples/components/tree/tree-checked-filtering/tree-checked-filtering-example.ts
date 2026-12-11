@@ -170,7 +170,7 @@ abstract class TreeParams {
         <kbq-form-field>
             <input kbqInput type="text" [(ngModel)]="filterValue" (ngModelChange)="onFilterChange($event)" />
         </kbq-form-field>
-        <div class="layout-margin-top-4xl">
+        <div class="kbq-layout-margin-top-4xl">
             <kbq-button-toggle-group #group1="kbqButtonToggleGroup" (change)="onToggleClick($event)">
                 <kbq-button-toggle [checked]="true" [value]="treeStates.ALL">
                     <i kbq-icon="kbq-bell_16"></i>

@@ -14,7 +14,7 @@ import { TRANSLATIONS } from './l10n';
     template: `
         @for (color of colors; track color) {
             <div class="icon-button-style-example__style-container">
-                <div class="kbq-text-compact layout-margin-bottom-m icon-button-style-example__style-label">
+                <div class="kbq-text-compact kbq-layout-margin-bottom-m icon-button-style-example__style-label">
                     {{ color | titlecase }}
                 </div>
 
@@ -48,7 +48,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-left-center layout-gap-3xl'
+        class: 'kbq-layout-row kbq-layout-gap-3xl'
     }
 })
 export class IconButtonStyleExample {

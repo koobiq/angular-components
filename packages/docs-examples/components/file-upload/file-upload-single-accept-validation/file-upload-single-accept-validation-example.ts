@@ -20,7 +20,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <form [formGroup]="formGroup">
-            <kbq-file-upload class="layout-margin-bottom-s" formControlName="fileControl" [accept]="accept">
+            <kbq-file-upload class="kbq-layout-margin-bottom-s" formControlName="fileControl" [accept]="accept">
                 @if (!formGroup.get('fileControl')?.errors) {
                     <i kbq-icon="kbq-file-o_16"></i>
                 } @else {

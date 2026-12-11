@@ -104,7 +104,7 @@ export class DocsNameFormComponent {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row layout-gap-l'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row kbq-layout-gap-l'
     }
 })
 export class ValidationOnOpenExample {

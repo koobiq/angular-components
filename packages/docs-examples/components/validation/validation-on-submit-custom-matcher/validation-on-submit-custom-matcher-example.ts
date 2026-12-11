@@ -33,14 +33,14 @@ import { TRANSLATIONS } from './l10n';
                     </kbq-form-field>
                 </div>
 
-                <div class="kbq-form__row layout-margin-bottom-xxl">
+                <div class="kbq-form__row kbq-layout-margin-bottom-xxl">
                     <kbq-form-field>
                         <kbq-label>{{ t().lastName }}</kbq-label>
                         <input formControlName="lastName" kbqInput />
                     </kbq-form-field>
                 </div>
 
-                <div class="kbq-form__row layout-align-start-start">
+                <div class="kbq-form__row kbq-layout-align-start-start">
                     <button
                         color="contrast"
                         kbq-button
@@ -64,7 +64,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-column'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-column'
     }
 })
 export class ValidationOnSubmitCustomMatcherExample {

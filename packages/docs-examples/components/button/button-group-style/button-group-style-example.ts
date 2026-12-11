@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         @for (style of buttonStyles; track style) {
-            <div class="layout-row layout-gap-xl">
+            <div class="kbq-layout-row kbq-layout-gap-xl">
                 <div kbq-button-group [color]="style.color" [kbqStyle]="style.appearance">
                     @for (item of data(); track item) {
                         <button kbq-button type="button">
@@ -37,7 +37,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center layout-gap-xl'
+        class: 'kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-xl'
     }
 })
 export class ButtonGroupStyleExample {

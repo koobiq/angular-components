@@ -26,7 +26,11 @@ import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobi
             <div [kbqResizer]="[0, 0]" (sizeChange)="sizeChanged($event)"></div>
 
             <!-- right -->
-            <div class="layout-row layout-align-end-center" [kbqResizer]="[1, 0]" (sizeChange)="sizeChanged($event)">
+            <div
+                class="kbq-layout-row kbq-layout-align-end-center"
+                [kbqResizer]="[1, 0]"
+                (sizeChange)="sizeChanged($event)"
+            >
                 <i kbq-icon="kbq-arrow-right_16"></i>
             </div>
 
@@ -34,12 +38,20 @@ import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobi
             <div [kbqResizer]="[0, 0]" (sizeChange)="sizeChanged($event)"></div>
 
             <!-- down -->
-            <div class="layout-row layout-align-center-end" [kbqResizer]="[0, 1]" (sizeChange)="sizeChanged($event)">
+            <div
+                class="kbq-layout-row kbq-layout-align-center-end"
+                [kbqResizer]="[0, 1]"
+                (sizeChange)="sizeChanged($event)"
+            >
                 <i kbq-icon="kbq-arrow-down_16"></i>
             </div>
 
             <!-- right-down -->
-            <div class="layout-row layout-align-end-end" [kbqResizer]="[1, 1]" (sizeChange)="sizeChanged($event)">
+            <div
+                class="kbq-layout-row kbq-layout-align-end-end"
+                [kbqResizer]="[1, 1]"
+                (sizeChange)="sizeChanged($event)"
+            >
                 <i kbq-icon="kbq-arrow-down-right_16"></i>
             </div>
         </div>

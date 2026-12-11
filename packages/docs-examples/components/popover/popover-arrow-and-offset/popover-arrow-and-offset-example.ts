@@ -29,11 +29,11 @@ import { TRANSLATIONS } from './l10n';
         KbqInputModule
     ],
     template: `
-        <div class="layout-row layout-align-space-around-center">
-            <div class="layout-row layout-align-center-center">
+        <div class="kbq-layout-row kbq-layout-align-space-around-center">
+            <div class="kbq-layout-row kbq-layout-align-center-center">
                 <ng-template #customContent>
                     <div [style.width.px]="400">
-                        <div class="layout-margin-bottom-s">{{ t().wonder }}</div>
+                        <div class="kbq-layout-margin-bottom-s">{{ t().wonder }}</div>
                         <kbq-form-field>
                             <input kbqInput placeholder="Interesting thought" />
                         </kbq-form-field>
@@ -41,7 +41,7 @@ import { TRANSLATIONS } from './l10n';
                 </ng-template>
 
                 <ng-template #customFooter>
-                    <div class="layout-row layout-wrap layout-gap-l">
+                    <div class="kbq-layout-row kbq-layout-wrap kbq-layout-gap-l">
                         <button color="contrast" kbq-button type="button" (click)="kbqPopover.hide(0)">
                             {{ t().save }}
                         </button>

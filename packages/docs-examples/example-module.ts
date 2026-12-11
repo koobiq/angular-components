@@ -4641,69 +4641,20 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "input-without-borders-example.ts",
     "importPath": "components/input"
   },
-  "layout-flex-alignment": {
-    "packagePath": "components/layout-flex/layout-flex-alignment",
-    "title": "Layout-flex alignment",
-    "componentName": "LayoutFlexAlignmentExample",
+  "layout-flex-playground": {
+    "packagePath": "components/layout-flex/layout-flex-playground",
+    "title": "Flex layout playground",
+    "componentName": "LayoutFlexPlaygroundExample",
     "files": [
-      "layout-flex-alignment-example.ts",
-      "layout-flex-alignment-example.css"
+      "layout-flex-playground-example.ts",
+      "layout-flex-playground-example.css"
     ],
-    "localImportFiles": [],
-    "selector": "layout-flex-alignment-example",
-    "primaryFile": "layout-flex-alignment-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-behaviour-modifiers": {
-    "packagePath": "components/layout-flex/layout-flex-behaviour-modifiers",
-    "title": "Layout-flex behaviour modifiers",
-    "componentName": "LayoutFlexBehaviourModifiersExample",
-    "files": [
-      "layout-flex-behaviour-modifiers-example.ts",
-      "layout-flex-behaviour-modifiers-example.css"
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
     ],
-    "localImportFiles": [],
-    "selector": "layout-flex-behaviour-modifiers-example",
-    "primaryFile": "layout-flex-behaviour-modifiers-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-offsets": {
-    "packagePath": "components/layout-flex/layout-flex-offsets",
-    "title": "Layout-flex offsets",
-    "componentName": "LayoutFlexOffsetsExample",
-    "files": [
-      "layout-flex-offsets-example.ts",
-      "layout-flex-offsets-example.css"
-    ],
-    "localImportFiles": [],
-    "selector": "layout-flex-offsets-example",
-    "primaryFile": "layout-flex-offsets-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-order": {
-    "packagePath": "components/layout-flex/layout-flex-order",
-    "title": "Layout-flex order",
-    "componentName": "LayoutFlexOrderExample",
-    "files": [
-      "layout-flex-order-example.ts",
-      "layout-flex-order-example.css"
-    ],
-    "localImportFiles": [],
-    "selector": "layout-flex-order-example",
-    "primaryFile": "layout-flex-order-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-overview": {
-    "packagePath": "components/layout-flex/layout-flex-overview",
-    "title": "Layout-flex",
-    "componentName": "LayoutFlexOverviewExample",
-    "files": [
-      "layout-flex-overview-example.ts",
-      "layout-flex-overview-example.css"
-    ],
-    "localImportFiles": [],
-    "selector": "layout-flex-overview-example",
-    "primaryFile": "layout-flex-overview-example.ts",
+    "selector": "layout-flex-playground-example",
+    "primaryFile": "layout-flex-playground-example.ts",
     "importPath": "components/layout-flex"
   },
   "link-application": {
@@ -10799,11 +10750,7 @@ export type LiveExampleId =
   | 'input-with-cleaner'
   | 'input-with-mask'
   | 'input-without-borders'
-  | 'layout-flex-alignment'
-  | 'layout-flex-behaviour-modifiers'
-  | 'layout-flex-offsets'
-  | 'layout-flex-order'
-  | 'layout-flex-overview'
+  | 'layout-flex-playground'
   | 'link-application'
   | 'link-disabled'
   | 'link-external'

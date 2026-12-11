@@ -49,7 +49,7 @@ type ExampleAction = {
                         color="contrast"
                         kbq-button
                         [kbqOverflowItem]="action.id"
-                        [class.layout-margin-left-xxs]="!$first"
+                        [class.kbq-layout-margin-left-xxs]="!$first"
                         (click)="onAction(action)"
                     >
                         <i kbq-icon [class]="action.icon"></i>

@@ -22,7 +22,7 @@ import { TRANSLATIONS } from './l10n';
         KbqTextareaModule
     ],
     template: `
-        <div class="example-delay layout-column layout-gap-xs layout-margin-bottom-l">
+        <div class="example-delay kbq-layout-column kbq-layout-gap-xs kbq-layout-margin-bottom-l">
             Server response time
             <kbq-button-toggle-group [ngModel]="delay()" (ngModelChange)="delay.set($event)">
                 @for (option of delayOptions; track option) {
@@ -76,7 +76,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class InlineEditSaveProgressExample {

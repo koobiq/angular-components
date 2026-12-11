@@ -11,13 +11,13 @@ import { TRANSLATIONS } from './l10n';
     selector: 'tabs-underlined-example',
     imports: [KbqTabsModule, KbqIconModule],
     template: `
-        <kbq-tab-group class="layout-margin-bottom-l" underlined>
+        <kbq-tab-group class="kbq-layout-margin-bottom-l" underlined>
             @for (tab of tabs(); track tab) {
                 <kbq-tab [label]="tab" />
             }
         </kbq-tab-group>
 
-        <kbq-tab-group class="layout-margin-bottom-l" underlined>
+        <kbq-tab-group class="kbq-layout-margin-bottom-l" underlined>
             @for (tab of tabs(); track tab) {
                 <kbq-tab>
                     <ng-template kbqTabLabel>

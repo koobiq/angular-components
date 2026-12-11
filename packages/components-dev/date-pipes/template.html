@@ -12,13 +12,13 @@
             pipes below re-render on a locale or time zone change. The unprefixed ones are pure and stay as they were
             rendered first.
         </p>
-        <div class="layout-row dev-row-border">
-            <div class="flex">kbqAbsoluteLongDateTime</div>
-            <div class="flex">{{ obj.absolute.long.dateTime.currentYear | kbqAbsoluteLongDateTime }}</div>
+        <div class="kbq-layout-row dev-row-border">
+            <div class="kbq-flex">kbqAbsoluteLongDateTime</div>
+            <div class="kbq-flex">{{ obj.absolute.long.dateTime.currentYear | kbqAbsoluteLongDateTime }}</div>
         </div>
-        <div class="layout-row dev-row-border">
-            <div class="flex">absoluteLongDateTime (pure)</div>
-            <div class="flex">{{ obj.absolute.long.dateTime.currentYear | absoluteLongDateTime }}</div>
+        <div class="kbq-layout-row dev-row-border">
+            <div class="kbq-flex">absoluteLongDateTime (pure)</div>
+            <div class="kbq-flex">{{ obj.absolute.long.dateTime.currentYear | absoluteLongDateTime }}</div>
         </div>
     </div>
     <br />
@@ -26,67 +26,67 @@
     <div class="dev-container">
         <h3>Long format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDate (current year)</div>
-                <div class="flex">{{ obj.absolute.long.date.currentYear | absoluteLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDate (current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.long.date.currentYear | absoluteLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDate (current year forced shown)</div>
-                <div class="flex">{{ obj.absolute.long.date.currentYear | absoluteLongDate: true }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDate (current year forced shown)</div>
+                <div class="kbq-flex">{{ obj.absolute.long.date.currentYear | absoluteLongDate: true }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDate (not current year)</div>
-                <div class="flex">{{ obj.absolute.long.date.notCurrentYear | absoluteLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDate (not current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.long.date.notCurrentYear | absoluteLongDate }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (from SQL)</div>
-                <div class="flex">{{ publishedAt | absoluteLongDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (from SQL)</div>
+                <div class="kbq-flex">{{ publishedAt | absoluteLongDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (current year)</div>
-                <div class="flex">{{ obj.absolute.long.dateTime.currentYear | absoluteLongDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.long.dateTime.currentYear | absoluteLongDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.long.dateTime.currentYear | absoluteLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (current year forced shown) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (current year forced shown) (with seconds)</div>
+                <div class="kbq-flex">
                     {{
                         obj.absolute.long.dateTime.currentYear | absoluteLongDateTime: { seconds: true, currYear: true }
                     }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.long.dateTime.currentYear | absoluteLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (not current year)</div>
-                <div class="flex">{{ obj.absolute.long.dateTime.notCurrentYear | absoluteLongDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (not current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.long.dateTime.notCurrentYear | absoluteLongDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (not current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (not current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.long.dateTime.notCurrentYear | absoluteLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteLongDateTime (not current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteLongDateTime (not current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.long.dateTime.notCurrentYear | absoluteLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
@@ -95,64 +95,64 @@
     <div class="dev-container">
         <h3>Short format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDate (current year)</div>
-                <div class="flex">{{ obj.absolute.short.date.currentYear | absoluteShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDate (current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.short.date.currentYear | absoluteShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDate (current year forced shown)</div>
-                <div class="flex">{{ obj.absolute.short.date.currentYear | absoluteShortDate: true }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDate (current year forced shown)</div>
+                <div class="kbq-flex">{{ obj.absolute.short.date.currentYear | absoluteShortDate: true }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDate (not current year)</div>
-                <div class="flex">{{ obj.absolute.short.date.notCurrentYear | absoluteShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDate (not current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.short.date.notCurrentYear | absoluteShortDate }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (current year)</div>
-                <div class="flex">{{ obj.absolute.short.dateTime.currentYear | absoluteShortDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.short.dateTime.currentYear | absoluteShortDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.short.dateTime.currentYear | absoluteShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (current year forced shown) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (current year forced shown) (with seconds)</div>
+                <div class="kbq-flex">
                     {{
                         obj.absolute.short.dateTime.currentYear
                             | absoluteShortDateTime: { seconds: true, currYear: true }
                     }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.short.dateTime.currentYear | absoluteShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (not current year)</div>
-                <div class="flex">{{ obj.absolute.short.dateTime.notCurrentYear | absoluteShortDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (not current year)</div>
+                <div class="kbq-flex">{{ obj.absolute.short.dateTime.notCurrentYear | absoluteShortDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (not current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (not current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.short.dateTime.notCurrentYear | absoluteShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">absoluteShortDateTime (not current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">absoluteShortDateTime (not current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.absolute.short.dateTime.notCurrentYear | absoluteShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
@@ -164,170 +164,178 @@
     <div class="dev-container">
         <h3>Long format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Before yesterday (not current year)</div>
-                <div class="flex">{{ obj.relative.long.beforeYesterdayNotCurrentYear | relativeLongDate }}</div>
-            </div>
-            <div class="dev-row-border"></div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Before yesterday (current year)</div>
-                <div class="flex">{{ obj.relative.long.beforeYesterdayCurrentYear | relativeLongDate }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border"></div>
-
-            <div class="layout-row dev-row-border"></div>
-            <div class="dev-row-border"></div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Yesterday</div>
-                <div class="flex">{{ obj.relative.long.yesterday | relativeLongDate }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Yesterday (with seconds)</div>
-                <div class="flex">{{ obj.relative.long.yesterday | relativeLongDateTime: { seconds: true } }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Yesterday (with milliseconds)</div>
-                <div class="flex">{{ obj.relative.long.yesterday | relativeLongDateTime: { milliseconds: true } }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Before yesterday (not current year)</div>
+                <div class="kbq-flex">{{ obj.relative.long.beforeYesterdayNotCurrentYear | relativeLongDate }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Today</div>
-                <div class="flex">{{ obj.relative.long.today | relativeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Before yesterday (current year)</div>
+                <div class="kbq-flex">{{ obj.relative.long.beforeYesterdayCurrentYear | relativeLongDate }}</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Today (with seconds)</div>
-                <div class="flex">{{ obj.relative.long.today | relativeLongDateTime: { seconds: true } }}</div>
+            <div class="kbq-layout-row dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border"></div>
+            <div class="dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Yesterday</div>
+                <div class="kbq-flex">{{ obj.relative.long.yesterday | relativeLongDate }}</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Today (with milliseconds)</div>
-                <div class="flex">{{ obj.relative.long.today | relativeLongDateTime: { milliseconds: true } }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Yesterday (with seconds)</div>
+                <div class="kbq-flex">{{ obj.relative.long.yesterday | relativeLongDateTime: { seconds: true } }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Yesterday (with milliseconds)</div>
+                <div class="kbq-flex">
+                    {{ obj.relative.long.yesterday | relativeLongDateTime: { milliseconds: true } }}
+                </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Tomorrow</div>
-                <div class="flex">{{ obj.relative.long.tomorrow | relativeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Today</div>
+                <div class="kbq-flex">{{ obj.relative.long.today | relativeLongDate }}</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Tomorrow (with seconds)</div>
-                <div class="flex">{{ obj.relative.long.tomorrow | relativeLongDateTime: { seconds: true } }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Today (with seconds)</div>
+                <div class="kbq-flex">{{ obj.relative.long.today | relativeLongDateTime: { seconds: true } }}</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Tomorrow (with milliseconds)</div>
-                <div class="flex">{{ obj.relative.long.tomorrow | relativeLongDateTime: { milliseconds: true } }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Today (with milliseconds)</div>
+                <div class="kbq-flex">{{ obj.relative.long.today | relativeLongDateTime: { milliseconds: true } }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">After tomorrow (current year)</div>
-                <div class="flex">{{ obj.relative.long.afterTomorrowCurrentYear | relativeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Tomorrow</div>
+                <div class="kbq-flex">{{ obj.relative.long.tomorrow | relativeLongDate }}</div>
             </div>
 
-            <div class="layout-row dev-row-border"></div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Tomorrow (with seconds)</div>
+                <div class="kbq-flex">{{ obj.relative.long.tomorrow | relativeLongDateTime: { seconds: true } }}</div>
+            </div>
 
-            <div class="layout-row dev-row-border"></div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Tomorrow (with milliseconds)</div>
+                <div class="kbq-flex">
+                    {{ obj.relative.long.tomorrow | relativeLongDateTime: { milliseconds: true } }}
+                </div>
+            </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">After tomorrow (not current year)</div>
-                <div class="flex">{{ obj.relative.long.afterTomorrowNotCurrentYear | relativeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">After tomorrow (current year)</div>
+                <div class="kbq-flex">{{ obj.relative.long.afterTomorrowCurrentYear | relativeLongDate }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border"></div>
+            <div class="dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">After tomorrow (not current year)</div>
+                <div class="kbq-flex">{{ obj.relative.long.afterTomorrowNotCurrentYear | relativeLongDate }}</div>
             </div>
         </div>
     </div>
     <div class="dev-container">
         <h3>Short format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Before yesterday (not current year)</div>
-                <div class="flex">{{ obj.relative.short.beforeYesterdayNotCurrentYear | relativeShortDate }}</div>
-            </div>
-            <div class="dev-row-border"></div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Before yesterday (current year)</div>
-                <div class="flex">{{ obj.relative.short.beforeYesterdayCurrentYear | relativeShortDate }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border"></div>
-
-            <div class="layout-row dev-row-border"></div>
-            <div class="dev-row-border"></div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Yesterday</div>
-                <div class="flex">{{ obj.relative.short.yesterday | relativeShortDate }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Yesterday (with seconds)</div>
-                <div class="flex">{{ obj.relative.short.yesterday | relativeShortDateTime: { seconds: true } }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border"></div>
-            <div class="dev-row-border"></div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Today</div>
-                <div class="flex">{{ obj.relative.short.today | relativeShortDate }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Today (with seconds)</div>
-                <div class="flex">{{ obj.relative.short.today | relativeShortDateTime: { seconds: true } }}</div>
-            </div>
-
-            <div class="layout-row dev-row-border">
-                <div class="flex">Today (with milliseconds)</div>
-                <div class="flex">{{ obj.relative.short.today | relativeShortDateTime: { milliseconds: true } }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Before yesterday (not current year)</div>
+                <div class="kbq-flex">{{ obj.relative.short.beforeYesterdayNotCurrentYear | relativeShortDate }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Tomorrow</div>
-                <div class="flex">{{ obj.relative.short.tomorrow | relativeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Before yesterday (current year)</div>
+                <div class="kbq-flex">{{ obj.relative.short.beforeYesterdayCurrentYear | relativeShortDate }}</div>
             </div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">Tomorrow (with seconds)</div>
-                <div class="flex">{{ obj.relative.short.tomorrow | relativeShortDateTime: { seconds: true } }}</div>
-            </div>
+            <div class="kbq-layout-row dev-row-border"></div>
 
-            <div class="layout-row dev-row-border"></div>
+            <div class="kbq-layout-row dev-row-border"></div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">After tomorrow (current year)</div>
-                <div class="flex">{{ obj.relative.short.afterTomorrowCurrentYear | relativeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Yesterday</div>
+                <div class="kbq-flex">{{ obj.relative.short.yesterday | relativeShortDate }}</div>
             </div>
 
-            <div class="layout-row dev-row-border"></div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Yesterday (with seconds)</div>
+                <div class="kbq-flex">
+                    {{ obj.relative.short.yesterday | relativeShortDateTime: { seconds: true } }}
+                </div>
+            </div>
 
-            <div class="layout-row dev-row-border"></div>
+            <div class="kbq-layout-row dev-row-border"></div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">After tomorrow (not current year)</div>
-                <div class="flex">{{ obj.relative.short.afterTomorrowNotCurrentYear | relativeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Today</div>
+                <div class="kbq-flex">{{ obj.relative.short.today | relativeShortDate }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Today (with seconds)</div>
+                <div class="kbq-flex">{{ obj.relative.short.today | relativeShortDateTime: { seconds: true } }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Today (with milliseconds)</div>
+                <div class="kbq-flex">
+                    {{ obj.relative.short.today | relativeShortDateTime: { milliseconds: true } }}
+                </div>
+            </div>
+            <div class="dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Tomorrow</div>
+                <div class="kbq-flex">{{ obj.relative.short.tomorrow | relativeShortDate }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">Tomorrow (with seconds)</div>
+                <div class="kbq-flex">{{ obj.relative.short.tomorrow | relativeShortDateTime: { seconds: true } }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border"></div>
+            <div class="dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">After tomorrow (current year)</div>
+                <div class="kbq-flex">{{ obj.relative.short.afterTomorrowCurrentYear | relativeShortDate }}</div>
+            </div>
+
+            <div class="kbq-layout-row dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border"></div>
+            <div class="dev-row-border"></div>
+
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">After tomorrow (not current year)</div>
+                <div class="kbq-flex">{{ obj.relative.short.afterTomorrowNotCurrentYear | relativeShortDate }}</div>
             </div>
         </div>
     </div>
@@ -337,113 +345,113 @@
     <div class="dev-container">
         <h3>Long format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDate (current month)</div>
-                <div class="flex">{{ obj.range.long.date.currentMonth | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDate (current month)</div>
+                <div class="kbq-flex">{{ obj.range.long.date.currentMonth | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDate (not current month)</div>
-                <div class="flex">{{ obj.range.long.date.notCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDate (not current month)</div>
+                <div class="kbq-flex">{{ obj.range.long.date.notCurrentYear | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDate (start date is not in current year)</div>
-                <div class="flex">{{ obj.range.long.date.startsNotCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDate (start date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.long.date.startsNotCurrentYear | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDate (end date is not in current year)</div>
-                <div class="flex">{{ obj.range.long.date.endsNotCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDate (end date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.long.date.endsNotCurrentYear | rangeLongDate }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (the same day, current year)</div>
-                <div class="flex">{{ obj.range.long.dateTime.sameDateCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (the same day, current year)</div>
+                <div class="kbq-flex">{{ obj.range.long.dateTime.sameDateCurrentYear | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (the same day, current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (the same day, current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.sameDateCurrentYear | rangeLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (the same day, current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (the same day, current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.sameDateCurrentYear | rangeLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (the same day, not current year)</div>
-                <div class="flex">{{ obj.range.long.dateTime.sameDateNotCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (the same day, not current year)</div>
+                <div class="kbq-flex">{{ obj.range.long.dateTime.sameDateNotCurrentYear | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (the same day, not current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (the same day, not current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.sameDateNotCurrentYear | rangeLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (the same day, not current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (the same day, not current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.sameDateNotCurrentYear | rangeLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (not current month)</div>
-                <div class="flex">{{ obj.range.long.dateTime.notCurrentMonth | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (not current month)</div>
+                <div class="kbq-flex">{{ obj.range.long.dateTime.notCurrentMonth | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (not current month) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (not current month) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.notCurrentMonth | rangeLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (not current month) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (not current month) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.notCurrentMonth | rangeLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (start date is not in current year)</div>
-                <div class="flex">{{ obj.range.long.dateTime.startsNotCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (start date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.long.dateTime.startsNotCurrentYear | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (start date is not in current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (start date is not in current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.startsNotCurrentYear | rangeLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (start date is not in current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (start date is not in current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.startsNotCurrentYear | rangeLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (end date is not in current year)</div>
-                <div class="flex">{{ obj.range.long.dateTime.endsNotCurrentYear | rangeLongDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (end date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.long.dateTime.endsNotCurrentYear | rangeLongDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (end date is not in current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (end date is not in current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.endsNotCurrentYear | rangeLongDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeLongDateTime (end date is not in current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeLongDateTime (end date is not in current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.long.dateTime.endsNotCurrentYear | rangeLongDateTime: { milliseconds: true } }}
                 </div>
             </div>
@@ -452,108 +460,108 @@
     <div class="dev-container">
         <h3>Middle format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime</div>
-                <div class="flex">{{ obj.range.middle.dateTime.currentYear | rangeMiddleDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime</div>
+                <div class="kbq-flex">{{ obj.range.middle.dateTime.currentYear | rangeMiddleDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.currentYear | rangeMiddleDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.currentYear | rangeMiddleDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (the same day)</div>
-                <div class="flex">{{ obj.range.middle.dateTime.sameDateCurrentYear | rangeMiddleDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (the same day)</div>
+                <div class="kbq-flex">{{ obj.range.middle.dateTime.sameDateCurrentYear | rangeMiddleDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (the same day) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (the same day) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.sameDateCurrentYear | rangeMiddleDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (the same day) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (the same day) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.sameDateCurrentYear | rangeMiddleDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (the same day, not current year)</div>
-                <div class="flex">{{ obj.range.middle.dateTime.sameDateNotCurrentYear | rangeMiddleDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (the same day, not current year)</div>
+                <div class="kbq-flex">{{ obj.range.middle.dateTime.sameDateNotCurrentYear | rangeMiddleDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (the same day, not current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (the same day, not current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.sameDateNotCurrentYear | rangeMiddleDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (the same day, not current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (the same day, not current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.sameDateNotCurrentYear | rangeMiddleDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (not current month)</div>
-                <div class="flex">{{ obj.range.middle.dateTime.notCurrentMonth | rangeMiddleDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (not current month)</div>
+                <div class="kbq-flex">{{ obj.range.middle.dateTime.notCurrentMonth | rangeMiddleDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (not current month) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (not current month) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.notCurrentMonth | rangeMiddleDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (not current month) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (not current month) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.notCurrentMonth | rangeMiddleDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (start date is not in current year)</div>
-                <div class="flex">{{ obj.range.middle.dateTime.startsNotCurrentYear | rangeMiddleDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (start date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.middle.dateTime.startsNotCurrentYear | rangeMiddleDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (start date is not in current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (start date is not in current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.startsNotCurrentYear | rangeMiddleDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (start date is not in current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (start date is not in current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.startsNotCurrentYear | rangeMiddleDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (end date is not in current year)</div>
-                <div class="flex">{{ obj.range.middle.dateTime.endsNotCurrentYear | rangeMiddleDateTime }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (end date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.middle.dateTime.endsNotCurrentYear | rangeMiddleDateTime }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (end date is not in current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (end date is not in current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.endsNotCurrentYear | rangeMiddleDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeMiddleDateTime (end date is not in current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeMiddleDateTime (end date is not in current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.middle.dateTime.endsNotCurrentYear | rangeMiddleDateTime: { milliseconds: true } }}
                 </div>
             </div>
@@ -562,113 +570,113 @@
     <div class="dev-container">
         <h3>Short format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDate (current month)</div>
-                <div class="flex">{{ obj.range.short.date.currentMonth | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDate (current month)</div>
+                <div class="kbq-flex">{{ obj.range.short.date.currentMonth | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDate (not current month)</div>
-                <div class="flex">{{ obj.range.short.date.notCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDate (not current month)</div>
+                <div class="kbq-flex">{{ obj.range.short.date.notCurrentYear | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDate (start date is not in current year)</div>
-                <div class="flex">{{ obj.range.short.date.startsNotCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDate (start date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.short.date.startsNotCurrentYear | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDate (end date is not in current year)</div>
-                <div class="flex">{{ obj.range.short.date.endsNotCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDate (end date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.short.date.endsNotCurrentYear | rangeShortDate }}</div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (the same day, current year)</div>
-                <div class="flex">{{ obj.range.short.dateTime.sameDateCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (the same day, current year)</div>
+                <div class="kbq-flex">{{ obj.range.short.dateTime.sameDateCurrentYear | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (the same day, current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (the same day, current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.sameDateCurrentYear | rangeShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (the same day, current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (the same day, current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.sameDateCurrentYear | rangeShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (the same day, not current year)</div>
-                <div class="flex">{{ obj.range.short.dateTime.sameDateNotCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (the same day, not current year)</div>
+                <div class="kbq-flex">{{ obj.range.short.dateTime.sameDateNotCurrentYear | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (the same day, not current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (the same day, not current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.sameDateNotCurrentYear | rangeShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (the same day, not current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (the same day, not current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.sameDateNotCurrentYear | rangeShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (not current month)</div>
-                <div class="flex">{{ obj.range.short.dateTime.notCurrentMonth | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (not current month)</div>
+                <div class="kbq-flex">{{ obj.range.short.dateTime.notCurrentMonth | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (not current month) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (not current month) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.notCurrentMonth | rangeShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (not current month) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (not current month) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.notCurrentMonth | rangeShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (start date is not in current year)</div>
-                <div class="flex">{{ obj.range.short.dateTime.startsNotCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (start date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.short.dateTime.startsNotCurrentYear | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (start date is not in current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (start date is not in current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.startsNotCurrentYear | rangeShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (start date is not in current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (start date is not in current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.startsNotCurrentYear | rangeShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
             <div class="dev-row-border"></div>
 
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (end date is not in current year)</div>
-                <div class="flex">{{ obj.range.short.dateTime.endsNotCurrentYear | rangeShortDate }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (end date is not in current year)</div>
+                <div class="kbq-flex">{{ obj.range.short.dateTime.endsNotCurrentYear | rangeShortDate }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (end date is not in current year) (with seconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (end date is not in current year) (with seconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.endsNotCurrentYear | rangeShortDateTime: { seconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">rangeShortDateTime (end date is not in current year) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">rangeShortDateTime (end date is not in current year) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.range.short.dateTime.endsNotCurrentYear | rangeShortDateTime: { milliseconds: true } }}
                 </div>
             </div>
@@ -680,120 +688,120 @@
     <div class="dev-container">
         <h3>Shortest format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShortest (seconds)</div>
-                <div class="flex">{{ obj.duration.seconds | kbqDurationShortest }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShortest (seconds)</div>
+                <div class="kbq-flex">{{ obj.duration.seconds | kbqDurationShortest }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShortest (seconds) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShortest (seconds) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.duration.seconds | kbqDurationShortest: { seconds: true, milliseconds: true } }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShortest (minutes and seconds)</div>
-                <div class="flex">{{ obj.duration.minutesSeconds | kbqDurationShortest }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShortest (minutes and seconds)</div>
+                <div class="kbq-flex">{{ obj.duration.minutesSeconds | kbqDurationShortest }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShortest (minutes and seconds) (without seconds)</div>
-                <div class="flex">{{ obj.duration.minutesSeconds | kbqDurationShortest: { seconds: false } }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShortest (minutes and seconds) (without seconds)</div>
+                <div class="kbq-flex">{{ obj.duration.minutesSeconds | kbqDurationShortest: { seconds: false } }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShortest (days and hours)</div>
-                <div class="flex">{{ obj.duration.daysHours | kbqDurationShortest }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShortest (days and hours)</div>
+                <div class="kbq-flex">{{ obj.duration.daysHours | kbqDurationShortest }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShortest (from ISO strings)</div>
-                <div class="flex">{{ iso.duration.daysHours | kbqDurationShortest }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShortest (from ISO strings)</div>
+                <div class="kbq-flex">{{ iso.duration.daysHours | kbqDurationShortest }}</div>
             </div>
         </div>
     </div>
     <div class="dev-container">
         <h3>Long format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (seconds)</div>
-                <div class="flex">{{ obj.duration.seconds | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (seconds)</div>
+                <div class="kbq-flex">{{ obj.duration.seconds | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (minutes and seconds)</div>
-                <div class="flex">{{ obj.duration.minutesSeconds | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (minutes and seconds)</div>
+                <div class="kbq-flex">{{ obj.duration.minutesSeconds | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (hours and minutes)</div>
-                <div class="flex">{{ obj.duration.hoursMinutes | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (hours and minutes)</div>
+                <div class="kbq-flex">{{ obj.duration.hoursMinutes | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (days and hours)</div>
-                <div class="flex">{{ obj.duration.daysHours | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (days and hours)</div>
+                <div class="kbq-flex">{{ obj.duration.daysHours | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (days and hours) (only hours)</div>
-                <div class="flex">{{ obj.duration.daysHours | kbqDurationLong: ['hours'] }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (days and hours) (only hours)</div>
+                <div class="kbq-flex">{{ obj.duration.daysHours | kbqDurationLong: ['hours'] }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (weeks and days)</div>
-                <div class="flex">{{ obj.duration.weeksDays | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (weeks and days)</div>
+                <div class="kbq-flex">{{ obj.duration.weeksDays | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (months and weeks)</div>
-                <div class="flex">{{ obj.duration.monthsWeeks | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (months and weeks)</div>
+                <div class="kbq-flex">{{ obj.duration.monthsWeeks | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (years and months)</div>
-                <div class="flex">{{ obj.duration.yearsMonths | kbqDurationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (years and months)</div>
+                <div class="kbq-flex">{{ obj.duration.yearsMonths | kbqDurationLong }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationLong (years and months) (only years, with fraction)</div>
-                <div class="flex">{{ obj.duration.yearsMonths | kbqDurationLong: ['years'] : true }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationLong (years and months) (only years, with fraction)</div>
+                <div class="kbq-flex">{{ obj.duration.yearsMonths | kbqDurationLong: ['years'] : true }}</div>
             </div>
             <div class="dev-row-border"></div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">durationLong (pure, stale after a locale change)</div>
-                <div class="flex">{{ obj.duration.yearsMonths | durationLong }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">durationLong (pure, stale after a locale change)</div>
+                <div class="kbq-flex">{{ obj.duration.yearsMonths | durationLong }}</div>
             </div>
         </div>
     </div>
     <div class="dev-container">
         <h3>Short format</h3>
         <div>
-            <div class="layout-row dev-row-border">
-                <div class="flex dev-light-text-secondary">Name</div>
-                <div class="flex dev-light-text-secondary">Default locale</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex dev-light-text-secondary">Name</div>
+                <div class="kbq-flex dev-light-text-secondary">Default locale</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShort (seconds)</div>
-                <div class="flex">{{ obj.duration.seconds | kbqDurationShort }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShort (seconds)</div>
+                <div class="kbq-flex">{{ obj.duration.seconds | kbqDurationShort }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShort (seconds) (with milliseconds)</div>
-                <div class="flex">
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShort (seconds) (with milliseconds)</div>
+                <div class="kbq-flex">
                     {{ obj.duration.seconds | kbqDurationShort: ['seconds', 'milliseconds'] }}
                 </div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShort (hours and minutes)</div>
-                <div class="flex">{{ obj.duration.hoursMinutes | kbqDurationShort }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShort (hours and minutes)</div>
+                <div class="kbq-flex">{{ obj.duration.hoursMinutes | kbqDurationShort }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShort (days and hours)</div>
-                <div class="flex">{{ obj.duration.daysHours | kbqDurationShort }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShort (days and hours)</div>
+                <div class="kbq-flex">{{ obj.duration.daysHours | kbqDurationShort }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShort (weeks and days)</div>
-                <div class="flex">{{ obj.duration.weeksDays | kbqDurationShort }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShort (weeks and days)</div>
+                <div class="kbq-flex">{{ obj.duration.weeksDays | kbqDurationShort }}</div>
             </div>
-            <div class="layout-row dev-row-border">
-                <div class="flex">kbqDurationShort (years and months)</div>
-                <div class="flex">{{ obj.duration.yearsMonths | kbqDurationShort }}</div>
+            <div class="kbq-layout-row dev-row-border">
+                <div class="kbq-flex">kbqDurationShort (years and months)</div>
+                <div class="kbq-flex">{{ obj.duration.yearsMonths | kbqDurationShort }}</div>
             </div>
         </div>
     </div>

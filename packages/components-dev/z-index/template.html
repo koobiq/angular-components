@@ -138,7 +138,7 @@
 </kbq-navbar>
 
 <ng-template #controls>
-    <div class="dev-container flex-50">
+    <div class="dev-container kbq-flex-50">
         <button kbq-button class="dev-button" (click)="showManyActonToast(controls)">Show toast</button>
 
         <br />
@@ -227,7 +227,7 @@
 <ng-template #sipanelTemplate>
     <kbq-sidepanel-header [closeable]="true">Sidepanel Template Content</kbq-sidepanel-header>
 
-    <kbq-sidepanel-body cdk-scrollable class="layout-padding">
+    <kbq-sidepanel-body cdk-scrollable>
         <div class="kbq-subheading">Sidepanel Template Body</div>
 
         <ng-container *ngTemplateOutlet="controls" />
