@@ -1185,7 +1185,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tooltip',
                     hasApi: true,
                     apiId: 'tooltip',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-21')
                 },
                 {
                     id: DocsStructureItemId.TopBar,

@@ -5,12 +5,12 @@
 ```ts
 
 import { AfterViewInit } from '@angular/core';
+import * as _angular_core from '@angular/core';
 import { BooleanInput } from '@angular/cdk/coercion';
 import { ElementRef } from '@angular/core';
 import { EventEmitter } from '@angular/core';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { FocusOrigin } from '@angular/cdk/a11y';
-import * as i0 from '@angular/core';
 import { InjectionToken } from '@angular/core';
 import { InputSignal } from '@angular/core';
 import { KbqComponentColors } from '@koobiq/components/core';
@@ -37,6 +37,9 @@ export const KBQ_TOOLTIP_DEFAULT_ENTER_DELAY = 400;
 
 // @public
 export const KBQ_TOOLTIP_DEFAULT_OPTIONS: InjectionToken<KbqTooltipDefaultOptions>;
+
+// @public
+export const KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT: InjectionToken<boolean>;
 
 // @public
 export const KBQ_TOOLTIP_INSTANT_SHOW_WINDOW: InjectionToken<number>;
@@ -96,9 +99,9 @@ export class KbqTooltipComponent extends KbqPopUp implements AfterViewInit {
         modifier: KbqEnumValues<TooltipModifier>;
     }): void;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqTooltipComponent, "kbq-tooltip-component", never, {}, {}, never, never, true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTooltipComponent, "kbq-tooltip-component", never, {}, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTooltipComponent, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTooltipComponent, never>;
 }
 
 // @public
@@ -113,19 +116,19 @@ export class KbqTooltipDelayTracker {
     reset(): void;
     shouldSkipEnterDelay(): boolean;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTooltipDelayTracker, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTooltipDelayTracker, never>;
     // (undocumented)
-    static ɵprov: i0.ɵɵInjectableDeclaration<KbqTooltipDelayTracker>;
+    static ɵprov: _angular_core.ɵɵInjectableDeclaration<KbqTooltipDelayTracker>;
 }
 
 // @public (undocumented)
 export class KbqToolTipModule {
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqToolTipModule, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqToolTipModule, never>;
     // (undocumented)
-    static ɵinj: i0.ɵɵInjectorDeclaration<KbqToolTipModule>;
+    static ɵinj: _angular_core.ɵɵInjectorDeclaration<KbqToolTipModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqToolTipModule, never, [typeof KbqTooltipComponent, typeof KbqTooltipTrigger], [typeof KbqTooltipComponent, typeof KbqTooltipTrigger]>;
+    static ɵmod: _angular_core.ɵɵNgModuleDeclaration<KbqToolTipModule, never, [typeof KbqTooltipComponent, typeof KbqTooltipTrigger], [typeof KbqTooltipComponent, typeof KbqTooltipTrigger]>;
 }
 
 // @public
@@ -133,9 +136,9 @@ export class KbqTooltipRegistry {
     clearVisible(tooltip: KbqExclusiveTooltip): void;
     setVisible(tooltip: KbqExclusiveTooltip): void;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTooltipRegistry, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTooltipRegistry, never>;
     // (undocumented)
-    static ɵprov: i0.ɵɵInjectableDeclaration<KbqTooltipRegistry>;
+    static ɵprov: _angular_core.ɵɵInjectableDeclaration<KbqTooltipRegistry>;
 }
 
 // @public
@@ -148,8 +151,8 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     protected applyRelativeToPointer(): void;
     arrow: boolean;
     arrowCentered: boolean;
-    readonly arrowCenteredInput: i0.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
-    readonly arrowInput: i0.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
+    readonly arrowCenteredInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
+    readonly arrowInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     closingActions(): rxjs.Observable<void | MouseEvent>;
     get color(): KbqComponentColors | string;
     set color(value: KbqComponentColors | string);
@@ -168,7 +171,7 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     protected readonly derivedDisabledWins: boolean;
     get disabled(): boolean;
     set disabled(value: BooleanInput);
-    readonly disabledInput: i0.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
+    readonly disabledInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     enterDelay: number;
     readonly enterDelayInput: InputSignal<number | undefined>;
     protected focusMonitor: FocusMonitor;
@@ -186,8 +189,9 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     readonly headerInput: InputSignal<KbqTooltipTrigger['header'] | undefined>;
     hide(delay?: number): void;
     hideAsInactive(): void;
+    readonly hideOnSiblingPopup: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     hideWithTimeout: boolean;
-    readonly hideWithTimeoutInput: i0.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
+    readonly hideWithTimeoutInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     readonly ignoreTooltipPointerEvents: InputSignal<boolean>;
     protected lastFocusOrigin: FocusOrigin;
     leaveDelay: number;
@@ -198,18 +202,18 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
     offset: number | null;
-    readonly offsetInput: i0.InputSignalWithTransform<number | undefined, string | number | null | undefined>;
+    readonly offsetInput: _angular_core.InputSignalWithTransform<number | undefined, string | number | null | undefined>;
     protected originSelector: string;
     protected overlayConfig: OverlayConfig;
     protected parentPopup: KbqParentPopup | null;
     readonly placementChange: EventEmitter<"top" | "topLeft" | "topRight" | "right" | "rightTop" | "rightBottom" | "left" | "leftTop" | "leftBottom" | "bottom" | "bottomLeft" | "bottomRight">;
-    readonly placementChangeOutput: i0.OutputRef<"top" | "topLeft" | "topRight" | "right" | "rightTop" | "rightBottom" | "left" | "leftTop" | "leftBottom" | "bottom" | "bottomLeft" | "bottomRight">;
+    readonly placementChangeOutput: _angular_core.OutputRef<"top" | "topLeft" | "topRight" | "right" | "rightTop" | "rightBottom" | "left" | "leftTop" | "leftBottom" | "bottom" | "bottomLeft" | "bottomRight">;
     relativeToCaret: boolean;
-    readonly relativeToCaretInput: i0.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
+    readonly relativeToCaretInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     relativeToCaretVertical: KbqCaretVerticalAnchor;
     readonly relativeToCaretVerticalInput: InputSignal<KbqCaretVerticalAnchor | undefined>;
     relativeToPointer: boolean;
-    readonly relativeToPointerInput: i0.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
+    readonly relativeToPointerInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     protected renderer: Renderer2;
     protected get scrollStrategy(): () => ScrollStrategy;
     readonly scrollStrategyOverride: InputSignal<(() => ScrollStrategy) | undefined>;
@@ -218,7 +222,7 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     show(delay?: number): void;
     showForElement(element: HTMLElement): void;
     showForMouseEvent(event: MouseEvent): void;
-    readonly singleInstance: i0.InputSignalWithTransform<boolean, unknown>;
+    readonly singleInstance: _angular_core.InputSignalWithTransform<boolean, unknown>;
     get tooltipPlacement(): KbqPopUpPlacementValues;
     set tooltipPlacement(value: KbqPopUpPlacementValues);
     readonly tooltipPlacementInput: InputSignal<"top" | "topLeft" | "topRight" | "right" | "rightTop" | "rightBottom" | "left" | "leftTop" | "leftBottom" | "bottom" | "bottomLeft" | "bottomRight" | undefined>;
@@ -236,11 +240,11 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     updateClassMap(newPlacement?: string): void;
     updateData(): void;
     readonly visibleChange: EventEmitter<boolean>;
-    readonly visibleChangeOutput: i0.OutputRef<boolean>;
+    readonly visibleChangeOutput: _angular_core.OutputRef<boolean>;
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTooltipTrigger, "[kbqTooltip]", ["kbqTooltip"], { "scrollStrategyOverride": { "alias": "kbqTooltipScrollStrategy"; "required": false; "isSignal": true; }; "forDisabledComponent": { "alias": "forDisabledComponent"; "required": false; "isSignal": true; }; "ignoreTooltipPointerEvents": { "alias": "ignoreTooltipPointerEvents"; "required": false; "isSignal": true; }; "singleInstance": { "alias": "kbqTooltipSingleInstance"; "required": false; "isSignal": true; }; "triggerInput": { "alias": "kbqTrigger"; "required": false; "isSignal": true; }; "hideWithTimeoutInput": { "alias": "hideWithTimeout"; "required": false; "isSignal": true; }; "enterDelayInput": { "alias": "kbqEnterDelay"; "required": false; "isSignal": true; }; "leaveDelayInput": { "alias": "kbqLeaveDelay"; "required": false; "isSignal": true; }; "relativeToPointerInput": { "alias": "kbqRelativeToPointer"; "required": false; "isSignal": true; }; "relativeToCaretInput": { "alias": "kbqRelativeToCaret"; "required": false; "isSignal": true; }; "relativeToCaretVerticalInput": { "alias": "kbqRelativeToCaretVertical"; "required": false; "isSignal": true; }; "contentInput": { "alias": "kbqTooltip"; "required": false; "isSignal": true; }; "headerInput": { "alias": "kbqTooltipHeader"; "required": false; "isSignal": true; }; "modifierInput": { "alias": "kbqTooltipModifier"; "required": false; "isSignal": true; }; "contextInput": { "alias": "kbqTooltipContext"; "required": false; "isSignal": true; }; "customClassInput": { "alias": "kbqTooltipClass"; "required": false; "isSignal": true; }; "colorInput": { "alias": "kbqTooltipColor"; "required": false; "isSignal": true; }; "arrowInput": { "alias": "kbqTooltipArrow"; "required": false; "isSignal": true; }; "arrowCenteredInput": { "alias": "kbqTooltipArrowCentered"; "required": false; "isSignal": true; }; "offsetInput": { "alias": "kbqTooltipOffset"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "kbqTooltipDisabled"; "required": false; "isSignal": true; }; "tooltipPlacementPriorityInput": { "alias": "kbqPlacementPriority"; "required": false; "isSignal": true; }; "tooltipPlacementInput": { "alias": "kbqPlacement"; "required": false; "isSignal": true; }; "tooltipVisibleInput": { "alias": "kbqVisible"; "required": false; "isSignal": true; }; }, { "placementChangeOutput": "kbqPlacementChange"; "visibleChangeOutput": "kbqVisibleChange"; }, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqTooltipTrigger, "[kbqTooltip]", ["kbqTooltip"], { "scrollStrategyOverride": { "alias": "kbqTooltipScrollStrategy"; "required": false; "isSignal": true; }; "forDisabledComponent": { "alias": "forDisabledComponent"; "required": false; "isSignal": true; }; "ignoreTooltipPointerEvents": { "alias": "ignoreTooltipPointerEvents"; "required": false; "isSignal": true; }; "hideOnSiblingPopup": { "alias": "kbqTooltipHideOnSiblingPopup"; "required": false; "isSignal": true; }; "singleInstance": { "alias": "kbqTooltipSingleInstance"; "required": false; "isSignal": true; }; "triggerInput": { "alias": "kbqTrigger"; "required": false; "isSignal": true; }; "hideWithTimeoutInput": { "alias": "hideWithTimeout"; "required": false; "isSignal": true; }; "enterDelayInput": { "alias": "kbqEnterDelay"; "required": false; "isSignal": true; }; "leaveDelayInput": { "alias": "kbqLeaveDelay"; "required": false; "isSignal": true; }; "relativeToPointerInput": { "alias": "kbqRelativeToPointer"; "required": false; "isSignal": true; }; "relativeToCaretInput": { "alias": "kbqRelativeToCaret"; "required": false; "isSignal": true; }; "relativeToCaretVerticalInput": { "alias": "kbqRelativeToCaretVertical"; "required": false; "isSignal": true; }; "contentInput": { "alias": "kbqTooltip"; "required": false; "isSignal": true; }; "headerInput": { "alias": "kbqTooltipHeader"; "required": false; "isSignal": true; }; "modifierInput": { "alias": "kbqTooltipModifier"; "required": false; "isSignal": true; }; "contextInput": { "alias": "kbqTooltipContext"; "required": false; "isSignal": true; }; "customClassInput": { "alias": "kbqTooltipClass"; "required": false; "isSignal": true; }; "colorInput": { "alias": "kbqTooltipColor"; "required": false; "isSignal": true; }; "arrowInput": { "alias": "kbqTooltipArrow"; "required": false; "isSignal": true; }; "arrowCenteredInput": { "alias": "kbqTooltipArrowCentered"; "required": false; "isSignal": true; }; "offsetInput": { "alias": "kbqTooltipOffset"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "kbqTooltipDisabled"; "required": false; "isSignal": true; }; "tooltipPlacementPriorityInput": { "alias": "kbqPlacementPriority"; "required": false; "isSignal": true; }; "tooltipPlacementInput": { "alias": "kbqPlacement"; "required": false; "isSignal": true; }; "tooltipVisibleInput": { "alias": "kbqVisible"; "required": false; "isSignal": true; }; }, { "placementChangeOutput": "kbqPlacementChange"; "visibleChangeOutput": "kbqVisibleChange"; }, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTooltipTrigger, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTooltipTrigger, never>;
 }
 
 // @public

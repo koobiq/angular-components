@@ -29,7 +29,7 @@ import { KbqLink } from '@koobiq/components/link';
 import { KbqModalService } from '@koobiq/components/modal';
 import { KBQ_TOOLTIP_INSTANT_SHOW_WINDOW, type KbqCaretVerticalAnchor, KbqTooltipTrigger } from './tooltip.component';
 import { KbqToolTipModule } from './tooltip.module';
-import { KBQ_TOOLTIP_DEFAULT_OPTIONS } from './tooltip-config';
+import { KBQ_TOOLTIP_DEFAULT_OPTIONS, KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT } from './tooltip-config';
 import { KBQ_TOOLTIP_SINGLE_INSTANCE_DEFAULT, KbqTooltipRegistry } from './tooltip-registry';
 
 // KbqPopUpTrigger default enter delay (400ms) plus a buffer for the deferred show.
@@ -779,6 +779,27 @@ describe('KbqTooltip', () => {
             expect(overlayContainerElement.textContent).not.toContain('SIBLING');
         });
 
+        it('should not show the tooltip on re-hover after leaving while the pop-up is still open', async () => {
+            vi.useFakeTimers();
+
+            await showByHover(fixture, trigger);
+
+            expect(overlayContainerElement.textContent).toContain('SIBLING');
+
+            component.popup().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.textContent).not.toContain('SIBLING');
+
+            dispatchMouseEvent(trigger, 'mouseleave', 100, 100);
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, trigger);
+
+            expect(overlayContainerElement.textContent).not.toContain('SIBLING');
+        });
+
         it('should not show the tooltip when the closing pop-up restores focus to the trigger', async () => {
             vi.useFakeTimers();
 
@@ -884,6 +905,235 @@ describe('KbqTooltip', () => {
             fixture.detectChanges();
 
             expect(overlayContainerElement.textContent).toContain('MANUAL');
+        });
+
+        it('should keep the tooltip visible when kbqTooltipHideOnSiblingPopup is false until a release trigger fires', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            optOutTrigger.getBoundingClientRect = () =>
+                ({ left: 0, top: 0, right: 100, bottom: 30, x: 0, y: 0, width: 100, height: 30 }) as DOMRect;
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+
+            // Opt-out only skips sibling suppression: if a pop-up's backdrop takes hover off the trigger without
+            // the pointer moving, the tooltip's own `mouseleave` trigger still closes it.
+            dispatchMouseEvent(optOutTrigger, 'mouseleave');
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+        });
+
+        it('should hide an already-visible tooltip when kbqTooltipHideOnSiblingPopup is toggled to true while a sibling is open', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+
+            component.hideOnSiblingPopup = true;
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+        });
+
+        it('should show the tooltip on hover while the pop-up is open when kbqTooltipHideOnSiblingPopup is false', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+        });
+
+        it('should release the mute when kbqTooltipHideOnSiblingPopup is toggled to false', async () => {
+            vi.useFakeTimers();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            component.hideOnSiblingPopup = true;
+            fixture.detectChanges();
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+
+            component.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+        });
+
+        it('should not swallow the next hover when kbqTooltipHideOnSiblingPopup flips to true while the pointer is off the trigger', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            component.hideOnSiblingPopup = true;
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            component.optOutPopup().close();
+            component.optOutPopup().detach();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
+        });
+
+        it('should keep the tooltip muted on replay when kbqTooltipHideOnSiblingPopup flips to true while the pointer is still on the trigger', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            await showByHover(fixture, optOutTrigger);
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            component.hideOnSiblingPopup = true;
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            component.optOutPopup().close();
+            component.optOutPopup().detach();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+        });
+
+        it('should inherit the DI default when kbqTooltipHideOnSiblingPopup is bound to undefined or null', async () => {
+            vi.useFakeTimers();
+
+            const optOutTrigger = component.optOutTrigger().nativeElement;
+
+            component.hideOnSiblingPopup = undefined;
+            fixture.detectChanges();
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+
+            component.hideOnSiblingPopup = null;
+            fixture.detectChanges();
+
+            await showByHover(fixture, optOutTrigger);
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+        });
+    });
+
+    describe('pop-up on the same element / app-wide default disabled via DI', () => {
+        let fixture: ComponentFixture<TooltipWithSiblingPopup>;
+        let component: TooltipWithSiblingPopup;
+
+        beforeEach(() => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                imports: [KbqToolTipModule, TooltipWithSiblingPopup],
+                providers: [{ provide: KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT, useValue: false }]
+            });
+            inject([OverlayContainer], (oc: OverlayContainer) => {
+                overlayContainer = oc;
+                overlayContainerElement = oc.getContainerElement();
+            })();
+
+            fixture = TestBed.createComponent(TooltipWithSiblingPopup);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+        });
+
+        it('should show the tooltip while a sibling pop-up is open when the app-wide default is false', async () => {
+            vi.useFakeTimers();
+
+            component.popup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, component.trigger().nativeElement);
+
+            expect(overlayContainerElement.textContent).toContain('SIBLING');
+        });
+
+        it('should still hide a tooltip that explicitly sets kbqTooltipHideOnSiblingPopup to true', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = true;
+            fixture.detectChanges();
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, component.optOutTrigger().nativeElement);
+
+            expect(overlayContainerElement.textContent).not.toContain('OPT-OUT');
+        });
+
+        it('should inherit the false DI default when kbqTooltipHideOnSiblingPopup is bound to undefined', async () => {
+            vi.useFakeTimers();
+
+            component.hideOnSiblingPopup = true;
+            fixture.detectChanges();
+
+            component.hideOnSiblingPopup = undefined;
+            fixture.detectChanges();
+
+            component.optOutPopup().open();
+            await vi.runOnlyPendingTimersAsync();
+
+            await showByHover(fixture, component.optOutTrigger().nativeElement);
+
+            expect(overlayContainerElement.textContent).toContain('OPT-OUT');
         });
     });
 
@@ -3085,6 +3335,9 @@ class SiblingPopup implements KbqSiblingPopup {
     template: `
         <button #trigger siblingPopup kbqTooltip="SIBLING">Show</button>
         <button #manualTrigger siblingPopup kbqTooltip="MANUAL" kbqTrigger="manual">Show</button>
+        <button #optOutTrigger siblingPopup kbqTooltip="OPT-OUT" [kbqTooltipHideOnSiblingPopup]="hideOnSiblingPopup">
+            Show
+        </button>
     `
 })
 class TooltipWithSiblingPopup {
@@ -3092,6 +3345,10 @@ class TooltipWithSiblingPopup {
     readonly popup = viewChild.required('trigger', { read: SiblingPopup });
     readonly manualPopup = viewChild.required('manualTrigger', { read: SiblingPopup });
     readonly manualTooltip = viewChild.required('manualTrigger', { read: KbqTooltipTrigger });
+    readonly optOutTrigger = viewChild.required<ElementRef>('optOutTrigger');
+    readonly optOutPopup = viewChild.required('optOutTrigger', { read: SiblingPopup });
+
+    hideOnSiblingPopup: boolean | null | undefined = false;
 }
 
 @Component({

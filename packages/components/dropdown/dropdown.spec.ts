@@ -2889,6 +2889,48 @@ describe('KbqDropdown', () => {
 
             expect(overlayContainerElement.textContent).toContain('TOOLTIP');
         });
+
+        it('should not show the tooltip on re-hover while the dropdown is still open', async () => {
+            vi.useFakeTimers();
+
+            await showTooltip();
+
+            expect(overlayContainerElement.textContent).toContain('TOOLTIP');
+
+            fixture.componentInstance.trigger().open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.querySelector(PANEL_SELECTOR)).toBeTruthy();
+            expect(overlayContainerElement.textContent).not.toContain('TOOLTIP');
+
+            dispatchMouseEvent(trigger, 'mouseleave', 100, 100);
+            fixture.detectChanges();
+
+            await showTooltip();
+
+            expect(overlayContainerElement.querySelector(PANEL_SELECTOR)).toBeTruthy();
+            expect(overlayContainerElement.textContent).not.toContain('TOOLTIP');
+        });
+
+        it('should show the tooltip on hover while the dropdown is open when kbqTooltipHideOnSiblingPopup is false', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.hideOnSiblingPopup = false;
+            fixture.detectChanges();
+
+            fixture.componentInstance.trigger().open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(overlayContainerElement.querySelector(PANEL_SELECTOR)).toBeTruthy();
+
+            await showTooltip();
+
+            expect(overlayContainerElement.textContent).toContain('TOOLTIP');
+        });
     });
 
     describe('origin', () => {
@@ -5870,7 +5912,14 @@ class DropdownWithTooltip implements TestableDropdown {
         KbqToolTipModule
     ],
     template: `
-        <button #triggerEl kbqTooltip="TOOLTIP" [kbqDropdownTriggerFor]="dropdown">Toggle dropdown</button>
+        <button
+            #triggerEl
+            kbqTooltip="TOOLTIP"
+            [kbqTooltipHideOnSiblingPopup]="hideOnSiblingPopup"
+            [kbqDropdownTriggerFor]="dropdown"
+        >
+            Toggle dropdown
+        </button>
         <kbq-dropdown #dropdown="kbqDropdown">
             <button kbq-dropdown-item>Item</button>
         </kbq-dropdown>
@@ -5879,6 +5928,8 @@ class DropdownWithTooltip implements TestableDropdown {
 class DropdownWithTooltipOnTrigger {
     readonly trigger = viewChild.required(KbqDropdownTrigger);
     readonly triggerEl = viewChild.required<ElementRef<HTMLElement>>('triggerEl');
+
+    hideOnSiblingPopup = true;
 }
 
 @Component({

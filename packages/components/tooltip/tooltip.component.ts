@@ -52,7 +52,11 @@ import {
     PopUpTriggers,
     POSITION_TO_CSS_MAP
 } from '@koobiq/components/core';
-import { KBQ_TOOLTIP_DEFAULT_OPTIONS, type KbqTooltipDefaultOptions } from './tooltip-config';
+import {
+    KBQ_TOOLTIP_DEFAULT_OPTIONS,
+    KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT,
+    type KbqTooltipDefaultOptions
+} from './tooltip-config';
 import { KBQ_TOOLTIP_SINGLE_INSTANCE_DEFAULT, type KbqExclusiveTooltip, KbqTooltipRegistry } from './tooltip-registry';
 
 /**
@@ -324,6 +328,9 @@ export class KbqTooltipTrigger
      */
     private readonly defaultOptions: KbqTooltipDefaultOptions = inject(KBQ_TOOLTIP_DEFAULT_OPTIONS);
 
+    /** Default for `hideOnSiblingPopup`, also restored when the input is bound to `undefined` or `null`. */
+    private readonly defaultHideOnSiblingPopup: boolean = inject(KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT);
+
     /** @docs-private */
     protected parentPopup = inject<KbqParentPopup>(KBQ_PARENT_POPUP, { optional: true });
 
@@ -373,6 +380,24 @@ export class KbqTooltipTrigger
      * scrolling option list.
      */
     readonly ignoreTooltipPointerEvents = input<boolean>(false);
+
+    /**
+     * Whether the tooltip stays hidden while a pop-up anchored to the same element (such as a popover or dropdown)
+     * is open.
+     *
+     * Tooltips without an interactive `kbqTrigger` (`manual`, `none`, …) never mute regardless of this input —
+     * they are shown imperatively and are expected to stay pinned. Setting this to `false` only disables sibling
+     * suppression; normal close triggers such as `mouseleave` and `blur` still apply.
+     *
+     * The default can be changed application-wide with {@link KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT}. Defaults
+     * to `true`.
+     */
+    readonly hideOnSiblingPopup = input<boolean, boolean | string | null | undefined>(this.defaultHideOnSiblingPopup, {
+        alias: 'kbqTooltipHideOnSiblingPopup',
+        // `booleanAttribute` would read a bound `undefined` or `null` as `false`, silently opting out of
+        // sibling suppression instead of inheriting `KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT`.
+        transform: (value) => (value == null ? this.defaultHideOnSiblingPopup : booleanAttribute(value))
+    });
 
     /**
      * Whether the tooltip takes part in the "only one tooltip is visible at a time" group: showing it
@@ -776,6 +801,16 @@ export class KbqTooltipTrigger
     }
 
     /**
+     * Whether this tooltip mutes itself while a pop-up on the same element is open.
+     *
+     * Untracked: a consumer `effect()` that shows or hides the tooltip must not re-run when the input changes.
+     * Tooltips without an interactive `kbqTrigger` (`manual`, `none`, …) are driven imperatively and stay pinned.
+     */
+    private get shouldHideOnSiblingPopup(): boolean {
+        return untracked(() => this.hideOnSiblingPopup()) && this.hasInteractiveTrigger;
+    }
+
+    /**
      * Whether a pop-up on the same element is attached. Untracked: the siblings keep it in signals, and a consumer
      * `effect()` that shows or hides the tooltip must not run again whenever one of them opens or closes.
      */
@@ -804,20 +839,29 @@ export class KbqTooltipTrigger
     constructor() {
         super();
 
-        merge(...this.siblingPopups.map(({ openedChange }) => openedChange))
-            .pipe(
-                filter(Boolean),
-                // A tooltip shown imperatively (`manual`/`none`) is not competing for the anchor with the
-                // user — it is pinned on purpose, like the validation hints of datepicker and timepicker.
-                filter(() => this.hasInteractiveTrigger),
-                takeUntilDestroyed()
-            )
-            .subscribe(() => {
-                this.mutedBySiblingPopup = true;
-                this.pointerLeftWhileMuted = false;
+        if (this.siblingPopups.length) {
+            merge(...this.siblingPopups.map(({ openedChange }) => openedChange))
+                .pipe(
+                    filter(Boolean),
+                    // A tooltip shown imperatively (`manual`/`none`) is not competing for the anchor with the
+                    // user — it is pinned on purpose, like the validation hints of datepicker and timepicker.
+                    filter(() => this.shouldHideOnSiblingPopup),
+                    takeUntilDestroyed()
+                )
+                .subscribe(() => this.muteBySiblingPopup());
 
-                this.hideAsInactive();
+            effect(() => {
+                if (this.hideOnSiblingPopup()) {
+                    untracked(() => {
+                        if (this.hasInteractiveTrigger && this.siblingPopupAttached) {
+                            // If the pointer is already off the trigger when suppression turns on, no `mouseleave`
+                            // will follow to record it, so mark it left up front to avoid swallowing the next hover.
+                            this.muteBySiblingPopup(!this.hovered());
+                        }
+                    });
+                }
             });
+        }
 
         // CDK dispatches the focus origin from a capture-phase listener on the document, so it is already
         // recorded by the time the trigger's own `focus` listener runs.
@@ -1041,12 +1085,16 @@ export class KbqTooltipTrigger
      * positioning when `relativeToPointer` is enabled.
      */
     override show(delay: number = this.enterDelay) {
-        if (this.mutedBySiblingPopup) {
-            const pointerReturned =
-                this.triggerName === 'mouseenter' && this.pointerLeftWhileMuted && !this.siblingPopupAttached;
+        if (this.shouldHideOnSiblingPopup) {
+            if (this.mutedBySiblingPopup) {
+                const pointerReturned =
+                    this.triggerName === 'mouseenter' && this.pointerLeftWhileMuted && !this.siblingPopupAttached;
 
-            if (!pointerReturned) return;
+                if (!pointerReturned) return;
 
+                this.mutedBySiblingPopup = false;
+            }
+        } else {
             this.mutedBySiblingPopup = false;
         }
 
@@ -1062,9 +1110,9 @@ export class KbqTooltipTrigger
         // and a sibling's own `hide()` can cancel a still-pending `show()` outright so it never emits at all
         // (KbqPopUp.show/hide, pop-up.ts). `isAttached` itself is guaranteed synchronous by the
         // `KbqSiblingPopup` contract, so checking it here closes that gap regardless of the cause. Gated by
-        // `hasInteractiveTrigger` for the same reason as the constructor subscription: a `manual`/`none`
+        // `shouldHideOnSiblingPopup` for the same reason as the constructor subscription: a `manual`/`none`
         // tooltip is driven imperatively and must not be muted by a sibling at all.
-        if (this.hasInteractiveTrigger && this.siblingPopupAttached) {
+        if (this.shouldHideOnSiblingPopup && this.siblingPopupAttached) {
             return;
         }
 
@@ -1113,6 +1161,14 @@ export class KbqTooltipTrigger
         this.pointerLeftWhileMuted =
             // A box covers [left, right) and [top, bottom): a point on its right or bottom edge is outside it.
             event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+    }
+
+    /** Mutes and hides the tooltip because a pop-up on the same element took over the anchor. */
+    private muteBySiblingPopup(pointerLeft = false): void {
+        this.mutedBySiblingPopup = true;
+        this.pointerLeftWhileMuted = pointerLeft;
+
+        this.hideAsInactive();
     }
 
     /**
