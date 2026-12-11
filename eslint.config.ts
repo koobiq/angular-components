@@ -187,7 +187,10 @@ export default defineConfig(
             '**/mock.ts',
             // excerpts lifted verbatim from published .d.ts files — linting them would rewrite
             // them to this repository's style, which is exactly what the fixture must not be
-            'packages/mcp/test/fixtures/packages/**/*.d.ts'
+            'packages/mcp/test/fixtures/packages/**/*.d.ts',
+            // review artifacts that reproduce defects with the code as found: rewriting their templates to
+            // satisfy the lint rules could stop a repro from reproducing. `check-spec-types` still compiles them
+            'docs/review/defect-repros/**'
         ]
     },
 
