@@ -1,5 +1,4 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
@@ -11,7 +10,7 @@ import {
     type KbqButtonStyleInput,
     KbqButtonStyles
 } from '@koobiq/components/button';
-import { KbqComponentColors, KbqFormattersModule, KbqThemeService } from '@koobiq/components/core';
+import { KbqComponentColors, KbqFormattersModule } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqEmptyStateModule } from '@koobiq/components/empty-state';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -23,6 +22,7 @@ import {
 } from '@koobiq/components/notification-center';
 import { KbqToastStyle } from '@koobiq/components/toast';
 import { KbqTopBarModule } from '@koobiq/components/top-bar';
+import { KbqVisual } from '@koobiq/components/visual';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -74,7 +74,7 @@ enum NavbarIcItems {
         KbqEmptyStateModule,
         KbqNavbarModule,
         KbqTopBarModule,
-        NgOptimizedImage
+        KbqVisual
     ],
     templateUrl: './notification-center-infinite-scroll-example.html',
     providers: [{ provide: KbqNotificationCenterService, useClass: KbqNotificationCenterService }],
@@ -83,7 +83,6 @@ enum NavbarIcItems {
 export class NotificationCenterInfiniteScrollExample {
     protected readonly notificationService = inject(KbqNotificationCenterService);
     private readonly destroyRef = inject(DestroyRef);
-    private readonly themeService = inject(KbqThemeService, { optional: true });
 
     /** Index of the last loaded page. */
     private currentPage = 0;
@@ -109,7 +108,6 @@ export class NotificationCenterInfiniteScrollExample {
     ]);
     protected items = NavbarIcItems;
     protected selected: NavbarIcItems = NavbarIcItems.Assets;
-    protected readonly currentTheme = computed(() => this.themeService?.colorScheme() ?? 'light');
     readonly isDesktop = toSignal(
         inject(BreakpointObserver)
             .observe('(min-width: 900px)')
