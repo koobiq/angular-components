@@ -299,17 +299,38 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
         this.pendingCreations--;
 
         const id = componentRef.instance.id;
+        const isMissingId = typeof id !== 'number';
+        const existing = !isMissingId ? this.toastsDict.get(id) : undefined;
+        const isDuplicateId = !!existing && !existing.componentRef.hostView.destroyed;
 
-        if (typeof id !== 'number') {
+        if (isMissingId || isDuplicateId) {
             // The component is already rendered by now, and it never reaches the stack, so nothing else
             // would ever tear it down: every retry would strand one more element inside the overlay.
             // Detaching the view drops it from the container but leaves its host element connected, so
             // the element has to be taken out by hand as well.
+            const wasHovered = isDuplicateId && this.hoveredToasts.has(id);
+            const focusOrigin = isDuplicateId ? (this.focusedToasts.get(id) ?? null) : null;
+
             container.remove(componentRef.hostView);
             (componentRef.location.nativeElement as HTMLElement).remove();
+
+            // Destroying the duplicate runs its `ngOnDestroy()`, which reports hover/focus cleared under the
+            // colliding id; restore the surviving toast's pause state.
+            if (wasHovered) {
+                this.setHovered(id, true);
+            }
+
+            if (focusOrigin) {
+                this.setFocused(id, focusOrigin);
+            }
+
             this.detachOverlay();
 
-            throw new Error('KBQ_TOAST_FACTORY must provide a component extending KbqToastComponent: `id` is missing.');
+            throw new Error(
+                isMissingId
+                    ? 'KBQ_TOAST_FACTORY must provide a component extending KbqToastComponent: `id` is missing.'
+                    : `KBQ_TOAST_FACTORY must provide a component with a unique \`id\`: duplicate id \`${id}\`.`
+            );
         }
 
         this.toastsDict.set(id, { componentRef, ttl: duration, previouslyFocused });

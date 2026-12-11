@@ -117,6 +117,16 @@ class CustomToast extends KbqToastComponent {}
 })
 class IdlessToast {}
 
+/** Always reports the same numeric `id` to test duplicate-id rejection. */
+@Component({
+    selector: 'duplicate-id-toast',
+    template: '{{ data.title }}',
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class DuplicateIdToast extends KbqToastComponent {
+    override id = 1;
+}
+
 const DETACH_PROBE_TAG = 'toast-detach-probe';
 
 let detachProbeCount = 0;
@@ -1212,6 +1222,28 @@ describe('KbqToastService factory', () => {
         expect(() => service.show(createToastData(), 0)).toThrow();
 
         expect(overlayContainerElement.querySelectorAll('idless-toast').length).toBe(0);
+        service.ngOnDestroy();
+    });
+
+    it('rejects a duplicate numeric id and removes only the newly created view', () => {
+        const service = configureWithFactory(DuplicateIdToast);
+        const overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+
+        const first = service.show(createToastData({ title: 'First' }), 0);
+
+        service.setHovered(first.id, true);
+
+        expect(() => service.show(createToastData({ title: 'Second' }), 0)).toThrow(/duplicate id/);
+        expect(service.toasts).toEqual([first.ref]);
+        expect(service.hovered()).toBe(true);
+        expect(overlayContainerElement.querySelectorAll('duplicate-id-toast').length).toBe(1);
+
+        service.hide(first.id);
+        TestBed.inject(ApplicationRef).tick();
+
+        expect(service.toasts).toHaveLength(0);
+        expect(overlayContainerElement.querySelectorAll('duplicate-id-toast').length).toBe(0);
+
         service.ngOnDestroy();
     });
 });
