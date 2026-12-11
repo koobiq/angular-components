@@ -4,6 +4,7 @@ import { NavbarItemCustomComponentExample } from './navbar-item-custom-component
 import { NavbarItemCustomContentExample } from './navbar-item-custom-content/navbar-item-custom-content-example';
 import { NavbarItemSuffixExample } from './navbar-item-suffix/navbar-item-suffix-example';
 import { NavbarOverviewExample } from './navbar-overview/navbar-overview-example';
+import { NavbarSafeAreaExample } from './navbar-safe-area/navbar-safe-area-example';
 import { NavbarTemplateOutletExample } from './navbar-template-outlet/navbar-template-outlet-example';
 import { NavbarVerticalExample } from './navbar-vertical/navbar-vertical-example';
 import { NavbarVerticalAppLongNameExample } from './navbar-vertical-app-long-name/navbar-vertical-app-long-name-example';
@@ -16,6 +17,7 @@ export {
     NavbarItemCustomContentExample,
     NavbarItemSuffixExample,
     NavbarOverviewExample,
+    NavbarSafeAreaExample,
     NavbarTemplateOutletExample,
     NavbarVerticalAppLongNameExample,
     NavbarVerticalExample,
@@ -25,6 +27,7 @@ export {
 
 const EXAMPLES = [
     NavbarOverviewExample,
+    NavbarSafeAreaExample,
     NavbarTemplateOutletExample,
     NavbarVerticalExample,
     NavbarVerticalOpenOverExample,

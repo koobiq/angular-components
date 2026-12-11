@@ -45,12 +45,15 @@ import {
     kbqConnectedOverlayExit,
     kbqGetPanelWidthOrigin,
     kbqIsElementOrigin,
+    kbqIsWithinPopupOpenedAfter,
     type KbqOverlayOrigin,
     type KbqPanelWidthOrigin,
     kbqRepositionScrollStrategyFactory,
     type KbqResolvedPanelWidth,
     kbqResolveOverlayOrigin,
     kbqResolvePanelWidth,
+    type KbqSafeAreaTrigger,
+    kbqSafeAreaTriggerProvider,
     type KbqSiblingPopup,
     kbqSiblingPopupProvider
 } from '@koobiq/components/core';
@@ -140,7 +143,7 @@ const positionMap = {
  */
 @Directive({
     selector: `[kbqDropdownTriggerFor]`,
-    providers: [kbqSiblingPopupProvider(KbqDropdownTrigger)],
+    providers: [kbqSiblingPopupProvider(KbqDropdownTrigger), kbqSafeAreaTriggerProvider(KbqDropdownTrigger)],
     host: {
         class: 'kbq-dropdown-trigger',
         '[class.kbq-pressed]': 'opened',
@@ -156,7 +159,7 @@ const positionMap = {
     },
     exportAs: 'kbqDropdownTrigger'
 })
-export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSiblingPopup {
+export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSiblingPopup, KbqSafeAreaTrigger {
     private overlay = inject(Overlay);
     private readonly overlayLayers = inject(KBQ_OVERLAY_LAYERS);
     private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -250,6 +253,18 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     private closingActionsSubscription = Subscription.EMPTY;
     private hoverSubscription = Subscription.EMPTY;
     private widthLockRef: AfterRenderRef | null = null;
+
+    /** Whether `kbqSafeArea` on the same element handles the hover. */
+    private safeAreaDriven = false;
+
+    /**
+     * Whether `kbqSafeArea` opened the panel on screen: no item takes focus, and focus goes back to the trigger only
+     * from inside the panel. Cleared when the keyboard takes the panel over.
+     */
+    private openedBySafeArea = false;
+
+    /** Whether the `open()` in progress is the one of `openProtectedPopup()`. */
+    private openingForSafeArea = false;
 
     // Tracking input type is necessary so it's possible to only auto-focus
     // the first item of the list when the dropdown is opened via the keyboard
@@ -438,10 +453,14 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.check();
         this.cancelEnterMotion();
 
+        // Written on every open, so that no earlier hover open leaks into a keyboard, click or programmatic one.
+        this.openedBySafeArea = this.openingForSafeArea;
+
         const dropdown = this.dropdown();
         const overlayRef = this.createOverlay();
         const overlayConfig = overlayRef.getConfig();
-        const hasBackdrop = !!dropdown.hasBackdrop?.() && !this.isNested();
+        // A backdrop would cover the trigger under the pointer and end the hover at once.
+        const hasBackdrop = !this.openedBySafeArea && !!dropdown.hasBackdrop?.() && !this.isNested();
         const backdropClass = dropdown.backdropClass?.() || 'cdk-overlay-transparent-backdrop';
         const canReusePanel =
             this.portal?.templateRef === dropdown.templateRef() &&
@@ -496,6 +515,78 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     /** Closes the dropdown. */
     close(): void {
         untracked(() => this.dropdown().closed.emit());
+    }
+
+    /**
+     * Hands the hover over to `kbqSafeArea`. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @returns `false` for a nested trigger, whose Safe Area is the one of the panel it sits in.
+     *
+     * @docs-private
+     */
+    setSafeAreaDriven(driven: boolean): boolean {
+        if (this.isNested()) return false;
+
+        // A flag only: `kbqSafeArea` hands the hover back as it is destroyed, which can come after this trigger's own
+        // destroy.
+        this.safeAreaDriven = driven;
+
+        return true;
+    }
+
+    /**
+     * Opens the panel for the pointer: no item takes focus, and focus goes back to the trigger on close only if it is
+     * inside the panel or a submenu open from it. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    openProtectedPopup(): void {
+        this.openingForSafeArea = true;
+
+        try {
+            this.open();
+        } finally {
+            this.openingForSafeArea = false;
+        }
+    }
+
+    /**
+     * Closes the panel, unless the keyboard has taken it over since it opened: from then on it is a keyboard-opened
+     * panel, which `kbqSafeArea` leaves to its trigger. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    closeProtectedPopup(): void {
+        if (untracked(this.openedState) && this.openedBySafeArea) this.close();
+    }
+
+    /**
+     * The overlay element of the panel, `null` while it is closed. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    getProtectedPopup(): HTMLElement | null {
+        return untracked(this.openedState) && this.overlayRef ? this.overlayRef.overlayElement : null;
+    }
+
+    /**
+     * Whether `target` is inside the panel, inside a submenu open from it, or inside another overlay attached after it,
+     * such as a select or a popover opened from an item. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    isWithinProtectedPopup(target: Node): boolean {
+        const popup = this.getProtectedPopup();
+
+        if (!popup || !this.overlayRef) return false;
+
+        const dropdown = untracked(this.dropdown);
+
+        return (
+            popup.contains(target) ||
+            (dropdown instanceof KbqDropdown && dropdown.containsOpenedChildTarget(target)) ||
+            kbqIsWithinPopupOpenedAfter(this.overlayRef.hostElement, target)
+        );
     }
 
     /**
@@ -578,6 +669,8 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     handleKeydown(event: KeyboardEvent) {
         const keyCode = event.keyCode;
 
+        if (this.enterPanelOpenedBySafeArea(event)) return;
+
         if (keyCode === ENTER || keyCode === SPACE) {
             this.openedBy = 'keyboard';
             this.keyboardCloseRequested = !this.isNested() && this.openedState();
@@ -606,8 +699,33 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         }
     }
 
+    /**
+     * Moves focus to the first item of a panel that `kbqSafeArea` opened, on a key that would open the panel, and
+     * hands the panel over to the keyboard.
+     *
+     * @returns Whether the key was spent on it.
+     */
+    private enterPanelOpenedBySafeArea(event: KeyboardEvent): boolean {
+        const keyCode = event.keyCode;
+        const opensPanel =
+            keyCode === ENTER || keyCode === SPACE || (keyCode === DOWN_ARROW && untracked(this.openByArrowDown));
+
+        if (!opensPanel || !this.openedBySafeArea || !untracked(this.openedState)) return false;
+
+        event.preventDefault();
+
+        this.openedBySafeArea = false;
+        this.openedBy = 'keyboard';
+        this.dropdown().focusFirstItem('keyboard');
+
+        return true;
+    }
+
     /** Handles click events on the trigger. */
     handleClick(event: MouseEvent): void {
+        // A mouse user closes a panel that `kbqSafeArea` opened by moving away or with Escape, not with a click.
+        if (this.safeAreaDriven && this.openedBySafeArea && untracked(this.openedState)) return;
+
         this.keyboardClick = event.detail === 0 && !this.openedBy;
 
         try {
@@ -639,6 +757,11 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
         if (this.isNested()) {
             this.parent.deactivateSafeArea();
+
+            // Only its own entry: another nested trigger of the same panel can have opened its submenu since.
+            if (this.parent.containsOpenedChildTarget(this.overlayRef.overlayElement)) {
+                this.parent.setOpenedChild(null);
+            }
         }
 
         this.dropdown().resetActiveItem();
@@ -647,7 +770,14 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.widthLockRef?.destroy();
         this.cancelEnterMotion();
 
-        const focusIsOurs = this.overlayHoldsFocus();
+        // Read before detaching the overlay. A panel `kbqSafeArea` opened gives focus back only from inside it. A chain
+        // close starts inside it too, from an item activated or a Tab in a panel of the chain; a submenu closed on the
+        // way has already taken focus off its detached panel and left it on `body`.
+        const activeElement = this.document.activeElement;
+        const focusIsOurs = this.openedBySafeArea
+            ? (!!activeElement && this.isWithinProtectedPopup(activeElement)) ||
+              (closesChain && (!activeElement || activeElement === this.document.body))
+            : this.overlayHoldsFocus();
         const overlay = this.overlayRef;
         const dropdown = this.dropdown();
         const lazyContent = dropdown.lazyContent?.();
@@ -674,6 +804,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.releaseFocus();
 
         this.openedBy = undefined;
+        this.openedBySafeArea = false;
 
         if (dropdown instanceof KbqDropdown) {
             dropdown.setOpened(false);
@@ -763,10 +894,14 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
             dropdown.adoptItems?.(this.parent.items());
         }
 
-        if (this.autoFocus()) {
+        if (this.autoFocus() && !this.openedBySafeArea) {
             dropdown.focusFirstItem(this.openedBy || 'program');
         } else {
             dropdown.resetActiveItem();
+        }
+
+        if (this.isNested() && this.overlayRef) {
+            this.parent.setOpenedChild({ overlayElement: this.overlayRef.overlayElement, dropdown });
         }
 
         this.setIsOpened(true);

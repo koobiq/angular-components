@@ -1,5 +1,6 @@
 import { FocusMonitor, LiveAnnouncer } from '@angular/cdk/a11y';
 import { type Direction, Directionality } from '@angular/cdk/bidi';
+import { coerceElement } from '@angular/cdk/coercion';
 import {
     A,
     B,
@@ -20,6 +21,7 @@ import {
     OverlayContainer,
     OverlayPositionBuilder
 } from '@angular/cdk/overlay';
+import { DomPortal } from '@angular/cdk/portal';
 import { ScrollDispatcher } from '@angular/cdk/scrolling';
 import {
     ChangeDetectionStrategy,
@@ -51,9 +53,11 @@ import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
+    KbqActiveSafeArea,
     KbqOverlayLayer,
     type KbqOverlayOrigin,
     type KbqPanelWidth,
+    KbqSafeArea,
     patchElementFocus,
     ruRULocaleData
 } from '@koobiq/components/core';
@@ -4977,6 +4981,428 @@ describe('KbqDropdown', () => {
             expect(fixture.componentInstance.runs.focusItem).toBe(1);
         });
     });
+
+    describe('with kbqSafeArea', () => {
+        let fixture: ComponentFixture<SafeAreaDropdown>;
+        let host: SafeAreaDropdown;
+
+        const panels = (): HTMLElement[] => Array.from(overlayContainerElement.querySelectorAll(PANEL_SELECTOR));
+        const items = (): HTMLElement[] => Array.from(overlayContainerElement.querySelectorAll(ITEM_SELECTOR));
+
+        const setUp = (hasBackdrop = false) => {
+            fixture = createComponent(SafeAreaDropdown);
+            host = fixture.componentInstance;
+            host.hasBackdrop.set(hasBackdrop);
+            fixture.detectChanges();
+        };
+
+        const hoverOpen = () => {
+            dispatchMouseEvent(host.triggerEl().nativeElement, 'mouseenter');
+            fixture.detectChanges();
+        };
+
+        const hoverNestedTrigger = async () => {
+            dispatchMouseEvent(overlayContainerElement.querySelector('#nested-trigger')!, 'mouseenter');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+        };
+
+        afterEach(() => fixture.destroy());
+
+        it('should open on hover without focusing an item', () => {
+            setUp();
+
+            const outside = host.outside().nativeElement;
+            const focusFirstItem = vi.spyOn(host.dropdown(), 'focusFirstItem');
+
+            outside.focus();
+
+            hoverOpen();
+
+            expect(panels().length).toBe(1);
+            expect(focusFirstItem).not.toHaveBeenCalled();
+            expect(items().some((item) => item.contains(document.activeElement))).toBe(false);
+            expect(document.activeElement).toBe(outside);
+        });
+
+        it('should keep a hover-opened panel open on click', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+
+            expect(panels().length).toBe(1);
+
+            dispatchMouseEvent(triggerEl, 'mousedown');
+            triggerEl.click();
+            fixture.detectChanges();
+
+            expect(host.trigger().opened).toBe(true);
+            expect(panels().length).toBe(1);
+        });
+
+        it('should still toggle a click-opened panel on a trigger click', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            dispatchMouseEvent(triggerEl, 'mousedown');
+            triggerEl.click();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+
+            dispatchMouseEvent(triggerEl, 'mousedown');
+            triggerEl.click();
+            fixture.detectChanges();
+
+            expect(host.trigger().opened).toBe(false);
+            expect(panels().length).toBe(0);
+        });
+
+        it('should not restore focus to the trigger after a hover open', () => {
+            setUp();
+
+            const outside = host.outside().nativeElement;
+            const focusVia = vi.spyOn(focusMonitor, 'focusVia');
+
+            outside.focus();
+            hoverOpen();
+
+            expect(panels().length).toBe(1);
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(document.activeElement).toBe(outside);
+            expect(focusVia).not.toHaveBeenCalled();
+        });
+
+        it('should not restore focus to the trigger when nothing has focus as a hover-opened panel closes', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            (document.activeElement as HTMLElement | null)?.blur();
+            hoverOpen();
+
+            expect(panels().length).toBe(1);
+            expect(document.activeElement).toBe(document.body);
+
+            const focusVia = vi.spyOn(focusMonitor, 'focusVia');
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(focusVia.mock.calls.map(([element]) => coerceElement(element))).not.toContain(triggerEl);
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('should restore focus to the trigger when a hover-opened panel closes with focus inside it', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+
+            // The pointer moving over an item focuses it.
+            dispatchMouseEvent(items()[1]!, 'mouseenter');
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(items()[1]);
+
+            const focusVia = vi.spyOn(focusMonitor, 'focusVia');
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(focusVia).toHaveBeenCalledWith(triggerEl, 'program', undefined);
+            expect(document.activeElement).toBe(triggerEl);
+        });
+
+        it('should restore focus to the trigger when a hover-opened panel closes with focus in a submenu', async () => {
+            vi.useFakeTimers();
+
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+            await hoverNestedTrigger();
+
+            const nestedItem = overlayContainerElement.querySelector<HTMLElement>('#nested-item')!;
+
+            nestedItem.focus();
+
+            expect(document.activeElement).toBe(nestedItem);
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(document.activeElement).toBe(triggerEl);
+        });
+
+        it('should restore focus to the trigger when an item of a nested panel is activated', async () => {
+            vi.useFakeTimers();
+
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+            await hoverNestedTrigger();
+
+            const nestedItem = overlayContainerElement.querySelector<HTMLElement>('#nested-item')!;
+
+            nestedItem.focus();
+            dispatchMouseEvent(nestedItem, 'mousedown');
+            nestedItem.click();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(document.activeElement).toBe(triggerEl);
+        });
+
+        it('should restore focus to the trigger on a Tab out of a nested panel', async () => {
+            vi.useFakeTimers();
+
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+            await hoverNestedTrigger();
+
+            overlayContainerElement.querySelector<HTMLElement>('#nested-item')!.focus();
+            dispatchKeyboardEvent(panels()[1]!, 'keydown', TAB);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(document.activeElement).toBe(triggerEl);
+        });
+
+        it('should focus the first item on ArrowDown when the panel is hover-open', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+
+            expect(document.activeElement).not.toBe(items()[0]);
+
+            dispatchKeyboardEvent(triggerEl, 'keydown', DOWN_ARROW);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(document.activeElement).toBe(items()[0]);
+
+            const focusVia = vi.spyOn(focusMonitor, 'focusVia');
+
+            dispatchKeyboardEvent(panels()[0]!, 'keydown', ESCAPE);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+            expect(focusVia).toHaveBeenCalledWith(triggerEl, 'keyboard', undefined);
+            expect(document.activeElement).toBe(triggerEl);
+        });
+
+        it('should focus the first item on Enter when the panel is hover-open', () => {
+            setUp();
+
+            hoverOpen();
+
+            dispatchKeyboardEvent(host.triggerEl().nativeElement, 'keydown', ENTER);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(document.activeElement).toBe(items()[0]);
+        });
+
+        it('should leave a panel the keyboard took over to its trigger', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+
+            dispatchKeyboardEvent(triggerEl, 'keydown', DOWN_ARROW);
+            fixture.detectChanges();
+
+            // What the directive does once the pointer has left the panel for the leave delay.
+            host.safeArea().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(TestBed.inject(KbqActiveSafeArea).entries.size).toBe(0);
+
+            dispatchMouseEvent(triggerEl, 'mousedown');
+            triggerEl.click();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+        });
+
+        it('should open without a backdrop on hover', () => {
+            setUp(true);
+
+            hoverOpen();
+
+            expect(panels().length).toBe(1);
+            expect(overlayContainerElement.querySelector('.cdk-overlay-backdrop')).toBeNull();
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            dispatchKeyboardEvent(host.triggerEl().nativeElement, 'keydown', DOWN_ARROW);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(overlayContainerElement.querySelector('.cdk-overlay-backdrop')).not.toBeNull();
+        });
+
+        it('should count an open nested panel as inside', async () => {
+            vi.useFakeTimers();
+
+            setUp();
+
+            const trigger = host.trigger();
+
+            hoverOpen();
+            await hoverNestedTrigger();
+
+            expect(panels().length).toBe(2);
+
+            const nestedItem = overlayContainerElement.querySelector<HTMLElement>('#nested-item')!;
+            const nestedPane = nestedItem.closest<HTMLElement>('.cdk-overlay-pane')!;
+
+            expect(trigger.isWithinProtectedPopup(nestedItem)).toBe(true);
+            expect(trigger.isWithinProtectedPopup(nestedPane)).toBe(true);
+
+            host.nestedTrigger().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(nestedItem.isConnected).toBe(false);
+            expect(trigger.isWithinProtectedPopup(nestedItem)).toBe(false);
+            expect(trigger.isWithinProtectedPopup(nestedPane)).toBe(false);
+        });
+
+        it('should stay open while the pointer is in a pop-up opened from the panel', async () => {
+            vi.useFakeTimers();
+
+            setUp();
+
+            const trigger = host.trigger();
+            const mouseOver = (target: Node) => target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+
+            hoverOpen();
+
+            // A select, a click-opened popover or another dropdown opened from an item of the panel.
+            const content = document.createElement('button');
+
+            // A DOM portal moves its element out of a parent and back on dispose.
+            document.body.appendChild(content);
+
+            const later = TestBed.inject(Overlay).create();
+
+            later.attach(new DomPortal(content));
+
+            expect(trigger.isWithinProtectedPopup(content)).toBe(true);
+            expect(trigger.isWithinProtectedPopup(host.outside().nativeElement)).toBe(false);
+
+            mouseOver(content);
+            await vi.advanceTimersByTimeAsync(600);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+
+            mouseOver(document.body);
+            await vi.advanceTimersByTimeAsync(600);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+
+            later.dispose();
+            content.remove();
+        });
+
+        it('should ignore kbqSafeArea on a nested trigger', async () => {
+            vi.useFakeTimers();
+
+            const setSafeAreaDriven = vi.spyOn(KbqDropdownTrigger.prototype, 'setSafeAreaDriven');
+
+            setUp();
+
+            const nestedTrigger = host.nestedTrigger();
+            const nestedCall = setSafeAreaDriven.mock.contexts.indexOf(nestedTrigger);
+
+            expect(nestedCall).toBeGreaterThan(-1);
+            expect(setSafeAreaDriven.mock.results[nestedCall]!.value).toBe(false);
+
+            hoverOpen();
+            await hoverNestedTrigger();
+
+            const nestedTriggerEl = overlayContainerElement.querySelector('#nested-trigger')!;
+
+            expect(panels().length).toBe(2);
+            expect(nestedTriggerEl.classList).toContain('kbq-dropdown-item_highlighted');
+            expect([...TestBed.inject(KbqActiveSafeArea).entries].map(({ element }) => element)).toEqual([
+                host.triggerEl().nativeElement
+            ]);
+
+            dispatchMouseEvent(items()[1]!, 'mouseenter');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(nestedTriggerEl.classList).not.toContain('kbq-dropdown-item_highlighted');
+        });
+
+        it('should still focus the first item on a keyboard open', () => {
+            setUp();
+
+            dispatchKeyboardEvent(host.triggerEl().nativeElement, 'keydown', DOWN_ARROW);
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(document.activeElement).toBe(items()[0]);
+        });
+
+        it('should treat a keyboard open after a hover cycle as a normal one', () => {
+            setUp();
+
+            const triggerEl = host.triggerEl().nativeElement;
+
+            hoverOpen();
+
+            expect(panels().length).toBe(1);
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(0);
+
+            const focusVia = vi.spyOn(focusMonitor, 'focusVia');
+
+            dispatchKeyboardEvent(triggerEl, 'keydown', DOWN_ARROW);
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(items()[0]);
+
+            host.trigger().close();
+            fixture.detectChanges();
+
+            expect(focusVia).toHaveBeenCalledWith(triggerEl, 'keyboard', undefined);
+            expect(document.activeElement).toBe(triggerEl);
+        });
+    });
 });
 
 describe('KbqDropdown default overrides', () => {
@@ -6093,6 +6519,41 @@ class FocusRestoreDropdown {
     readonly trigger = viewChild.required(KbqDropdownTrigger);
     readonly triggerEl = viewChild.required<ElementRef<HTMLElement>>('triggerEl');
     readonly outside = viewChild.required<ElementRef<HTMLInputElement>>('outside');
+}
+
+@Component({
+    imports: [KbqDropdownModule, KbqSafeArea],
+    template: `
+        <button #triggerEl kbqSafeArea [kbqDropdownTriggerFor]="dropdown">Toggle dropdown</button>
+        <input #outside aria-label="Unrelated field" />
+
+        <kbq-dropdown #dropdown="kbqDropdown" [hasBackdrop]="hasBackdrop()">
+            <button
+                #nestedTrigger="kbqDropdownTrigger"
+                id="nested-trigger"
+                kbq-dropdown-item
+                kbqSafeArea
+                [kbqDropdownTriggerFor]="nested"
+            >
+                Nested
+            </button>
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+
+        <kbq-dropdown #nested="kbqDropdown">
+            <button id="nested-item" kbq-dropdown-item>Nested item</button>
+        </kbq-dropdown>
+    `
+})
+class SafeAreaDropdown {
+    readonly trigger = viewChild.required('triggerEl', { read: KbqDropdownTrigger });
+    readonly safeArea = viewChild.required('triggerEl', { read: KbqSafeArea });
+    readonly triggerEl = viewChild.required<ElementRef<HTMLElement>>('triggerEl');
+    readonly outside = viewChild.required<ElementRef<HTMLInputElement>>('outside');
+    readonly dropdown = viewChild.required<KbqDropdown>('dropdown');
+    readonly nestedTrigger = viewChild.required<KbqDropdownTrigger>('nestedTrigger');
+
+    readonly hasBackdrop = signal(false);
 }
 
 @Component({
