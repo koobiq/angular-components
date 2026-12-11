@@ -463,8 +463,14 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** Set while Tab-chaining, where the next inline edit — not this one — has to end up focused. */
     private chainingToNextInlineEdit = false;
 
+    /** Reads the projected control while View Mode is idle. A bound `getValueHandler` wins over it. */
+    private readonly presetRead = signal<(() => unknown) | null>(null);
+
     /** Value View Mode renders. Frozen while Edit Mode is open. */
     readonly displayedValue = signal<unknown>(undefined);
+
+    /** View template a preset directive registered. A projected `kbqInlineEditViewMode` template wins over it. */
+    readonly registeredView = signal<TemplateRef<unknown> | null>(null);
 
     /** @docs-private */
     protected readonly isSaving = computed(() => this.saveStatus() === 'pending' || this.saveStatus() === 'progress');
@@ -568,14 +574,23 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         });
 
         // Reading `getValue()` while Edit Mode is open would track the handler signal and publish the draft.
-        // Without a handler, `displayedValue` changes only in `save()` and `rollback()`.
+        // Without a handler or a preset directive, `displayedValue` changes only in `save()` and `rollback()`.
         effect(() => {
             if (this.mode() !== 'view' || this.saveStatus() !== 'idle') return;
 
-            if (!this.getValueHandler()) return;
+            if (!this.getValueHandler() && !this.presetRead()) return;
 
             this.displayedValue.set(this.getValue());
         });
+    }
+
+    /**
+     * Accepts the default View Mode of a preset directive and the read of its projected control.
+     * The directive calls this. `KbqInlineEdit` does not know which preset it was.
+     */
+    registerPreset(template: TemplateRef<unknown>, read: () => unknown): void {
+        this.registeredView.set(template);
+        this.presetRead.set(read);
     }
 
     /** Manually switch mode. Does nothing while a `saveHandler` request is in flight. */
@@ -1325,6 +1340,10 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
         if (getValueHandler) return getValueHandler();
 
+        const presetRead = this.presetRead();
+
+        if (presetRead) return presetRead();
+
         const formFieldRefList = this.formFieldRefList();
 
         if (!formFieldRefList.length) return;
@@ -1347,7 +1366,14 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
         const formFieldRefList = this.formFieldRefList();
 
-        if (!formFieldRefList.length || !Array.isArray(value)) return;
+        if (!formFieldRefList.length) return;
+
+        // A preset directive reads one control, so cancel and rollback hand back that one value.
+        if (!Array.isArray(value)) {
+            if (formFieldRefList.length === 1) this.writeControl(formFieldRefList[0], value);
+
+            return;
+        }
 
         value.forEach((controlValue, index) => {
             const formFieldRef = formFieldRefList[index];
@@ -1355,18 +1381,22 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             // `getValueHandler` can return more values than there are fields, and a field can leave the view mid-edit.
             if (!formFieldRef) return;
 
-            const control = this.coerceControl(formFieldRef);
-
-            if (control instanceof AbstractControl) {
-                control.setValue(controlValue);
-            } else if (isWritableSignal(control.value)) {
-                // A control without a form control can still hold a value code writes, as `kbqInput` does.
-                control.value.set(controlValue);
-            } else if (isValueAccessor(control)) {
-                // One holding its value read-only, as the pickers and the tree select do, takes it as from a form.
-                control.writeValue(controlValue);
-            }
+            this.writeControl(formFieldRef, controlValue);
         });
+    }
+
+    private writeControl(formFieldRef: KbqFormField, controlValue: unknown): void {
+        const control = this.coerceControl(formFieldRef);
+
+        if (control instanceof AbstractControl) {
+            control.setValue(controlValue);
+        } else if (isWritableSignal(control.value)) {
+            // A control without a form control can still hold a value code writes, as `kbqInput` does.
+            control.value.set(controlValue);
+        } else if (isValueAccessor(control)) {
+            // One holding its value read-only, as the pickers and the tree select do, takes it as from a form.
+            control.writeValue(controlValue);
+        }
     }
 
     private coerceControl(formFieldRef: KbqFormField) {

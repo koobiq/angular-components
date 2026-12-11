@@ -4,18 +4,11 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
-import { dispatchKeyboardEvent, KBQ_LOCALE_ID, kbqLocaleServiceProvider } from '@koobiq/components/core';
+import { dispatchKeyboardEvent, KBQ_LOCALE_ID, kbqLocaleServiceProvider, KbqOption } from '@koobiq/components/core';
+import { KbqCleaner, KbqFormField } from '@koobiq/components/form-field';
+import { KbqSelect } from '@koobiq/components/select';
 import { KbqInlineEdit, KbqInlineEditViewMode } from '../inline-edit';
-import {
-    KbqInlineEditSelect,
-    type KbqInlineEditSelectOption,
-    KbqInlineEditSelectOptionTemplate
-} from './inline-edit-select';
-
-const OPTIONS: KbqInlineEditSelectOption<string>[] = [
-    { value: 'Alpha', label: 'Alpha' },
-    { value: 'Beta', label: 'Beta' }
-];
+import { KbqInlineEditSelect } from './inline-edit-select';
 
 const setup = <T>(component: Type<T>, localeId = 'ru-RU'): ComponentFixture<T> => {
     TestBed.configureTestingModule({
@@ -66,6 +59,15 @@ const choose = async (fixture: ComponentFixture<unknown>, label: string): Promis
     fixture.detectChanges();
 };
 
+const selectImports = [
+    ReactiveFormsModule,
+    KbqFormField,
+    KbqSelect,
+    KbqOption,
+    KbqInlineEdit,
+    KbqInlineEditSelect
+];
+
 describe('KbqInlineEditSelect', () => {
     afterEach(() => vi.useRealTimers());
 
@@ -108,10 +110,16 @@ describe('KbqInlineEditSelect', () => {
             expect(viewText(fixture)).not.toContain('missing');
         });
 
-        it('should render the edit form field without borders', () => {
+        it('should use the select-style editor in edit mode', async () => {
+            vi.useFakeTimers();
+
             const fixture = setup(SingleHost);
 
-            expect(fixture.nativeElement.querySelector('kbq-form-field.kbq-form-field_no-borders')).not.toBeNull();
+            await openEditMode(fixture);
+
+            const host = fixture.debugElement.query(By.directive(KbqInlineEdit)).nativeElement as HTMLElement;
+
+            expect(host.classList.contains('kbq-inline-edit_select')).toBe(true);
         });
     });
 
@@ -176,19 +184,6 @@ describe('KbqInlineEditSelect', () => {
             expect(selected[0]?.textContent?.trim()).toBe('First');
         });
 
-        it('should render a custom option template', async () => {
-            vi.useFakeTimers();
-
-            const fixture = setup(OptionTemplateHost);
-
-            await openEditMode(fixture);
-
-            expect(Array.from(document.querySelectorAll('.custom-option'), (el) => el.textContent?.trim())).toEqual([
-                'Alpha!',
-                'Beta!'
-            ]);
-        });
-
         it('should replace the default view with a projected template', () => {
             const fixture = setup(CustomViewHost);
 
@@ -208,7 +203,6 @@ describe('KbqInlineEditSelect', () => {
 
             const trigger = document.querySelector<HTMLElement>('.cdk-overlay-pane kbq-select');
 
-            // The first Escape closes the select panel, the second cancels the edit.
             for (let i = 0; i < 2; i++) {
                 dispatchKeyboardEvent(trigger!, 'keydown', ESCAPE, trigger!, 'Escape');
                 await vi.advanceTimersByTimeAsync(0);
@@ -264,86 +258,136 @@ describe('KbqInlineEditSelect', () => {
 });
 
 @Component({
-    selector: 'single-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: selectImports,
     template: `
-        <kbq-inline-edit-select [options]="options" [formControl]="control" />
+        <kbq-inline-edit #inlineEdit="kbqInlineEdit">
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect [formControl]="control" (selectionChange)="inlineEdit.commit()">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class SingleHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string | null>('Alpha');
 }
 
 @Component({
-    selector: 'empty-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: selectImports,
     template: `
-        <kbq-inline-edit-select [options]="options" [formControl]="control" />
+        <kbq-inline-edit>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class EmptyHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string | null>(null);
 }
 
 @Component({
-    selector: 'placeholder-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: selectImports,
     template: `
-        <kbq-inline-edit-select placeholder="Not assigned" [options]="options" [formControl]="control" />
+        <kbq-inline-edit>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect placeholder="Not assigned" [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class PlaceholderHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string | null>(null);
 }
 
 @Component({
-    selector: 'missing-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: selectImports,
     template: `
-        <kbq-inline-edit-select placeholder="Not assigned" [options]="options" [formControl]="control" />
+        <kbq-inline-edit>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect placeholder="Not assigned" [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class MissingHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string | null>('missing');
 }
 
 @Component({
-    selector: 'multiple-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: [...selectImports, KbqCleaner],
     template: `
-        <kbq-inline-edit-select multiple [options]="options" [formControl]="control" />
+        <kbq-inline-edit [getValueHandler]="readValue" [setValueHandler]="restoreValue">
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect multiple [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                    <kbq-cleaner />
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class MultipleHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string[]>(['Alpha', 'nope'], { nonNullable: true });
+
+    readonly readValue = (): string[] => this.control.value;
+
+    readonly restoreValue = (value: unknown): void => {
+        this.control.setValue((value ?? []) as string[]);
+    };
 }
 
 @Component({
-    selector: 'multiple-null-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: [...selectImports, KbqCleaner],
     template: `
-        <kbq-inline-edit-select multiple [options]="options" [formControl]="control" />
+        <kbq-inline-edit [getValueHandler]="readValue" [setValueHandler]="restoreValue">
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect multiple [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                    <kbq-cleaner />
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class MultipleNullHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string[] | null>(null);
+
+    readonly readValue = (): string[] | null => this.control.value;
+
+    readonly restoreValue = (value: unknown): void => {
+        this.control.setValue(value as string[] | null);
+    };
 }
 
 @Component({
-    selector: 'multiple-empty-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: [...selectImports, KbqCleaner],
     template: `
-        <kbq-inline-edit-select multiple [options]="options" [formControl]="control" />
+        <kbq-inline-edit>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect multiple [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                    <kbq-cleaner />
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class MultipleEmptyHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string[]>([], { nonNullable: true });
 }
 
@@ -352,65 +396,72 @@ interface Item {
 }
 
 @Component({
-    selector: 'compare-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: selectImports,
     template: `
-        <kbq-inline-edit-select [options]="options" [compareWith]="compareWith" [formControl]="control" />
+        <kbq-inline-edit>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect [compareWith]="compareWith" [formControl]="control">
+                    <kbq-option [value]="options[0]">First</kbq-option>
+                    <kbq-option [value]="options[1]">Second</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class CompareHost {
-    readonly options: KbqInlineEditSelectOption<Item>[] = [
-        { value: { id: 1 }, label: 'First' },
-        { value: { id: 2 }, label: 'Second' }
-    ];
+    readonly options: Item[] = [{ id: 1 }, { id: 2 }];
     readonly control = new FormControl<Item | null>({ id: 1 });
 
     readonly compareWith = (a: Item | null, b: Item | null): boolean => a?.id === b?.id;
 }
 
 @Component({
-    selector: 'option-template-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect, KbqInlineEditSelectOptionTemplate],
+    imports: [...selectImports, KbqInlineEditViewMode],
     template: `
-        <kbq-inline-edit-select [options]="options" [formControl]="control">
-            <ng-template let-option kbqInlineEditSelectOption>
-                <span class="custom-option">{{ option.label }}!</span>
-            </ng-template>
-        </kbq-inline-edit-select>
-    `
-})
-class OptionTemplateHost {
-    readonly options = OPTIONS;
-    readonly control = new FormControl<string | null>('Alpha');
-}
-
-@Component({
-    selector: 'custom-view-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect, KbqInlineEditViewMode],
-    template: `
-        <kbq-inline-edit-select [options]="options" [formControl]="control">
+        <kbq-inline-edit>
             <ng-template let-value kbqInlineEditViewMode>
                 <span class="custom-view">{{ value }}</span>
             </ng-template>
-        </kbq-inline-edit-select>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect [formControl]="control">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class CustomViewHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string | null>('Alpha');
 }
 
 @Component({
-    selector: 'save-handler-inline-edit-select-host',
-    imports: [ReactiveFormsModule, KbqInlineEditSelect],
+    imports: selectImports,
     template: `
-        <kbq-inline-edit-select [options]="options" [formControl]="control" [saveHandler]="saveHandler" />
+        <kbq-inline-edit
+            #inlineEdit="kbqInlineEdit"
+            [saveHandler]="saveHandler"
+            [getValueHandler]="readValue"
+            [setValueHandler]="restoreValue"
+        >
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect [formControl]="control" (selectionChange)="inlineEdit.commit()">
+                    <kbq-option value="Alpha">Alpha</kbq-option>
+                    <kbq-option value="Beta">Beta</kbq-option>
+                </kbq-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
     `
 })
 class SaveHandlerHost {
-    readonly options = OPTIONS;
     readonly control = new FormControl<string | null>('Alpha');
     readonly request$ = new Subject<void>();
 
     readonly saveHandler = () => this.request$;
+
+    readonly readValue = (): string | null => this.control.value;
+
+    readonly restoreValue = (value: unknown): void => {
+        this.control.setValue((value ?? null) as string | null);
+    };
 }
