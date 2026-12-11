@@ -135,7 +135,7 @@ export class E2eButtonStateAndStyle {
         <table data-testid="e2eScreenshotTarget">
             <tr>
                 <td>
-                    <div class="layout-row layout-gap-xl layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-gap-xl kbq-layout-align-space-between">
                         <div kbq-button-group>
                             @for (item of data; track item) {
                                 <button kbq-button>
@@ -157,7 +157,7 @@ export class E2eButtonStateAndStyle {
             @for (style of buttonStyles; track style) {
                 <tr>
                     <td>
-                        <div class="layout-row layout-gap-xl layout-align-space-between">
+                        <div class="kbq-layout-row kbq-layout-gap-xl kbq-layout-align-space-between">
                             <div kbq-button-group [color]="style.color" [kbqStyle]="style.appearance">
                                 @for (item of data; track item) {
                                     <button kbq-button>
@@ -202,7 +202,7 @@ export class E2eButtonStateAndStyle {
             </tr>
             <tr>
                 <td>
-                    <div class="layout-row layout-align-center-center layout-gap-xl">
+                    <div class="kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-xl">
                         @for (style of buttonStyles; track style) {
                             <div
                                 kbq-button-group

@@ -10,8 +10,8 @@ import { KbqDatetime } from './datetime';
 const imports = [KbqFormFieldModule, KbqDatepickerModule, KbqDatetime, ReactiveFormsModule, KbqLuxonDateModule];
 
 const template = `
-        <div class="layout-row layout-gap-xl" data-testid="e2eScreenshotTarget" style="width: 560px; padding: 8px;">
-            <div class="layout-column layout-gap-l flex">
+        <div class="kbq-layout-row kbq-layout-gap-xl" data-testid="e2eScreenshotTarget" style="width: 560px; padding: 8px;">
+            <div class="kbq-layout-column kbq-layout-gap-l kbq-flex">
                 <kbq-form-field data-testid="e2eDatetimeEmpty" [class.cdk-focused]="focused">
                     <kbq-label>Empty</kbq-label>
                     <kbq-datetime #empty [formControl]="emptyControl" />
@@ -45,7 +45,7 @@ const template = `
                 </kbq-form-field>
             </div>
 
-            <div class="layout-column layout-gap-l flex">
+            <div class="kbq-layout-column kbq-layout-gap-l kbq-flex">
                 <kbq-form-field [class.cdk-focused]="focused">
                     <kbq-label>Seconds, empty</kbq-label>
                     <kbq-datetime #secondsEmpty [format]="timeFormats.HHmmss" [formControl]="emptyControl" />

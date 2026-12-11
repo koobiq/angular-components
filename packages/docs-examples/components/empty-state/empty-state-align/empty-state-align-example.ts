@@ -17,8 +17,8 @@ import { TRANSLATIONS } from './l10n';
         KbqIconModule
     ],
     template: `
-        <div class="layout-row layout-wrap">
-            <kbq-empty-state class="flex" style="min-height: 216px">
+        <div class="kbq-layout-row kbq-layout-wrap">
+            <kbq-empty-state class="kbq-flex" style="min-height: 216px">
                 <h2 kbq-empty-state-title>{{ t().noGroups }}</h2>
                 <div kbq-empty-state-text>{{ t().agentsGroupText }}</div>
                 <div kbq-empty-state-actions>
@@ -29,7 +29,7 @@ import { TRANSLATIONS } from './l10n';
                 </div>
             </kbq-empty-state>
 
-            <kbq-empty-state class="flex" style="min-height: 216px" [alignTop]="true">
+            <kbq-empty-state class="kbq-flex" style="min-height: 216px" [alignTop]="true">
                 <h2 kbq-empty-state-title>{{ t().noGroups }}</h2>
                 <div kbq-empty-state-text>{{ t().agentsGroupText }}</div>
                 <div kbq-empty-state-actions>

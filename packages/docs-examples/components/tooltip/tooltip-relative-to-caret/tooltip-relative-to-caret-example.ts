@@ -51,7 +51,7 @@ import { KbqToolTipModule } from '@koobiq/components/tooltip';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center layout-gap-l'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-l'
     }
 })
 export class TooltipRelativeToCaretExample {}

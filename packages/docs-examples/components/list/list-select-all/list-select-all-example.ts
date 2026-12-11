@@ -15,7 +15,7 @@ import { TRANSLATIONS } from './l10n';
         <div class="example-list-select-all">
             <kbq-scrollbar class="example-list-select-all__scrollbar">
                 <kbq-list-selection
-                    class="layout-padding-horizontal-xxs"
+                    class="kbq-layout-padding-horizontal-xxs"
                     multiple="checkbox"
                     selectAll
                     [attr.aria-label]="t().incidentTypes"

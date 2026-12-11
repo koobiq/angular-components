@@ -75,7 +75,7 @@ export class DevDocsExamples {}
             Sidepanel Component Content Sidepanel Component Content Sidepanel Component Content
         </kbq-sidepanel-header>
 
-        <kbq-sidepanel-body class="layout-padding">
+        <kbq-sidepanel-body>
             <div class="kbq-subheading">Sidepanel Component Body</div>
 
             @for (item of array; track $index) {

@@ -164,8 +164,8 @@ export const DOCS_SEO_DESCRIPTIONS = {
         "ru": "В этом руководстве описана настройка Angular-проекта для использования @koobiq/components."
     },
     "layout-flex": {
-        "en": "Layout flex provides Koobiq CSS classes for arranging, aligning, and ordering elements in flex containers.",
-        "ru": "Layout flex — набор CSS-классов Koobiq для компоновки, выравнивания и упорядочивания элементов во flex-контейнерах."
+        "en": "Layout utilities arrange elements in flex rows or columns and set spacing with design tokens.",
+        "ru": "Утилиты раскладки располагают элементы в строку или столбец и задают отступы через токены дизайн-системы."
     },
     "link": {
         "en": "KbqLink is a link that takes the user to another page, a document, or an external site.",

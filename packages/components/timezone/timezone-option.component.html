@@ -1,5 +1,5 @@
 @for (utcItem of resolvedOffset | utcOffset | keyvalue; track utcItem) {
-    <div class="kbq-timezone-option__offset-wrapper layout-row layout-align-space-between">
+    <div class="kbq-timezone-option__offset-wrapper">
         <div
             class="kbq-timezone-option__offset"
             [innerHTML]="utcItem.key | kbqHighlightBackground: highlightText() : foldDiacritics()"

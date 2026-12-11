@@ -17,9 +17,9 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <kbq-empty-state style="min-height: 216px">
             <div kbq-empty-state-text>{{ t().agentsGroupText }}</div>
-            <div class="layout-row layout-align-center" kbq-empty-state-actions style="min-width: 340px">
+            <div class="kbq-layout-row kbq-layout-align-center" kbq-empty-state-actions style="min-width: 340px">
                 <button
-                    class="layout-margin-right-s"
+                    class="kbq-layout-margin-right-s"
                     kbq-button
                     type="button"
                     [color]="colors.Contrast"

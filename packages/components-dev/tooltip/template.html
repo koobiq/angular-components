@@ -11,10 +11,10 @@
 <br />
 <br />
 
-<div class="dev-container layout-column layout-gap-m">
+<div class="dev-container kbq-layout-column kbq-layout-gap-m">
     <h4 class="kbq-title">Single visible tooltip</h4>
 
-    <div class="layout-row layout-gap-m layout-align-start-center">
+    <div class="kbq-layout-row kbq-layout-gap-m kbq-layout-align-start-center">
         <button kbq-button kbqTooltip="Hover tooltip">hover</button>
         <button kbq-button kbqTrigger="focus" kbqTooltip="Focus tooltip">focus (Tab)</button>
         <button kbq-button kbqTrigger="click" kbqTooltip="Click tooltip">click</button>
@@ -41,9 +41,9 @@
 <br />
 <br />
 
-<div class="dev-container flex-100 layout-column layout-align-start-start">
-    <div class="kbq-form-vertical layout-row layou-align-start-start dev-config" [style]="getOrder('config')">
-        <div class="flex-20 kbq-form__fieldset">
+<div class="dev-container kbq-flex-100 kbq-layout-column kbq-layout-align-start-start">
+    <div class="kbq-form-vertical kbq-layout-row layou-align-start-start dev-config" [style]="getOrder('config')">
+        <div class="kbq-flex-20 kbq-form__fieldset">
             <div class="kbq-form__row">
                 <label for="order" class="kbq-form__label">Inverse layout order</label>
 
@@ -99,15 +99,15 @@
 
                 <kbq-form-field id="layout" class="kbq-form__control">
                     <kbq-select placeholder="Select layout" [(value)]="layoutClass">
-                        <kbq-option value="layout-row layout-align-start-start">Start start</kbq-option>
-                        <kbq-option value="layout-row layout-align-start-center">Start center</kbq-option>
-                        <kbq-option value="layout-row layout-align-start-end">Start end</kbq-option>
-                        <kbq-option value="layout-row layout-align-center-start">Center start</kbq-option>
-                        <kbq-option value="layout-row layout-align-center-center">Center center</kbq-option>
-                        <kbq-option value="layout-row layout-align-center-end">Center end</kbq-option>
-                        <kbq-option value="layout-row layout-align-end-start">End start</kbq-option>
-                        <kbq-option value="layout-row layout-align-end-center">End center</kbq-option>
-                        <kbq-option value="layout-row layout-align-end-end">End end</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-start-start">Start start</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-start-center">Start center</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-start-end">Start end</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-center-start">Center start</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-center-center">Center center</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-center-end">Center end</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-end-start">End start</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-end-center">End center</kbq-option>
+                        <kbq-option value="kbq-layout-row kbq-layout-align-end-end">End end</kbq-option>
                     </kbq-select>
                 </kbq-form-field>
             </div>
@@ -119,8 +119,8 @@
                 </kbq-form-field>
             </div>
         </div>
-        <div class="flex dev-left-padding layout-align-center-center">
-            <label for="trigger" class="flex kbq-form__label">Choose kbqPlacement</label>
+        <div class="kbq-flex dev-left-padding kbq-layout-align-center-center">
+            <label for="trigger" class="kbq-flex kbq-form__label">Choose kbqPlacement</label>
             <div class="dev-visual-box">
                 <div
                     class="dev-visual-box_clickable dev-visual-box_placement-top-left"
@@ -220,7 +220,7 @@
                 ></div>
             </div>
 
-            <div class="kbq-form__row flex-50">
+            <div class="kbq-form__row kbq-flex-50">
                 <label class="kbq-form__label">Choose kbqPlacementPriority</label>
 
                 <kbq-form-field class="kbq-form__control">
@@ -241,7 +241,7 @@
                 </kbq-form-field>
             </div>
         </div>
-        <div class="flex dev-left-padding">
+        <div class="kbq-flex dev-left-padding">
             <h3>Configuration:</h3>
             <ul>
                 <li>Tooltip trigger: {{ selectedTrigger }}</li>
@@ -315,7 +315,7 @@
                     </kbq-form-field>
                 }
                 @case (ELEMENTS.CARET) {
-                    <div class="layout-column layout-gap-l" style="width: 320px">
+                    <div class="kbq-layout-column kbq-layout-gap-l" style="width: 320px">
                         <kbq-form-field>
                             <input
                                 #caretInput="kbqTooltip"

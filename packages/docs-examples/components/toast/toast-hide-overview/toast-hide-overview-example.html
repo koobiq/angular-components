@@ -16,7 +16,7 @@
 
 <ng-template #toastPermanentContentTemplate>
     @if (progress) {
-        <kbq-progress-bar class="layout-margin-top-m layout-margin-bottom-m" mode="indeterminate" />
+        <kbq-progress-bar class="kbq-layout-margin-top-m kbq-layout-margin-bottom-m" mode="indeterminate" />
     } @else {
         <div>
             <span>{{ t().importComplete }}</span>
@@ -29,7 +29,7 @@
     <button kbqLink type="button" (click)="toast.close()">{{ t().cancel }}</button>
 </ng-template>
 
-<div style="gap: 16px" class="layout-row">
+<div style="gap: 16px" class="kbq-layout-row">
     <button kbq-button type="button" (click)="showDefaultToast(toastActionInfo)">{{ t().byTimer }}</button>
     <button
         kbq-button

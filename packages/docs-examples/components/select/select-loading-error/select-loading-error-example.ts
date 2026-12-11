@@ -120,7 +120,7 @@ export class SelectFacade {
         KbqButtonModule
     ],
     template: `
-        <div class="layout-column layout-align-center-start layout-gap-l">
+        <div class="kbq-layout-column kbq-layout-align-center-start kbq-layout-gap-l">
             <kbq-form-field>
                 <kbq-select (beforeOpened)="loadOptions()" (closed)="resetOptions()">
                     <kbq-form-field noBorders kbqSelectSearch>
@@ -175,7 +175,7 @@ export class SelectFacade {
     providers: [SelectFacade, OptionsApiService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class SelectLoadingErrorExample {

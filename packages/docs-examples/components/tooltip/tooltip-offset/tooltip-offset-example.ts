@@ -24,7 +24,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-row layout-align-center-center layout-gap-l'
+        class: 'kbq-layout-margin-5xl kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-l'
     }
 })
 export class TooltipOffsetExample {

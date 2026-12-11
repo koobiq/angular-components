@@ -62,7 +62,7 @@ import { type KbqTagEvent, type KbqTagInputEvent, KbqTagsModule } from '@koobiq/
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-row layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-row kbq-layout-align-center-center'
     }
 })
 export class TagAutocompleteRelativeToCaretExample {

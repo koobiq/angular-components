@@ -28,7 +28,7 @@ import { TRANSLATIONS } from './l10n';
                 <label class="kbq-form__label">{{ t().packageRelease }}</label>
                 <div class="kbq-form__row">
                     <div>
-                        <kbq-form-field class="layout-margin-right-s" (click)="datepicker.toggle()">
+                        <kbq-form-field class="kbq-layout-margin-right-s" (click)="datepicker.toggle()">
                             <input [kbqDatepicker]="datepicker" [ngModel]="selectedDateTime" />
                             <kbq-datepicker-toggle-icon kbqSuffix [for]="datepicker" />
                             <kbq-datepicker #datepicker />

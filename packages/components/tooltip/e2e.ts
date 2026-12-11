@@ -106,19 +106,19 @@ export class E2eTooltipRelativeToCaret {}
     selector: 'e2e-tooltip-states',
     imports: [KbqToolTipModule],
     template: `
-        <div data-testid="e2eScreenshotTarget" class="layout-padding-l" style="width: 1300px; height: 190px">
+        <div data-testid="e2eScreenshotTarget" class="kbq-layout-padding-l" style="width: 1300px; height: 190px">
             <ng-template #customHeader>customHeaderTemplate</ng-template>
             <ng-template #customContent>customContentTemplate</ng-template>
 
             <div kbqTooltip></div>
-            <div class="layout-row" style="gap: 16px">
+            <div class="kbq-layout-row" style="gap: 16px">
                 <kbq-tooltip-component #tooltipContrast />
                 <kbq-tooltip-component #tooltipContrastFade />
                 <kbq-tooltip-component #tooltipError />
                 <kbq-tooltip-component #tooltipWarning />
             </div>
 
-            <div class="layout-row" style="gap: 16px">
+            <div class="kbq-layout-row" style="gap: 16px">
                 <kbq-tooltip-component #tooltipTheme />
                 <kbq-tooltip-component #tooltipNoArrow />
                 <kbq-tooltip-component #tooltipTemplates />

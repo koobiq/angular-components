@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         @for (style of buttonStyles; track style) {
-            <div class="layout-row layout-gap-xl">
+            <div class="kbq-layout-row kbq-layout-gap-xl">
                 <div kbq-button-group orientation="vertical" [color]="style.color" [kbqStyle]="style.appearance">
                     <button kbq-button type="button" [attr.aria-label]="t().plus">
                         <i kbq-icon="kbq-plus_16"></i>
@@ -30,7 +30,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-center-center layout-gap-xl'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-xl'
     }
 })
 export class ButtonGroupVerticalExample {

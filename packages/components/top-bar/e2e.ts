@@ -47,7 +47,7 @@ const ACTIONS: TopBarAction[] = [
     ],
     template: `
         <kbq-top-bar [style.width.px]="width()" [withShadow]="withShadow()">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                 <ng-content />
             </div>
 
@@ -144,7 +144,7 @@ export class TopBarActionsRow {
         <div style="width: 550px">
             <e2e-top-bar-actions-row>
                 <div class="kbq-truncate-line e2e-top-bar-states__title" kbqTopBarTitle>
-                    <span class="kbq-truncate-line layout-margin-right-xs">Dashboards</span>
+                    <span class="kbq-truncate-line kbq-layout-margin-right-xs">Dashboards</span>
 
                     <span class="e2e-top-bar-states__counter">{{ 13294 | kbqNumber: '' : 'en-US' }}</span>
                 </div>
@@ -153,8 +153,8 @@ export class TopBarActionsRow {
 
         <div>
             <kbq-top-bar>
-                <div class="layout-align-center-center" kbqTopBarContainer placement="start">
-                    <nav class="flex" kbq-breadcrumbs size="big" [firstItemNegativeMargin]="false">
+                <div class="kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                    <nav class="kbq-flex" kbq-breadcrumbs size="big" [firstItemNegativeMargin]="false">
                         <kbq-breadcrumb-item text="Dashboards" routerLink="./dashboards" />
                         <kbq-breadcrumb-item text="MEIS Dashboard" routerLink="./dashboards/dashboard123" />
                     </nav>
@@ -398,8 +398,8 @@ export class E2eTopBarSticky {
     imports: [KbqTopBar, KbqTopBarContainer, KbqTopBarSpacer, KbqTopBarTitle, KbqBreadcrumbs, KbqBreadcrumbItem],
     template: `
         <kbq-top-bar data-testid="e2eTopBarTitleBar">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-l flex-none">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-l kbq-flex-none">
                     <span class="e2e-top-bar-title-breadcrumbs__icon"></span>
                 </div>
                 <div class="kbq-truncate-line" data-testid="e2eTopBarTitleText" kbqTopBarTitle>Dashboards</div>
@@ -411,8 +411,8 @@ export class E2eTopBarSticky {
         </kbq-top-bar>
 
         <kbq-top-bar data-testid="e2eTopBarBreadcrumbsBar">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-l flex-none">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-l kbq-flex-none">
                     <span class="e2e-top-bar-title-breadcrumbs__icon"></span>
                 </div>
                 <nav kbq-breadcrumbs size="big">
@@ -427,8 +427,8 @@ export class E2eTopBarSticky {
         </kbq-top-bar>
 
         <kbq-top-bar data-testid="e2eTopBarWrappingTitleBar">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-l flex-none">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-l kbq-flex-none">
                     <span class="e2e-top-bar-title-breadcrumbs__icon"></span>
                 </div>
                 <!-- No kbq-truncate-line here: the title wraps, and the bar has to follow it instead of clipping the text. -->

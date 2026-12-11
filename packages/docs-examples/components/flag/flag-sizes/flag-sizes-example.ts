@@ -19,7 +19,7 @@ type FlagSizeItem = {
     imports: [KbqFlag],
     template: `
         @for (item of sizes; track $index) {
-            <div class="layout-row layout-align-start-center layout-gap-s" style="width: 200px">
+            <div class="kbq-layout-row kbq-layout-align-start-center kbq-layout-gap-s" style="width: 200px">
                 <kbq-flag decorative [style.width.px]="item.width" [style.height.px]="item.height" [svg]="flag" />
                 <span [class]="item.typography">{{ item.label }} {{ item.width }}×{{ item.height }}</span>
             </div>
@@ -27,7 +27,7 @@ type FlagSizeItem = {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center layout-gap-m'
+        class: 'kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-m'
     }
 })
 export class FlagSizesExample {

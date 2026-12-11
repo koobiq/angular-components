@@ -22,7 +22,7 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <div class="example__hover-divider"></div>
         <kbq-alert
-            class="layout-margin-bottom-xs"
+            class="kbq-layout-margin-bottom-xs"
             style="width: 100%"
             alertColor="warning"
             alertStyle="colored"
@@ -105,7 +105,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class InlineEditContentAlignmentExample {

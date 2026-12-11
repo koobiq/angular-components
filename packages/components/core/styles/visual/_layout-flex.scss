@@ -1,6 +1,9 @@
-/* stylelint-disable selector-class-pattern -- a copy of the layout utilities, public class names without the prefix */
+@use '../../styles/common/rtl';
 
-@use '@koobiq/components/core/styles/common/rtl';
+// Keep each compound selector at class specificity while applications migrate through 21.x.
+@function -layout-class($name) {
+    @return ':is(.kbq-#{$name}, .#{$name})';
+}
 
 // A suffix of a class name: the value alone, or the size and the value
 @function -layout-suffix($size, $value) {
@@ -30,20 +33,12 @@
 *  4) https://github.com/philipwalton/flexbugs#3-min-height-on-a-flex-container-wont-apply-to-its-flex-items
 *  5) http://godban.com.ua/projects/flexgrid
 */
-@-moz-document url-prefix() {
-    .layout-fill {
-        width: 100%;
-        height: 100%;
-        min-height: 100%;
-        margin: 0;
-    }
-}
 
 @mixin flex-order-for-name($sizes: null) {
     @if not $sizes {
         $sizes: '';
 
-        .flex-order {
+        #{-layout-class('flex-order')} {
             order: 0;
         }
     }
@@ -55,13 +50,21 @@
         @each $s in $sizes {
             $suffix: -layout-suffix($s, $i);
 
-            $order: '.flex-order-#{$suffix}';
+            $order: -layout-class('flex-order-#{$suffix}');
         }
 
         #{$order} {
             order: #{$i};
         }
     }
+}
+
+@function -offset-selectors($suffix) {
+    $offset: -layout-class('offset-#{$suffix}');
+    $flex-offset: -layout-class('flex-offset-#{$suffix}');
+    $margin: -layout-class('layout-margin');
+
+    @return '#{$offset}, #{$flex-offset}, #{$margin} #{$flex-offset}, #{$margin} #{$offset}';
 }
 
 @mixin offset-for-name($sizes: null) {
@@ -76,10 +79,7 @@
         @each $s in $sizes {
             $suffix: -layout-suffix($s, $i * 5);
 
-            $offsets: '.offset-#{$suffix}, ' +
-                '.flex-offset-#{$suffix}, ' +
-                '.layout-margin .flex-offset-#{$suffix}, ' +
-                '.layout-margin .offset-#{$suffix}';
+            $offsets: -offset-selectors($suffix);
         }
 
         #{$offsets} {
@@ -98,14 +98,11 @@
         @each $s in $sizes {
             $suffix: -layout-suffix($s, $i);
 
-            $offsets: '.offset-#{$suffix}, ' +
-                '.flex-offset-#{$suffix}, ' +
-                '.layout-margin .flex-offset-#{$suffix}, ' +
-                '.layout-margin .offset-#{$suffix}';
+            $offsets: -offset-selectors($suffix);
         }
 
         #{$offsets} {
-            margin-left: calc(100% / 3);
+            @include rtl.rtl-prop(margin-left, margin-right, calc(100% / 3), auto);
         }
     }
 
@@ -116,10 +113,7 @@
         @each $s in $sizes {
             $suffix: -layout-suffix($s, $i);
 
-            $offsets: '.offset-#{$suffix}, ' +
-                '.flex-offset-#{$suffix}, ' +
-                '.layout-margin .flex-offset-#{$suffix}, ' +
-                '.layout-margin .offset-#{$suffix}';
+            $offsets: -offset-selectors($suffix);
         }
 
         #{$offsets} {
@@ -137,24 +131,19 @@
         $name: '-#{$name}';
     }
 
-    .layout#{$name},
-    .layout#{$name}-column,
-    .layout#{$name}-row {
-        display: -webkit-box;
-        display: -webkit-flex;
-        display: -moz-box;
-        display: -ms-flexbox;
+    #{-layout-class('layout#{$name}')},
+    #{-layout-class('layout#{$name}-column')},
+    #{-layout-class('layout#{$name}-row')} {
         display: flex;
-
         min-width: 0;
         min-height: 0;
     }
 
-    .layout#{$name}-column {
+    #{-layout-class('layout#{$name}-column')} {
         flex-direction: column;
     }
 
-    .layout#{$name}-row {
+    #{-layout-class('layout#{$name}-row')} {
         flex-direction: row;
     }
 }
@@ -162,25 +151,25 @@
 // `flex: 1 1 0%` and its presets. A mixin keeps them before the percentage classes, which override them: stylelint
 // puts a loop before the rules of a block, and a mixin call before a loop
 @mixin -flex-presets($flex-name) {
-    .#{$flex-name} {
+    #{-layout-class($flex-name)} {
         flex: 1;
     }
-    .#{$flex-name}-grow {
+    #{-layout-class('#{$flex-name}-grow')} {
         flex: 1 1 100%;
     }
-    .#{$flex-name}-initial {
+    #{-layout-class('#{$flex-name}-initial')} {
         flex: 0 1 auto;
     }
-    .#{$flex-name}-auto {
+    #{-layout-class('#{$flex-name}-auto')} {
         flex: 1 1 auto;
     }
-    .#{$flex-name}-none {
+    #{-layout-class('#{$flex-name}-none')} {
         flex: 0 0 auto;
     }
-    .#{$flex-name}-no-shrink {
+    #{-layout-class('#{$flex-name}-no-shrink')} {
         flex: 1 0 auto;
     }
-    .#{$flex-name}-no-grow {
+    #{-layout-class('#{$flex-name}-no-grow')} {
         flex: 0 1 auto;
     }
 }
@@ -195,13 +184,13 @@
     @for $i from 0 through 20 {
         $value: #{$i * 5 + '%'};
 
-        .#{$flex-name}-#{$i * 5} {
+        #{-layout-class('#{$flex-name}-#{$i * 5}')} {
             flex: 1 1 100%;
             max-width: #{$value};
             max-height: 100%;
         }
 
-        .layout-row > .#{$flex-name}-#{$i * 5} {
+        #{-layout-class('layout-row')} > #{-layout-class('#{$flex-name}-#{$i * 5}')} {
             // Required by Chrome M48+ due to http://crbug.com/546034
             @if $i == 0 {
                 min-width: 0;
@@ -212,13 +201,13 @@
             max-height: 100%;
         }
 
-        .layout-column > .#{$flex-name}-#{$i * 5} {
+        #{-layout-class('layout-column')} > #{-layout-class('#{$flex-name}-#{$i * 5}')} {
             flex: 1 1 100%;
             max-width: 100%;
             max-height: #{$value};
         }
 
-        .layout#{$name}-row > .#{$flex-name}-#{$i * 5} {
+        #{-layout-class('layout#{$name}-row')} > #{-layout-class('#{$flex-name}-#{$i * 5}')} {
             // Required by Chrome M48+ due to http://crbug.com/546034
             @if $i == 0 {
                 min-width: 0;
@@ -229,7 +218,7 @@
             max-height: 100%;
         }
 
-        .layout#{$name}-column > .#{$flex-name}-#{$i * 5} {
+        #{-layout-class('layout#{$name}-column')} > #{-layout-class('#{$flex-name}-#{$i * 5}')} {
             // Required by Chrome M48+ due to http://crbug.com/546034
             @if $i == 0 {
                 min-height: 0;
@@ -242,94 +231,94 @@
     }
 
     @if $name == '' {
-        .flex-33 {
+        #{-layout-class('flex-33')} {
             flex: 1 1 100%;
             max-width: 33.33%;
             max-height: 100%;
         }
 
-        .flex-66 {
+        #{-layout-class('flex-66')} {
             flex: 1 1 100%;
             max-width: 66.66%;
             max-height: 100%;
         }
     }
 
-    .layout-row {
-        > .#{$flex-name}-33 {
+    #{-layout-class('layout-row')} {
+        > #{-layout-class('#{$flex-name}-33')} {
             flex: 1 1 33.33%;
             max-width: 33.33%;
             max-height: 100%;
         }
 
-        > .#{$flex-name}-66 {
+        > #{-layout-class('#{$flex-name}-66')} {
             flex: 1 1 66.66%;
             max-width: 66.66%;
             max-height: 100%;
         }
     }
 
-    .layout-column {
-        > .#{$flex-name}-33 {
+    #{-layout-class('layout-column')} {
+        > #{-layout-class('#{$flex-name}-33')} {
             flex: 1 1 33.33%;
             max-width: 100%;
             max-height: 33.33%;
         }
 
-        > .#{$flex-name}-66 {
+        > #{-layout-class('#{$flex-name}-66')} {
             flex: 1 1 66.66%;
             max-width: 100%;
             max-height: 66.66%;
         }
     }
 
-    .layout#{$name}-row {
-        > .#{$flex-name}-33 {
+    #{-layout-class('layout#{$name}-row')} {
+        > #{-layout-class('#{$flex-name}-33')} {
             flex: 1 1 100%;
             max-width: 33.33%;
             max-height: 100%;
         }
 
-        > .#{$flex-name}-66 {
+        > #{-layout-class('#{$flex-name}-66')} {
             flex: 1 1 100%;
             max-width: 66.66%;
             max-height: 100%;
         }
 
         // Required by Chrome M48+ due to http://crbug.com/546034
-        > .flex {
+        > #{-layout-class('flex')} {
             min-width: 0;
         }
     }
 
-    .layout#{$name}-column {
-        > .#{$flex-name}-33 {
+    #{-layout-class('layout#{$name}-column')} {
+        > #{-layout-class('#{$flex-name}-33')} {
             flex: 1 1 100%;
             max-width: 100%;
             max-height: 33.33%;
         }
 
-        > .#{$flex-name}-66 {
+        > #{-layout-class('#{$flex-name}-66')} {
             flex: 1 1 100%;
             max-width: 100%;
             max-height: 66.66%;
         }
 
         // Required by Chrome M48+ due to http://crbug.com/546034
-        > .flex {
+        > #{-layout-class('flex')} {
             min-height: 0;
         }
     }
 
-    .layout-wrap {
+    #{-layout-class('layout-wrap')} {
         flex-wrap: wrap;
     }
 
-    .layout-nowrap {
+    #{-layout-class('layout-nowrap')} {
         flex-wrap: nowrap;
     }
 
-    .layout-fill {
+    #{-layout-class('layout-fill')} {
         width: 100%;
         height: 100%;
         min-height: 100%;
@@ -349,55 +338,55 @@
         $name: 'layout-align-#{$suffix}';
     }
 
-    .#{$name},
-    .#{$name}-start-stretch {
+    #{-layout-class($name)},
+    #{-layout-class('#{$name}-start-stretch')} {
         align-content: stretch;
         align-items: stretch;
         justify-content: flex-start;
     }
 
     // Main Axis Center
-    .#{$name}-start,
-    .#{$name}-start-start,
-    .#{$name}-start-center,
-    .#{$name}-start-end,
-    .#{$name}-start-stretch {
+    #{-layout-class('#{$name}-start')},
+    #{-layout-class('#{$name}-start-start')},
+    #{-layout-class('#{$name}-start-center')},
+    #{-layout-class('#{$name}-start-end')},
+    #{-layout-class('#{$name}-start-stretch')} {
         justify-content: flex-start;
     }
 
     // Main Axis Center
-    .#{$name}-center, //stretch
-    .#{$name}-center-start,
-    .#{$name}-center-center,
-    .#{$name}-center-end,
-    .#{$name}-center-stretch {
+    #{-layout-class('#{$name}-center')}, //stretch
+    #{-layout-class('#{$name}-center-start')},
+    #{-layout-class('#{$name}-center-center')},
+    #{-layout-class('#{$name}-center-end')},
+    #{-layout-class('#{$name}-center-stretch')} {
         justify-content: center;
     }
 
     // Main Axis End
-    .#{$name}-end, //stretch
-    .#{$name}-end-start,
-    .#{$name}-end-center,
-    .#{$name}-end-end,
-    .#{$name}-end-stretch {
+    #{-layout-class('#{$name}-end')}, //stretch
+    #{-layout-class('#{$name}-end-start')},
+    #{-layout-class('#{$name}-end-center')},
+    #{-layout-class('#{$name}-end-end')},
+    #{-layout-class('#{$name}-end-stretch')} {
         justify-content: flex-end;
     }
 
     // Main Axis Space Around
-    .#{$name}-space-around, //stretch
-    .#{$name}-space-around-center,
-    .#{$name}-space-around-start,
-    .#{$name}-space-around-end,
-    .#{$name}-space-around-stretch {
+    #{-layout-class('#{$name}-space-around')}, //stretch
+    #{-layout-class('#{$name}-space-around-center')},
+    #{-layout-class('#{$name}-space-around-start')},
+    #{-layout-class('#{$name}-space-around-end')},
+    #{-layout-class('#{$name}-space-around-stretch')} {
         justify-content: space-around;
     }
 
     // Main Axis Space Between
-    .#{$name}-space-between, //stretch
-    .#{$name}-space-between-center,
-    .#{$name}-space-between-start,
-    .#{$name}-space-between-end,
-    .#{$name}-space-between-stretch {
+    #{-layout-class('#{$name}-space-between')}, //stretch
+    #{-layout-class('#{$name}-space-between-center')},
+    #{-layout-class('#{$name}-space-between-start')},
+    #{-layout-class('#{$name}-space-between-end')},
+    #{-layout-class('#{$name}-space-between-stretch')} {
         justify-content: space-between;
     }
 
@@ -407,51 +396,51 @@
     // ------------------------------
 
     // Cross Axis Start
-    .#{$name}-start-start,
-    .#{$name}-center-start,
-    .#{$name}-end-start,
-    .#{$name}-space-between-start,
-    .#{$name}-space-around-start {
+    #{-layout-class('#{$name}-start-start')},
+    #{-layout-class('#{$name}-center-start')},
+    #{-layout-class('#{$name}-end-start')},
+    #{-layout-class('#{$name}-space-between-start')},
+    #{-layout-class('#{$name}-space-around-start')} {
         align-content: flex-start;
         align-items: flex-start;
     }
 
     // Cross Axis Center
-    .#{$name}-start-center,
-    .#{$name}-center-center,
-    .#{$name}-end-center,
-    .#{$name}-space-between-center,
-    .#{$name}-space-around-center {
+    #{-layout-class('#{$name}-start-center')},
+    #{-layout-class('#{$name}-center-center')},
+    #{-layout-class('#{$name}-end-center')},
+    #{-layout-class('#{$name}-space-between-center')},
+    #{-layout-class('#{$name}-space-around-center')} {
         align-content: center;
         align-items: center;
         max-width: 100%;
     }
 
     // Cross Axis Center IE overflow fix
-    .#{$name}-start-center > *,
-    .#{$name}-center-center > *,
-    .#{$name}-end-center > *,
-    .#{$name}-space-between-center > *,
-    .#{$name}-space-around-center > * {
+    #{-layout-class('#{$name}-start-center')} > *,
+    #{-layout-class('#{$name}-center-center')} > *,
+    #{-layout-class('#{$name}-end-center')} > *,
+    #{-layout-class('#{$name}-space-between-center')} > *,
+    #{-layout-class('#{$name}-space-around-center')} > * {
         max-width: 100%;
     }
 
     // Cross Axis End
-    .#{$name}-start-end,
-    .#{$name}-center-end,
-    .#{$name}-end-end,
-    .#{$name}-space-between-end,
-    .#{$name}-space-around-end {
+    #{-layout-class('#{$name}-start-end')},
+    #{-layout-class('#{$name}-center-end')},
+    #{-layout-class('#{$name}-end-end')},
+    #{-layout-class('#{$name}-space-between-end')},
+    #{-layout-class('#{$name}-space-around-end')} {
         align-content: flex-end;
         align-items: flex-end;
     }
 
     // Cross Axis Start
-    .#{$name}-start-stretch,
-    .#{$name}-center-stretch,
-    .#{$name}-end-stretch,
-    .#{$name}-space-between-stretch,
-    .#{$name}-space-around-stretch {
+    #{-layout-class('#{$name}-start-stretch')},
+    #{-layout-class('#{$name}-center-stretch')},
+    #{-layout-class('#{$name}-end-stretch')},
+    #{-layout-class('#{$name}-space-between-stretch')},
+    #{-layout-class('#{$name}-space-around-stretch')} {
         align-content: stretch;
         align-items: stretch;
     }
@@ -478,50 +467,50 @@
 
     @each $indent in $indents {
         @each $name, $value in $sizes {
-            .layout-#{$indent}-#{$name} {
+            #{-layout-class('layout-#{$indent}-#{$name}')} {
                 #{$indent}: $value !important;
             }
 
-            .layout-#{$indent}-top-#{$name} {
+            #{-layout-class('layout-#{$indent}-top-#{$name}')} {
                 #{$indent}-top: $value !important;
             }
 
-            .layout-#{$indent}-right-#{$name} {
+            #{-layout-class('layout-#{$indent}-right-#{$name}')} {
                 #{$indent}-right: $value !important;
             }
 
-            .layout-#{$indent}-bottom-#{$name} {
+            #{-layout-class('layout-#{$indent}-bottom-#{$name}')} {
                 #{$indent}-bottom: $value !important;
             }
 
-            .layout-#{$indent}-left-#{$name} {
+            #{-layout-class('layout-#{$indent}-left-#{$name}')} {
                 #{$indent}-left: $value !important;
             }
 
-            .layout-#{$indent}-vertical-#{$name} {
+            #{-layout-class('layout-#{$indent}-vertical-#{$name}')} {
                 #{$indent}-top: $value !important;
                 #{$indent}-bottom: $value !important;
             }
 
-            .layout-#{$indent}-horizontal-#{$name} {
+            #{-layout-class('layout-#{$indent}-horizontal-#{$name}')} {
                 #{$indent}-left: $value !important;
                 #{$indent}-right: $value !important;
             }
         }
 
-        .layout-#{$indent}-no-top {
+        #{-layout-class('layout-#{$indent}-no-top')} {
             #{$indent}-top: 0 !important;
         }
 
-        .layout-#{$indent}-no-right {
+        #{-layout-class('layout-#{$indent}-no-right')} {
             #{$indent}-right: 0 !important;
         }
 
-        .layout-#{$indent}-no-bottom {
+        #{-layout-class('layout-#{$indent}-no-bottom')} {
             #{$indent}-bottom: 0 !important;
         }
 
-        .layout-#{$indent}-no-left {
+        #{-layout-class('layout-#{$indent}-no-left')} {
             #{$indent}-left: 0 !important;
         }
     }

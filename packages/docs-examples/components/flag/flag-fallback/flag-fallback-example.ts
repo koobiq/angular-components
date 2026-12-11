@@ -19,9 +19,9 @@ const flags: Record<string, string> = flags3x2;
             <span>
                 <kbq-flag decorative [empty]="!country.svg && !country.custom" [shadow]="country.shadow ?? 'inset'">
                     @if (country.svg) {
-                        <span class="layout-fill layout-row" [innerHTML]="country.svg"></span>
+                        <span class="kbq-layout-fill kbq-layout-row" [innerHTML]="country.svg"></span>
                     } @else if (country.custom) {
-                        <span class="layout-fill layout-row layout-align-center-center">
+                        <span class="kbq-layout-fill kbq-layout-row kbq-layout-align-center-center">
                             {{ country.custom }}
                         </span>
                     }
@@ -37,7 +37,7 @@ const flags: Record<string, string> = flags3x2;
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-center-center layout-gap-l'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-l'
     }
 })
 export class FlagFallbackExample {

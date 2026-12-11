@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
         KbqIconModule
     ],
     template: `
-        <kbq-button-toggle-group class="layout-margin-bottom-l" stretched [(ngModel)]="model">
+        <kbq-button-toggle-group class="kbq-layout-margin-bottom-l" stretched [(ngModel)]="model">
             @for (toggle of group(); track toggle) {
                 <kbq-button-toggle [value]="$index">
                     {{ toggle }}

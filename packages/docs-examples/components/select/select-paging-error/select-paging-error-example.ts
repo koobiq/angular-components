@@ -224,7 +224,7 @@ export class SelectFacade {
         KbqProgressSpinnerModule
     ],
     template: `
-        <div class="layout-column layout-align-center-start layout-gap-l">
+        <div class="kbq-layout-column kbq-layout-align-center-start kbq-layout-gap-l">
             <kbq-form-field>
                 <kbq-select
                     #select
@@ -276,9 +276,9 @@ export class SelectFacade {
 
                                 @if (state.loadingMore) {
                                     <kbq-option [disabled]="true">
-                                        <div class="layout-row layout-align-start-center">
+                                        <div class="kbq-layout-row kbq-layout-align-start-center">
                                             <kbq-progress-spinner mode="indeterminate" />
-                                            <span class="layout-padding-left-s">{{ t().loading }}</span>
+                                            <span class="kbq-layout-padding-left-s">{{ t().loading }}</span>
                                         </div>
                                     </kbq-option>
                                 }
@@ -315,7 +315,7 @@ export class SelectFacade {
     providers: [SelectFacade, OptionsApiService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class SelectPagingErrorExample implements OnDestroy {

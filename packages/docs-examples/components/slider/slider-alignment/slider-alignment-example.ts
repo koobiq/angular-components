@@ -38,7 +38,7 @@ import { TRANSLATIONS } from './l10n';
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: { class: 'layout-column layout-align-center-stretch layout-gap-l' }
+    host: { class: 'kbq-layout-column kbq-layout-align-center-stretch kbq-layout-gap-l' }
 })
 export class SliderAlignmentExample {
     protected readonly marks = [

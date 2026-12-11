@@ -38,10 +38,10 @@ import { TRANSLATIONS } from './l10n';
 
             <div class="kbq-form__row">
                 <div>{{ t().privilegeEscalationAccount }}</div>
-                <div class="layout-padding-top-3xs" [style.color]="'var(--kbq-foreground-contrast-secondary)'">
+                <div class="kbq-layout-padding-top-3xs" [style.color]="'var(--kbq-foreground-contrast-secondary)'">
                     There are no suitable accounts of this type (Terminal) in Mega App
                 </div>
-                <div class="layout-padding-top-xs">
+                <div class="kbq-layout-padding-top-xs">
                     <span kbqLink>
                         <i kbq-icon="kbq-plus_16" kbqLinkPrefix></i>
                         New Account
@@ -57,7 +57,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class SelectAddNewOptionExample {

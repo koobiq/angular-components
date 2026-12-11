@@ -14,7 +14,7 @@ import { TRANSLATIONS } from './l10n';
         KbqIconModule
     ],
     template: `
-        <div class="layout-row layout-gap-l">
+        <div class="kbq-layout-row kbq-layout-gap-l">
             <kbq-badge [badgeColor]="colors.Success">{{ t().normal }}</kbq-badge>
             <kbq-badge [badgeColor]="colors.Success">
                 {{ t().normal }}

@@ -221,7 +221,7 @@ export class ExampleGrid {
                         type="button"
                         color="contrast"
                         kbq-button
-                        [class.layout-margin-left-xxs]="!$first"
+                        [class.kbq-layout-margin-left-xxs]="!$first"
                         (click)="onAction(action)"
                     >
                         <i kbq-icon [class]="action.icon"></i>

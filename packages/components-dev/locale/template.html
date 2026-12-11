@@ -59,7 +59,7 @@
 <br />
 <br />
 
-<kbq-form-field class="flex-20">
+<kbq-form-field class="kbq-flex-20">
     <kbq-select placeholder="placeholder" [multiple]="true">
         <kbq-option disabled value="Disabled">Disabled</kbq-option>
         <kbq-option value="Normal">Normal</kbq-option>
@@ -85,7 +85,7 @@
 <!-- Same locale, three sources of the "select all" label: the locale, a region-wide carrier, and one
      instance's own binding. -->
 <div class="dev-locale-per-instance" [kbqLocaleOverrides]="{ select: { selectAll: 'From the region' } }">
-    <kbq-form-field class="flex-20">
+    <kbq-form-field class="kbq-flex-20">
         <kbq-label>Region</kbq-label>
         <kbq-select multiple selectAll placeholder="placeholder">
             <kbq-option value="Normal">Normal</kbq-option>
@@ -93,7 +93,7 @@
         </kbq-select>
     </kbq-form-field>
 
-    <kbq-form-field class="flex-20">
+    <kbq-form-field class="kbq-flex-20">
         <kbq-label>Instance</kbq-label>
         <kbq-select
             multiple

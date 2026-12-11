@@ -444,6 +444,7 @@ For SCSS builds, use the following mixins:
 
 ```scss
 @use '@koobiq/components' as components;
+@use '@koobiq/components/layout-flex';
 @use '@koobiq/components/core/styles/visual';
 
 // Shared styles: overlay, visually hidden text, and the progress indicator.
@@ -455,7 +456,6 @@ For SCSS builds, use the following mixins:
 // Typography classes.
 @include components.koobiq-typography();
 
-// Base page styles and breakpoint layouts.
+// Base page styles.
 @include visual.body-html();
-@include visual.layouts-for-breakpoint();
 ```

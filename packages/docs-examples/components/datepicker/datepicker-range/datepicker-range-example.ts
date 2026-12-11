@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
                 <div class="kbq-form__row">
                     <label class="kbq-form__label">{{ t().vacationPeriod }}</label>
                     <div>
-                        <kbq-form-field class="layout-margin-right-s" (click)="datepicker.toggle()">
+                        <kbq-form-field class="kbq-layout-margin-right-s" (click)="datepicker.toggle()">
                             <input [kbqDatepicker]="datepicker" />
                             <kbq-datepicker-toggle-icon kbqSuffix [for]="datepicker" />
                             <kbq-datepicker #datepicker />

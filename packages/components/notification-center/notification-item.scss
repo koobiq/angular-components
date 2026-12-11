@@ -27,7 +27,9 @@
 }
 
 .kbq-notification-item__icon-container {
+    display: flex;
     flex-shrink: 0;
+    align-items: flex-start;
 
     // The size below is the icon itself and the padding only positions it, so the two must not share
     // a box. Under a global `border-box` reset in a consuming application the padding would be
@@ -35,8 +37,10 @@
     // what is left — a 16px icon squeezed into 4px wide and 2px tall.
     box-sizing: content-box;
     width: var(--kbq-size-l);
+    min-width: 0;
     max-width: var(--kbq-size-l);
     height: var(--kbq-size-l);
+    min-height: 0;
     max-height: var(--kbq-size-l);
     margin-right: var(--kbq-size-s);
     padding-top: var(--kbq-notification-center-size-item-icon-padding-top);

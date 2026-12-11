@@ -76,7 +76,7 @@ const USERS: KbqUserInfo[] = [
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center'
+        class: 'kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class InlineEditSelectExample {

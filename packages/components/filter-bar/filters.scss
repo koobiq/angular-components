@@ -92,6 +92,14 @@
     // Token is declared on the overlay panel itself so it resolves outside `.kbq-filter-bar`.
     --kbq-filter-bar-save-popover-width: 400px;
 
+    .kbq-filters__save-error {
+        margin-bottom: var(--kbq-size-m);
+    }
+
+    .kbq-filters__save-button {
+        margin-right: var(--kbq-size-l);
+    }
+
     & .kbq-popover__container {
         width: var(--kbq-filter-bar-save-popover-width);
     }
@@ -101,8 +109,14 @@
     }
 }
 
-.kbq-filters__dropdown .kbq-dropdown-item {
-    padding-inline-end: var(--kbq-size-s);
+.kbq-filters__dropdown {
+    .kbq-dropdown-item {
+        padding-inline-end: var(--kbq-size-s);
+    }
+
+    .kbq-filters__change-indicator {
+        margin-left: var(--kbq-size-xs);
+    }
 }
 
 @include filter-bar-theme.kbq-filter-bar-filters-theme();

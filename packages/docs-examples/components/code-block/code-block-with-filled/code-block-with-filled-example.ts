@@ -20,10 +20,10 @@ import { TRANSLATIONS } from './l10n';
         FormsModule
     ],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m layout-margin-right-m" [(ngModel)]="filled">
+        <kbq-toggle class="kbq-layout-margin-bottom-m kbq-layout-margin-right-m" [(ngModel)]="filled">
             {{ t().filled }}
         </kbq-toggle>
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="alwaysShowActionbar">
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="alwaysShowActionbar">
             {{ t().alwaysShowActionbar }}
         </kbq-toggle>
 

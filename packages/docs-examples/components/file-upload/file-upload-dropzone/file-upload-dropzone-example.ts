@@ -35,7 +35,7 @@ import { TRANSLATIONS } from './l10n';
         KbqIcon
     ],
     template: `
-        <kbq-toggle class="layout-margin-bottom-l" [checked]="isActive()" (change)="onChange($event)">
+        <kbq-toggle class="kbq-layout-margin-bottom-l" [checked]="isActive()" (change)="onChange($event)">
             activate fullscreen dropzone
         </kbq-toggle>
 

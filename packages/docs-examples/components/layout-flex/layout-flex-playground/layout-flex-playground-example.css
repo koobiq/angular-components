@@ -1,0 +1,61 @@
+.example-controls {
+    --example-field-width: 200px;
+
+    max-inline-size: calc(2 * var(--example-field-width) + var(--kbq-size-l));
+
+    > kbq-form-field {
+        inline-size: min(100%, var(--example-field-width));
+    }
+}
+
+.example-preview {
+    box-sizing: content-box;
+    block-size: 13rem;
+    min-block-size: min-content;
+    container-type: inline-size;
+
+    border: 1px solid var(--kbq-line-contrast-less);
+    border-radius: var(--kbq-size-m);
+}
+
+.example-preview > div {
+    display: grid;
+    flex: 0 1 5.5rem;
+    place-items: center;
+
+    min-block-size: 2rem;
+
+    background: var(--kbq-background-bg-secondary);
+    border-radius: var(--kbq-size-s);
+}
+
+.example-preview.kbq-layout-column > div {
+    flex-basis: 4rem;
+    min-inline-size: 2rem;
+}
+
+/* A 13rem column fits at least two 4rem items even with the largest gap. */
+.example-preview.kbq-layout-column.kbq-layout-wrap {
+    --example-columns: round(up, calc(var(--example-item-count) / 2), 1);
+    --example-item-width: 2rem;
+}
+
+.example-preview.kbq-layout-row.kbq-layout-nowrap {
+    --example-columns: var(--example-item-count);
+    --example-item-width: 2ch;
+}
+
+.example-preview.kbq-layout-row.kbq-layout-nowrap,
+.example-preview.kbq-layout-column.kbq-layout-wrap {
+    /* Keep room for the item labels when all the requested gaps cannot fit. */
+    column-gap: clamp(
+        0px,
+        calc((100% - var(--example-columns) * var(--example-item-width)) / max(1, var(--example-columns) - 1)),
+        var(--example-selected-gap)
+    ) !important;
+
+    > div {
+        min-inline-size: min(var(--example-item-width), calc(100% / var(--example-columns)));
+        font-size: min(1em, calc(80cqi / var(--example-columns)));
+    }
+}

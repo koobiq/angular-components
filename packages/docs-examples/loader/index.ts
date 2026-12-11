@@ -617,16 +617,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/input').then((m) => m.InputWithMaskExample);
         case 'input-without-borders':
             return import('@koobiq/docs-examples/components/input').then((m) => m.InputWithoutBordersExample);
-        case 'layout-flex-alignment':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexAlignmentExample);
-        case 'layout-flex-behaviour-modifiers':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexBehaviourModifiersExample);
-        case 'layout-flex-offsets':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexOffsetsExample);
-        case 'layout-flex-order':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexOrderExample);
-        case 'layout-flex-overview':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexOverviewExample);
+        case 'layout-flex-playground':
+            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexPlaygroundExample);
         case 'link-application':
             return import('@koobiq/docs-examples/components/link').then((m) => m.LinkApplicationExample);
         case 'link-disabled':

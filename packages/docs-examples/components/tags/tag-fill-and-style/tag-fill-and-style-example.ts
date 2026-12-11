@@ -44,7 +44,7 @@ import { KbqTagsModule } from '@koobiq/components/tags';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-wrap layout-gap-l layout-margin-5xl layout-align-center-center'
+        class: 'kbq-layout-row kbq-layout-wrap kbq-layout-gap-l kbq-layout-margin-5xl kbq-layout-align-center-center'
     }
 })
 export class TagFillAndStyleExample {

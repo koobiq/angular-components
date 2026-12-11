@@ -10,7 +10,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'clamped-text-overview-example',
     imports: [KbqClampedText],
     template: `
-        <div class="layout-margin-bottom-l">
+        <div class="kbq-layout-margin-bottom-l">
             <kbq-clamped-text>
                 {{ t().ddosText }}
             </kbq-clamped-text>

@@ -14,7 +14,7 @@
     <ng-container *ngTemplateOutlet="action; context: { $implicit: toast, text: t().retry }" />
 </ng-template>
 
-<div style="gap: 16px" class="layout-row">
+<div style="gap: 16px" class="kbq-layout-row">
     <button kbq-button type="button" (click)="showContrastToast(toastActionInfo)">{{ t().info }}</button>
     <button kbq-button type="button" (click)="showSuccessToast()">{{ t().success }}</button>
     <button kbq-button type="button" (click)="showWarningToast(toastActionWarning)">{{ t().warning }}</button>

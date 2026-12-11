@@ -14,10 +14,19 @@
         display: none;
     }
 
-    .kbq-overflow-items {
+    > .kbq-overflow-items {
+        align-content: center;
+        align-items: center;
+        justify-content: flex-start;
+
+        max-width: 100%;
         margin: -1px;
         // add space not to cut focus outline
         padding: 1px;
+
+        > .kbq-breadcrumb-item__container {
+            max-width: 100%;
+        }
     }
 
     // `display: contents` would keep the list's items as the host's direct flex children, but it also

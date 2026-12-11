@@ -205,7 +205,7 @@ class CustomErrorStateMatcher implements ErrorStateMatcher {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column',
         'data-testid': 'e2eFileUploadStateAndStyle'
     }
 })
@@ -415,7 +415,7 @@ export class E2eFileUploadStateAndStyle {
         KbqLocalDropzone
     ],
     template: `
-        <div class="layout-row">
+        <div class="kbq-layout-row">
             <button
                 kbq-button
                 class="e2e-dropzone-trigger"
@@ -459,7 +459,7 @@ export class E2eFileUploadStateAndStyle {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column',
         'data-testid': 'e2eFileUploadDropzone'
     }
 })

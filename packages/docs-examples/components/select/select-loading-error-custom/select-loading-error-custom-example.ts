@@ -35,7 +35,10 @@ const delayBeforeShowError = 3000;
                         }
 
                         @if (error()) {
-                            <kbq-empty-state class="layout-margin-top-l layout-margin-bottom-3xl" [errorColor]="true">
+                            <kbq-empty-state
+                                class="kbq-layout-margin-top-l kbq-layout-margin-bottom-3xl"
+                                [errorColor]="true"
+                            >
                                 <i
                                     kbq-empty-state-icon
                                     kbq-icon-item="kbq-triangle-exclamation_16"
@@ -63,7 +66,7 @@ const delayBeforeShowError = 3000;
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class SelectLoadingErrorCustomExample {

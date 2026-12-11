@@ -1,12 +1,12 @@
-<div class="layout-row layout-fill layout-align-space-around docs-example-vertical-margin">
+<div class="kbq-layout-row kbq-layout-fill kbq-layout-align-space-around docs-example-vertical-margin">
     <kbq-accordion style="width: 360px">
         <kbq-accordion-item>
             <kbq-accordion-header>
                 <button kbq-accordion-trigger type="button">
                     @if (icon) {
-                        <i kbq-icon="kbq-database_16" class="layout-margin-right-xxs"></i>
+                        <i kbq-icon="kbq-database_16" class="kbq-layout-margin-right-xxs"></i>
                     }
-                    <span class="layout-margin-right-s">{{ t().sectionTitle }}</span>
+                    <span class="kbq-layout-margin-right-s">{{ t().sectionTitle }}</span>
                     @if (caption) {
                         <span
                             style="color: var(--kbq-foreground-contrast-secondary)"
@@ -48,9 +48,9 @@
             <kbq-accordion-header>
                 <button kbq-accordion-trigger type="button">
                     @if (icon) {
-                        <i kbq-icon="kbq-database_16" class="layout-margin-right-xxs"></i>
+                        <i kbq-icon="kbq-database_16" class="kbq-layout-margin-right-xxs"></i>
                     }
-                    <span class="layout-margin-right-s">{{ t().sectionTitle }}</span>
+                    <span class="kbq-layout-margin-right-s">{{ t().sectionTitle }}</span>
                     @if (caption) {
                         <span
                             style="color: var(--kbq-foreground-contrast-secondary)"
@@ -89,9 +89,9 @@
             <kbq-accordion-header>
                 <button kbq-accordion-trigger type="button">
                     @if (icon) {
-                        <i kbq-icon="kbq-database_16" class="layout-margin-right-xxs"></i>
+                        <i kbq-icon="kbq-database_16" class="kbq-layout-margin-right-xxs"></i>
                     }
-                    <span class="layout-margin-right-s">{{ t().sectionTitle }}</span>
+                    <span class="kbq-layout-margin-right-s">{{ t().sectionTitle }}</span>
                     @if (caption) {
                         <span
                             style="color: var(--kbq-foreground-contrast-secondary)"
@@ -130,9 +130,9 @@
             <kbq-accordion-header>
                 <button kbq-accordion-trigger type="button">
                     @if (icon) {
-                        <i kbq-icon="kbq-database_16" class="layout-margin-right-xxs"></i>
+                        <i kbq-icon="kbq-database_16" class="kbq-layout-margin-right-xxs"></i>
                     }
-                    <span class="layout-margin-right-s">{{ t().sectionTitle }}</span>
+                    <span class="kbq-layout-margin-right-s">{{ t().sectionTitle }}</span>
                     @if (caption) {
                         <span
                             style="color: var(--kbq-foreground-contrast-secondary)"
@@ -171,9 +171,9 @@
             <kbq-accordion-header>
                 <button kbq-accordion-trigger type="button">
                     @if (icon) {
-                        <i kbq-icon="kbq-database_16" class="layout-margin-right-xxs"></i>
+                        <i kbq-icon="kbq-database_16" class="kbq-layout-margin-right-xxs"></i>
                     }
-                    <span class="layout-margin-right-s">{{ t().sectionTitle }}</span>
+                    <span class="kbq-layout-margin-right-s">{{ t().sectionTitle }}</span>
                     @if (caption) {
                         <span
                             style="color: var(--kbq-foreground-contrast-secondary)"
@@ -210,18 +210,18 @@
         </kbq-accordion-item>
     </kbq-accordion>
 
-    <div class="layout-column layout-margin-top-4xl">
-        <kbq-checkbox class="layout-margin-bottom-s" (change)="icon = !icon">Icon</kbq-checkbox>
-        <kbq-checkbox class="layout-margin-bottom-s" (change)="caption = !caption">Caption</kbq-checkbox>
-        <kbq-checkbox class="layout-margin-bottom-s" (change)="leftBadge = !leftBadge">Left Badge</kbq-checkbox>
-        <kbq-checkbox class="layout-margin-bottom-s" (change)="rightBadge = !rightBadge">Right Badge</kbq-checkbox>
-        <kbq-checkbox class="layout-margin-bottom-s" (change)="actions = !actions">Actions</kbq-checkbox>
+    <div class="kbq-layout-column kbq-layout-margin-top-4xl">
+        <kbq-checkbox class="kbq-layout-margin-bottom-s" (change)="icon = !icon">Icon</kbq-checkbox>
+        <kbq-checkbox class="kbq-layout-margin-bottom-s" (change)="caption = !caption">Caption</kbq-checkbox>
+        <kbq-checkbox class="kbq-layout-margin-bottom-s" (change)="leftBadge = !leftBadge">Left Badge</kbq-checkbox>
+        <kbq-checkbox class="kbq-layout-margin-bottom-s" (change)="rightBadge = !rightBadge">Right Badge</kbq-checkbox>
+        <kbq-checkbox class="kbq-layout-margin-bottom-s" (change)="actions = !actions">Actions</kbq-checkbox>
     </div>
 </div>
 
 <div
     style="color: var(--kbq-foreground-contrast-secondary)"
-    class="kbq-text-normal layout-margin-top-l layout-margin-bottom-s layout-row layout-align-center"
+    class="kbq-text-normal kbq-layout-margin-top-l kbq-layout-margin-bottom-s kbq-layout-row kbq-layout-align-center"
 >
     {{ t().toggleSectionHint }}
 </div>

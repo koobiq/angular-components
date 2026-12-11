@@ -11,7 +11,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'select-validation-example',
     imports: [KbqSelectModule, ReactiveFormsModule],
     template: `
-        <div class="kbq-form-vertical layout-column">
+        <div class="kbq-form-vertical kbq-layout-column">
             <div class="kbq-form__label">Valid</div>
             <kbq-form-field>
                 <kbq-select [placeholder]="t().placeholder">
@@ -22,7 +22,7 @@ import { TRANSLATIONS } from './l10n';
             </kbq-form-field>
         </div>
 
-        <div class="kbq-form-vertical layout-column">
+        <div class="kbq-form-vertical kbq-layout-column">
             <div class="kbq-form__label">{{ t().invalid }}</div>
             <kbq-form-field>
                 <kbq-select [placeholder]="t().placeholder" [formControl]="invalidControl">

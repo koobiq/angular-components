@@ -39,14 +39,14 @@ import { TRANSLATIONS } from './l10n';
                     </kbq-form-field>
                 </div>
 
-                <div class="kbq-form__row layout-margin-bottom-xxl">
+                <div class="kbq-form__row kbq-layout-margin-bottom-xxl">
                     <div class="kbq-form__label">{{ t().patronymic }}</div>
                     <kbq-form-field class="kbq-form__control">
                         <input formControlName="patronymic" kbqInput [placeholder]="t().optional" />
                     </kbq-form-field>
                 </div>
 
-                <div class="kbq-form__row layout-align-start-start">
+                <div class="kbq-form__row kbq-layout-align-start-start">
                     <button color="contrast" kbq-button type="submit">{{ t().submit }}</button>
                 </div>
             </div>
@@ -63,7 +63,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class ValidationOptionalLabelExample {

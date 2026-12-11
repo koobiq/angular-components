@@ -17,7 +17,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-xl layout-row'
+        class: 'kbq-layout-margin-xl kbq-layout-row'
     }
 })
 export class TextareaOverviewExample {

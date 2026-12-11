@@ -25,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
         <kbq-inline-edit showActions (saved)="update()">
             <kbq-label>{{ t().label }}</kbq-label>
 
-            <div class="layout-row layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
+            <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
                 @for (badge of displayValue(); track badge) {
                     <kbq-badge>{{ badge }}</kbq-badge>
                 } @empty {

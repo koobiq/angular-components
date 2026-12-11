@@ -20,7 +20,7 @@ import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
                         color="contrast"
                         kbq-button
                         [kbqOverflowItem]="$index"
-                        [class.layout-margin-left-xxs]="!$first"
+                        [class.kbq-layout-margin-left-xxs]="!$first"
                     >
                         <i kbq-icon="kbq-user_16"></i>
                         Action {{ $index }}
@@ -179,7 +179,7 @@ export class E2eActionsPanelDisabledButtons {
                         kbq-button
                         [kbqOverflowItem]="$index"
                         [disabled]="$index === disabledAction"
-                        [class.layout-margin-left-xxs]="!$first"
+                        [class.kbq-layout-margin-left-xxs]="!$first"
                     >
                         <i kbq-icon="kbq-user_16"></i>
                         Action {{ $index }}

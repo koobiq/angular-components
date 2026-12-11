@@ -11,7 +11,9 @@ import { TRANSLATIONS } from './l10n';
     selector: 'toggle-with-hint-example',
     imports: [KbqToggleModule, KbqFormFieldModule],
     template: `
-        <div class="example-toggle-with-hint__container layout-align-center-start layout-column layout-gap-s">
+        <div
+            class="example-toggle-with-hint__container kbq-layout-align-center-start kbq-layout-column kbq-layout-gap-s"
+        >
             <div>{{ t().touch }}</div>
             <kbq-toggle>
                 {{ t().tapToWake }}
@@ -38,7 +40,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-padding-top-l layout-padding-bottom-3xl'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-padding-top-l kbq-layout-padding-bottom-3xl'
     }
 })
 export class ToggleWithHintExample {

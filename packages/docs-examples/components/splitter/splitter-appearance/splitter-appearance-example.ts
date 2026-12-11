@@ -18,10 +18,10 @@ import { KbqSplitter, type KbqSplitterAppearance, KbqSplitterPanel } from '@koob
 
         <kbq-splitter class="example-splitter" [appearance]="appearance()">
             <kbq-splitter-panel minSize="125">
-                <div class="example-splitter-panel-content layout-margin-right-s">Panel 1</div>
+                <div class="example-splitter-panel-content kbq-layout-margin-right-s">Panel 1</div>
             </kbq-splitter-panel>
             <kbq-splitter-panel minSize="125">
-                <div class="example-splitter-panel-content layout-margin-left-s">Panel 2</div>
+                <div class="example-splitter-panel-content kbq-layout-margin-left-s">Panel 2</div>
             </kbq-splitter-panel>
         </kbq-splitter>
     `,
