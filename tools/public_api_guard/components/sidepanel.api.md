@@ -119,6 +119,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     ngOnDestroy(): void;
     readonly portalOutlet: _angular_core.Signal<CdkPortalOutlet>;
     resetWidth(event: Event): void;
+    protected readonly resizeCursor: _angular_core.Signal<string | null>;
     protected readonly resizeDirection: _angular_core.Signal<_koobiq_components_resizer.KbqResizerDirection | null>;
     resizeFromPointer(input: KbqResizerSizeChangeEvent): void;
     protected readonly resolvedMax: _angular_core.Signal<number>;
