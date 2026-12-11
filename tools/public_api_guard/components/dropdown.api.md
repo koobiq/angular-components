@@ -23,6 +23,7 @@ import { KbqPanelMinWidth } from '@koobiq/components/core';
 import { KbqPanelWidth } from '@koobiq/components/core';
 import { KbqPanelWidthOrigin } from '@koobiq/components/core';
 import { KbqPoint } from '@koobiq/components/core';
+import { KbqSafeAreaTrigger } from '@koobiq/components/core';
 import { KbqSearchFieldBase } from '@koobiq/components/core';
 import { KbqSearchFieldPopup } from '@koobiq/components/core';
 import { KbqSiblingPopup } from '@koobiq/components/core';
@@ -79,6 +80,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     closeChain(reason: DropdownCloseReason): void;
     readonly closed: _angular_core.OutputEmitterRef<DropdownCloseReason>;
     closingChain: boolean;
+    containsOpenedChildTarget(target: Node): boolean;
     deactivateSafeArea(): void;
     direction: Direction | undefined;
     focusFirstItem(origin?: FocusOrigin): void;
@@ -114,6 +116,10 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     readonly safeArea: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly searchFieldPopup: KbqSearchFieldPopup;
     setOpened(opened: boolean): void;
+    setOpenedChild(child: {
+        overlayElement: HTMLElement;
+        dropdown: KbqDropdownPanel;
+    } | null): void;
     setPositionClasses(posX?: KbqDropdownPositionX, posY?: KbqDropdownPositionY): void;
     readonly templateRef: Signal<TemplateRef<any>>;
     readonly xPosition: _angular_core.ModelSignal<KbqDropdownPositionX>;
@@ -325,17 +331,19 @@ export class KbqDropdownStaticContent {
 }
 
 // @public
-export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSiblingPopup {
+export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSiblingPopup, KbqSafeAreaTrigger {
     constructor();
     protected get ariaExpanded(): boolean | null;
     readonly autoFocus: _angular_core.InputSignalWithTransform<boolean, unknown>;
     close(): void;
+    closeProtectedPopup(): void;
     readonly data: _angular_core.InputSignal<any>;
     get dir(): Direction;
     readonly dropdown: _angular_core.InputSignal<KbqDropdownPanel>;
     readonly dropdownClosed: _angular_core.OutputEmitterRef<void>;
     readonly dropdownOpened: _angular_core.OutputEmitterRef<void>;
     focus(origin?: FocusOrigin, options?: FocusOptions): void;
+    getProtectedPopup(): HTMLElement | null;
     handleClick(event: MouseEvent): void;
     handleKeydown(event: KeyboardEvent): void;
     handleMousedown(event: MouseEvent): void;
@@ -344,6 +352,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     // (undocumented)
     protected readonly isBrowser: boolean;
     isNested(): boolean;
+    isWithinProtectedPopup(target: Node): boolean;
     // (undocumented)
     lastDestroyReason: DropdownCloseReason;
     // (undocumented)
@@ -358,8 +367,10 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     // (undocumented)
     openedBy: Exclude<FocusOrigin, 'program' | null> | undefined;
     readonly openedChange: Observable<boolean>;
+    openProtectedPopup(): void;
     readonly origin: _angular_core.InputSignal<KbqOverlayOrigin | null>;
     readonly restoreFocus: _angular_core.ModelSignal<boolean>;
+    setSafeAreaDriven(driven: boolean): boolean;
     toggle(): void;
     updatePosition(): void;
     widthOrigin?: KbqPanelWidthOrigin;

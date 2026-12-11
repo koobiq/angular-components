@@ -147,6 +147,12 @@ By default the popover opens on a click and on `Enter`/`Space`, and closes on a 
 
 `kbqTrigger`, `kbqEnterDelay` and `kbqLeaveDelay` are shared with the [tooltip](/en/components/tooltip) directive, so binding them on an element that carries both reconfigures both.
 
+### Safe Area
+
+Add `kbqSafeArea` to the trigger and the popover opens on hover and stays open while the pointer moves towards it, even across neighboring triggers. A touch screen has no hover: a tap opens the popover as a click does, also with `kbqTrigger="hover"`. The directive and its behavior are described in [Safe Area for any trigger](/en/components/dropdown#safe-area-for-any-trigger).
+
+<Example id="popover-safe-area" />
+
 ### Accessibility
 
 The panel is exposed as a dialog and is labelled by its header. A popover without a header has nothing to take its name from, so give it one with `kbqPopoverAriaLabel`: until the panel has a name it is not announced as a dialog at all, because an unnamed dialog tells the user nothing.
