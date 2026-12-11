@@ -95,9 +95,10 @@ export class KbqInlineEditDateTime<D = unknown> implements AfterContentInit {
             .map((ngControl) => ngControl.control)
             .filter((control): control is NonNullable<typeof control> => control != null);
 
-        if (projected.length < 2 || !this.viewRef) return;
+        const dateControl = projected[0];
+        const timeControl = projected[1];
 
-        const [dateControl, timeControl] = projected;
+        if (!dateControl || !timeControl || !this.viewRef) return;
 
         for (const control of [dateControl, timeControl]) {
             if (!control.hasValidator(Validators.required)) {
