@@ -185,6 +185,16 @@
     }
 }
 
+// Parked outside the row until the overlay adopts it, so closing the panel does not destroy the editor.
+.kbq-inline-edit__edit-host-home {
+    display: contents;
+}
+
+// The control container supplies the edit chrome.
+.kbq-inline-edit__edit-host {
+    padding: 0;
+}
+
 .kbq-inline-edit__panel {
     width: 100%;
 
@@ -215,6 +225,38 @@
 
         background-color: var(--kbq-background-bg);
         box-shadow: var(--kbq-inline-edit-panel-shadow);
+    }
+}
+
+// One line in view mode. The row already pads itself; these classes only truncate.
+.kbq-inline-edit-input__text,
+.kbq-inline-edit-select__text,
+.kbq-inline-edit-date__text,
+.kbq-inline-edit-datetime__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Line breaks stay visible. A long token wraps instead of widening the row.
+.kbq-inline-edit-textarea__text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.kbq-inline-edit-select__badges {
+    flex-wrap: wrap;
+}
+
+// The date takes half of the row and the time the rest, in place of the fixed width of each picker's form field.
+.kbq-inline-edit-datetime__fields {
+    .kbq-inline-edit-datetime__date {
+        width: 50%;
+    }
+
+    .kbq-inline-edit-datetime__time {
+        flex-grow: 1;
+        width: unset;
     }
 }
 

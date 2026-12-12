@@ -17,10 +17,17 @@ import {
     viewChild
 } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+    type AbstractControl,
+    FormControl,
+    FormGroup,
+    FormsModule,
+    ReactiveFormsModule,
+    Validators
+} from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { DateTime } from 'luxon';
-import { defer, type Observable, Subject } from 'rxjs';
+import { defer, delay, map, type Observable, of, Subject } from 'rxjs';
 import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import {
     createKeyboardEvent,
@@ -2617,6 +2624,401 @@ describe('KbqInlineEdit', () => {
             expect(modalClosing).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe('displayed value', () => {
+        const viewText = (debugElement: DebugElement): string =>
+            getViewContentDebugElement(debugElement).nativeElement.textContent.trim();
+
+        const inlineEditOf = (fixture: ComponentFixture<unknown>): KbqInlineEdit =>
+            getInlineEditDebugElement(fixture.debugElement).componentInstance;
+
+        const openEditMode = async (fixture: ComponentFixture<unknown>): Promise<void> => {
+            getInlineEditDebugElement(fixture.debugElement).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        const commitWithEnter = async (fixture: ComponentFixture<unknown>): Promise<void> => {
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+        };
+
+        const setBoth = (fixture: ComponentFixture<DisplayedValueHost>, next: string): void => {
+            fixture.componentInstance.value.set(next);
+            fixture.componentInstance.control.setValue(next);
+        };
+
+        it('should show the handler value after setup', () => {
+            const fixture = setup(DisplayedValueHost);
+            const edit = inlineEditOf(fixture);
+
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(viewText(fixture.debugElement)).toBe('Alpha');
+        });
+
+        it('should keep the opened value while edit mode is open', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            setBoth(fixture, 'Draft');
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+        });
+
+        it('should keep edit mode open while an async validator is pending and when it rejects', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+
+            const show = vi.spyOn(edit['tooltipTrigger'](), 'show');
+
+            fixture.componentInstance.set('taken');
+            await commitWithEnter(fixture);
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(show).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(show).toHaveBeenCalled();
+        });
+
+        it('should publish the value once an async validator accepts it', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            fixture.componentInstance.set('Beta');
+            await commitWithEnter(fixture);
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('view');
+            expect(edit.displayedValue()).toBe('Beta');
+        });
+
+        it('should not close from an async result after the value has changed', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            fixture.componentInstance.set('Beta');
+            await commitWithEnter(fixture);
+            fixture.componentInstance.set('Gamma');
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+        });
+
+        it('should keep the opened value when the commit is invalid', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.control.addValidators(Validators.required);
+            componentInstance.control.updateValueAndValidity();
+            await openEditMode(fixture);
+            setBoth(fixture, '');
+            await commitWithEnter(fixture);
+
+            expect(edit.mode()).toBe('edit');
+            expect(edit.displayedValue()).toBe('Alpha');
+        });
+
+        it('should publish the draft in the same check that returns to view mode', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('view');
+            expect(edit.displayedValue()).toBe('Beta');
+        });
+
+        it('should show the committed value while the save has not emitted', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+            await commitWithEnter(fixture);
+
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+            expect(['pending', 'progress']).toContain(edit.saveStatus());
+        });
+
+        it('should keep the rejected value until rollback restores the last saved value', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+            await commitWithEnter(fixture);
+
+            request$.error(new Error('Server error'));
+            fixture.detectChanges();
+
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+            expect(componentInstance.saved).not.toHaveBeenCalled();
+
+            edit.rollback();
+            fixture.detectChanges();
+
+            expect(edit.displayedValue()).toBe('Alpha');
+            expect(componentInstance.control.value).toBe('Alpha');
+            expect(componentInstance.saved).not.toHaveBeenCalled();
+        });
+
+        it('should show the opened value when escape cancels the draft', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueHost);
+
+            await openEditMode(fixture);
+            setBoth(fixture, 'Discard');
+
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ESCAPE, input, 'Escape');
+            fixture.detectChanges();
+
+            expect(viewText(fixture.debugElement)).toBe('Alpha');
+        });
+
+        it('should follow an external write while idle and ignore one after a rejected save', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            setBoth(fixture, 'Outside');
+            fixture.detectChanges();
+
+            expect(edit.displayedValue()).toBe('Outside');
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            setBoth(fixture, 'Beta');
+            await commitWithEnter(fixture);
+            request$.error(new Error('Server error'));
+            fixture.detectChanges();
+
+            expect(edit.saveStatus()).toBe('error');
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+
+            setBoth(fixture, 'Outside');
+            fixture.detectChanges();
+
+            expect(edit.saveStatus()).toBe('error');
+            expect(viewText(fixture.debugElement)).toBe('Beta');
+        });
+
+        it('should keep the committed array after returning to view mode without a value handler', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(DisplayedValueWithoutHandlerHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            fixture.componentInstance.control.setValue('Beta');
+
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ENTER, input, 'Enter');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('view');
+            expect(edit.displayedValue()).toEqual(['Beta']);
+        });
+
+        it('should keep the committed array after a successful save without a value handler', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueWithoutHandlerHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            componentInstance.control.setValue('Beta');
+            await commitWithEnter(fixture);
+
+            request$.next(undefined);
+            fixture.detectChanges();
+
+            expect(edit.saveStatus()).toBe('idle');
+            expect(edit.displayedValue()).toEqual(['Beta']);
+        });
+
+        it('should restore the opened array on rollback without a value handler', async () => {
+            vi.useFakeTimers();
+
+            const request$ = new Subject<unknown>();
+            const fixture = setup(DisplayedValueWithoutHandlerHost);
+            const { componentInstance } = fixture;
+            const edit = inlineEditOf(fixture);
+
+            componentInstance.saveHandler = () => request$;
+            fixture.detectChanges();
+            await openEditMode(fixture);
+            componentInstance.control.setValue('Beta');
+            await commitWithEnter(fixture);
+
+            request$.error(new Error('Server error'));
+            fixture.detectChanges();
+
+            edit.rollback();
+
+            expect(edit.displayedValue()).toEqual(['Alpha']);
+            expect(componentInstance.control.value).toBe('Alpha');
+
+            fixture.detectChanges();
+
+            expect(edit.displayedValue()).toEqual(['Alpha']);
+            expect(componentInstance.control.value).toBe('Alpha');
+        });
+
+        it('should ignore an external control write while idle without a value handler', () => {
+            const fixture = setup(DisplayedValueWithoutHandlerHost);
+            const edit = inlineEditOf(fixture);
+            const before = edit.displayedValue();
+
+            fixture.componentInstance.control.setValue('Outside');
+            fixture.detectChanges();
+
+            expect(edit.saveStatus()).toBe('idle');
+            expect(edit.displayedValue()).toBe(before);
+        });
+    });
+
+    describe('view template', () => {
+        it('should render the view template from the displayed value and keep it while the input changes', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(ViewTemplateHost);
+            const fromTemplate = (): string | undefined =>
+                fixture.nativeElement.querySelector('.from-template')?.textContent?.trim();
+
+            expect(fromTemplate()).toBe('Alpha');
+
+            getInlineEditDebugElement(fixture.debugElement).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            fixture.componentInstance.value.set('Draft');
+            fixture.componentInstance.control.setValue('Draft');
+            fixture.detectChanges();
+
+            expect(getInlineEditDebugElement(fixture.debugElement).componentInstance.mode()).toBe('edit');
+            expect(fromTemplate()).toBe('Alpha');
+        });
+
+        it('should keep an element view template projecting its own markup', () => {
+            const fixture = setup(DisplayedValueHost);
+            const projected: HTMLElement | null = getViewContentDebugElement(
+                fixture.debugElement
+            ).nativeElement.querySelector('[kbqInlineEditViewMode]');
+
+            expect(projected?.tagName).toBe('DIV');
+            expect(projected?.textContent?.trim()).toBe('Alpha');
+            expect(fixture.nativeElement.querySelector('.from-template')).toBeNull();
+        });
+    });
+
+    describe('edit host', () => {
+        const open = async (fixture: ComponentFixture<EditHostSpec>): Promise<void> => {
+            getInlineEditDebugElement(fixture.debugElement).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        const cancel = async (fixture: ComponentFixture<EditHostSpec>): Promise<void> => {
+            const overlay = getOverlayElement()!;
+
+            dispatchKeyboardEvent(overlay, 'keydown', ESCAPE, overlay, 'Escape');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        it('should keep the edit host mounted across open and cancel', async () => {
+            vi.useFakeTimers();
+            EditHostProbe.constructions = 0;
+
+            const fixture = setup(EditHostSpec);
+            const inlineEdit = (): HTMLElement => getInlineEditDebugElement(fixture.debugElement).nativeElement;
+            const probe = (): HTMLElement | null => document.querySelector('edit-host-probe');
+
+            expect(inlineEdit().contains(probe())).toBe(true);
+            expect(EditHostProbe.constructions).toBe(1);
+
+            await open(fixture);
+
+            expect(EditHostProbe.constructions).toBe(1);
+            expect(document.querySelector('.kbq-inline-edit__control-container')?.contains(probe())).toBe(true);
+            expect(probe()?.closest('.kbq-inline-edit__edit-host')?.hasAttribute('hidden')).toBe(false);
+
+            await cancel(fixture);
+
+            expect(getOverlayElement()).toBeNull();
+            expect(EditHostProbe.constructions).toBe(1);
+            expect(inlineEdit().contains(probe())).toBe(true);
+            expect(probe()?.closest('.kbq-inline-edit__edit-host')?.hasAttribute('hidden')).toBe(true);
+
+            await open(fixture);
+
+            expect(EditHostProbe.constructions).toBe(1);
+        });
+    });
 });
 
 /** Field bag shared by the hosts below. Not a directive: nothing here needs Angular to see it. */
@@ -3517,3 +3919,131 @@ export class TestInlineEditDrivenByEffect {
         });
     }
 }
+
+@Component({
+    selector: 'async-validation-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit #edit="kbqInlineEdit" validationTooltip="Taken" [getValueHandler]="read">
+            <div kbqInlineEditViewMode>{{ edit.displayedValue() }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class AsyncValidationHost {
+    readonly value = signal('Alpha');
+    readonly control = new FormControl('Alpha', {
+        nonNullable: true,
+        asyncValidators: (control: AbstractControl<string>) =>
+            of(control.value).pipe(
+                delay(1000),
+                map((next) => (next === 'taken' ? { taken: true } : null))
+            )
+    });
+
+    readonly read = (): string => this.value();
+
+    set(next: string): void {
+        this.value.set(next);
+        this.control.setValue(next);
+    }
+}
+
+@Component({
+    selector: 'displayed-value-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit
+            #edit="kbqInlineEdit"
+            [getValueHandler]="read"
+            [setValueHandler]="write"
+            [saveHandler]="saveHandler"
+            (saved)="saved()"
+        >
+            <div kbqInlineEditViewMode>{{ edit.displayedValue() }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class DisplayedValueHost {
+    readonly value = signal('Alpha');
+    readonly control = new FormControl('Alpha', { nonNullable: true });
+    saveHandler: (() => Observable<unknown>) | undefined = undefined;
+    readonly saved = vi.fn();
+
+    readonly read = () => this.value();
+
+    /** `rollback()` and `cancel()` restore through `setValue`, which only reaches this signal via the handler. */
+    readonly write = (next: unknown): void => {
+        const text = typeof next === 'string' ? next : '';
+
+        this.value.set(text);
+        this.control.setValue(text);
+    };
+}
+
+@Component({
+    selector: 'displayed-value-without-handler-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit #edit="kbqInlineEdit" [saveHandler]="saveHandler">
+            <div kbqInlineEditViewMode>{{ edit.displayedValue() }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class DisplayedValueWithoutHandlerHost {
+    readonly control = new FormControl('Alpha', { nonNullable: true });
+    saveHandler: (() => Observable<unknown>) | undefined = undefined;
+}
+
+@Component({
+    selector: 'view-template-host',
+    imports: [ReactiveFormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit [getValueHandler]="read">
+            <ng-template let-value kbqInlineEditViewMode>
+                <span class="from-template">{{ value }}</span>
+            </ng-template>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [formControl]="control" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+class ViewTemplateHost {
+    readonly value = signal('Alpha');
+    readonly control = new FormControl('Alpha', { nonNullable: true });
+
+    readonly read = (): string => this.value();
+}
+
+@Component({
+    selector: 'edit-host-probe',
+    template: ''
+})
+class EditHostProbe {
+    static constructions = 0;
+
+    constructor() {
+        EditHostProbe.constructions++;
+    }
+}
+
+@Component({
+    selector: 'edit-host-spec',
+    imports: [KbqInlineEditModule, EditHostProbe],
+    template: `
+        <kbq-inline-edit>
+            <div kbqInlineEditViewMode>View</div>
+            <edit-host-probe kbqInlineEditEditMode />
+        </kbq-inline-edit>
+    `
+})
+class EditHostSpec {}
