@@ -1027,7 +1027,9 @@ describe('KbqTreeSelection virtual keyboard navigation, focus continuity & scrol
         const tree = fixture.componentInstance.tree();
 
         expect(tree.keyManager.activeItem?.data?.id).toBe('node-499');
-        expect(focusViaSpy).toHaveBeenCalledWith(tree.keyManager.activeItem!.getHostElement(), 'keyboard');
+        expect(focusViaSpy).toHaveBeenCalledWith(tree.keyManager.activeItem!.getHostElement(), 'keyboard', {
+            preventScroll: true
+        });
 
         dispatchKeyboardEvent(treeEl, 'keydown', HOME);
         await flushAnimationFrame();
@@ -1265,6 +1267,29 @@ describe('KbqTreeSelection virtual keyboard navigation, focus continuity & scrol
         fixture.detectChanges();
 
         expect(tree.keyManager.activeItem?.data?.id).toBe('node-400');
+    });
+
+    it('should focus the first node when tree host receives DOM focus with nothing selected', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(100);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+
+        treeEl.focus();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const firstOptionEl = fixture.nativeElement.querySelector('kbq-tree-option') as HTMLElement;
+
+        expect(fixture.componentInstance.tree().keyManager.activeItem?.data?.id).toBe('node-0');
+        expect(firstOptionEl.classList.contains('kbq-focused')).toBe(true);
     });
 
     it('should cancel stale pendingFocus cleanly if data changes before target renders', async () => {

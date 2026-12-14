@@ -1259,7 +1259,9 @@ export class KbqTreeSelection<T = any, K = T>
 
     blur() {
         untracked(() => {
-            this.pendingFocus = null;
+            if (this.hasExternalFocus()) {
+                this.pendingFocus = null;
+            }
 
             if (!this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
                 this.keyManager.setActiveItem(-1);
@@ -2181,7 +2183,7 @@ export class KbqTreeSelection<T = any, K = T>
         this.restoringHostFocus = true;
 
         try {
-            host.focus();
+            host.focus({ preventScroll: true });
         } finally {
             this.restoringHostFocus = false;
         }
@@ -2539,7 +2541,7 @@ export class KbqTreeSelection<T = any, K = T>
         option.markForCheck();
 
         if (opts.moveDomFocus && this.platform.isBrowser) {
-            this.focusMonitor.focusVia(option.getHostElement(), opts.origin);
+            this.focusMonitor.focusVia(option.getHostElement(), opts.origin, { preventScroll: true });
         }
 
         this.emitNavigationEvent(option);

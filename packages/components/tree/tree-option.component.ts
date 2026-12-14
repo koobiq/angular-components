@@ -595,8 +595,9 @@ export class KbqTreeOption<T = any>
         untracked(() => {
             if (focusOrigin === 'program' || this.disabled || this.actionButton()?.hasFocus) return;
 
-            // With the pointer already on this node, revealing it would shift the tree out from under it.
-            kbqFocusAndReveal(this.elementRef.nativeElement, focusOrigin === 'mouse');
+            // With the pointer already on this node — or in virtual scroll, where the viewport manages
+            // scroll offset directly — revealing it natively would snap the transformed wrapper back to top.
+            kbqFocusAndReveal(this.elementRef.nativeElement, focusOrigin === 'mouse' || this.tree.isVirtualScroll);
 
             if (!this.hasFocus && !this.focusReported) {
                 const event: KbqTreeOptionEvent = { option: this };
