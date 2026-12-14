@@ -54,6 +54,9 @@
         },
         "marked": {
             "optional": true
+        },
+        "@koobiq/visuals": {
+            "optional": true
         }
     },
     "dependencies": {
