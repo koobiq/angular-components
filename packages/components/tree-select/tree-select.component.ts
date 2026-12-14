@@ -22,6 +22,7 @@ import {
     type ScrollStrategy
 } from '@angular/cdk/overlay';
 import { _getEventTarget, Platform } from '@angular/cdk/platform';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     type AfterContentInit,
@@ -126,7 +127,7 @@ import {
     KbqFormFieldControl
 } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
-import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
+import { KBQ_SCROLLBAR_OPTIONS, type KbqScrollbarMode, KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqSelectNoOptions } from '@koobiq/components/select';
 import { KbqTag, KbqTagRemove } from '@koobiq/components/tags';
 import { type KbqTreeOption, KbqTreeSelection } from '@koobiq/components/tree';
@@ -317,6 +318,7 @@ export class KbqTreeSelect<T = any, K = T>
     ngControl = inject(NgControl, { optional: true, self: true });
     protected readonly isBrowser = inject(Platform).isBrowser;
     private readonly defaultOptions = inject(KBQ_TREE_SELECT_OPTIONS, { optional: true });
+    private readonly scrollbarOptions = inject(KBQ_SCROLLBAR_OPTIONS);
 
     private readonly errorStateTracker = new KbqErrorStateTracker(
         this.defaultErrorStateMatcher,
@@ -391,6 +393,12 @@ export class KbqTreeSelect<T = any, K = T>
     readonly customTrigger = contentChild(KbqSelectTrigger);
     readonly customMatcher = contentChild(KbqSelectMatcher);
     readonly customTagTemplateRef = contentChild('kbqSelectTagContent', { read: TemplateRef });
+
+    /** Reference to the CDK virtual scroll viewport when virtual scrolling is used in the panel. */
+    readonly virtualScrollViewport = contentChild(CdkVirtualScrollViewport);
+
+    /** Custom scrollbar viewport placed on the projected `cdk-virtual-scroll-viewport`, if any. */
+    private readonly virtualScrollbarViewport = contentChild(KbqScrollbarViewport);
     readonly tree = contentChild<KbqTreeSelection<T, K>>(KbqTreeSelection);
     readonly search = contentChild(KbqSelectSearch);
 
@@ -883,6 +891,11 @@ export class KbqTreeSelect<T = any, K = T>
         return this.selectAllHandlerInput() ?? this.defaultSelectAllHandler;
     }
 
+    /** Scrollbar mode of the panel's outer container: native when an inner virtual viewport owns scrolling. */
+    protected get scrollbarMode(): KbqScrollbarMode {
+        return this.virtualScrollViewport() ? 'native' : this.scrollbarOptions.mode;
+    }
+
     /** Whether multiple choice is enabled or not. True if multiple or multiline */
     get multiSelection(): boolean {
         return this.multiple || this.multiline();
@@ -1057,7 +1070,11 @@ export class KbqTreeSelect<T = any, K = T>
                         }
                     });
 
-                    this.scrollbarViewport()?.flashScrollIndicators();
+                    if (this.virtualScrollViewport()) {
+                        this.virtualScrollbarViewport()?.flashScrollIndicators();
+                    } else {
+                        this.scrollbarViewport()?.flashScrollIndicators();
+                    }
 
                     this.openedChange.emit(true);
                 } else {
@@ -1357,7 +1374,7 @@ export class KbqTreeSelect<T = any, K = T>
     private attachPanel(): void {
         if (this.disabled() || !this.options || this.panelOpenValue()) return;
 
-        if (!this.options.length && !this.noOptionsMessage()) return;
+        if (!this.options.length && !this.tree()?.nodesCount && !this.noOptionsMessage()) return;
 
         // add check for form-field bounding rectangles, since it adds extra padding around the trigger
         this.triggerRect = (
@@ -1564,8 +1581,21 @@ export class KbqTreeSelect<T = any, K = T>
         this.overlayDir.positionChange.pipe(take(1)).subscribe(() => {
             this.changeDetectorRef.detectChanges();
             this.setOverlayPosition();
-            // The panel itself is an `overflow: hidden` box; the option list is what scrolls.
-            this.scrollbarViewport()?.scrollTo({ top: this.scrollTop });
+
+            const virtualViewport = this.virtualScrollViewport();
+
+            if (virtualViewport) {
+                virtualViewport.checkViewportSize();
+
+                if (this.firstSelected !== undefined) {
+                    this.tree()!.scrollToSelected();
+                } else {
+                    virtualViewport.scrollToIndex(0);
+                }
+            } else {
+                // The panel itself is an `overflow: hidden` box; the option list is what scrolls.
+                this.scrollbarViewport()?.scrollTo({ top: this.scrollTop });
+            }
 
             this.tree()!.updateScrollSize();
             // Deliberately out of this frame — see `reanchorPanel`. A microtask still lands before paint.
@@ -1592,6 +1622,11 @@ export class KbqTreeSelect<T = any, K = T>
     /** The tree owns the key manager. Its page size follows the list height the pane cap left visible. */
     protected override updateScrollSize(): void {
         this.tree()?.updateScrollSize();
+    }
+
+    /** Virtualized panels stay pinned to `--kbq-select-panel-size-max-height` rather than shrinking dynamically. */
+    protected override isListHeightPinnedToCap(): boolean {
+        return !!this.virtualScrollViewport();
     }
 
     focus() {
@@ -1711,7 +1746,11 @@ export class KbqTreeSelect<T = any, K = T>
         // Open the select on ALT + arrow key to match the native <select>
         const tree = this.tree()!;
 
-        if (isOpenKey || ((this.multiSelection || event.altKey) && isArrowKey)) {
+        if (
+            isOpenKey ||
+            ((this.multiSelection || event.altKey) && isArrowKey) ||
+            (this.virtualScrollViewport() && (keyCode === DOWN_ARROW || keyCode === UP_ARROW))
+        ) {
             // prevents the page from scrolling down when pressing space
             event.preventDefault();
 
@@ -1759,19 +1798,35 @@ export class KbqTreeSelect<T = any, K = T>
         } else if (keyCode === HOME) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setFirstItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('first', { moveDomFocus: !this.search() });
+            } else {
+                this.tree()!.keyManager.setFirstItemActive();
+            }
         } else if (keyCode === END) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setLastItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('last', { moveDomFocus: !this.search() });
+            } else {
+                this.tree()!.keyManager.setLastItemActive();
+            }
         } else if (keyCode === PAGE_UP) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setPreviousPageItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('pageUp', { moveDomFocus: !this.search() });
+            } else {
+                this.tree()!.keyManager.setPreviousPageItemActive();
+            }
         } else if (keyCode === PAGE_DOWN) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setNextPageItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('pageDown', { moveDomFocus: !this.search() });
+            } else {
+                this.tree()!.keyManager.setNextPageItemActive();
+            }
         } else if ((keyCode === ENTER || keyCode === SPACE) && tree.keyManager.activeItem) {
             event.preventDefault();
 
@@ -1783,6 +1838,19 @@ export class KbqTreeSelect<T = any, K = T>
             }
         } else if (this.multiSelection && isSelectAll(event)) {
             this.selectAllHandler(event, this);
+        } else if (tree.isVirtualScroll && isArrowKey) {
+            event.preventDefault();
+
+            const shiftKey = hasModifierKey(event, 'shiftKey');
+            const ctrlKey = hasModifierKey(event, 'ctrlKey', 'metaKey');
+            const selectOnMove =
+                this.autoSelect || (this.multiSelection && shiftKey) ? { shiftKey, ctrlKey } : undefined;
+
+            tree.navigateVirtual(keyCode === DOWN_ARROW ? 'next' : 'previous', {
+                moveDomFocus: !this.search(),
+                origin: 'keyboard',
+                selectOnMove
+            });
         } else {
             const previouslyFocusedIndex = tree.keyManager.activeItemIndex;
 
@@ -2053,6 +2121,18 @@ export class KbqTreeSelect<T = any, K = T>
 
         // Assigned once the content of both the tree and the select is initialized.
         if (!options) {
+            return;
+        }
+
+        if (tree.isVirtualScroll) {
+            const moveDomFocus = !this.search();
+
+            if (this.firstSelected !== undefined) {
+                tree.highlightSelectedOption();
+            } else {
+                tree.navigateVirtual('first', { moveDomFocus, origin: 'keyboard' });
+            }
+
             return;
         }
 
