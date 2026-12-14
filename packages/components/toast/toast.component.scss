@@ -160,6 +160,7 @@
 
 .kbq-toast__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--kbq-toast-size-button-stack-content-gap-horizontal);
     padding-top: var(--kbq-toast-size-button-stack-padding-top);
 }
