@@ -4,3 +4,9 @@
 .kbq-tree {
     display: block;
 }
+
+.cdk-virtual-scroll-viewport:has(> .cdk-virtual-scroll-content-wrapper > :is(.kbq-tree, .kbq-tree-selection)) {
+    > .cdk-virtual-scroll-content-wrapper {
+        width: 100%;
+    }
+}

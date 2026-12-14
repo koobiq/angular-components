@@ -1,4 +1,11 @@
-import type { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
+import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { dispatchFakeEvent } from '@koobiq/components/core';
+import { FlatTreeControl } from './control/flat-tree-control';
+import { KbqTreeFlatDataSource, KbqTreeFlattener } from './data-source/flat-data-source';
+import { KbqTree } from './tree';
+import { KbqTreeModule } from './tree.module';
 import {
     computeSiblingAriaMetadata,
     findAncestorIndex,
@@ -257,5 +264,404 @@ describe('tree virtual scroll helpers', () => {
 
             expect(isDirectChildOfViewport(hostEl, viewport)).toBe(false);
         });
+    });
+});
+
+interface TreeItem {
+    id: string;
+    name: string;
+    disabled?: boolean;
+    children?: TreeItem[];
+}
+
+interface FlatTreeItem {
+    id: string;
+    name: string;
+    level: number;
+    expandable: boolean;
+    disabled: boolean;
+}
+
+const buildLargeFlatItems = (count: number): TreeItem[] =>
+    Array.from({ length: count }, (_, index) => ({
+        id: `node-${index}`,
+        name: `Node ${index}`
+    }));
+
+const buildNestedItems = (): TreeItem[] => [
+    {
+        id: 'root-a',
+        name: 'Root A',
+        children: [
+            {
+                id: 'child-1',
+                name: 'Child 1',
+                children: [
+                    { id: 'grand-1', name: 'Grand 1' },
+                    { id: 'grand-2', name: 'Grand 2' }
+                ]
+            },
+            { id: 'child-2', name: 'Child 2' }
+        ]
+    },
+    {
+        id: 'root-b',
+        name: 'Root B',
+        children: [{ id: 'child-3', name: 'Child 3' }]
+    }
+];
+
+const createTreeControl = () =>
+    new FlatTreeControl<FlatTreeItem, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        (node) => node.disabled,
+        { trackBy: (node) => node.id }
+    );
+
+const createFlattener = () =>
+    new KbqTreeFlattener<TreeItem, FlatTreeItem>(
+        (node, level) => ({
+            id: node.id,
+            name: node.name,
+            level,
+            expandable: !!node.children?.length,
+            disabled: !!node.disabled
+        }),
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.children
+    );
+
+const stubViewportGeometry = (viewportEl: HTMLElement, heightRef: { value: number }): void => {
+    let scrollTopValue = 0;
+
+    Object.defineProperty(viewportEl, 'clientHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.isConnected ? heightRef.value : 0;
+        }
+    });
+    Object.defineProperty(viewportEl, 'offsetHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.isConnected ? heightRef.value : 0;
+        }
+    });
+    Object.defineProperty(viewportEl, 'scrollHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            if (!this.isConnected) return 0;
+
+            const spacer = this.querySelector<HTMLElement>('.cdk-virtual-scroll-spacer');
+            const spacerHeight = spacer ? parseFloat(spacer.style.height) || 0 : 0;
+
+            return Math.max(heightRef.value, spacerHeight);
+        }
+    });
+    Object.defineProperty(viewportEl, 'scrollTop', {
+        configurable: true,
+        get() {
+            return scrollTopValue;
+        },
+        set(value: number) {
+            scrollTopValue = Math.max(0, value);
+        }
+    });
+    viewportEl.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
+        if (typeof options === 'number') {
+            scrollTopValue = Math.max(0, y ?? 0);
+        } else if (options && typeof options.top === 'number') {
+            scrollTopValue = Math.max(0, options.top);
+        }
+    }) as typeof viewportEl.scrollTo;
+    viewportEl.getBoundingClientRect = () =>
+        ({
+            width: viewportEl.isConnected ? 320 : 0,
+            height: viewportEl.isConnected ? heightRef.value : 0,
+            top: 0,
+            left: 0,
+            right: viewportEl.isConnected ? 320 : 0,
+            bottom: viewportEl.isConnected ? heightRef.value : 0,
+            x: 0,
+            y: 0,
+            toJSON: () => ({})
+        }) as DOMRect;
+};
+
+@Component({
+    imports: [ScrollingModule, KbqTreeModule],
+    template: `
+        <cdk-virtual-scroll-viewport itemSize="32" style="height: 320px; width: 320px;">
+            <kbq-tree aria-label="Virtual tree" [dataSource]="dataSource()" [treeControl]="treeControl">
+                <kbq-tree-node *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                    {{ treeControl.getViewValue(node) }}
+                </kbq-tree-node>
+            </kbq-tree>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class VirtualTreeHost {
+    readonly viewport = viewChild.required(CdkVirtualScrollViewport);
+    readonly tree = viewChild.required(KbqTree);
+
+    treeControl = createTreeControl();
+    readonly dataSource = signal<KbqTreeFlatDataSource<TreeItem, FlatTreeItem, string> | null>(
+        new KbqTreeFlatDataSource(this.treeControl, createFlattener())
+    );
+}
+
+@Component({
+    imports: [ScrollingModule, KbqTreeModule],
+    template: `
+        <cdk-virtual-scroll-viewport itemSize="32" style="height: 320px; width: 320px;">
+            <div class="card">
+                <kbq-tree aria-label="Nested card tree" [dataSource]="dataSource" [treeControl]="treeControl">
+                    <kbq-tree-node *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                        {{ treeControl.getViewValue(node) }}
+                    </kbq-tree-node>
+                </kbq-tree>
+            </div>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class IndirectViewportTreeHost {
+    readonly viewport = viewChild.required(CdkVirtualScrollViewport);
+    readonly tree = viewChild.required(KbqTree);
+
+    treeControl = createTreeControl();
+    dataSource = new KbqTreeFlatDataSource(this.treeControl, createFlattener(), buildNestedItems());
+}
+
+describe('KbqTreeBase virtual scroll', () => {
+    it('should attach when direct child of viewport, render only a window, and emit real viewChange ranges', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+        const heightRef = { value: 320 };
+
+        stubViewportGeometry(viewportEl, heightRef);
+        fixture.componentInstance.dataSource()!.data = buildLargeFlatItems(500);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const tree = fixture.componentInstance.tree();
+        const renderedNodes = fixture.nativeElement.querySelectorAll('kbq-tree-node');
+
+        expect(tree.isVirtualScroll).toBe(true);
+        expect(renderedNodes.length).toBeGreaterThan(0);
+        expect(renderedNodes.length).toBeLessThan(30);
+        expect(tree.viewChange.value.end).toBeLessThan(500);
+    });
+
+    it('should not attach to an unrelated ancestor cdk-virtual-scroll-viewport', async () => {
+        const fixture = TestBed.createComponent(IndirectViewportTreeHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.treeControl.expandAll();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const tree = fixture.componentInstance.tree();
+        const renderedNodes = fixture.nativeElement.querySelectorAll('kbq-tree-node');
+
+        expect(tree.isVirtualScroll).toBe(false);
+        expect(renderedNodes.length).toBe(7);
+        expect(renderedNodes[0]!.getAttribute('aria-posinset')).toBeNull();
+        expect(renderedNodes[0]!.getAttribute('aria-setsize')).toBeNull();
+    });
+
+    it('should set aria-level, aria-posinset, and aria-setsize accurately and pass axe checks', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource()!.data = buildNestedItems();
+        fixture.componentInstance.treeControl.expandAll();
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const nodes = Array.from(fixture.nativeElement.querySelectorAll('kbq-tree-node') as NodeListOf<HTMLElement>);
+
+        expect(nodes.length).toBe(7);
+        expect(
+            nodes.map((el) => [
+                el.getAttribute('aria-level'),
+                el.getAttribute('aria-posinset'),
+                el.getAttribute('aria-setsize')
+            ])
+        ).toEqual([
+            ['1', '1', '2'],
+            ['2', '1', '2'],
+            ['3', '1', '2'],
+            ['3', '2', '2'],
+            ['2', '2', '2'],
+            ['1', '2', '2'],
+            ['2', '1', '1']
+        ]);
+
+        await expect(fixture.nativeElement).toHaveNoViolations();
+    }, 15_000);
+
+    it('should clamp rendered range and render remaining nodes when tree shrinks while scrolled deep', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource()!.data = buildLargeFlatItems(500);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+
+        fixture.componentInstance.viewport().scrollToIndex(400);
+        dispatchFakeEvent(viewportEl, 'scroll');
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().viewChange.value.start).toBeGreaterThan(300);
+
+        fixture.componentInstance.dataSource()!.data = buildLargeFlatItems(3);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const renderedNodes = Array.from(
+            fixture.nativeElement.querySelectorAll('kbq-tree-node') as NodeListOf<HTMLElement>
+        );
+
+        expect(renderedNodes.length).toBe(3);
+        expect(renderedNodes.map((el) => el.textContent?.trim())).toEqual(['Node 0', 'Node 1', 'Node 2']);
+    });
+
+    it('should recover when container transitions from 0px height to visible via ResizeObserver', async () => {
+        const originalResizeObserver = globalThis.ResizeObserver;
+        const resizeState: { callback: ResizeObserverCallback | null } = { callback: null };
+        const disconnectSpy = vi.fn();
+
+        globalThis.ResizeObserver = class {
+            constructor(cb: ResizeObserverCallback) {
+                resizeState.callback = cb;
+            }
+
+            observe(): void {}
+
+            unobserve(): void {}
+
+            disconnect(): void {
+                disconnectSpy();
+            }
+        } as unknown as typeof ResizeObserver;
+
+        try {
+            const fixture = TestBed.createComponent(VirtualTreeHost);
+            const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+            const heightRef = { value: 0 };
+
+            stubViewportGeometry(viewportEl, heightRef);
+            fixture.componentInstance.dataSource()!.data = buildLargeFlatItems(100);
+            fixture.detectChanges();
+            fixture.componentInstance.viewport().checkViewportSize();
+            await fixture.whenStable();
+
+            const checkSizeSpy = vi.spyOn(fixture.componentInstance.viewport(), 'checkViewportSize');
+
+            heightRef.value = 320;
+            resizeState.callback?.(
+                [{ target: viewportEl, contentRect: { width: 320, height: 320 } } as unknown as ResizeObserverEntry],
+                {} as ResizeObserver
+            );
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(checkSizeSpy).toHaveBeenCalled();
+            expect(fixture.nativeElement.querySelectorAll('kbq-tree-node').length).toBeGreaterThan(0);
+
+            fixture.destroy();
+            expect(disconnectSpy).toHaveBeenCalled();
+        } finally {
+            globalThis.ResizeObserver = originalResizeObserver;
+        }
+    });
+
+    it('should scrollToNode immediately and defer scrollToNode when viewport size is 0', async () => {
+        const originalResizeObserver = globalThis.ResizeObserver;
+        const resizeState: { callback: ResizeObserverCallback | null } = { callback: null };
+
+        globalThis.ResizeObserver = class {
+            constructor(cb: ResizeObserverCallback) {
+                resizeState.callback = cb;
+            }
+
+            observe(): void {}
+
+            unobserve(): void {}
+
+            disconnect(): void {}
+        } as unknown as typeof ResizeObserver;
+
+        try {
+            const fixture = TestBed.createComponent(VirtualTreeHost);
+            const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+            const heightRef = { value: 0 };
+
+            stubViewportGeometry(viewportEl, heightRef);
+            fixture.componentInstance.dataSource()!.data = buildLargeFlatItems(200);
+            fixture.detectChanges();
+            fixture.componentInstance.viewport().checkViewportSize();
+            await fixture.whenStable();
+
+            const viewport = fixture.componentInstance.viewport();
+            const scrollToIndexSpy = vi.spyOn(viewport, 'scrollToIndex');
+            const targetNode = fixture.componentInstance.treeControl.dataNodes[150]!;
+
+            fixture.componentInstance.tree().scrollToNode(targetNode);
+            expect(scrollToIndexSpy).not.toHaveBeenCalled();
+
+            heightRef.value = 320;
+            resizeState.callback?.(
+                [{ target: viewportEl, contentRect: { width: 320, height: 320 } } as unknown as ResizeObserverEntry],
+                {} as ResizeObserver
+            );
+            await fixture.whenStable();
+
+            expect(scrollToIndexSpy).toHaveBeenCalledWith(150, 'auto');
+        } finally {
+            globalThis.ResizeObserver = originalResizeObserver;
+        }
+    });
+
+    it('should clear dataStream on dataSource switch to null and detach viewport on destroy', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource()!.data = buildLargeFlatItems(100);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.viewport().getDataLength()).toBe(100);
+
+        fixture.componentInstance.dataSource.set(null);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.viewport().getDataLength()).toBe(0);
+
+        const detachSpy = vi.spyOn(fixture.componentInstance.viewport(), 'detach');
+
+        fixture.destroy();
+        expect(detachSpy).toHaveBeenCalled();
     });
 });

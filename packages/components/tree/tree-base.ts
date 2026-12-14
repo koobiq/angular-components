@@ -1,7 +1,10 @@
-import type { CollectionViewer, DataSource } from '@angular/cdk/collections';
+import type { CollectionViewer, DataSource, ListRange } from '@angular/cdk/collections';
+import { Platform } from '@angular/cdk/platform';
+import { type CdkVirtualScrollRepeater, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import {
     type AfterContentChecked,
     type AfterContentInit,
+    afterNextRender,
     ChangeDetectorRef,
     contentChildren,
     DestroyRef,
@@ -10,11 +13,13 @@ import {
     ElementRef,
     type EmbeddedViewRef,
     inject,
+    Injector,
     input,
     isDevMode,
     type IterableChangeRecord,
     type IterableDiffer,
     IterableDiffers,
+    NgZone,
     type OnDestroy,
     type OnInit,
     type Signal,
@@ -25,7 +30,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, of as observableOf, Subject, type Subscription } from 'rxjs';
-import { type IFocusableOption, KbqStateSaving } from '@koobiq/components/core';
+import { type IFocusableOption, KBQ_WINDOW, KbqStateSaving } from '@koobiq/components/core';
 import type { FlatTreeControl } from './control/flat-tree-control';
 import type { TreeControl } from './control/tree-control';
 import { KbqTreeNodeDef, KbqTreeNodeOutletContext } from './node';
@@ -36,6 +41,12 @@ import {
     getTreeMultipleDefaultNodeDefsError,
     getTreeNoValidDataSourceError
 } from './tree-errors';
+import {
+    computeSiblingAriaMetadata,
+    findNodeIndex,
+    isDirectChildOfViewport,
+    type KbqTreeNodeAriaPosition
+} from './virtual-scroll';
 
 /** The persisted state of a tree — the values of the nodes that were expanded. */
 export type KbqTreeState = string[];
@@ -70,10 +81,16 @@ const normalizeTreeState = (parsed: unknown): KbqTreeState | null => {
  */
 @Directive()
 export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 'trackBy'> = TreeControl<T>>
-    implements AfterContentChecked, AfterContentInit, CollectionViewer, OnDestroy, OnInit
+    implements AfterContentChecked, AfterContentInit, CdkVirtualScrollRepeater<T>, CollectionViewer, OnDestroy, OnInit
 {
     protected differs = inject(IterableDiffers);
     protected changeDetectorRef = inject(ChangeDetectorRef);
+    private readonly hostElementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly hostPlatform = inject(Platform);
+    private readonly hostInjector = inject(Injector);
+    private readonly hostNgZone = inject(NgZone);
+    private readonly hostWindow = inject(KBQ_WINDOW, { optional: true });
+    private readonly injectedViewport = inject(CdkVirtualScrollViewport, { optional: true });
 
     /**
      * Persistence of the expanded state, applied as a host directive by the concrete tree components.
@@ -162,6 +179,37 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
 
     /** Whether `ngAfterContentChecked` has run, i.e. the node definitions the first render needs are resolved. */
     private contentChecked = false;
+    private readonly dataStreamSubject = new BehaviorSubject<readonly T[]>([]);
+    private ariaPositions = new Map<T, KbqTreeNodeAriaPosition>();
+    private viewportResizeObserver: ResizeObserver | null = null;
+    private lastViewportSize = 0;
+    private pendingScrollNode: { node: T; behavior: ScrollBehavior } | null = null;
+
+    /**
+     * Stream of items exposed to `CdkVirtualScrollViewport` via `CdkVirtualScrollRepeater`.
+     *
+     * @docs-private
+     */
+    readonly dataStream: Observable<readonly T[]> = this.dataStreamSubject.asObservable();
+
+    /** Attached virtual scroll viewport when this tree is a direct child of its content wrapper. */
+    protected virtualScrollViewport: CdkVirtualScrollViewport | null = null;
+
+    /** Full expanded/filtered node list in virtual scroll mode; empty in non-virtual mode. */
+    protected allNodes: readonly T[] = [];
+
+    /** Latest rendered range reported by the attached `CdkVirtualScrollViewport`. */
+    protected renderedRange: ListRange = { start: 0, end: 0 };
+
+    /** Whether this tree is directly hosted inside a `CdkVirtualScrollViewport`. */
+    get isVirtualScroll(): boolean {
+        return this.virtualScrollViewport !== null;
+    }
+
+    /** Number of leading virtual rows rendered before `allNodes` (e.g., `selectAll` in `KbqTreeSelection`). */
+    protected get virtualLeadingItemsCount(): number {
+        return 0;
+    }
 
     /** Controls the expanded state and holds the data nodes of the tree. */
     get treeControl(): C {
@@ -244,6 +292,13 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         if (!this.treeControl) {
             throw getTreeControlMissingError();
         }
+
+        if (
+            this.injectedViewport &&
+            isDirectChildOfViewport(this.hostElementRef.nativeElement, this.injectedViewport)
+        ) {
+            this.attachToVirtualScrollViewport(this.injectedViewport);
+        }
     }
 
     ngAfterContentInit(): void {
@@ -270,6 +325,15 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
             this.dataSubscription.unsubscribe();
             this.dataSubscription = null;
         }
+
+        this.viewportResizeObserver?.disconnect();
+        this.viewportResizeObserver = null;
+        this.virtualScrollViewport?.detach();
+        this.virtualScrollViewport = null;
+        this.pendingScrollNode = null;
+        this.allNodes = [];
+        this.ariaPositions.clear();
+        this.dataStreamSubject.complete();
     }
 
     ngAfterContentChecked() {
@@ -327,6 +391,228 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
      */
     clearSavedState(): void {
         untracked(() => this.stateSaving?.clear());
+    }
+
+    /**
+     * Measures the rendered size of a range of items for `CdkVirtualScrollRepeater`.
+     *
+     * @docs-private
+     */
+    measureRangeSize(range: ListRange, orientation: 'horizontal' | 'vertical'): number {
+        if (!this.hostPlatform.isBrowser || range.start >= range.end) {
+            return 0;
+        }
+
+        const children = this.hostElementRef.nativeElement.children;
+        const start = Math.max(0, range.start - this.renderedRange.start);
+        const end = Math.min(children.length, range.end - this.renderedRange.start);
+
+        if (start >= end) {
+            return 0;
+        }
+
+        const firstRect = children[start]!.getBoundingClientRect();
+        const lastRect = children[end - 1]!.getBoundingClientRect();
+
+        return orientation === 'horizontal'
+            ? Math.max(0, lastRect.right - firstRect.left)
+            : Math.max(0, lastRect.bottom - firstRect.top);
+    }
+
+    /**
+     * Scrolls the attached `CdkVirtualScrollViewport` to bring `node` into view.
+     * No-op when the tree is not inside a virtual scroll viewport.
+     */
+    scrollToNode(node: T, behavior: ScrollBehavior = 'auto'): void {
+        const viewport = this.virtualScrollViewport;
+
+        if (!viewport) {
+            return;
+        }
+
+        const index = this.findIndexInAllNodes(node);
+
+        if (index === -1) {
+            return;
+        }
+
+        if (viewport.getViewportSize() > 0) {
+            this.pendingScrollNode = null;
+            viewport.scrollToIndex(index + this.virtualLeadingItemsCount, behavior);
+        } else {
+            this.pendingScrollNode = { node, behavior };
+        }
+    }
+
+    /**
+     * 1-based sibling position for `aria-posinset` in virtual scroll mode; `null` when not virtualized.
+     *
+     * @docs-private
+     */
+    getNodeAriaPosInSet(data: T): number | null {
+        if (!this.isVirtualScroll) {
+            return null;
+        }
+
+        return this.ariaPositions.get(data)?.posInSet ?? null;
+    }
+
+    /**
+     * Total sibling count for `aria-setsize` in virtual scroll mode; `null` when not virtualized.
+     *
+     * @docs-private
+     */
+    getNodeAriaSetSize(data: T): number | null {
+        if (!this.isVirtualScroll) {
+            return null;
+        }
+
+        return this.ariaPositions.get(data)?.setSize ?? null;
+    }
+
+    /** Re-emits the virtual data stream to reflect changes in `allNodes` or `virtualLeadingItemsCount`. */
+    protected syncVirtualDataStream(): void {
+        if (!this.isVirtualScroll) {
+            return;
+        }
+
+        const leading = this.virtualLeadingItemsCount;
+
+        if (leading === 0) {
+            this.dataStreamSubject.next(this.allNodes);
+        } else {
+            this.dataStreamSubject.next([...(new Array(leading) as T[]), ...this.allNodes]);
+        }
+    }
+
+    /** Slices `allNodes` for `renderedRange`, updates `viewChange`, and renders the slice. */
+    protected renderVirtualSlice(): void {
+        if (!this.isVirtualScroll) {
+            return;
+        }
+
+        const offset = this.virtualLeadingItemsCount;
+        const totalLength = this.allNodes.length + offset;
+
+        if (totalLength === 0) {
+            this.viewChange.next({ start: 0, end: 0 });
+            this.renderNodeChanges([]);
+
+            return;
+        }
+
+        let { start, end } = this.renderedRange;
+
+        if (start >= totalLength) {
+            this.virtualScrollViewport?.scrollToOffset(0);
+            const span = Math.max(1, end - start);
+
+            start = 0;
+            end = Math.min(totalLength, span);
+            this.renderedRange = { start, end };
+        }
+
+        const sliceStart = Math.max(0, start - offset);
+        const sliceEnd = Math.max(sliceStart, Math.min(this.allNodes.length, end - offset));
+
+        this.viewChange.next({ start: sliceStart, end: sliceEnd });
+        this.renderNodeChanges(this.allNodes.slice(sliceStart, sliceEnd));
+    }
+
+    /** Subclass hook invoked after the attached virtual scroll viewport resizes to a non-zero size. */
+    protected onViewportResized(): void {}
+
+    /** Flushes any scroll target deferred while the viewport had zero size. */
+    protected flushPendingScroll(): void {
+        const pending = this.pendingScrollNode;
+        const viewport = this.virtualScrollViewport;
+
+        if (!pending || !viewport || viewport.getViewportSize() <= 0) {
+            return;
+        }
+
+        const index = this.findIndexInAllNodes(pending.node);
+
+        this.pendingScrollNode = null;
+
+        if (index !== -1) {
+            viewport.scrollToIndex(index + this.virtualLeadingItemsCount, pending.behavior);
+        }
+    }
+
+    private attachToVirtualScrollViewport(viewport: CdkVirtualScrollViewport): void {
+        this.virtualScrollViewport = viewport;
+        viewport.attach(this);
+
+        viewport.renderedRangeStream.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((range) => {
+            this.hostNgZone.run(() => {
+                this.renderedRange = range;
+                this.renderVirtualSlice();
+                this.flushPendingScroll();
+            });
+        });
+
+        const ResizeObserverCtor = (this.hostWindow as (Window & { ResizeObserver?: typeof ResizeObserver }) | null)
+            ?.ResizeObserver;
+
+        if (this.hostPlatform.isBrowser && typeof ResizeObserverCtor === 'function') {
+            const viewportEl = viewport.elementRef.nativeElement;
+
+            this.lastViewportSize =
+                viewport.orientation === 'horizontal' ? viewportEl.clientWidth : viewportEl.clientHeight;
+
+            const observer = new ResizeObserverCtor((entries: ResizeObserverEntry[]) => {
+                const entry = entries[entries.length - 1];
+                const nextSize = entry
+                    ? viewport.orientation === 'horizontal'
+                        ? entry.contentRect.width
+                        : entry.contentRect.height
+                    : viewport.orientation === 'horizontal'
+                      ? viewportEl.clientWidth
+                      : viewportEl.clientHeight;
+
+                if (nextSize === this.lastViewportSize) {
+                    return;
+                }
+
+                const wasHidden = this.lastViewportSize === 0;
+
+                this.lastViewportSize = nextSize;
+
+                if (nextSize > 0) {
+                    this.hostNgZone.run(() => {
+                        viewport.checkViewportSize();
+
+                        if (wasHidden) {
+                            this.renderVirtualSlice();
+                        }
+
+                        this.onViewportResized();
+                        this.flushPendingScroll();
+                    });
+                }
+            });
+
+            observer.observe(viewportEl);
+            this.viewportResizeObserver = observer;
+        }
+
+        afterNextRender(() => this.flushPendingScroll(), { injector: this.hostInjector });
+    }
+
+    private recomputeAriaPositions(data: readonly T[]): void {
+        const getLevel = this.treeControl?.getLevel ? (node: T) => this.treeControl.getLevel!(node) : () => 0;
+
+        this.ariaPositions = computeSiblingAriaMetadata(data, getLevel);
+    }
+
+    private findIndexInAllNodes(node: T): number {
+        const flatControl = this.flatTreeControl;
+        const getValue =
+            typeof flatControl?.getValue === 'function' ? (item: T) => flatControl.getValue(item) : undefined;
+        const trackBy = flatControl?.trackBy;
+
+        return findNodeIndex(this.allNodes, node, getValue, trackBy);
     }
 
     /** Check for changes made in the data and render each change (node added/removed/moved). */
@@ -573,7 +859,15 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
 
         if (dataStream) {
             this.dataSubscription = dataStream.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
-                this.renderNodeChanges(data);
+                if (this.isVirtualScroll) {
+                    this.allNodes = data;
+                    this.recomputeAriaPositions(data);
+                    this.syncVirtualDataStream();
+                    this.renderVirtualSlice();
+                    this.flushPendingScroll();
+                } else {
+                    this.renderNodeChanges(data);
+                }
 
                 // On a microtask, and only while something is still pending: expanding re-enters this
                 // very subscription — the flat data source merges `expansionModel.changed` — and
@@ -617,6 +911,13 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         // reused for unrelated nodes or dropped entirely.
         this.dataDiffer = this.createDataDiffer();
 
+        if (this.isVirtualScroll) {
+            this.allNodes = [];
+            this.ariaPositions.clear();
+            this.pendingScrollNode = null;
+            this.syncVirtualDataStream();
+        }
+
         // Not before the first `ngAfterContentChecked`: that is where the default node definition is resolved,
         // and a render ahead of it finds no definition for the nodes and throws, taking the subscription down
         // with it and leaving the tree permanently empty. The initial render is picked up there; a later
@@ -643,7 +944,9 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
     selector: 'kbq-tree-node',
     host: {
         role: 'treeitem',
-        '[attr.aria-level]': 'level + 1'
+        '[attr.aria-level]': 'level + 1',
+        '[attr.aria-posinset]': 'ariaPosInSet',
+        '[attr.aria-setsize]': 'ariaSetSize'
     },
     exportAs: 'kbqTreeNode'
 })
@@ -694,6 +997,20 @@ export class KbqTreeNode<T> implements IFocusableOption, OnDestroy {
         const data = this._data;
 
         return treeControl.getLevel && data !== undefined ? treeControl.getLevel(data) : 0;
+    }
+
+    /** 1-based position within the sibling group when virtualized; `null` otherwise. */
+    protected get ariaPosInSet(): number | null {
+        const data = this._data;
+
+        return data !== undefined ? this.tree.getNodeAriaPosInSet(data) : null;
+    }
+
+    /** Total number of siblings in the group when virtualized; `null` otherwise. */
+    protected get ariaSetSize(): number | null {
+        const data = this._data;
+
+        return data !== undefined ? this.tree.getNodeAriaSetSize(data) : null;
     }
 
     constructor() {
