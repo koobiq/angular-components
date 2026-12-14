@@ -8,7 +8,7 @@
 
 ### Подключение
 
-Подключите стили один раз в глобальном Sass-файле приложения. Для отступов нужны токены размеров из темы.
+Подключите стили один раз в глобальном Sass-файле приложения. Для отступов нужны токены размеров из пакета @koobiq/design-tokens.
 
 ```scss
 @use '@koobiq/components/layout-flex';
@@ -16,105 +16,121 @@
 
 ### Контейнер
 
-| Класс               | CSS                                                      |
-| ------------------- | -------------------------------------------------------- |
-| `kbq-layout`        | `display: flex`                                          |
-| `kbq-layout-row`    | `display: flex; flex-direction: row`                     |
-| `kbq-layout-column` | `display: flex; flex-direction: column`                  |
-| `kbq-layout-wrap`   | `flex-wrap: wrap`                                        |
-| `kbq-layout-nowrap` | `flex-wrap: nowrap`                                      |
-| `kbq-layout-fill`   | `width: 100%; height: 100%; min-height: 100%; margin: 0` |
+```text
+kbq-layout-<direction>
+```
 
-Для выравнивания вдоль основной оси используйте, например, `kbq-layout-align-space-between`. Добавьте `-center`, чтобы центрировать элементы и по поперечной оси.
+| direction | Описание                       |
+| --------- | ------------------------------ |
+| row       | Расположить элементы в строку  |
+| column    | Расположить элементы в столбец |
 
-<details>
-<summary>Все классы выравнивания</summary>
+Класс kbq-layout создаёт flex-контейнер без явного указания направления.
 
-| Класс                                                | CSS                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `kbq-layout-align-start`                             | `justify-content: flex-start`                                                        |
-| `kbq-layout-align-start-start`                       | `justify-content: flex-start; align-items: flex-start; align-content: flex-start`    |
-| `kbq-layout-align-start-center`                      | `justify-content: flex-start; align-items: center; align-content: center`            |
-| `kbq-layout-align-start-end`                         | `justify-content: flex-start; align-items: flex-end; align-content: flex-end`        |
-| `kbq-layout-align-start-stretch`, `kbq-layout-align` | `justify-content: flex-start; align-items: stretch; align-content: stretch`          |
-| `kbq-layout-align-center`                            | `justify-content: center`                                                            |
-| `kbq-layout-align-center-start`                      | `justify-content: center; align-items: flex-start; align-content: flex-start`        |
-| `kbq-layout-align-center-center`                     | `justify-content: center; align-items: center; align-content: center`                |
-| `kbq-layout-align-center-end`                        | `justify-content: center; align-items: flex-end; align-content: flex-end`            |
-| `kbq-layout-align-center-stretch`                    | `justify-content: center; align-items: stretch; align-content: stretch`              |
-| `kbq-layout-align-end`                               | `justify-content: flex-end`                                                          |
-| `kbq-layout-align-end-start`                         | `justify-content: flex-end; align-items: flex-start; align-content: flex-start`      |
-| `kbq-layout-align-end-center`                        | `justify-content: flex-end; align-items: center; align-content: center`              |
-| `kbq-layout-align-end-end`                           | `justify-content: flex-end; align-items: flex-end; align-content: flex-end`          |
-| `kbq-layout-align-end-stretch`                       | `justify-content: flex-end; align-items: stretch; align-content: stretch`            |
-| `kbq-layout-align-space-between`                     | `justify-content: space-between`                                                     |
-| `kbq-layout-align-space-between-start`               | `justify-content: space-between; align-items: flex-start; align-content: flex-start` |
-| `kbq-layout-align-space-between-center`              | `justify-content: space-between; align-items: center; align-content: center`         |
-| `kbq-layout-align-space-between-end`                 | `justify-content: space-between; align-items: flex-end; align-content: flex-end`     |
-| `kbq-layout-align-space-between-stretch`             | `justify-content: space-between; align-items: stretch; align-content: stretch`       |
-| `kbq-layout-align-space-around`                      | `justify-content: space-around`                                                      |
-| `kbq-layout-align-space-around-start`                | `justify-content: space-around; align-items: flex-start; align-content: flex-start`  |
-| `kbq-layout-align-space-around-center`               | `justify-content: space-around; align-items: center; align-content: center`          |
-| `kbq-layout-align-space-around-end`                  | `justify-content: space-around; align-items: flex-end; align-content: flex-end`      |
-| `kbq-layout-align-space-around-stretch`              | `justify-content: space-around; align-items: stretch; align-content: stretch`        |
+| Класс             | Описание                                                       |
+| ----------------- | -------------------------------------------------------------- |
+| kbq-layout-wrap   | Разрешить перенос элементов                                    |
+| kbq-layout-nowrap | Запретить перенос элементов                                    |
+| kbq-layout-fill   | Занять всю ширину и высоту родителя и обнулить внешние отступы |
 
-</details>
+### Выравнивание
+
+```text
+kbq-layout-align-<main>-<cross>
+```
+
+**Основная ось** (justify-content)
+
+| main          | Описание                                                          |
+| ------------- | ----------------------------------------------------------------- |
+| start         | В начале оси                                                      |
+| center        | По центру                                                         |
+| end           | В конце оси                                                       |
+| space-between | Одинаковые промежутки между элементами                            |
+| space-around  | Одинаковое свободное пространство с обеих сторон каждого элемента |
+
+**Поперечная ось** (align-items и align-content)
+
+| cross   | Описание                                |
+| ------- | --------------------------------------- |
+| start   | В начале оси                            |
+| center  | По центру                               |
+| end     | В конце оси                             |
+| stretch | Растянуть элементы вдоль поперечной оси |
+
+Чтобы задать выравнивание только по основной оси, опустите cross вместе с дефисом, например kbq-layout-align-center. Класс kbq-layout-align равнозначен kbq-layout-align-start-stretch.
 
 ### Дочерние элементы
 
-Применяйте эти классы к непосредственным детям flex-контейнера. Например, `kbq-flex` позволяет редактору занять свободное место, а `kbq-flex-none` сохраняет размер панели инструментов.
+Применяйте эти классы к непосредственным детям flex-контейнера.
 
-| Класс                                   | CSS                                                      |
-| --------------------------------------- | -------------------------------------------------------- |
-| `kbq-flex`                              | `flex: 1`                                                |
-| `kbq-flex-auto`                         | `flex: 1 1 auto`                                         |
-| `kbq-flex-initial`, `kbq-flex-no-grow`  | `flex: 0 1 auto`                                         |
-| `kbq-flex-none`                         | `flex: 0 0 auto`                                         |
-| `kbq-flex-no-shrink`                    | `flex: 1 0 auto`                                         |
-| `kbq-flex-grow`                         | `flex: 1 1 100%`                                         |
-| `kbq-flex-<n>`                          | `max-width: <n>%` в строке, `max-height: <n>%` в столбце |
-| `kbq-flex-offset-<n>`, `kbq-offset-<n>` | `margin-left: <n>%` (LTR)                                |
-| `kbq-flex-order`                        | `order: 0`                                               |
-| `kbq-flex-order-<n>`                    | `order: <n>`                                             |
+```text
+kbq-flex
+kbq-flex-<value>
+```
 
-Для размеров используйте числа от 0 до 100 с шагом 5, для смещений — от 0 до 95 с тем же шагом. В обоих случаях 33 и 66 обозначают одну и две трети.
+Класс kbq-flex задаёт flex: 1 и позволяет элементу занять свободное место.
 
-Для `order` доступны целые числа от −20 до 20. Сохраняйте порядок чтения и обхода с клавиатуры в DOM.
+| value            | flex     | Описание                                             |
+| ---------------- | -------- | ---------------------------------------------------- |
+| auto             | 1 1 auto | Расти и сжиматься относительно исходного размера     |
+| initial, no-grow | 0 1 auto | Только сжиматься                                     |
+| none             | 0 0 auto | Сохранять исходный размер                            |
+| no-shrink        | 1 0 auto | Только расти                                         |
+| grow             | 1 1 100% | Расти и сжиматься относительно базового размера 100% |
+
+#### Размер и смещение
+
+```text
+kbq-flex-<n>
+kbq-flex-offset-<n>
+kbq-offset-<n>
+```
+
+| Назначение | n                     | Описание                                                       |
+| ---------- | --------------------- | -------------------------------------------------------------- |
+| Размер     | От 0 до 100 с шагом 5 | Максимальная ширина в строке или высота в столбце, в процентах |
+| Смещение   | От 0 до 95 с шагом 5  | Смещение слева в LTR или справа в RTL, в процентах             |
+
+Оба варианта с offset равнозначны. Для размера и смещения можно также указать 33 для одной трети или 66 для двух третей.
+
+#### Порядок
+
+```text
+kbq-flex-order-<n>
+```
+
+Вместо n подставьте целое число от −20 до 20. Например, kbq-flex-order--1 задаёт порядок −1. Класс kbq-flex-order без числа задаёт порядок 0. Сохраняйте порядок чтения и обхода с клавиатуры в DOM.
 
 ### Отступы
 
-| Класс                       | CSS                               |
-| --------------------------- | --------------------------------- |
-| `kbq-layout-gap-<size>`     | `gap: var(--kbq-size-<size>)`     |
-| `kbq-layout-padding-<size>` | `padding: var(--kbq-size-<size>)` |
-| `kbq-layout-margin-<size>`  | `margin: var(--kbq-size-<size>)`  |
+```text
+kbq-layout-gap-<size>
+kbq-layout-padding-<size>
+kbq-layout-margin-<size>
+```
 
-Подставьте вместо `<size>` один из размеров темы — `3xs`, `xxs`, `xs`, `s`, `m`, `l`, `xl`, `xxl`, `3xl`, `4xl`, `5xl`, `6xl`, `7xl`. Например, `kbq-layout-gap-m` задаёт промежуток `var(--kbq-size-m)` между элементами. Все классы отступов используют `!important`.
+Вместо size подставьте суффикс токена размера. Можно использовать 3xs, xxs, xs, s, m, l, xl, xxl, 3xl, 4xl, 5xl, 6xl или 7xl. Например, kbq-layout-gap-m задаёт промежуток между элементами через токен --kbq-size-m.
 
-<details>
-<summary>Отступы с отдельных сторон</summary>
+#### Отступы с отдельных сторон
 
-| Класс                                  | CSS                                                                           |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `kbq-layout-padding-top-<size>`        | `padding-top: var(--kbq-size-<size>)`                                         |
-| `kbq-layout-padding-right-<size>`      | `padding-right: var(--kbq-size-<size>)`                                       |
-| `kbq-layout-padding-bottom-<size>`     | `padding-bottom: var(--kbq-size-<size>)`                                      |
-| `kbq-layout-padding-left-<size>`       | `padding-left: var(--kbq-size-<size>)`                                        |
-| `kbq-layout-padding-horizontal-<size>` | `padding-left: var(--kbq-size-<size>); padding-right: var(--kbq-size-<size>)` |
-| `kbq-layout-padding-vertical-<size>`   | `padding-top: var(--kbq-size-<size>); padding-bottom: var(--kbq-size-<size>)` |
-| `kbq-layout-padding-no-top`            | `padding-top: 0`                                                              |
-| `kbq-layout-padding-no-right`          | `padding-right: 0`                                                            |
-| `kbq-layout-padding-no-bottom`         | `padding-bottom: 0`                                                           |
-| `kbq-layout-padding-no-left`           | `padding-left: 0`                                                             |
-| `kbq-layout-margin-top-<size>`         | `margin-top: var(--kbq-size-<size>)`                                          |
-| `kbq-layout-margin-right-<size>`       | `margin-right: var(--kbq-size-<size>)`                                        |
-| `kbq-layout-margin-bottom-<size>`      | `margin-bottom: var(--kbq-size-<size>)`                                       |
-| `kbq-layout-margin-left-<size>`        | `margin-left: var(--kbq-size-<size>)`                                         |
-| `kbq-layout-margin-horizontal-<size>`  | `margin-left: var(--kbq-size-<size>); margin-right: var(--kbq-size-<size>)`   |
-| `kbq-layout-margin-vertical-<size>`    | `margin-top: var(--kbq-size-<size>); margin-bottom: var(--kbq-size-<size>)`   |
-| `kbq-layout-margin-no-top`             | `margin-top: 0`                                                               |
-| `kbq-layout-margin-no-right`           | `margin-right: 0`                                                             |
-| `kbq-layout-margin-no-bottom`          | `margin-bottom: 0`                                                            |
-| `kbq-layout-margin-no-left`            | `margin-left: 0`                                                              |
+```text
+kbq-layout-padding-<side>-<size>
+kbq-layout-margin-<side>-<size>
+```
 
-</details>
+| side       | Описание       |
+| ---------- | -------------- |
+| top        | Сверху         |
+| right      | Справа         |
+| bottom     | Снизу          |
+| left       | Слева          |
+| horizontal | Слева и справа |
+| vertical   | Сверху и снизу |
+
+Чтобы обнулить отступ с одной стороны, подставьте вместо side значение top, right, bottom или left.
+
+```text
+kbq-layout-padding-no-<side>
+kbq-layout-margin-no-<side>
+```
