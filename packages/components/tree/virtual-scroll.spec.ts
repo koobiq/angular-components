@@ -1,8 +1,16 @@
+import { FocusMonitor } from '@angular/cdk/a11y';
+import { DOWN_ARROW, END, HOME, LEFT_ARROW, PAGE_DOWN, PAGE_UP, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { dispatchFakeEvent, type KbqMultipleInput } from '@koobiq/components/core';
+import {
+    createKeyboardEvent,
+    dispatchEvent,
+    dispatchFakeEvent,
+    dispatchKeyboardEvent,
+    type KbqMultipleInput
+} from '@koobiq/components/core';
 import { FlatTreeControl } from './control/flat-tree-control';
 import { KbqTreeFlatDataSource, KbqTreeFlattener } from './data-source/flat-data-source';
 import { KbqTree } from './tree';
@@ -375,10 +383,16 @@ const stubViewportGeometry = (viewportEl: HTMLElement, heightRef: { value: numbe
         }
     });
     viewportEl.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
+        const previous = scrollTopValue;
+
         if (typeof options === 'number') {
             scrollTopValue = Math.max(0, y ?? 0);
         } else if (options && typeof options.top === 'number') {
             scrollTopValue = Math.max(0, options.top);
+        }
+
+        if (scrollTopValue !== previous) {
+            viewportEl.dispatchEvent(new Event('scroll'));
         }
     }) as typeof viewportEl.scrollTo;
     viewportEl.getBoundingClientRect = () =>
@@ -984,5 +998,359 @@ describe('KbqTreeSelection virtual scroll (DS-5144, selectAll, Shift-range)', ()
 
         expect(tree.isEmpty).toBe(false);
         expect(tree.nodesCount).toBe(500);
+    });
+});
+
+const flushAnimationFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+describe('KbqTreeSelection virtual keyboard navigation, focus continuity & scrollToSelected', () => {
+    it('should navigate Home and End across a 500-node virtualized tree using FocusMonitor.focusVia', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+        const focusMonitor = TestBed.inject(FocusMonitor);
+        const focusViaSpy = vi.spyOn(focusMonitor, 'focusVia');
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(500);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+
+        dispatchKeyboardEvent(treeEl, 'keydown', END);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const tree = fixture.componentInstance.tree();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-499');
+        expect(focusViaSpy).toHaveBeenCalledWith(tree.keyManager.activeItem!.getHostElement(), 'keyboard');
+
+        dispatchKeyboardEvent(treeEl, 'keydown', HOME);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-0');
+    });
+
+    it('should jump by pageSize on PageDown and PageUp while skipping disabled rows', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        const items = buildLargeFlatItems(100);
+
+        items[10]!.disabled = true;
+        fixture.componentInstance.dataSource.data = items;
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+        const tree = fixture.componentInstance.tree();
+
+        dispatchKeyboardEvent(treeEl, 'keydown', HOME);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-0');
+
+        // 320 / 32 = 10; node-10 is disabled so PageDown lands on node-11.
+        dispatchKeyboardEvent(treeEl, 'keydown', PAGE_DOWN);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-11');
+
+        dispatchKeyboardEvent(treeEl, 'keydown', PAGE_UP);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-1');
+    });
+
+    it('should step across window boundaries with ArrowDown/ArrowUp and select across off-screen Shift+End', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.multiple.set('keyboard');
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(100);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+        const tree = fixture.componentInstance.tree();
+
+        dispatchKeyboardEvent(treeEl, 'keydown', HOME);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.selectionModel.selected.map((n) => n.id)).toEqual(['node-0']);
+
+        const shiftEnd = createKeyboardEvent('keydown', END);
+
+        Object.defineProperty(shiftEnd, 'shiftKey', { get: () => true });
+
+        dispatchEvent(treeEl, shiftEnd);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-99');
+        expect(tree.selectionModel.selected.length).toBe(100);
+
+        dispatchKeyboardEvent(treeEl, 'keydown', UP_ARROW);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-98');
+    });
+
+    it('should navigate ArrowLeft to an off-screen parent and ArrowRight to first child', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        const children: TreeItem[] = Array.from({ length: 100 }, (_, i) => ({
+            id: `child-${i}`,
+            name: `Child ${i}`
+        }));
+
+        fixture.componentInstance.dataSource.data = [{ id: 'parent-0', name: 'Parent 0', children }];
+        fixture.componentInstance.treeControl.expandAll();
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+        const tree = fixture.componentInstance.tree();
+
+        // Jump to last child (index 100); parent-0 at index 0 is scrolled out of view.
+        dispatchKeyboardEvent(treeEl, 'keydown', END);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('child-99');
+
+        dispatchKeyboardEvent(treeEl, 'keydown', LEFT_ARROW);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('parent-0');
+
+        dispatchKeyboardEvent(treeEl, 'keydown', RIGHT_ARROW);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('child-0');
+    });
+
+    it('should scroll and focus off-screen nodes via virtual type-ahead', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        const items = buildLargeFlatItems(500);
+
+        items[450] = { id: 'zeta-450', name: 'Zeta 450' };
+        fixture.componentInstance.dataSource.data = items;
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        vi.useFakeTimers();
+
+        try {
+            const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+
+            for (const ch of ['z', 'e', 't', 'a']) {
+                dispatchEvent(treeEl, createKeyboardEvent('keydown', ch.toUpperCase().charCodeAt(0), undefined, ch));
+            }
+
+            await vi.advanceTimersByTimeAsync(250);
+        } finally {
+            vi.useRealTimers();
+        }
+
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().keyManager.activeItem?.data?.id).toBe('zeta-450');
+    });
+
+    it('should preserve host focus and continue from activeNode when active row scrolls out of view', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(300);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+        const tree = fixture.componentInstance.tree();
+
+        // Click row 5 to focus it.
+        const row5 = tree.renderedOptions.find((o) => o.data?.id === 'node-5')!;
+
+        row5.getHostElement().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // Scroll far away so row 5's DOM view is destroyed.
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 200);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(document.activeElement).toBe(treeEl);
+
+        // Next ArrowDown continues to node-6, not node-0 or node-200.
+        dispatchKeyboardEvent(treeEl, 'keydown', DOWN_ARROW);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-6');
+    });
+
+    it('should scroll to selected node on sync/async writeValue and focus()', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+
+        const tree = fixture.componentInstance.tree();
+        const scrollToIndexSpy = vi.spyOn(fixture.componentInstance.viewport(), 'scrollToIndex');
+
+        // Async writeValue before data arrives.
+        tree.writeValue('node-400');
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(500);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(scrollToIndexSpy).toHaveBeenCalledWith(400, 'auto');
+
+        // Scroll back to top, then call focus() -> scrolls to and activates node-400.
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 0);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        tree.focus();
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-400');
+    });
+
+    it('should cancel stale pendingFocus cleanly if data changes before target renders', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(500);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+
+        // Press End (queues pendingFocus for node-499), then immediately replace data with 3 unrelated nodes.
+        dispatchKeyboardEvent(treeEl, 'keydown', END);
+        fixture.componentInstance.dataSource.data = [
+            { id: 'x-0', name: 'X 0' },
+            { id: 'x-1', name: 'X 1' },
+            { id: 'x-2', name: 'X 2' }
+        ];
+        await flushAnimationFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().keyManager.activeItem?.data?.id).not.toBe('node-499');
+    });
+
+    it('should safely ignore keyboard navigation on empty or all-disabled virtualized trees', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = [];
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+
+        const treeEl = fixture.nativeElement.querySelector('kbq-tree-selection') as HTMLElement;
+
+        for (const keyCode of [HOME, END, PAGE_DOWN, PAGE_UP, DOWN_ARROW, UP_ARROW]) {
+            expect(() => dispatchKeyboardEvent(treeEl, 'keydown', keyCode)).not.toThrow();
+        }
+
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(20).map((item) => ({
+            ...item,
+            disabled: true
+        }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        for (const keyCode of [HOME, END, PAGE_DOWN, PAGE_UP, DOWN_ARROW, UP_ARROW]) {
+            expect(() => dispatchKeyboardEvent(treeEl, 'keydown', keyCode)).not.toThrow();
+        }
+    });
+
+    it('should support navigateVirtual with moveDomFocus: false without stealing DOM focus', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(200);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const externalInput = document.createElement('input');
+
+        document.body.appendChild(externalInput);
+        externalInput.focus();
+
+        try {
+            const tree = fixture.componentInstance.tree();
+
+            tree.navigateVirtual('last', { moveDomFocus: false });
+            await flushAnimationFrame();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(externalInput);
+            expect(tree.keyManager.activeItem?.data?.id).toBe('node-199');
+            expect(tree.keyManager.activeItem?.hasFocus).toBe(true);
+        } finally {
+            externalInput.remove();
+        }
     });
 });
