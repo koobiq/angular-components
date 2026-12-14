@@ -9947,6 +9947,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tree-select-validation-example.ts",
     "importPath": "components/tree-select"
   },
+  "tree-select-virtual-scroll": {
+    "packagePath": "components/tree-select/tree-select-virtual-scroll",
+    "title": "Tree select virtual scroll",
+    "componentName": "TreeSelectVirtualScrollExample",
+    "files": [
+      "tree-select-virtual-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tree-select-virtual-scroll-example",
+    "primaryFile": "tree-select-virtual-scroll-example.ts",
+    "importPath": "components/tree-select"
+  },
   "tree-select-with-multiline-matcher": {
     "packagePath": "components/tree-select/tree-select-with-multiline-matcher-overview",
     "title": "tree-select-with-multiline-matcher",
@@ -10155,6 +10170,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "localImportFiles": [],
     "selector": "tree-track-by-example",
     "primaryFile": "tree-track-by-example.ts",
+    "importPath": "components/tree"
+  },
+  "tree-virtual-scroll": {
+    "packagePath": "components/tree/tree-virtual-scroll",
+    "title": "Tree virtual scroll",
+    "componentName": "TreeVirtualScrollExample",
+    "files": [
+      "tree-virtual-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tree-virtual-scroll-example",
+    "primaryFile": "tree-virtual-scroll-example.ts",
     "importPath": "components/tree"
   },
   "username-as-link": {
@@ -11186,6 +11216,7 @@ export type LiveExampleId =
   | 'tree-select-select-all'
   | 'tree-select-two-line-option'
   | 'tree-select-validation'
+  | 'tree-select-virtual-scroll'
   | 'tree-select-with-multiline-matcher'
   | 'tree-access-rights'
   | 'tree-action-button'
@@ -11203,6 +11234,7 @@ export type LiveExampleId =
   | 'tree-state-saving'
   | 'tree-toggle-on-click'
   | 'tree-track-by'
+  | 'tree-virtual-scroll'
   | 'username-as-link'
   | 'username-custom'
   | 'username-filter-bar-option'
