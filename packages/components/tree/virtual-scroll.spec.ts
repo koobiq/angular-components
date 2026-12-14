@@ -1,9 +1,16 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
+import { type CollectionViewer, DataSource } from '@angular/cdk/collections';
 import { DOWN_ARROW, END, HOME, LEFT_ARROW, PAGE_DOWN, PAGE_UP, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
-import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
-import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
+import {
+    CdkVirtualScrollViewport,
+    ScrollingModule,
+    VIRTUAL_SCROLL_STRATEGY,
+    type VirtualScrollStrategy
+} from '@angular/cdk/scrolling';
+import { ChangeDetectionStrategy, Component, Directive, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { BehaviorSubject, map, merge, type Observable, of, Subject } from 'rxjs';
 import {
     createKeyboardEvent,
     dispatchEvent,
@@ -12,7 +19,9 @@ import {
     type KbqMultipleInput
 } from '@koobiq/components/core';
 import { FlatTreeControl } from './control/flat-tree-control';
+import { NestedTreeControl } from './control/nested-tree-control';
 import { KbqTreeFlatDataSource, KbqTreeFlattener } from './data-source/flat-data-source';
+import { KbqTreeNestedDataSource } from './data-source/nested-data-source';
 import { KbqTree } from './tree';
 import { KbqTreeModule } from './tree.module';
 import { KbqTreeSelection } from './tree-selection.component';
@@ -1377,5 +1386,197 @@ describe('KbqTreeSelection virtual keyboard navigation, focus continuity & scrol
         } finally {
             externalInput.remove();
         }
+    });
+});
+
+@Component({
+    imports: [ScrollingModule, KbqTreeModule],
+    template: `
+        <cdk-virtual-scroll-viewport itemSize="32" style="height: 320px; width: 320px;">
+            <kbq-tree
+                aria-label="Nested virtual guard"
+                [dataSource]="dataSource"
+                [treeControl]="treeControl"
+                [useStateSaving]="false"
+            >
+                <kbq-tree-node *kbqTreeNodeDef="let node">
+                    {{ node.name }}
+                </kbq-tree-node>
+            </kbq-tree>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class NestedInViewportHost {
+    readonly tree = viewChild.required(KbqTree);
+
+    readonly treeControl = new NestedTreeControl<TreeItem>((node) => of(node.children ?? []));
+    readonly dataSource = new KbqTreeNestedDataSource<TreeItem>();
+
+    constructor() {
+        this.dataSource.data = buildNestedItems();
+    }
+}
+
+class ViewChangeMergingDataSource extends DataSource<FlatTreeItem> {
+    private readonly data$ = new BehaviorSubject<FlatTreeItem[]>(
+        Array.from({ length: 50 }, (_, i) => ({
+            id: `node-${i}`,
+            name: `Node ${i}`,
+            level: 0,
+            expandable: false,
+            disabled: false
+        }))
+    );
+
+    connect(collectionViewer: CollectionViewer): Observable<FlatTreeItem[]> {
+        return merge(this.data$, collectionViewer.viewChange).pipe(map(() => this.data$.value));
+    }
+
+    disconnect(): void {}
+}
+
+@Component({
+    imports: [ScrollingModule, KbqTreeModule],
+    template: `
+        <cdk-virtual-scroll-viewport itemSize="32" style="height: 320px; width: 320px;">
+            <kbq-tree aria-label="ViewChange merging tree" [dataSource]="dataSource" [treeControl]="treeControl">
+                <kbq-tree-node *kbqTreeNodeDef="let node">
+                    {{ treeControl.getViewValue(node) }}
+                </kbq-tree-node>
+            </kbq-tree>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class ViewChangeMergingHost {
+    readonly viewport = viewChild.required(CdkVirtualScrollViewport);
+    readonly tree = viewChild.required(KbqTree);
+
+    readonly treeControl = createTreeControl();
+    readonly dataSource = new ViewChangeMergingDataSource();
+}
+
+class CustomVariableStrategy implements VirtualScrollStrategy {
+    private viewport: CdkVirtualScrollViewport | null = null;
+
+    readonly scrolledIndexChange = new Subject<number>();
+    readonly scrollToIndexCalls: number[] = [];
+
+    attach(viewport: CdkVirtualScrollViewport): void {
+        this.viewport = viewport;
+        this.viewport.setTotalContentSize(viewport.getDataLength() * 48);
+        this.viewport.setRenderedRange({ start: 0, end: Math.min(10, viewport.getDataLength()) });
+    }
+
+    detach(): void {
+        this.viewport = null;
+        this.scrolledIndexChange.complete();
+    }
+
+    onContentScrolled(): void {}
+
+    onDataLengthChanged(): void {
+        if (!this.viewport) return;
+
+        this.viewport.setTotalContentSize(this.viewport.getDataLength() * 48);
+        this.viewport.setRenderedRange({ start: 0, end: Math.min(10, this.viewport.getDataLength()) });
+    }
+
+    onContentRendered(): void {}
+
+    onRenderedOffsetChanged(): void {}
+
+    scrollToIndex(index: number): void {
+        this.scrollToIndexCalls.push(index);
+
+        if (!this.viewport) return;
+
+        const len = this.viewport.getDataLength();
+        const start = Math.max(0, Math.min(index, len - 10));
+        const end = Math.min(len, start + 10);
+
+        this.viewport.setRenderedRange({ start, end });
+        this.scrolledIndexChange.next(index);
+    }
+}
+
+@Directive({
+    selector: 'cdk-virtual-scroll-viewport[customVariableStrategy]',
+    providers: [{ provide: VIRTUAL_SCROLL_STRATEGY, useFactory: () => new CustomVariableStrategy() }]
+})
+class CustomVariableStrategyDirective {}
+
+@Component({
+    imports: [ScrollingModule, CustomVariableStrategyDirective, KbqTreeModule],
+    template: `
+        <cdk-virtual-scroll-viewport customVariableStrategy style="height: 320px; width: 320px;">
+            <kbq-tree-selection
+                aria-label="Custom strategy virtual tree"
+                [dataSource]="dataSource"
+                [treeControl]="treeControl"
+            >
+                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                    {{ treeControl.getViewValue(node) }}
+                </kbq-tree-option>
+            </kbq-tree-selection>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class CustomStrategyTreeHost {
+    readonly viewport = viewChild.required(CdkVirtualScrollViewport);
+    readonly tree = viewChild.required<KbqTreeSelection<FlatTreeItem, string>>(KbqTreeSelection);
+
+    readonly treeControl = createTreeControl();
+    readonly dataSource = new KbqTreeFlatDataSource(this.treeControl, createFlattener(), buildLargeFlatItems(100));
+}
+
+describe('Virtual scroll review regressions (nested tree, viewChange loop, custom strategy)', () => {
+    it('should not attach or recurse infinitely when a NestedTreeControl + KbqTreeNestedDataSource is wrapped in a viewport', async () => {
+        const fixture = TestBed.createComponent(NestedInViewportHost);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().isVirtualScroll).toBe(false);
+        expect(fixture.nativeElement.querySelectorAll('kbq-tree-node').length).toBe(2);
+    });
+
+    it('should not enter synchronous infinite recursion when a custom DataSource merges collectionViewer.viewChange', async () => {
+        const fixture = TestBed.createComponent(ViewChangeMergingHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().isVirtualScroll).toBe(true);
+        expect(fixture.nativeElement.querySelectorAll('kbq-tree-node').length).toBeGreaterThan(0);
+    });
+
+    it('should delegate off-screen navigation to viewport.scrollToIndex with a custom non-fixed VirtualScrollStrategy', async () => {
+        const fixture = TestBed.createComponent(CustomStrategyTreeHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const viewport = fixture.componentInstance.viewport();
+        const scrollToIndexSpy = vi.spyOn(viewport, 'scrollToIndex');
+        const tree = fixture.componentInstance.tree();
+
+        tree.navigateVirtual('last', { moveDomFocus: false });
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(scrollToIndexSpy).toHaveBeenCalledWith(99);
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-99');
     });
 });

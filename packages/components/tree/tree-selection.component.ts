@@ -2401,16 +2401,19 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     private getVirtualItemSize(): number {
-        const renderedHeight = this.renderedOptions.first?.getHeight() ?? 0;
+        const renderedCount = this.renderedOptions.length;
 
-        if (renderedHeight > 0) {
-            return renderedHeight;
+        if (renderedCount > 0 && this.virtualScrollViewport && this.platform.isBrowser) {
+            const contentSize = this.virtualScrollViewport.measureRenderedContentSize();
+
+            if (contentSize > 0) {
+                return contentSize / renderedCount;
+            }
         }
 
-        const strategyItemSize = (this.virtualScrollViewport as { _scrollStrategy?: { _itemSize?: number } } | null)
-            ?._scrollStrategy?._itemSize;
+        const renderedHeight = this.renderedOptions.first?.getHeight() ?? 0;
 
-        return strategyItemSize && strategyItemSize > 0 ? strategyItemSize : 32;
+        return renderedHeight > 0 ? renderedHeight : 32;
     }
 
     private getVirtualPageSize(): number {
@@ -2420,30 +2423,42 @@ export class KbqTreeSelection<T = any, K = T>
         return Math.max(1, Math.floor(viewportSize / itemSize));
     }
 
-    private scrollIndexIntoView(virtualIndex: number, alignment: 'nearest' | 'start'): void {
+    private scrollIndexIntoView(
+        virtualIndex: number,
+        alignment: 'nearest' | 'start',
+        renderedOption?: KbqTreeOption<T>
+    ): void {
         const viewport = this.virtualScrollViewport;
 
         if (!viewport) {
             return;
         }
 
-        const itemSize = this.getVirtualItemSize();
-        const viewportSize = viewport.getViewportSize();
-        const itemTop = virtualIndex * itemSize;
-
-        if (alignment === 'start' || viewportSize <= 0) {
-            viewport.scrollToOffset(itemTop);
+        if (alignment === 'start' || !renderedOption) {
+            viewport.scrollToIndex(virtualIndex);
 
             return;
         }
 
-        const currentOffset = viewport.measureScrollOffset();
-        const itemBottom = itemTop + itemSize;
+        if (this.platform.isBrowser) {
+            const optionRect = renderedOption.getHostElement().getBoundingClientRect();
+            const viewportRect = viewport.elementRef.nativeElement.getBoundingClientRect();
 
-        if (itemTop < currentOffset) {
-            viewport.scrollToOffset(itemTop);
-        } else if (itemBottom > currentOffset + viewportSize) {
-            viewport.scrollToOffset(Math.max(0, itemBottom - viewportSize));
+            if (optionRect.height > 0 && viewportRect.height > 0) {
+                if (optionRect.top < viewportRect.top) {
+                    viewport.scrollToOffset(
+                        Math.max(0, viewport.measureScrollOffset() - (viewportRect.top - optionRect.top))
+                    );
+                } else if (optionRect.bottom > viewportRect.bottom) {
+                    viewport.scrollToOffset(viewport.measureScrollOffset() + (optionRect.bottom - viewportRect.bottom));
+                }
+
+                return;
+            }
+        }
+
+        if (virtualIndex < this.renderedRange.start || virtualIndex >= this.renderedRange.end) {
+            viewport.scrollToIndex(virtualIndex);
         }
     }
 
@@ -2498,8 +2513,6 @@ export class KbqTreeSelection<T = any, K = T>
         this.activeIsSelectAll = isSelectAll;
         this.activeNode = targetNode;
 
-        this.scrollIndexIntoView(virtualIndex, opts.alignment);
-
         const rendered = isSelectAll
             ? this.selectAllOption()
             : targetNode !== null
@@ -2508,6 +2521,7 @@ export class KbqTreeSelection<T = any, K = T>
 
         if (rendered) {
             this.pendingFocus = null;
+            this.scrollIndexIntoView(virtualIndex, opts.alignment, rendered);
             this.applyActivatedOption(rendered, opts);
         } else {
             this.pendingFocus = {
@@ -2517,6 +2531,7 @@ export class KbqTreeSelection<T = any, K = T>
                 moveDomFocus: opts.moveDomFocus,
                 selectOnMove: opts.selectOnMove
             };
+            this.scrollIndexIntoView(virtualIndex, opts.alignment);
         }
     }
 

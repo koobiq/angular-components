@@ -220,7 +220,7 @@ export class KbqTreeOption<T = any>
      * Whether the option can be selected by user interaction (click, keyboard, select all).
      * A non-selectable option remains focusable, navigable and expandable.
      * Programmatic selection (`setSelected`, `select`, value accessor) is not affected.
-     * Options that are not rendered (e.g. collapsed) are not checked by "select all".
+     * Options that are not rendered (e.g. collapsed or scrolled out of a virtual viewport) are not checked by "select all" or range selection; express off-screen disabled state through `FlatTreeControl.isDisabled`.
      */
     readonly selectable = input<boolean, unknown>(true, { transform: booleanAttribute });
 

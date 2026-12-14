@@ -159,3 +159,5 @@ Wrap `<kbq-tree>` or `<kbq-tree-selection>` directly in Angular CDK's `<cdk-virt
 <Example id="tree-virtual-scroll" />
 
 Pass a `trackBy` option to `FlatTreeControl` (or `[trackBy]` on the tree) when the data source rebuilds node objects on emissions so views, selection, and focus stay stable while scrolling. Virtual scroll applies to flat trees only.
+
+Because off-screen nodes have no `<kbq-tree-option>` instance, express disabled state through `FlatTreeControl.isDisabled` so `selectAll` and `Shift`-range selection skip off-screen disabled nodes; option-level `[disabled]` and `[selectable]` inputs apply only to currently rendered rows.

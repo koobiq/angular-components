@@ -293,8 +293,10 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
             throw getTreeControlMissingError();
         }
 
+        // Virtual scroll applies to flat trees only (`getLevel` is absent on `NestedTreeControl`).
         if (
             this.injectedViewport &&
+            typeof this.treeControl.getLevel === 'function' &&
             isDirectChildOfViewport(this.hostElementRef.nativeElement, this.injectedViewport)
         ) {
             this.attachToVirtualScrollViewport(this.injectedViewport);
@@ -481,7 +483,7 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         if (leading === 0) {
             this.dataStreamSubject.next(this.allNodes);
         } else {
-            this.dataStreamSubject.next([...(new Array(leading) as T[]), ...this.allNodes]);
+            this.dataStreamSubject.next([...(Array.from({ length: leading }) as T[]), ...this.allNodes]);
         }
     }
 
@@ -495,7 +497,7 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         const totalLength = this.allNodes.length + offset;
 
         if (totalLength === 0) {
-            this.viewChange.next({ start: 0, end: 0 });
+            this.emitViewChange(0, 0);
             this.renderNodeChanges([]);
 
             return;
@@ -515,8 +517,16 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         const sliceStart = Math.max(0, start - offset);
         const sliceEnd = Math.max(sliceStart, Math.min(this.allNodes.length, end - offset));
 
-        this.viewChange.next({ start: sliceStart, end: sliceEnd });
+        this.emitViewChange(sliceStart, sliceEnd);
         this.renderNodeChanges(this.allNodes.slice(sliceStart, sliceEnd));
+    }
+
+    private emitViewChange(start: number, end: number): void {
+        const current = this.viewChange.value;
+
+        if (current.start !== start || current.end !== end) {
+            this.viewChange.next({ start, end });
+        }
     }
 
     /** Subclass hook invoked after the attached virtual scroll viewport resizes to a non-zero size. */
