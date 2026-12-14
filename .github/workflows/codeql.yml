@@ -34,3 +34,15 @@ jobs:
       - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           category: /language:${{ matrix.language }}
+
+  # Branch protection on main requires the exact check name regardless of the languages in the matrix.
+  analyze-result:
+    name: Analyze
+    needs: analyze
+    if: ${{ always() && github.repository_owner == 'koobiq' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.analyze.result }}
