@@ -13,6 +13,45 @@ test.describe('KbqDropdownModule', () => {
         const getSubmenuTrigger = (page: Page) => page.getByTestId('e2eSubmenuTrigger');
         const getSubmenu2ItemWithIcon = (page: Page) => page.getByTestId('e2eSubmenu2ItemWithIcon');
 
+        test('animates the root entrance but opens nested panels without motion', async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await page.addInitScript(() => {
+                document.addEventListener('transitionrun', (event) => {
+                    const panel = event.target;
+
+                    if (
+                        panel instanceof HTMLElement &&
+                        panel.classList.contains('kbq-dropdown__panel') &&
+                        (event.propertyName === 'opacity' || event.propertyName === 'transform')
+                    ) {
+                        panel.setAttribute('data-e2e-transition', 'true');
+                    }
+                });
+            });
+            await page.goto('/E2eDropdownMotion');
+            await getDropdownTrigger(page).click();
+            await expect(page.locator('.kbq-dropdown__panel:not(.kbq-dropdown__panel_nested)')).toHaveAttribute(
+                'data-e2e-transition',
+                'true'
+            );
+
+            await getSubmenuTrigger(page).hover();
+            const nestedPanels = page.locator('.kbq-dropdown__panel_nested');
+
+            await expect(nestedPanels).toHaveCount(1);
+            await page.getByTestId('e2eSubmenu2Trigger').hover();
+            await expect(nestedPanels).toHaveCount(2);
+
+            for (const panel of await nestedPanels.all()) {
+                // A transition created on attachment starts by the next frame.
+                await panel.evaluate(() =>
+                    new Promise(requestAnimationFrame).then(() => new Promise(requestAnimationFrame))
+                );
+                await expect(panel).not.toHaveAttribute('data-e2e-transition', 'true');
+                await expect(panel).toHaveCSS('opacity', '1');
+            }
+        });
+
         test('states', async ({ page }) => {
             await page.goto('/E2eDropdownStates');
             const component = getComponent(page);

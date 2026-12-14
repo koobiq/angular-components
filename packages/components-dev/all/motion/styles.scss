@@ -17,8 +17,8 @@ dev-motion-app {
 }
 
 .dev-motion {
-    --dev-motion-layout-width: 1080px;
-    --dev-motion-layout-padding: clamp(var(--kbq-size-s), 4cqi, var(--kbq-size-xxl));
+    --dev-motion-layout-width: 1048px;
+    --dev-motion-layout-padding: clamp(var(--kbq-size-m), 4cqi, var(--kbq-size-4xl));
 
     display: grid;
     grid-template-columns:
@@ -31,10 +31,8 @@ dev-motion-app {
             )
         )
         minmax(0, 1fr);
-    gap: var(--kbq-size-l) 0;
-
     box-sizing: border-box;
-    padding-block: var(--dev-motion-layout-padding);
+    padding-block: var(--kbq-size-l) var(--kbq-size-4xl);
 
     > * {
         grid-column: 2;
@@ -51,7 +49,7 @@ dev-motion-app {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--kbq-size-m);
-    align-items: center;
+    align-items: baseline;
 }
 
 .dev-motion-toc {
@@ -61,7 +59,7 @@ dev-motion-app {
 
     grid-column: 1 / -1;
 
-    padding-block: var(--kbq-size-s);
+    padding-block: var(--kbq-size-m);
 
     background: var(--kbq-background-bg);
 
@@ -69,12 +67,42 @@ dev-motion-app {
 
     &.dev-motion-toc_stuck {
         box-shadow: var(--kbq-shadow-overflow-normal-bottom);
+
+        &::before {
+            content: '';
+
+            position: absolute;
+            inset: 0;
+
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23noise)' d='M0 0h128v128H0z'/%3E%3C/svg%3E");
+            opacity: 0.06;
+
+            pointer-events: none;
+        }
+
+        @media (prefers-reduced-transparency: reduce) {
+            &::before {
+                content: none;
+            }
+        }
+
+        @supports (backdrop-filter: blur(1px)) {
+            background: color-mix(in srgb, var(--kbq-background-bg) 72%, transparent);
+            backdrop-filter: blur(20px) saturate(135%);
+
+            @media (prefers-reduced-transparency: reduce) {
+                background: var(--kbq-background-bg);
+                backdrop-filter: none;
+            }
+        }
     }
 
     ul {
+        position: relative;
+
         display: flex;
         flex-wrap: wrap;
-        gap: var(--kbq-size-xs) var(--kbq-size-l);
+        gap: var(--kbq-size-s) var(--kbq-size-l);
 
         box-sizing: border-box;
         max-inline-size: var(--dev-motion-layout-width);
@@ -114,8 +142,11 @@ dev-motion-app {
 }
 
 .dev-motion-card + .dev-motion-card {
-    padding-block-start: var(--kbq-size-l);
-    border-block-start: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+    margin-block-start: var(--kbq-size-4xl);
+}
+
+.dev-motion-toc + .dev-motion-card {
+    margin-block-start: 28px;
 }
 
 .dev-motion-card__header,
@@ -133,7 +164,7 @@ dev-motion-app {
 .dev-motion-comparison {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--kbq-size-m);
+    gap: var(--kbq-size-s);
 }
 
 @container (inline-size < 560px) {
@@ -143,10 +174,29 @@ dev-motion-app {
 }
 
 .dev-motion-sample {
+    position: relative;
+
     display: grid;
-    gap: var(--kbq-size-xs);
+    gap: var(--kbq-size-m);
     align-content: start;
+
     min-inline-size: 0;
+}
+
+.dev-motion-sample__label {
+    position: absolute;
+    inset-block-start: 9px;
+    inset-inline-start: var(--kbq-size-m);
+    z-index: 1;
+
+    color: var(--kbq-foreground-contrast-tertiary);
+
+    pointer-events: none;
+}
+
+.dev-motion-sample_after > .dev-motion-sample__label {
+    inset-inline-start: auto;
+    inset-inline-end: var(--kbq-size-m);
 }
 
 .dev-motion-sample_before {
@@ -179,7 +229,7 @@ dev-motion-app {
     display: grid;
     place-items: center;
 
-    min-block-size: 200px;
+    min-block-size: 240px;
     overflow: hidden;
 
     background: var(--kbq-background-bg-secondary);
@@ -210,7 +260,7 @@ dev-motion-app {
     }
 
     dd + dt {
-        margin-block-start: var(--kbq-size-xxs);
+        margin-block-start: var(--kbq-size-s);
     }
 }
 
@@ -370,7 +420,7 @@ dev-motion-app {
 @keyframes dev-motion-toast-before-enter {
     from {
         opacity: 0;
-        transform: translateX(100%);
+        transform: translateX(-100%);
     }
 }
 
@@ -409,14 +459,12 @@ dev-motion-app {
 .dev-motion-stage_inline {
     gap: var(--kbq-size-s);
     place-items: start stretch;
-}
-
-.dev-motion-stage_popover-confirm {
-    align-items: start;
-    padding-block-start: var(--kbq-size-3xl);
+    padding-block-start: var(--kbq-size-4xl);
 }
 
 .dev-motion-popover-confirm-example {
+    display: grid;
+    justify-items: center;
     inline-size: min(100%, 320px);
 
     [role='status']:not(:empty) {
@@ -438,6 +486,11 @@ dev-motion-app {
 
 .dev-motion-clamped-items {
     position: relative;
+
+    justify-self: center;
+
+    box-sizing: border-box;
+    inline-size: 60%;
     margin: 0;
     padding-inline-start: var(--kbq-size-l);
 }
@@ -457,11 +510,24 @@ dev-motion-app {
     padding-block-start: var(--kbq-size-s);
 }
 
+.dev-motion-stage_tooltip {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kbq-size-3xl);
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+    min-block-size: 240px;
+    padding: var(--kbq-size-xxl);
+}
+
 .dev-motion-tooltip-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--kbq-size-xs);
+    gap: var(--kbq-size-m);
     align-items: center;
+    justify-content: center;
 }
 
 .dev-motion-tooltip_before {
@@ -538,7 +604,7 @@ dev-motion-app {
     border-radius: var(--kbq-size-s);
 
     > .kbq-content-panel-container__panel {
-        inset-block: 8px 0;
+        inset-block: var(--kbq-size-4xl) 0;
         block-size: auto;
     }
 }
@@ -546,7 +612,10 @@ dev-motion-app {
 .dev-motion-content-panel__main {
     display: grid;
     gap: var(--kbq-size-xs);
+
     padding: var(--kbq-size-m);
+    padding-block-start: var(--kbq-size-4xl);
+
     overflow-wrap: anywhere;
 }
 

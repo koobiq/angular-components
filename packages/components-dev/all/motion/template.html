@@ -1,6 +1,6 @@
 <div class="dev-motion">
     <header class="dev-motion__header">
-        <h1 class="kbq-headline">Сравнение анимаций</h1>
+        <h1 class="kbq-headline">Новые анимации</h1>
         <dev-theme-toggle label="Тёмная тема" />
     </header>
 
@@ -16,35 +16,9 @@
         </ul>
     </nav>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-tokens-title">
+    <section class="dev-motion-card" id="dev-motion-tokens" aria-labelledby="dev-motion-tokens-title">
         <h2 class="kbq-title" id="dev-motion-tokens-title">Переменные анимаций</h2>
         <kbq-code-block filled softWrap alwaysShowActionbar [files]="motionTokenFiles" />
-    </section>
-
-    <section class="dev-motion-card" id="dev-motion-toggle" aria-labelledby="dev-motion-toggle-title">
-        <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
-        <div class="dev-motion-comparison">
-            @for (version of versions; track version.name) {
-                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage">
-                        <button
-                            class="dev-motion-toggle"
-                            type="button"
-                            role="switch"
-                            [attr.aria-label]="`Toggle — ${version.label}`"
-                            [attr.aria-checked]="toggleOn()"
-                            (click)="toggleOn.set(!toggleOn())"
-                        >
-                            <span class="dev-motion-toggle__track" aria-hidden="true">
-                                <span class="dev-motion-toggle__thumb"></span>
-                            </span>
-                        </button>
-                    </div>
-                    <dev-motion-captions [captions]="captions.toggle[version.name]" />
-                </div>
-            }
-        </div>
     </section>
 
     <section class="dev-motion-card" id="dev-motion-tooltip" aria-labelledby="dev-motion-tooltip-title">
@@ -53,21 +27,18 @@
             @for (version of versions; track version.name) {
                 @let tooltipClass = version.name === 'before' ? 'dev-motion-tooltip_before' : undefined;
                 <div devMotionTooltipScope class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage dev-motion-stage_inline">
-                        <div class="dev-motion-tooltip-actions">
-                            <button
-                                kbq-button
-                                type="button"
-                                kbqTooltip="История хранится 30 дней"
-                                [kbqEnterDelay]="0"
-                                [kbqTooltipClass]="tooltipClass"
-                            >
-                                Срок хранения
-                            </button>
-                        </div>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_tooltip">
+                        <button
+                            kbq-button
+                            type="button"
+                            kbqTooltip="История хранится 30 дней"
+                            [kbqEnterDelay]="0"
+                            [kbqTooltipClass]="tooltipClass"
+                        >
+                            Одинокий тултип
+                        </button>
                         <div class="dev-motion-tooltip-actions" role="group" aria-label="Группа тултипов">
-                            <span aria-hidden="true">Группа</span>
                             @for (action of tooltipActions; track action.label) {
                                 <button
                                     kbq-button
@@ -90,9 +61,6 @@
     <section class="dev-motion-card" id="dev-motion-toast" aria-labelledby="dev-motion-toast-title">
         <header class="dev-motion-card__header">
             <h2 class="kbq-title" id="dev-motion-toast-title">Toast</h2>
-            <div class="dev-motion-card__controls">
-                <button kbq-button type="button" (click)="showToastPair()">Добавить Toast в обе стопки</button>
-            </div>
         </header>
         <p class="dev-motion-caption">
             Нажмите кнопку несколько раз, чтобы заполнить обе стопки. Тосты закрываются парами по таймеру или по клику
@@ -100,11 +68,17 @@
         </p>
         <div class="dev-motion-comparison">
             <div devMotionToastBefore class="dev-motion-sample dev-motion-sample_before">
-                <h3 class="kbq-subheading">Было · левый край</h3>
+                <h3 class="kbq-caps-compact dev-motion-sample__label">Было</h3>
+                <div class="dev-motion-stage">
+                    <button kbq-button type="button" (click)="showToastPair()">Добавить Toast в обе стопки</button>
+                </div>
                 <dev-motion-captions [captions]="captions.toast.before" />
             </div>
             <div devMotionToastAfter class="dev-motion-sample dev-motion-sample_after">
-                <h3 class="kbq-subheading">Стало · правый край</h3>
+                <h3 class="kbq-caps-compact dev-motion-sample__label">Стало</h3>
+                <div class="dev-motion-stage">
+                    <button kbq-button type="button" (click)="showToastPair()">Добавить Toast в обе стопки</button>
+                </div>
                 <dev-motion-captions [captions]="captions.toast.after" />
             </div>
         </div>
@@ -125,7 +99,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div
                         #panelStage
                         class="dev-motion-stage dev-motion-stage_panel"
@@ -198,25 +172,49 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 @let dropdownClass =
-                    version.name === 'before' ? 'dev-motion-dropdown_before kbq-animations-disabled' : '';
-                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    `dev-motion-pair-dropdown_${version.name} ${version.name === 'before' ? 'dev-motion-dropdown_before kbq-animations-disabled' : ''}`;
+                <div
+                    data-dev-motion-popup="dropdown"
+                    class="dev-motion-sample"
+                    [attr.data-dev-motion-version]="version.name"
+                    [class]="`dev-motion-sample_${version.name}`"
+                >
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <button
+                            #menuTrigger="kbqDropdownTrigger"
                             kbq-button
                             type="button"
                             [attr.aria-label]="`Открыть меню — ${version.label}`"
                             [kbqDropdownTriggerFor]="menu"
+                            (dropdownOpened)="syncDropdown('root', version.name, true)"
+                            (dropdownClosed)="syncDropdown('root', version.name, false)"
                         >
                             Открыть меню
                         </button>
-                        <kbq-dropdown #menu="kbqDropdown" [class]="dropdownClass">
+                        <kbq-dropdown #menu="kbqDropdown" [hasBackdrop]="false" [class]="dropdownClass">
                             <button kbq-dropdown-item type="button">Переименовать</button>
                             <button kbq-dropdown-item type="button">Копировать</button>
-                            <button kbq-dropdown-item type="button" [kbqDropdownTriggerFor]="exportMenu">
+                            <button
+                                #exportTrigger="kbqDropdownTrigger"
+                                kbq-dropdown-item
+                                type="button"
+                                data-dev-motion-menu="export"
+                                [kbqDropdownTriggerFor]="exportMenu"
+                                (dropdownOpened)="syncDropdown('export', version.name, true)"
+                                (dropdownClosed)="syncDropdown('export', version.name, false)"
+                            >
                                 Экспортировать
                             </button>
-                            <button kbq-dropdown-item type="button" [kbqDropdownTriggerFor]="moveMenu">
+                            <button
+                                #moveTrigger="kbqDropdownTrigger"
+                                kbq-dropdown-item
+                                type="button"
+                                data-dev-motion-menu="move"
+                                [kbqDropdownTriggerFor]="moveMenu"
+                                (dropdownOpened)="syncDropdown('move', version.name, true)"
+                                (dropdownClosed)="syncDropdown('move', version.name, false)"
+                            >
                                 Переместить
                             </button>
                         </kbq-dropdown>
@@ -239,14 +237,20 @@
         <h2 class="kbq-title" id="dev-motion-select-title">Select</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
-                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                <div
+                    data-dev-motion-popup="select"
+                    class="dev-motion-sample"
+                    [attr.data-dev-motion-version]="version.name"
+                    [class]="`dev-motion-sample_${version.name}`"
+                >
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <kbq-form-field class="dev-motion-select">
                             <kbq-select
-                                value="name"
                                 [aria-label]="`Сортировка — ${version.label}`"
-                                [panelClass]="version.name === 'before' ? 'dev-motion-dropdown_before' : ''"
+                                [panelClass]="`dev-motion-pair-select_${version.name} ${version.name === 'before' ? 'dev-motion-dropdown_before' : ''}`"
+                                [(value)]="selectedSort"
+                                (openedChange)="syncSelect(version.name, $event)"
                             >
                                 <kbq-option value="name">По имени</kbq-option>
                                 <kbq-option value="date">По дате</kbq-option>
@@ -265,7 +269,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <ng-template #popoverFooter>
                             <button kbq-button type="button" (click)="popoverTrigger.hide(0)">Готово</button>
@@ -300,9 +304,14 @@
             @for (version of versions; track version.name) {
                 @let deviceRemoved = popoverConfirmRemoved()[version.name];
                 @let action = deviceRemoved ? 'Восстановить устройство' : 'Удалить устройство';
-                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
-                    <div class="dev-motion-stage dev-motion-stage_interactive dev-motion-stage_popover-confirm">
+                <div
+                    data-dev-motion-popup="confirm"
+                    class="dev-motion-sample"
+                    [attr.data-dev-motion-version]="version.name"
+                    [class]="`dev-motion-sample_${version.name}`"
+                >
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
+                    <div class="dev-motion-stage dev-motion-stage_interactive">
                         <div class="dev-motion-popover-confirm-example">
                             <button
                                 kbq-button
@@ -318,11 +327,11 @@
                                 [attr.aria-label]="`${action} — ${version.label}`"
                                 [kbqPopoverClass]="
                                     version.name === 'before'
-                                        ? 'dev-motion-popover-confirm dev-motion-popover_before'
-                                        : 'dev-motion-popover-confirm'
+                                        ? 'dev-motion-popover-confirm dev-motion-popover_before dev-motion-pair-confirm_before'
+                                        : 'dev-motion-popover-confirm dev-motion-pair-confirm_after'
                                 "
-                                (click)="deviceRemoved && setPopoverConfirmRemoved(version.name, false)"
-                                (confirm)="setPopoverConfirmRemoved(version.name, true)"
+                                (kbqPopoverVisibleChange)="syncConfirm(version.name, $event)"
+                                (confirm)="setPopoverConfirmRemoved(true)"
                             >
                                 {{ action }}
                             </button>
@@ -340,7 +349,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <kbq-form-field class="dev-motion-select">
                             <input [attr.aria-label]="`Дата — ${version.label}`" [kbqDatepicker]="datepicker" />
@@ -362,16 +371,16 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <button
                             kbq-button
                             type="button"
-                            [attr.aria-label]="`Открыть Modal — ${version.label}`"
+                            [attr.aria-label]="`Открыть модалку — ${version.label}`"
                             [disabled]="modalVersion() !== null && modalVersion() !== version"
                             (click)="openModal(version)"
                         >
-                            Открыть Modal
+                            Открыть модалку
                         </button>
                     </div>
                     <dev-motion-captions [captions]="captions.modal[version.name]" />
@@ -385,10 +394,10 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_inline">
                         <kbq-accordion>
-                            <kbq-accordion-item [(expanded)]="accordionExpanded">
+                            <kbq-accordion-item expanded>
                                 <button kbq-accordion-trigger type="button">Сведения о проекте</button>
                                 <kbq-accordion-content>
                                     В проекте 12 задач. Из них 3 находятся на проверке, 9 уже выполнены.
@@ -407,7 +416,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_inline">
                         <ul
                             #list="kbqClampedList"
@@ -451,7 +460,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_inline">
                         <kbq-clamped-text class="dev-motion-clamped" [rows]="2" [scrollOnCollapse]="false">
                             Команда подготовила материалы для демонстрации проекта. В обзоре собраны ссылки на макеты,
@@ -472,7 +481,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_inline dev-motion-stage_tabs">
                         <kbq-tab-group underlined transparent animationDuration="0ms" [(selectedIndex)]="selectedTab">
                             <kbq-tab label="Обзор">
@@ -516,7 +525,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <div class="dev-motion-stage dev-motion-stage_interactive">
                         <button
                             kbq-button
@@ -550,7 +559,7 @@
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
-                    <h3 class="kbq-subheading">{{ version.label }}</h3>
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
                     <kbq-content-panel-container
                         #panelSize="devMotionContentPanelSize"
                         devMotionContentPanelSize
@@ -574,6 +583,32 @@
                         </kbq-content-panel>
                     </kbq-content-panel-container>
                     <dev-motion-captions [captions]="captions.contentPanel[version.name]" />
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="dev-motion-card" id="dev-motion-toggle" aria-labelledby="dev-motion-toggle-title">
+        <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
+        <div class="dev-motion-comparison">
+            @for (version of versions; track version.name) {
+                <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
+                    <h3 class="kbq-caps-compact dev-motion-sample__label">{{ version.label }}</h3>
+                    <div class="dev-motion-stage">
+                        <button
+                            class="dev-motion-toggle"
+                            type="button"
+                            role="switch"
+                            [attr.aria-label]="`Toggle — ${version.label}`"
+                            [attr.aria-checked]="toggleOn()"
+                            (click)="toggleOn.set(!toggleOn())"
+                        >
+                            <span class="dev-motion-toggle__track" aria-hidden="true">
+                                <span class="dev-motion-toggle__thumb"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <dev-motion-captions [captions]="captions.toggle[version.name]" />
                 </div>
             }
         </div>

@@ -20,6 +20,7 @@ const animate = (
 const toggleTitle = 'Сдвиг ползунка вправо при включении и влево при выключении';
 const tooltipTitle = 'Появление с увеличением';
 const toastEnter = 'Появление со сдвигом влево';
+const toastEnterBefore = 'Появление со сдвигом вправо';
 const toastExit = 'Закрытие со сдвигом вправо и подъёмом остальных тостов';
 const toastExitBefore = 'Закрытие со сдвигом влево и подъёмом остальных тостов';
 const actionsPanelOffset = 'translateY(calc(100% + var(--kbq-size-l)))';
@@ -79,7 +80,7 @@ export const devMotionCaptions = {
     },
     toast: {
         before: [
-            animate(toastEnter, 'translateX(100%), opacity', '150ms', 'ease-out'),
+            animate(toastEnterBefore, 'translateX(-100%), opacity', '150ms', 'ease-out'),
             animate(toastExitBefore, 'translateX(-50%), opacity, height', '300ms', 'ease-in')
         ],
         after: [
@@ -98,7 +99,7 @@ export const devMotionCaptions = {
         ]
     },
     dropdown: {
-        before: instantMenu,
+        before: [...instantMenu, { title: 'Открытие подменю' }],
         after: [
             animate(
                 'Появление со сдвигом вниз под кнопкой или вверх над ней',
@@ -107,7 +108,8 @@ export const devMotionCaptions = {
                 'Enter',
                 's'
             ),
-            animate('Закрытие со сдвигом вверх под кнопкой или вниз над ней', overlayProperties, '50ms', 'Exit', 'xs')
+            animate('Закрытие со сдвигом вверх под кнопкой или вниз над ней', overlayProperties, '50ms', 'Exit', 'xs'),
+            { title: 'Открытие подменю' }
         ]
     },
     select: {
@@ -236,16 +238,18 @@ export const devMotionCaptions = {
                 <dd>
                     @if (caption.animation; as animation) {
                         <div>
-                            <code>{{ animation.properties }}</code>
+                            <span>{{ animation.properties }}</span>
                         </div>
                         <div class="dev-motion-caption__duration">
-                            <code>{{ animation.duration }}</code>
+                            <span>{{ animation.duration }}</span>
                             @if (animation.durationToken; as token) {
-                                <kbq-badge compact [attr.title]="'--kbq-duration-' + token">{{ token }}</kbq-badge>
+                                <kbq-badge compact [attr.title]="'--kbq-duration-' + token">
+                                    <span class="kbq-caps-compact">{{ token }}</span>
+                                </kbq-badge>
                             }
                         </div>
                         <div>
-                            <code [attr.title]="easingTokens[animation.easing]">{{ animation.easing }}</code>
+                            <span [attr.title]="easingTokens[animation.easing]">{{ animation.easing }}</span>
                         </div>
                     } @else {
                         Без анимации

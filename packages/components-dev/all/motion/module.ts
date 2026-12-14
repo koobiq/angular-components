@@ -13,12 +13,13 @@ import {
     signal,
     type TemplateRef,
     viewChild,
+    viewChildren,
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { auditTime, fromEvent } from 'rxjs';
-import { KbqAccordionModule } from '@koobiq/components/accordion';
+import { KbqAccordionItem, KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqClampedList, KbqClampedListTrigger, KbqClampedText } from '@koobiq/components/clamped-text';
 import {
@@ -29,15 +30,15 @@ import {
 import { KbqContentPanelModule } from '@koobiq/components/content-panel';
 import { KBQ_WINDOW } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
-import { KbqDropdownModule } from '@koobiq/components/dropdown';
+import { KbqDropdownModule, type KbqDropdownTrigger } from '@koobiq/components/dropdown';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLink } from '@koobiq/components/link';
 import { KbqModalModule, KbqModalService, ModalSize } from '@koobiq/components/modal';
 import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
-import { KbqPopoverModule } from '@koobiq/components/popover';
+import { KbqPopoverConfirmTrigger, KbqPopoverModule } from '@koobiq/components/popover';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
-import { KbqSelectModule } from '@koobiq/components/select';
+import { KbqSelect, KbqSelectModule } from '@koobiq/components/select';
 import { KbqSidepanelModule, KbqSidepanelService, KbqSidepanelSize } from '@koobiq/components/sidepanel';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import {
@@ -55,25 +56,32 @@ import { DevThemeToggle } from '../../theme-toggle';
 import { DevMotionCaptions, devMotionCaptions } from './captions';
 
 type MotionVersion = { name: 'before' | 'after'; label: string };
+
+type MotionPopupKind = 'dropdown' | 'select' | 'confirm';
+
+type MotionMenuKind = 'root' | 'export' | 'move';
 const counterpartStackPauseId = -1;
 const componentNames = new Map(docsGetItems().map(({ id, name }) => [id, name.ru]));
 const motionComponents = [
-    DocsStructureItemId.Toggle,
-    DocsStructureItemId.Tooltip,
-    DocsStructureItemId.Toast,
-    DocsStructureItemId.ActionsPanel,
-    DocsStructureItemId.Dropdown,
-    DocsStructureItemId.Select,
-    DocsStructureItemId.Popover,
-    DocsStructureItemId.Datepicker,
-    DocsStructureItemId.Modal,
-    DocsStructureItemId.Accordion,
-    DocsStructureItemId.ClampedList,
-    DocsStructureItemId.ClampedText,
-    DocsStructureItemId.Tabs,
-    DocsStructureItemId.Sidepanel,
-    DocsStructureItemId.ContentPanel
-].map((id) => ({ id: `dev-motion-${id}`, name: componentNames.get(id) ?? id }));
+    { id: 'dev-motion-tokens', name: 'Переменные' },
+    ...[
+        DocsStructureItemId.Tooltip,
+        DocsStructureItemId.Toast,
+        DocsStructureItemId.ActionsPanel,
+        DocsStructureItemId.Dropdown,
+        DocsStructureItemId.Select,
+        DocsStructureItemId.Popover,
+        DocsStructureItemId.Datepicker,
+        DocsStructureItemId.Modal,
+        DocsStructureItemId.Accordion,
+        DocsStructureItemId.ClampedList,
+        DocsStructureItemId.ClampedText,
+        DocsStructureItemId.Tabs,
+        DocsStructureItemId.Sidepanel,
+        DocsStructureItemId.ContentPanel,
+        DocsStructureItemId.Toggle
+    ].map((id) => ({ id: `dev-motion-${id}`, name: componentNames.get(id) ?? id }))
+];
 
 @Directive({
     selector: '[devMotionTooltipScope]',
@@ -215,7 +223,18 @@ export class DevMotionApp {
     private readonly toastBefore = viewChild(DevMotionToastBefore);
     private readonly toastAfter = viewChild(DevMotionToastAfter);
     private readonly toc = viewChild.required<ElementRef<HTMLElement>>('toc');
+    private readonly clampedLists = viewChildren(KbqClampedList);
+    private readonly clampedTexts = viewChildren(KbqClampedText);
+    private readonly accordionItems = viewChildren(KbqAccordionItem);
+    private readonly menuTriggers = viewChildren<KbqDropdownTrigger>('menuTrigger');
+    private readonly exportTriggers = viewChildren<KbqDropdownTrigger>('exportTrigger');
+    private readonly moveTriggers = viewChildren<KbqDropdownTrigger>('moveTrigger');
+    private readonly selects = viewChildren(KbqSelect);
+    private readonly confirmTriggers = viewChildren(KbqPopoverConfirmTrigger);
 
+    private readonly syncingPopups = new Set<string>();
+    private readonly popupStates = new Map<string, boolean>();
+    private popupInteraction?: { kind: MotionPopupKind; version: MotionVersion['name'] };
     private nextToastPair = 0;
 
     protected readonly motionComponents = motionComponents;
@@ -255,17 +274,17 @@ export class DevMotionApp {
         { name: 'after', label: 'Стало' }
     ] as const;
     protected readonly tooltipActions = [
-        { label: 'Поиск', tooltip: 'Найти проект' },
-        { label: 'Ссылка', tooltip: 'Скопировать ссылку на проект' },
-        { label: 'Уведомления', tooltip: 'Настроить уведомления проекта' }
+        { label: 'Группа', tooltip: 'Найти проект' },
+        { label: 'Связанных', tooltip: 'Скопировать ссылку на проект' },
+        { label: 'Тултипов', tooltip: 'Настроить уведомления проекта' }
     ];
     protected readonly actionsPanelActions = [
         { id: 'action-1', label: 'Action 1' },
         { id: 'action-2', label: 'Action 2' },
         { id: 'action-3', label: 'Action 3' }
     ];
-    protected readonly accordionExpanded = signal(false);
     protected readonly selectedTab = signal(0);
+    protected readonly selectedSort = signal('name');
     protected readonly contentPanelOpened = signal(false);
     protected readonly modalVersion = signal<MotionVersion | null>(null);
     protected readonly sidepanelStack = signal<{ version: MotionVersion; depth: 1 | 2 } | null>(null);
@@ -280,6 +299,41 @@ export class DevMotionApp {
         let initialTarget = motionComponents.find(({ id }) => id === fragment)?.id;
 
         afterNextRender(() => {
+            this.connectPopupPairs(host, destroyRef);
+
+            const disclosurePairs = [
+                {
+                    selector: '#dev-motion-clamped-list .kbq-clamped-list__trigger',
+                    toggle: (event: Event) => this.clampedLists().forEach((list) => list.toggle(event))
+                },
+                {
+                    selector: '#dev-motion-clamped-text .kbq-clamped-list__trigger',
+                    toggle: (event: Event) => this.clampedTexts().forEach((text) => text.toggle(event))
+                },
+                {
+                    selector: '#dev-motion-accordion [kbq-accordion-trigger]',
+                    toggle: () => this.accordionItems().forEach((item) => item.toggle())
+                }
+            ];
+
+            // Capture the original event so both examples animate before either trigger handles it.
+            for (const eventName of ['click', 'keydown']) {
+                fromEvent<MouseEvent | KeyboardEvent>(host, eventName, { capture: true })
+                    .pipe(takeUntilDestroyed(destroyRef))
+                    .subscribe((event) => {
+                        if ('key' in event && event.key !== 'Enter' && event.key !== ' ') return;
+
+                        const target = event.target as Element | null;
+                        const pair = disclosurePairs.find(({ selector }) => target?.closest(selector));
+
+                        if (!pair) return;
+
+                        event.preventDefault();
+                        event.stopPropagation();
+                        pair.toggle(event);
+                    });
+            }
+
             const toc = this.toc().nativeElement;
             const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href]'));
             const nativeScrollspy =
@@ -289,7 +343,7 @@ export class DevMotionApp {
 
                 toc.classList.toggle(
                     'dev-motion-toc_stuck',
-                    host.scrollTop > 0 && toc.getBoundingClientRect().top <= hostTop
+                    host.scrollTop > 0 && toc.getBoundingClientRect().top <= hostTop + 1
                 );
 
                 let current = nativeScrollspy ? toc.querySelector<HTMLAnchorElement>('a:target-current') : links[0];
@@ -345,8 +399,208 @@ export class DevMotionApp {
         });
     }
 
-    protected setPopoverConfirmRemoved(version: MotionVersion['name'], removed: boolean): void {
-        this.popoverConfirmRemoved.update((state) => ({ ...state, [version]: removed }));
+    private getMenuTriggers(kind: MotionMenuKind): readonly KbqDropdownTrigger[] {
+        return kind === 'root' ? this.menuTriggers() : kind === 'export' ? this.exportTriggers() : this.moveTriggers();
+    }
+
+    private runPopupSync(key: string, target: boolean, action: () => void): void {
+        if (this.syncingPopups.has(key)) return;
+
+        this.popupStates.set(key, target);
+        this.syncingPopups.add(key);
+
+        try {
+            action();
+        } finally {
+            this.syncingPopups.delete(key);
+        }
+    }
+
+    private isPeerOutsideClick(kind: MotionPopupKind, version: MotionVersion['name']): boolean {
+        return this.popupInteraction?.kind === kind && this.popupInteraction.version !== version;
+    }
+
+    protected syncDropdown(kind: MotionMenuKind, version: MotionVersion['name'], opened: boolean): void {
+        if (!opened && this.isPeerOutsideClick('dropdown', version)) return;
+        if (this.popupStates.get(`dropdown-${kind}`) === opened) return;
+
+        this.runPopupSync(`dropdown-${kind}`, opened, () => {
+            const active = this.toc().nativeElement.ownerDocument.activeElement as HTMLElement | null;
+
+            for (const [index, trigger] of this.getMenuTriggers(kind).entries()) {
+                if (this.versions[index]?.name === version || trigger.opened === opened) continue;
+
+                if (opened) {
+                    trigger.openedBy = 'mouse';
+                    trigger.open();
+                } else trigger.close();
+            }
+
+            if (opened) active?.focus({ preventScroll: true });
+        });
+    }
+
+    protected syncSelect(version: MotionVersion['name'], opened: boolean): void {
+        if (!opened && this.isPeerOutsideClick('select', version)) return;
+        if (this.popupStates.get('select') === opened) return;
+
+        this.runPopupSync('select', opened, () => {
+            for (const [index, select] of this.selects().entries()) {
+                if (this.versions[index]?.name === version || select.panelOpen === opened) continue;
+
+                if (opened) select.open();
+                else select.close();
+            }
+        });
+    }
+
+    protected syncConfirm(version: MotionVersion['name'], visible: boolean): void {
+        if (!visible && this.isPeerOutsideClick('confirm', version)) return;
+        if (this.popupStates.get('confirm') === visible) return;
+
+        this.runPopupSync('confirm', visible, () => {
+            for (const [index, trigger] of this.confirmTriggers().entries()) {
+                if (this.versions[index]?.name === version || trigger.isOpen === visible) continue;
+
+                if (visible) trigger.show(0);
+                else trigger.close();
+            }
+        });
+    }
+
+    private closePopupPair(kind: MotionPopupKind): void {
+        if (kind === 'dropdown') {
+            this.runPopupSync('dropdown-root', false, () => this.menuTriggers().forEach((trigger) => trigger.close()));
+        } else if (kind === 'select') {
+            this.runPopupSync('select', false, () => this.selects().forEach((select) => select.close()));
+        } else {
+            this.runPopupSync('confirm', false, () => this.confirmTriggers().forEach((trigger) => trigger.close()));
+        }
+    }
+
+    private connectPopupPairs(host: HTMLElement, destroyRef: DestroyRef): void {
+        const document = host.ownerDocument;
+        const kinds: readonly MotionPopupKind[] = ['dropdown', 'select', 'confirm'];
+        const interactionAt = (target: Element | null) => {
+            for (const kind of kinds) {
+                for (const { name: version } of this.versions) {
+                    if (
+                        target?.closest(
+                            `[data-dev-motion-popup="${kind}"][data-dev-motion-version="${version}"], .dev-motion-pair-${kind}_${version}`
+                        )
+                    )
+                        return { kind, version };
+                }
+            }
+
+            return undefined;
+        };
+
+        for (const eventName of ['click', 'keydown', 'pointerover']) {
+            fromEvent<MouseEvent | KeyboardEvent>(document, eventName, { capture: true })
+                .pipe(takeUntilDestroyed(destroyRef))
+                .subscribe((event) => {
+                    const target = event.target as Element | null;
+
+                    this.popupInteraction = interactionAt(target);
+                    if (eventName === 'pointerover') return;
+
+                    if ('key' in event) {
+                        if (event.key === 'Escape') {
+                            if (this.popupInteraction?.kind !== 'dropdown') {
+                                for (const kind of kinds) this.closePopupPair(kind);
+                            }
+
+                            return;
+                        }
+
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                    }
+
+                    const interaction = this.popupInteraction;
+
+                    if (!interaction) {
+                        if (eventName === 'click') for (const kind of kinds) this.closePopupPair(kind);
+
+                        return;
+                    }
+
+                    const { kind, version } = interaction;
+                    const rootTrigger = target?.closest(
+                        '[data-dev-motion-popup="dropdown"] .dev-motion-stage > button, #dev-motion-select kbq-select, [data-dev-motion-popup="confirm"] .dev-motion-popover-confirm-example > button'
+                    );
+                    const submenuTrigger = target?.closest<HTMLElement>('[data-dev-motion-menu]');
+
+                    if (
+                        kind === 'select' &&
+                        rootTrigger &&
+                        'key' in event &&
+                        this.selects().some((select) => select.panelOpen)
+                    ) {
+                        queueMicrotask(() => this.closePopupPair(kind));
+
+                        return;
+                    }
+
+                    if (rootTrigger || submenuTrigger) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        for (const other of kinds) if (other !== kind) this.closePopupPair(other);
+
+                        const index = this.versions.findIndex(({ name }) => name === version);
+
+                        if (kind === 'dropdown') {
+                            const menuKind = (submenuTrigger?.dataset['devMotionMenu'] ?? 'root') as MotionMenuKind;
+                            const triggers = this.getMenuTriggers(menuKind);
+                            const opened = menuKind !== 'root' || !triggers.some((trigger) => trigger.opened);
+                            const origin = 'key' in event ? 'keyboard' : 'mouse';
+
+                            this.runPopupSync(`dropdown-${menuKind}`, opened, () => {
+                                for (const trigger of triggers) {
+                                    trigger.openedBy = origin;
+                                    if (opened) trigger.open();
+                                    else trigger.close();
+                                }
+                            });
+                            if (opened) triggers[index]?.dropdown().focusFirstItem(origin);
+                        } else if (kind === 'select') {
+                            const opened = !this.selects().some((select) => select.panelOpen);
+
+                            this.runPopupSync('select', opened, () => {
+                                for (const select of this.selects()) {
+                                    if (opened) select.open();
+                                    else select.close();
+                                }
+                            });
+                            this.selects()[index]?.focus();
+                        } else if (this.popoverConfirmRemoved().before) {
+                            this.setPopoverConfirmRemoved(false);
+                        } else {
+                            const visible = !this.popupStates.get('confirm');
+
+                            this.runPopupSync('confirm', visible, () => {
+                                for (const trigger of this.confirmTriggers()) {
+                                    if (visible) trigger.show(0);
+                                    else trigger.close();
+                                }
+                            });
+                        }
+                    } else if (eventName === 'click' && kind === 'dropdown' && target?.closest('[kbq-dropdown-item]')) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        this.closePopupPair(kind);
+                    } else if (
+                        eventName === 'click' &&
+                        target?.closest('kbq-option, .kbq-popover-confirm__actions button')
+                    ) {
+                        queueMicrotask(() => this.closePopupPair(kind));
+                    }
+                });
+        }
+    }
+
+    protected setPopoverConfirmRemoved(removed: boolean): void {
+        this.popoverConfirmRemoved.set({ before: removed, after: removed });
     }
 
     protected showToastPair(): void {

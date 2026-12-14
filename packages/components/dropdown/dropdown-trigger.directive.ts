@@ -463,12 +463,12 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
             overlayRef.updateSize(this.getOverlaySize());
         }
 
-        const keyboardTriggered = this.openedBy === 'keyboard' || this.keyboardClick;
+        const skipEnterMotion = this.isNested() || this.openedBy === 'keyboard' || this.keyboardClick;
 
         if (!reopeningDuringExit) {
-            this.prepareEnterMotion(overlayRef, keyboardTriggered);
+            this.prepareEnterMotion(overlayRef, skipEnterMotion);
             overlayRef.attach(this.getPortal());
-        } else if (keyboardTriggered) {
+        } else if (skipEnterMotion) {
             this.prepareEnterMotion(overlayRef, true, true);
         }
 
@@ -681,7 +681,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         this.setIsOpened(false);
     }
 
-    private prepareEnterMotion(overlay: OverlayRef, keyboardTriggered: boolean, reopeningDuringExit = false): void {
+    private prepareEnterMotion(overlay: OverlayRef, skipMotion: boolean, reopeningDuringExit = false): void {
         if (!this.isBrowser) return;
 
         const run = ++this.enterMotionRun;
@@ -693,11 +693,11 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         pane.classList.remove(enteringClass, enterActiveClass, noMotionClass);
 
         if (reopeningDuringExit) {
-            if (!keyboardTriggered) return;
+            if (!skipMotion) return;
 
             overlay.addPanelClass(noMotionClass);
         } else {
-            overlay.addPanelClass(keyboardTriggered ? noMotionClass : enteringClass);
+            overlay.addPanelClass(skipMotion ? noMotionClass : enteringClass);
         }
 
         this.enterMotionRenderRef = afterNextRender(
@@ -706,7 +706,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
                 if (run !== this.enterMotionRun || !overlay.hasAttached()) return;
 
-                if (keyboardTriggered) {
+                if (skipMotion) {
                     overlay.removePanelClass(noMotionClass);
 
                     return;
