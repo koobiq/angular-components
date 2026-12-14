@@ -138,6 +138,12 @@ dev-motion-app {
     }
 }
 
+.dev-motion-caption__duration {
+    display: flex;
+    gap: var(--kbq-size-xs);
+    align-items: center;
+}
+
 .dev-motion-toggle {
     display: grid;
     place-items: center;
