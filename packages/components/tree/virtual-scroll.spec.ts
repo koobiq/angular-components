@@ -1,11 +1,13 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { dispatchFakeEvent } from '@koobiq/components/core';
+import { FormsModule } from '@angular/forms';
+import { dispatchFakeEvent, type KbqMultipleInput } from '@koobiq/components/core';
 import { FlatTreeControl } from './control/flat-tree-control';
 import { KbqTreeFlatDataSource, KbqTreeFlattener } from './data-source/flat-data-source';
 import { KbqTree } from './tree';
 import { KbqTreeModule } from './tree.module';
+import { KbqTreeSelection } from './tree-selection.component';
 import {
     computeSiblingAriaMetadata,
     findAncestorIndex,
@@ -663,5 +665,324 @@ describe('KbqTreeBase virtual scroll', () => {
 
         fixture.destroy();
         expect(detachSpy).toHaveBeenCalled();
+    });
+});
+
+@Component({
+    imports: [FormsModule, ScrollingModule, KbqTreeModule],
+    template: `
+        <cdk-virtual-scroll-viewport itemSize="32" style="height: 320px; width: 320px;">
+            <kbq-tree-selection
+                aria-label="Virtual selection tree"
+                [dataSource]="dataSource"
+                [treeControl]="treeControl"
+                [multiple]="multiple()"
+                [selectAll]="selectAll()"
+                [noUnselectLast]="noUnselectLast()"
+            >
+                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                    {{ treeControl.getViewValue(node) }}
+                </kbq-tree-option>
+            </kbq-tree-selection>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class VirtualTreeSelectionHost {
+    readonly viewport = viewChild.required(CdkVirtualScrollViewport);
+    readonly tree = viewChild.required<KbqTreeSelection<FlatTreeItem, string>>(KbqTreeSelection);
+
+    readonly multiple = signal<KbqMultipleInput | undefined>(undefined);
+    readonly selectAll = signal(false);
+    readonly noUnselectLast = signal<boolean | undefined>(undefined);
+    treeControl = createTreeControl();
+    dataSource = new KbqTreeFlatDataSource(this.treeControl, createFlattener());
+}
+
+const scrollViewportToIndex = async (
+    viewport: CdkVirtualScrollViewport,
+    viewportEl: HTMLElement,
+    index: number
+): Promise<void> => {
+    viewport.scrollToIndex(index);
+    dispatchFakeEvent(viewportEl, 'scroll');
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+};
+
+describe('KbqTreeSelection virtual scroll (DS-5144, selectAll, Shift-range)', () => {
+    it('should clear previous selection when scrolling away, scrolling back, and selecting another node (DS-5144)', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(200);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const getOptionByText = (text: string) =>
+            Array.from(fixture.nativeElement.querySelectorAll('kbq-tree-option') as NodeListOf<HTMLElement>).find(
+                (el) => el.textContent?.trim() === text
+            );
+
+        getOptionByText('Node 0')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(getOptionByText('Node 0')!.classList.contains('kbq-selected')).toBe(true);
+
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 100);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 0);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        getOptionByText('Node 1')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(getOptionByText('Node 0')!.classList.contains('kbq-selected')).toBe(false);
+        expect(getOptionByText('Node 1')!.classList.contains('kbq-selected')).toBe(true);
+        expect(fixture.componentInstance.tree().selectionModel.selected.map((n) => n.id)).toEqual(['node-1']);
+    });
+
+    it('should re-sync selected, focus, value, and checkbox state on trackBy view reuse via refresh()', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.multiple.set('checkbox');
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(50);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const tree = fixture.componentInstance.tree();
+        const firstOption = tree.renderedOptions.first!;
+
+        firstOption.hasFocus = true;
+        tree.selectionModel.select(fixture.componentInstance.treeControl.dataNodes[0]!);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(firstOption.selected).toBe(true);
+
+        // Rebuild data with same trackBy keys while clearing selection and active item.
+        tree.selectionModel.clear();
+        tree.keyManager.setActiveItem(-1);
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(50);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const reusedOption = tree.renderedOptions.first!;
+
+        expect(reusedOption.selected).toBe(false);
+        expect(reusedOption.hasFocus).toBe(false);
+        expect(reusedOption.checkboxState).toBe('unchecked');
+        expect(reusedOption.value).toBe('node-0');
+    });
+
+    it('should synchronize renderedOptions immediately after scroll so an immediate click selects the row', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(200);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 80);
+
+        const targetEl = Array.from(
+            fixture.nativeElement.querySelectorAll('kbq-tree-option') as NodeListOf<HTMLElement>
+        ).find((el) => el.textContent?.trim() === 'Node 80');
+
+        expect(targetEl).toBeTruthy();
+
+        targetEl!.click();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().selectionModel.selected.map((n) => n.id)).toEqual(['node-80']);
+    });
+
+    it('should select and deselect across off-screen Shift+Click ranges honoring noUnselectLast', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.multiple.set('keyboard');
+        fixture.componentInstance.noUnselectLast.set(true);
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(200);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const findRow = (label: string) =>
+            Array.from(fixture.nativeElement.querySelectorAll('kbq-tree-option') as NodeListOf<HTMLElement>).find(
+                (el) => el.textContent?.trim() === label
+            );
+
+        findRow('Node 2')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 80);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const row80 = findRow('Node 80')!;
+
+        row80.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const tree = fixture.componentInstance.tree();
+
+        expect(tree.selectionModel.selected.length).toBe(79);
+
+        // Ctrl+Click row 80 deselects it and moves anchor to row 80.
+        row80.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.selectionModel.selected.length).toBe(78);
+
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 0);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const row2 = findRow('Node 2')!;
+
+        row2.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // Honors noUnselectLast: at least 1 item stays selected.
+        expect(tree.selectionModel.selected.length).toBe(1);
+    });
+
+    it('should resolve Shift+Click anchor by trackBy key after data rebuild with duplicate values', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.multiple.set('checkbox');
+
+        const buildDuplicateNameItems = (): TreeItem[] =>
+            Array.from({ length: 100 }, (_, i) => ({ id: `id-${i}`, name: 'Same Label' }));
+
+        fixture.componentInstance.dataSource.data = buildDuplicateNameItems();
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const tree = fixture.componentInstance.tree();
+
+        tree.renderedOptions.toArray()[3]!.getHostElement().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // Rebuild all node objects while keeping trackBy ids.
+        fixture.componentInstance.dataSource.data = buildDuplicateNameItems();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        await scrollViewportToIndex(fixture.componentInstance.viewport(), viewportEl, 50);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const targetOption = tree.renderedOptions.find((o) => o.data?.id === 'id-50')!;
+
+        targetOption.getHostElement().dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(tree.selectionModel.selected.length).toBe(48);
+    });
+
+    it('should coordinate selectAll at virtual index 0, handle dynamic toggle, empty tree, and active filter', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        fixture.componentInstance.multiple.set('checkbox');
+        fixture.componentInstance.selectAll.set(true);
+        fixture.componentInstance.dataSource.data = [];
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // Empty virtualized tree does not render selectAll row.
+        expect(fixture.nativeElement.querySelector('.kbq-tree-option_select-all')).toBeNull();
+
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(200);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const viewport = fixture.componentInstance.viewport();
+        const selectAllEl = fixture.nativeElement.querySelector('.kbq-tree-option_select-all') as HTMLElement;
+
+        expect(selectAllEl).not.toBeNull();
+        expect(selectAllEl.getAttribute('aria-posinset')).toBeNull();
+        expect(selectAllEl.getAttribute('aria-setsize')).toBeNull();
+        expect(viewport.getDataLength()).toBe(201);
+
+        // Scroll past index 0: selectAll hides.
+        await scrollViewportToIndex(viewport, viewportEl, 50);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('.kbq-tree-option_select-all')).toBeNull();
+
+        // Dynamic toggle of selectAll while scrolled updates dataLength by -1 and +1.
+        fixture.componentInstance.selectAll.set(false);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(viewport.getDataLength()).toBe(200);
+
+        fixture.componentInstance.selectAll.set(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(viewport.getDataLength()).toBe(201);
+
+        // With active filter matching > viewport size, selectAllOptions selects all matched nodes.
+        fixture.componentInstance.treeControl.applyFilter('Node 1');
+        await Promise.resolve();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const matchedCount = fixture.componentInstance.treeControl.filterModel.selected.length;
+
+        expect(matchedCount).toBeGreaterThan(30);
+        fixture.componentInstance.tree().selectAllOptions();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.tree().selectionModel.selected.length).toBe(matchedCount);
+    });
+
+    it('should report accurate isEmpty and nodesCount even when viewport height is 0', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 0 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(500);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+
+        const tree = fixture.componentInstance.tree();
+
+        expect(tree.isEmpty).toBe(false);
+        expect(tree.nodesCount).toBe(500);
     });
 });

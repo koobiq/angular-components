@@ -82,6 +82,8 @@ export interface KbqTreeOptionParent<T = any> {
     reportOptionFocus?(event: KbqTreeOptionEvent): void;
     /** Called when an option loses focus. */
     reportOptionBlur?(event: KbqTreeOptionEvent): void;
+    /** Whether the given option is the tree's currently active option. */
+    isActiveOption?(option: KbqTreeOption<T>): boolean;
 }
 
 /** Injection token used to provide the parent component to options. */
@@ -357,6 +359,16 @@ export class KbqTreeOption<T = any>
         return this.selectAllRow() ? 0 : super.level;
     }
 
+    /** The "select all" row is not a sibling of data nodes, so it carries no `aria-posinset`. */
+    protected override get ariaPosInSet(): number | null {
+        return this.selectAllRow() ? null : super.ariaPosInSet;
+    }
+
+    /** The "select all" row is not a sibling of data nodes, so it carries no `aria-setsize`. */
+    protected override get ariaSetSize(): number | null {
+        return this.selectAllRow() ? null : super.ariaSetSize;
+    }
+
     get toggleElement(): KbqTreeNodeToggleBaseDirective<T> | undefined {
         return this.toggleElementComponent() || this.toggleElementDirective() || this.hostToggle || undefined;
     }
@@ -499,6 +511,13 @@ export class KbqTreeOption<T = any>
 
         if (data !== undefined) this.value = this.tree.treeControl.getValue(data);
 
+        this.selectedState.set(data !== undefined && !!this.tree.selectionModel?.isSelected(data));
+
+        if (this.hasFocus && this.tree.isActiveOption && !this.tree.isActiveOption(this)) {
+            this.hasFocus = false;
+        }
+
+        this.syncCheckboxState();
         this.markForCheck();
     }
 
