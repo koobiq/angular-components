@@ -1,5 +1,7 @@
 @mixin kbq-motion-tokens() {
-    @at-root :root {
+    // Older design-tokens releases have no motion tokens. Keep their defaults at zero specificity
+    // so the shared :root tokens and application overrides win regardless of stylesheet order.
+    @at-root :where(:root) {
         --kbq-duration-xs: 50ms;
         --kbq-duration-s: 100ms;
         --kbq-duration-l: 150ms;
