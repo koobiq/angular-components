@@ -15,6 +15,14 @@ function classList(value: string): string {
     return value.replace(/\S+/g, prefix);
 }
 
+function boundClassList(expression: string): string {
+    return expression.replace(
+        /^(\s*)(['"])([^'"\\]*)\2(\s*)$/,
+        (_, before: string, quote: string, classes: string, after: string) =>
+            before + quote + classList(classes) + quote + after
+    );
+}
+
 function classBinding(key: string): string {
     return key.replace(/^\[class\.([\w-]+)\]$/, (_, name: string) => `[class.${prefix(name)}]`);
 }
@@ -101,8 +109,8 @@ export default function (options: ReplacementMigrationOptions): Rule {
 
                         if (attr.name === 'class' && !raw.includes('{{')) {
                             edit(valueSpan.start.offset, valueSpan.end.offset, classList(raw));
-                        } else if (['[ngClass]', '[class]'].includes(attr.name) && /^(['"])[\w\s-]*\1$/.test(raw)) {
-                            edit(valueSpan.start.offset + 1, valueSpan.end.offset - 1, classList(raw.slice(1, -1)));
+                        } else if (['[ngClass]', '[class]', '[attr.class]'].includes(attr.name)) {
+                            edit(valueSpan.start.offset, valueSpan.end.offset, boundClassList(raw));
                         }
                     }
                 }
@@ -162,10 +170,15 @@ export default function (options: ReplacementMigrationOptions): Rule {
                             )
                                 continue;
 
-                            if (entry.name.text === 'class' && ts.isStringLiteralLike(entry.initializer)) {
-                                rewriteLiteral(entry.initializer, classList(entry.initializer.text));
-                            } else if (ts.isStringLiteral(entry.name)) {
-                                rewriteLiteral(entry.name, classBinding(entry.name.text));
+                            const { name, initializer } = entry;
+
+                            if (ts.isStringLiteral(name)) rewriteLiteral(name, classBinding(name.text));
+                            if (!ts.isStringLiteralLike(initializer)) continue;
+
+                            if (name.text === 'class') {
+                                rewriteLiteral(initializer, classList(initializer.text));
+                            } else if (name.text === '[class]' || name.text === '[attr.class]') {
+                                rewriteLiteral(initializer, boundClassList(initializer.text));
                             }
                         }
                     }

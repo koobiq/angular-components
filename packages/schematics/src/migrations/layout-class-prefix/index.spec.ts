@@ -55,6 +55,30 @@ describe('layout-class-prefix', () => {
         expect(repeated.readText('/view.ts')).toEqual(result.readText('/view.ts'));
     });
 
+    it('prefixes only static class lists in host and template bindings and preserves their quotes', async () => {
+        const tree = new HostTree();
+        const source = `import { Component, Directive } from '@angular/core';
+@Component({ host: { '[class]': "'layout-row  layout-gap-l custom kbq-flex'" } }) class View {}
+@Directive({ host: { '[attr.class]': ' "flex layout-wrap" ' } }) class Marker {}
+@Directive({ host: { '[class]': 'flex', '[attr.class]': "ready ? 'layout-row' : 'flex'" } }) class Dynamic {}`;
+
+        tree.create('/view.ts', source);
+        tree.create('/view.html', `<div [class]="'layout-column'" [attr.class]="'flex custom'"></div>`);
+        const expected = source
+            .replace('layout-row  layout-gap-l', 'kbq-layout-row  kbq-layout-gap-l')
+            .replace('flex layout-wrap', 'kbq-flex kbq-layout-wrap');
+
+        const result = await runner.runSchematic('layout-class-prefix', {}, tree);
+
+        expect(result.readText('/view.ts')).toBe(expected);
+        expect(result.readText('/view.html')).toBe(
+            `<div [class]="'kbq-layout-column'" [attr.class]="'kbq-flex custom'"></div>`
+        );
+        const repeated = await runner.runSchematic('layout-class-prefix', {}, result);
+
+        expect(repeated.readText('/view.ts')).toBe(expected);
+    });
+
     it('only edits Angular decorator metadata and preserves escapes in inline templates', async () => {
         const tree = new HostTree();
         const source = String.raw`import { Component as View } from '@angular/core';
