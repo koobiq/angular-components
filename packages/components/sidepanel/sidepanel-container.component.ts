@@ -23,9 +23,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, fromEvent, type Observable, Subject, type Subscription } from 'rxjs';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
+    KBQ_ANIMATIONS_CONFIG,
     KBQ_WINDOW,
     kbqAfterAnimations,
-    KBQ_ANIMATIONS_CONFIG,
     KbqLocaleOverridesDirective
 } from '@koobiq/components/core';
 import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobiq/components/resizer';

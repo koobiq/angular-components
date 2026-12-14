@@ -54,6 +54,7 @@ export class DocsDesignTokensViewer extends DocsComponentViewerComponent {
         { title: DOCS_TRANSLATIONS.tokensTabShadows, value: DocsStructureTokensTab.Shadows },
         { title: DOCS_TRANSLATIONS.tokensTabBorderRadius, value: DocsStructureTokensTab.BorderRadius },
         { title: DOCS_TRANSLATIONS.tokensTabSizes, value: DocsStructureTokensTab.Sizes },
+        { title: DOCS_TRANSLATIONS.tokensTabMotion, value: DocsStructureTokensTab.Motion },
         { title: DOCS_TRANSLATIONS.tokensTabPalette, value: DocsStructureTokensTab.Palette },
         { title: DOCS_TRANSLATIONS.tokensTabSemantic, value: DocsStructureTokensTab.Semantic }
     ];

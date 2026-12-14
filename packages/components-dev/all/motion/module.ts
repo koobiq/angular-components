@@ -262,8 +262,6 @@ export class DevMotionApp {
     --kbq-easing-normal: cubic-bezier(0.2, 0, 0.38, 0.9);
     --kbq-easing-enter: cubic-bezier(0, 0, 0.38, 0.9);
     --kbq-easing-exit: cubic-bezier(0.2, 0, 1, 0.9);
-
-    --kbq-delay-overlay-exit: 100ms;
 }`
         }
     ];

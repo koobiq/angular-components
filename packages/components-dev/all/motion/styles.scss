@@ -737,8 +737,9 @@ dev-motion-app {
     }
 
     .kbq-popover.dev-motion-popover_before.kbq-popover_visible {
-        --kbq-duration-l: 120ms;
         --kbq-popover-transition-easing: cubic-bezier(0, 0, 0.2, 1);
+
+        transition-duration: 120ms;
     }
 
     .dev-motion-modal_before .kbq-modal-container {
@@ -798,6 +799,8 @@ dev-motion-app {
 @media (prefers-reduced-motion: reduce) {
     .kbq-popover.dev-motion-popover_before {
         --kbq-duration-xs: 0ms;
+        --kbq-duration-s: 0ms;
+        --kbq-duration-l: 0ms;
     }
 
     dev-motion-app .dev-motion-sample .kbq-tab-label_underlined {

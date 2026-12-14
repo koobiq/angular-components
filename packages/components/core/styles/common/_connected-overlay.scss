@@ -99,7 +99,7 @@
         animation: var(
             --kbq-connected-overlay-exit-animation,
             kbq-connected-overlay-exit var(--kbq-duration-xs) var(--kbq-easing-exit) forwards,
-            kbq-connected-overlay-hide 0s var(--kbq-delay-overlay-exit) forwards
+            kbq-connected-overlay-hide 0s var(--kbq-duration-xs) forwards
         );
     }
 }
@@ -139,7 +139,7 @@
         transition:
             transform var(--kbq-duration-xs) var(--kbq-connected-overlay-exit-easing),
             opacity var(--kbq-duration-xs) var(--kbq-connected-overlay-exit-easing);
-        animation: kbq-connected-overlay-hide 0s var(--kbq-delay-overlay-exit) forwards;
+        animation: kbq-connected-overlay-hide 0s var(--kbq-duration-xs) forwards;
     }
 
     :where(.kbq-connected-overlay_no-motion) > & {

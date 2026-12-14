@@ -50,7 +50,7 @@
 
 **Interfaces:**
 
-- Produces public CSS properties `--kbq-duration-minimal`, `--kbq-duration-quick`, `--kbq-duration-micro`, `--kbq-duration-reveal`, `--kbq-duration-transition`, `--kbq-duration-compatibility`, `--kbq-easing-standard`, `--kbq-easing-enter`, `--kbq-easing-exit`, `--kbq-easing-linear` and `--kbq-delay-overlay-exit`.
+- Produces public CSS properties `--kbq-duration-minimal`, `--kbq-duration-quick`, `--kbq-duration-micro`, `--kbq-duration-reveal`, `--kbq-duration-transition`, `--kbq-duration-compatibility`, `--kbq-easing-standard`, `--kbq-easing-enter`, `--kbq-easing-exit` and `--kbq-easing-linear`.
 - Token values follow the spec.
 
 - [x] Create the shared token mixin with the duration, easing and delay properties from the spec, emitted at `:root` so body-level CDK overlays inherit them.

@@ -135,7 +135,7 @@ export const devMotionCaptions = {
         ],
         after: [
             animate('Появление со сдвигом вниз под кнопкой', popoverProperties, '150ms', 'Enter', 'l'),
-            animate('Закрытие со сдвигом вверх под кнопкой', popoverProperties, '150ms', 'Exit', 'l')
+            animate('Закрытие со сдвигом вверх под кнопкой', popoverProperties, '100ms', 'Exit', 's')
         ]
     },
     modal: {
