@@ -284,14 +284,18 @@ export class DevMotionApp {
             const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href]'));
             const nativeScrollspy =
                 browserWindow.getComputedStyle(toc).getPropertyValue('scroll-target-group') === 'auto';
-            const updateCurrent = () => {
+            const updateNavigation = () => {
+                const hostTop = host.getBoundingClientRect().top;
+
+                toc.classList.toggle(
+                    'dev-motion-toc_stuck',
+                    host.scrollTop > 0 && toc.getBoundingClientRect().top <= hostTop
+                );
+
                 let current = nativeScrollspy ? toc.querySelector<HTMLAnchorElement>('a:target-current') : links[0];
 
                 if (!nativeScrollspy) {
-                    const top =
-                        host.getBoundingClientRect().top +
-                        parseFloat(browserWindow.getComputedStyle(host).scrollPaddingBlockStart) +
-                        1;
+                    const top = hostTop + parseFloat(browserWindow.getComputedStyle(host).scrollPaddingBlockStart) + 1;
 
                     for (const link of links) {
                         const section = host.querySelector(link.hash);
@@ -308,7 +312,7 @@ export class DevMotionApp {
                 }
             };
 
-            fromEvent(host, 'scroll').pipe(auditTime(16), takeUntilDestroyed(destroyRef)).subscribe(updateCurrent);
+            fromEvent(host, 'scroll').pipe(auditTime(16), takeUntilDestroyed(destroyRef)).subscribe(updateNavigation);
 
             resizeObserver
                 .observe(toc)
@@ -330,7 +334,7 @@ export class DevMotionApp {
                         initialTarget = undefined;
                     }
 
-                    updateCurrent();
+                    updateNavigation();
                 });
         });
 
@@ -378,6 +382,7 @@ export class DevMotionApp {
             kbqContent: 'При открытии и закрытии окна одновременно меняется затемнение страницы.',
             kbqOkText: 'Закрыть',
             kbqCancelText: '',
+            kbqClosable: false,
             kbqMaskClosable: true
         });
 
@@ -392,7 +397,8 @@ export class DevMotionApp {
         this.sidepanelStack.set({ version, depth });
         const panel = this.sidepanel.open(template, {
             size: KbqSidepanelSize.Small,
-            hasBackdrop: false,
+            hasBackdrop: true,
+            backdropClass: `dev-motion-sidepanel-backdrop_${version.name}`,
             overlayPanelClass: ['dev-motion-sidepanel', `dev-motion-sidepanel_${version.name}`],
             data: version
         });

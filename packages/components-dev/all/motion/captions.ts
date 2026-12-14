@@ -21,6 +21,7 @@ const toggleTitle = 'Сдвиг ползунка вправо при включ�
 const tooltipTitle = 'Появление с увеличением';
 const toastEnter = 'Появление со сдвигом влево';
 const toastExit = 'Закрытие со сдвигом вправо и подъёмом остальных тостов';
+const toastExitBefore = 'Закрытие со сдвигом влево и подъёмом остальных тостов';
 const actionsPanelOffset = 'translateY(calc(100% + var(--kbq-size-l)))';
 const actionsPanelProperties = 'translateY(3px), scaleY(0.97), opacity';
 const actionsPanelEasing = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -79,7 +80,7 @@ export const devMotionCaptions = {
     toast: {
         before: [
             animate(toastEnter, 'translateX(100%), opacity', '150ms', 'ease-out'),
-            animate(toastExit, 'translateX(50%), opacity, height', '300ms', 'ease-in')
+            animate(toastExitBefore, 'translateX(-50%), opacity, height', '300ms', 'ease-in')
         ],
         after: [
             animate(toastEnter, 'translateX(120%), opacity', '150ms', 'Enter', 'l'),
@@ -197,12 +198,16 @@ export const devMotionCaptions = {
         before: [
             animate(panelEnter, 'translateX(100%), opacity', '300ms', sidepanelBeforeEasing),
             animate(sidepanelStack, sidepanelStackProperties, '300ms', sidepanelBeforeEasing),
-            animate(sidepanelExit, 'translateX(100%)', '300ms', sidepanelBeforeEasing)
+            animate(sidepanelExit, 'translateX(100%)', '300ms', sidepanelBeforeEasing),
+            animate(backdropEnter, 'opacity', '300ms', 'cubic-bezier(0.25, 0.8, 0.25, 1)'),
+            animate(backdropExit, 'opacity', '300ms', 'cubic-bezier(0.25, 0.8, 0.25, 1)')
         ],
         after: [
             animate(panelEnter, 'translateX(100%), opacity', '200ms', 'Enter', 'xl'),
             animate(sidepanelStack, sidepanelStackProperties, '200ms', 'Enter', 'xl'),
-            animate(sidepanelExit, 'translateX(100%)', '200ms', 'Exit', 'xl')
+            animate(sidepanelExit, 'translateX(100%)', '200ms', 'Exit', 'xl'),
+            animate(backdropEnter, 'opacity', '200ms', 'Normal', 'xl'),
+            animate(backdropExit, 'opacity', '200ms', 'Normal', 'xl')
         ]
     },
     contentPanel: {
