@@ -4,12 +4,24 @@
         <dev-theme-toggle label="Тёмная тема" />
     </header>
 
+    <nav #toc class="dev-motion-toc" aria-label="Примеры анимаций">
+        <ul role="list">
+            @for (component of motionComponents; track component.id) {
+                <li>
+                    <a kbqLink class="dev-motion-toc__link" underline="none" [href]="'/motion#' + component.id">
+                        {{ component.name }}
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+
     <section class="dev-motion-card" aria-labelledby="dev-motion-tokens-title">
         <h2 class="kbq-title" id="dev-motion-tokens-title">Переменные анимаций</h2>
         <kbq-code-block filled softWrap alwaysShowActionbar [files]="motionTokenFiles" />
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-toggle-title">
+    <section class="dev-motion-card" id="dev-motion-toggle" aria-labelledby="dev-motion-toggle-title">
         <h2 class="kbq-title" id="dev-motion-toggle-title">Toggle</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -35,7 +47,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-tooltip-title">
+    <section class="dev-motion-card" id="dev-motion-tooltip" aria-labelledby="dev-motion-tooltip-title">
         <h2 class="kbq-title" id="dev-motion-tooltip-title">Tooltip</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -75,7 +87,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-toast-title">
+    <section class="dev-motion-card" id="dev-motion-toast" aria-labelledby="dev-motion-toast-title">
         <header class="dev-motion-card__header">
             <h2 class="kbq-title" id="dev-motion-toast-title">Toast</h2>
             <div class="dev-motion-card__controls">
@@ -98,9 +110,9 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-panel-title">
+    <section class="dev-motion-card" id="dev-motion-actions-panel" aria-labelledby="dev-motion-panel-title">
         <header class="dev-motion-card__header">
-            <h2 class="kbq-title" id="dev-motion-panel-title">Actions Panel</h2>
+            <h2 class="kbq-title" id="dev-motion-panel-title">Actions panel</h2>
             <button
                 kbq-button
                 type="button"
@@ -181,7 +193,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-dropdown-title">
+    <section class="dev-motion-card" id="dev-motion-dropdown" aria-labelledby="dev-motion-dropdown-title">
         <h2 class="kbq-title" id="dev-motion-dropdown-title">Dropdown</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -223,7 +235,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-select-title">
+    <section class="dev-motion-card" id="dev-motion-select" aria-labelledby="dev-motion-select-title">
         <h2 class="kbq-title" id="dev-motion-select-title">Select</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -248,7 +260,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-popover-title">
+    <section class="dev-motion-card" id="dev-motion-popover" aria-labelledby="dev-motion-popover-title">
         <h2 class="kbq-title" id="dev-motion-popover-title">Popover</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -323,7 +335,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-datepicker-title">
+    <section class="dev-motion-card" id="dev-motion-datepicker" aria-labelledby="dev-motion-datepicker-title">
         <h2 class="kbq-title" id="dev-motion-datepicker-title">Datepicker</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -345,7 +357,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-modal-title">
+    <section class="dev-motion-card" id="dev-motion-modal" aria-labelledby="dev-motion-modal-title">
         <h2 class="kbq-title" id="dev-motion-modal-title">Modal</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -368,7 +380,7 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-accordion-title">
+    <section class="dev-motion-card" id="dev-motion-accordion" aria-labelledby="dev-motion-accordion-title">
         <h2 class="kbq-title" id="dev-motion-accordion-title">Accordion</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
@@ -390,8 +402,8 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-clamped-list-title">
-        <h2 class="kbq-title" id="dev-motion-clamped-list-title">Clamped List</h2>
+    <section class="dev-motion-card" id="dev-motion-clamped-list" aria-labelledby="dev-motion-clamped-list-title">
+        <h2 class="kbq-title" id="dev-motion-clamped-list-title">Clamped list</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -434,8 +446,8 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-clamped-text-title">
-        <h2 class="kbq-title" id="dev-motion-clamped-text-title">Clamped Text</h2>
+    <section class="dev-motion-card" id="dev-motion-clamped-text" aria-labelledby="dev-motion-clamped-text-title">
+        <h2 class="kbq-title" id="dev-motion-clamped-text-title">Clamped text</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -455,8 +467,8 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-tabs-title">
-        <h2 class="kbq-title" id="dev-motion-tabs-title">Tabs underlined</h2>
+    <section class="dev-motion-card" id="dev-motion-tabs" aria-labelledby="dev-motion-tabs-title">
+        <h2 class="kbq-title" id="dev-motion-tabs-title">Tabs</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -499,8 +511,8 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-sidepanel-title">
-        <h2 class="kbq-title" id="dev-motion-sidepanel-title">SidePanel</h2>
+    <section class="dev-motion-card" id="dev-motion-sidepanel" aria-labelledby="dev-motion-sidepanel-title">
+        <h2 class="kbq-title" id="dev-motion-sidepanel-title">Sidepanel</h2>
         <div class="dev-motion-comparison">
             @for (version of versions; track version.name) {
                 <div class="dev-motion-sample" [class]="`dev-motion-sample_${version.name}`">
@@ -522,9 +534,9 @@
         </div>
     </section>
 
-    <section class="dev-motion-card" aria-labelledby="dev-motion-content-panel-title">
+    <section class="dev-motion-card" id="dev-motion-content-panel" aria-labelledby="dev-motion-content-panel-title">
         <header class="dev-motion-card__header">
-            <h2 class="kbq-title" id="dev-motion-content-panel-title">Content Panel</h2>
+            <h2 class="kbq-title" id="dev-motion-content-panel-title">Content panel</h2>
             <button
                 #contentPanelToggle
                 kbq-button

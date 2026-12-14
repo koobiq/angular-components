@@ -16,6 +16,8 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { auditTime, fromEvent } from 'rxjs';
 import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqClampedList, KbqClampedListTrigger, KbqClampedText } from '@koobiq/components/clamped-text';
@@ -25,6 +27,7 @@ import {
     kbqCodeBlockHighlightJsConfigProvider
 } from '@koobiq/components/code-block';
 import { KbqContentPanelModule } from '@koobiq/components/content-panel';
+import { KBQ_WINDOW } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
@@ -47,11 +50,30 @@ import {
 } from '@koobiq/components/toast';
 import { KbqToolTipModule, KbqTooltipRegistry } from '@koobiq/components/tooltip';
 import { SizeS } from '@koobiq/design-tokens';
+import { docsGetItems, DocsStructureItemId } from '../../../../apps/docs/src/app/structure';
 import { DevThemeToggle } from '../../theme-toggle';
 import { DevMotionCaptions, devMotionCaptions } from './captions';
 
 type MotionVersion = { name: 'before' | 'after'; label: string };
 const counterpartStackPauseId = -1;
+const componentNames = new Map(docsGetItems().map(({ id, name }) => [id, name.ru]));
+const motionComponents = [
+    DocsStructureItemId.Toggle,
+    DocsStructureItemId.Tooltip,
+    DocsStructureItemId.Toast,
+    DocsStructureItemId.ActionsPanel,
+    DocsStructureItemId.Dropdown,
+    DocsStructureItemId.Select,
+    DocsStructureItemId.Popover,
+    DocsStructureItemId.Datepicker,
+    DocsStructureItemId.Modal,
+    DocsStructureItemId.Accordion,
+    DocsStructureItemId.ClampedList,
+    DocsStructureItemId.ClampedText,
+    DocsStructureItemId.Tabs,
+    DocsStructureItemId.Sidepanel,
+    DocsStructureItemId.ContentPanel
+].map((id) => ({ id: `dev-motion-${id}`, name: componentNames.get(id) ?? id }));
 
 @Directive({
     selector: '[devMotionTooltipScope]',
@@ -192,9 +214,11 @@ export class DevMotionApp {
 
     private readonly toastBefore = viewChild(DevMotionToastBefore);
     private readonly toastAfter = viewChild(DevMotionToastAfter);
+    private readonly toc = viewChild.required<ElementRef<HTMLElement>>('toc');
 
     private nextToastPair = 0;
 
+    protected readonly motionComponents = motionComponents;
     protected readonly captions = devMotionCaptions;
     protected readonly clampedListItems = [
         'Собрать требования',
@@ -248,6 +272,68 @@ export class DevMotionApp {
     protected readonly popoverConfirmRemoved = signal({ before: false, after: false });
 
     constructor() {
+        const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+        const resizeObserver = inject(SharedResizeObserver);
+        const destroyRef = inject(DestroyRef);
+        const browserWindow = inject(KBQ_WINDOW);
+        const fragment = inject(ActivatedRoute).snapshot.fragment;
+        let initialTarget = motionComponents.find(({ id }) => id === fragment)?.id;
+
+        afterNextRender(() => {
+            const toc = this.toc().nativeElement;
+            const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href]'));
+            const nativeScrollspy =
+                browserWindow.getComputedStyle(toc).getPropertyValue('scroll-target-group') === 'auto';
+            const updateCurrent = () => {
+                let current = nativeScrollspy ? toc.querySelector<HTMLAnchorElement>('a:target-current') : links[0];
+
+                if (!nativeScrollspy) {
+                    const top =
+                        host.getBoundingClientRect().top +
+                        parseFloat(browserWindow.getComputedStyle(host).scrollPaddingBlockStart) +
+                        1;
+
+                    for (const link of links) {
+                        const section = host.querySelector(link.hash);
+
+                        if (section && section.getBoundingClientRect().top <= top) current = link;
+                    }
+
+                    if (host.scrollTop + host.clientHeight >= host.scrollHeight - 2) current = links.at(-1);
+                }
+
+                for (const link of links) {
+                    if (link === current) link.setAttribute('aria-current', 'location');
+                    else link.removeAttribute('aria-current');
+                }
+            };
+
+            fromEvent(host, 'scroll').pipe(auditTime(16), takeUntilDestroyed(destroyRef)).subscribe(updateCurrent);
+
+            resizeObserver
+                .observe(toc)
+                .pipe(takeUntilDestroyed(destroyRef))
+                .subscribe((entries) => {
+                    const entry = entries.find(({ target }) => target === toc);
+
+                    if (!entry) return;
+
+                    const height = entry.borderBoxSize[0]?.blockSize ?? toc.offsetHeight;
+
+                    host.style.setProperty('--dev-motion-toc-height', `${height}px`);
+
+                    if (initialTarget) {
+                        host.querySelector(`#${initialTarget}`)?.scrollIntoView({
+                            block: 'start',
+                            behavior: 'instant'
+                        });
+                        initialTarget = undefined;
+                    }
+
+                    updateCurrent();
+                });
+        });
+
         effect(() => {
             const before = this.toastBefore()?.stack;
 
