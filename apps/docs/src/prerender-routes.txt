@@ -64,6 +64,7 @@
 /en/components/divider/api
 /en/components/dropdown/overview
 /en/components/dropdown/api
+/en/components/dropdown/examples
 /en/components/dynamic-translation/overview
 /en/components/dynamic-translation/api
 /en/components/dynamic-translation/examples
@@ -268,6 +269,7 @@
 /ru/components/divider/api
 /ru/components/dropdown/overview
 /ru/components/dropdown/api
+/ru/components/dropdown/examples
 /ru/components/dynamic-translation/overview
 /ru/components/dynamic-translation/api
 /ru/components/dynamic-translation/examples

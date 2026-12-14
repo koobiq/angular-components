@@ -196,6 +196,9 @@
 		<loc>https://koobiq.io/en/components/dropdown/api</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/components/dropdown/examples</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/components/dynamic-translation/overview</loc>
 	</url>
 	<url>
@@ -806,6 +809,9 @@
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/components/dropdown/api</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/components/dropdown/examples</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/components/dynamic-translation/overview</loc>
