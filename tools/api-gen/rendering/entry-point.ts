@@ -220,9 +220,11 @@ export function getApiEntryPoint(
     entries: DocEntry[],
     moduleName: string,
     packageName: string,
-    pages: ReadonlyMap<string, ApiEntryPage | ExternalApiPage> = new Map()
+    pages: ReadonlyMap<string, ApiEntryPage | ExternalApiPage> = new Map(),
+    entryPointPackage: string = packageName
 ): DocsApiEntryPoint {
-    const path = `@koobiq/${moduleName}/${packageName}`;
+    const path = `@koobiq/${moduleName}/${entryPointPackage}`;
+    const tabId = `@koobiq/${moduleName}/${packageName}`;
     // `core` declares a dozen of modules, and none of them is the one to import.
     const ngModule =
         packageName === 'core'
@@ -235,7 +237,7 @@ export function getApiEntryPoint(
         groups: groupEntries(entries).map(({ group: { id, title }, entries: grouped }) => ({
             id,
             title,
-            entries: grouped.map((entry) => getEntry(entry, { pages, entryPoint: path, self: entry.name }))
+            entries: grouped.map((entry) => getEntry(entry, { pages, entryPoint: tabId, self: entry.name }))
         }))
     };
 }

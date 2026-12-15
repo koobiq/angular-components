@@ -592,6 +592,9 @@
 		<loc>https://koobiq.io/en/other/date-formatter/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/other/date-formatter/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/other/date-formatter/examples</loc>
 	</url>
 	<url>
@@ -601,7 +604,13 @@
 		<loc>https://koobiq.io/en/other/forms/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/other/forms/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/other/number-formatter/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/other/number-formatter/api</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/en/other/validation/overview</loc>
@@ -1204,6 +1213,9 @@
 		<loc>https://koobiq.io/ru/other/date-formatter/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/ru/other/date-formatter/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/ru/other/date-formatter/examples</loc>
 	</url>
 	<url>
@@ -1213,7 +1225,13 @@
 		<loc>https://koobiq.io/ru/other/forms/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/ru/other/forms/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/ru/other/number-formatter/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/other/number-formatter/api</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/other/validation/overview</loc>

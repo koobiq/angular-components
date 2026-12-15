@@ -18,6 +18,7 @@ import { exampleFilesToMarkdown, pageToMarkdown } from './page-markdown';
 import { addFile, markdownLink as link, MAX_FILE_LENGTH, splitSections } from './site-files';
 import {
     getApiPath,
+    getEntryPoint,
     getExamplePath,
     getMarkdownUrl,
     getPageSource,
@@ -126,7 +127,8 @@ const renderApi = (apiId: string, files: Map<string, string>): void => {
     if (files.has(path)) return;
 
     const entries = readApiManifest(apiId);
-    const title = `API of \`@koobiq/components/${apiId}\``;
+    const entryPoint = getEntryPoint(apiId);
+    const title = entryPoint.endsWith(`/${apiId}`) ? `API of \`${entryPoint}\`` : `API of \`${entryPoint}\` (${apiId})`;
     const ngModules = getNgModuleNames(entries);
     const items = docsGetItems().filter((item) => item.hasApi && item.apiId === apiId);
     const intro = [
@@ -220,7 +222,7 @@ export const renderItemPage = (item: DocsStructureItem, context: SiteFilesContex
     const blocks = [
         `# ${item.name.en}`,
         [
-            ...(api ? [`- Entry point: \`@koobiq/components/${item.apiId}\``] : []),
+            ...(api ? [`- Entry point: \`${getEntryPoint(item.apiId!)}\``] : []),
             ...(ngModules.length ? [`- NgModule: ${code(ngModules)}`] : []),
             ...(api ? [`- API: ${getSiteUrl(getApiPath(item.apiId!))}`] : []),
             ...(tokens.length ? [`- Component tokens: ${getSiteUrl(getTokensPath(item.id))}`] : []),

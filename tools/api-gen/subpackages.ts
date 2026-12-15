@@ -1,0 +1,19 @@
+import type { SubpackageConfig } from './types';
+
+/**
+ * Submodules of `@koobiq/components/core` that get their own API tabs in the documentation.
+ * Their declarations are still imported from `@koobiq/components/core`, so both the API page
+ * and the Markdown for agents resolve their real entry point through this list.
+ */
+export const CORE_SUBPACKAGES: readonly SubpackageConfig[] = [
+    { packageName: 'date-formatter', parentPackage: 'core', sourceDir: 'formatters/date' },
+    { packageName: 'forms', parentPackage: 'core', sourceDir: 'forms' },
+    { packageName: 'number-formatter', parentPackage: 'core', sourceDir: 'formatters/number' }
+];
+
+const parentBySubpackage = new Map<string, string>(
+    CORE_SUBPACKAGES.map(({ packageName, parentPackage }) => [packageName, parentPackage])
+);
+
+/** Real `@koobiq/components/<entryPoint>` subpath a consumer imports the API of `apiId` from. */
+export const getEntryPointPackage = (apiId: string): string => parentBySubpackage.get(apiId) ?? apiId;

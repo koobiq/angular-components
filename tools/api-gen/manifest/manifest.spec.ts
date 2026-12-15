@@ -960,6 +960,23 @@ describe('api manifest generation', () => {
             ).toEqual(['shouldReveal', 'constructor']);
         });
     });
+
+    it('preserves entryPointPackage for subpackages', () => {
+        const [collection] = generateManifest([
+            {
+                moduleName: 'components',
+                packagesApiInfo: [
+                    {
+                        packageName: 'forms',
+                        entryPointPackage: 'core',
+                        entries: [entry({ name: 'KbqFormsModule', entryType: EntryType.NgModule })]
+                    }
+                ]
+            }
+        ]);
+
+        expect(collection.packagesApiInfo[0].entryPointPackage).toBe('core');
+    });
 });
 
 /** Creates a fake DocsEntry with the given object's fields patches onto the result. */

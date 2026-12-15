@@ -4,6 +4,8 @@ export type PackageMetadata = { resolvedPath: string; tsCompilerPath: string; pa
 
 export interface PackageApiInfo<T = DocEntry> {
     packageName: string;
+    /** Real entry point subpath when this API tab documents a subset of another entry point (e.g. `core`). */
+    entryPointPackage?: string;
     entries: T[];
 }
 
@@ -88,8 +90,19 @@ export interface ClassEntryMetadata {
     injectableOptions?: string;
 }
 
+/** A subdirectory of a real entry point documented on its own API tab (e.g. `core/formatters/date` as `date-formatter`). */
+export interface SubpackageConfig {
+    /** API package id (matches `apiId` in `apps/docs/src/app/structure.ts`). */
+    packageName: string;
+    /** Real entry point package name that re-exports these declarations (e.g. `'core'`). */
+    parentPackage: string;
+    /** POSIX subdirectory path under the parent package (e.g. `'formatters/date'`). */
+    sourceDir: string;
+}
+
 export interface ModuleInfo {
     moduleName: string;
     exclude?: string[];
     include?: string[];
+    subpackages?: readonly SubpackageConfig[];
 }

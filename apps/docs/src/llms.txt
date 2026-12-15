@@ -109,10 +109,10 @@ Rules for code that uses Koobiq:
 
 ## Other
 
-- [Date formatter](https://koobiq.io/en/other/date-formatter.md): DateFormatter is a unified system for formatting dates and times.
+- [Date formatter](https://koobiq.io/en/other/date-formatter.md): DateFormatter is a unified system for formatting dates and times. Entry point: `@koobiq/components/core`.
 - [Filesize formatter](https://koobiq.io/en/other/filesize-formatter.md): **Filesize formatter** automatically converts values into kilobytes, megabytes, gigabytes, etc., taking localization into account.
-- [Forms](https://koobiq.io/en/other/forms.md): Form layout utilities arrange fields, labels, hints, and validation messages in horizontal, vertical, or grouped layouts.
-- [Number formatter](https://koobiq.io/en/other/number-formatter.md): Every language has its own norms for writing numbers: the decimal separator, digit grouping, the labels for thousands and millions.
+- [Forms](https://koobiq.io/en/other/forms.md): Form layout utilities arrange fields, labels, hints, and validation messages in horizontal, vertical, or grouped layouts. Entry point: `@koobiq/components/core`.
+- [Number formatter](https://koobiq.io/en/other/number-formatter.md): Every language has its own norms for writing numbers: the decimal separator, digit grouping, the labels for thousands and millions. Entry point: `@koobiq/components/core`.
 - [Validation](https://koobiq.io/en/other/validation.md): Form-field controls display errors via [`ErrorStateMatcher`](https://koobiq.io/en/other/validation.md) — a small policy object that decides _when_ to surface a control's existing errors.
 - [Smart search](https://koobiq.io/en/other/search-smart.md): Substring search works for simple queries, but it does not find a value whose query parts are separated by other characters.
 

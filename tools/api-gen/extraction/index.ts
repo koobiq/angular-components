@@ -8,7 +8,9 @@ import type {
     DeclarationSourceMetadata,
     EntryCollection,
     ModuleInfo,
-    PackageMetadata
+    PackageApiInfo,
+    PackageMetadata,
+    SubpackageConfig
 } from '../types';
 import { src } from '../utils';
 import { getExternalApiPages } from './external-pages';
@@ -73,11 +75,74 @@ const getModulePackagePaths = ({ moduleName, include, exclude }: ModuleInfo): st
     return src(join(BASE_PATH, moduleName, rule));
 };
 
+const matchesSourceDir = (
+    filePath: string | undefined,
+    moduleName: string,
+    parentPackage: string,
+    sourceDir: string,
+    basePath: string
+): boolean => {
+    if (!filePath) return false;
+
+    const normalized = filePath.replace(/\\/g, '/');
+    const segment = `${basePath}/${moduleName}/${parentPackage}/${sourceDir}/`;
+
+    return normalized.includes(`/${segment}`) || normalized.startsWith(segment);
+};
+
+/**
+ * Splits configured subdirectories of a parent entry point (such as `core/formatters/date`) into
+ * separate API packages while keeping their real import path (`entryPointPackage`). Each entry
+ * belongs to at most one subpackage and is removed from the parent package.
+ */
+export function splitSubpackages(
+    packagesApiInfo: PackageApiInfo[],
+    moduleName: string,
+    subpackages: readonly SubpackageConfig[] = [],
+    basePath: string = BASE_PATH
+): PackageApiInfo[] {
+    if (!subpackages.length) return packagesApiInfo;
+
+    return packagesApiInfo.flatMap((pkg): PackageApiInfo[] => {
+        const children = subpackages.filter(({ parentPackage }) => parentPackage === pkg.packageName);
+
+        if (!children.length) return [pkg];
+
+        const buckets = new Map<string, DocEntry[]>(children.map(({ packageName }) => [packageName, []]));
+        const remaining: DocEntry[] = [];
+
+        for (const entry of pkg.entries) {
+            const filePath = (entry as DocEntry & { source?: { filePath: string } }).source?.filePath;
+            const match = children.find(({ sourceDir }) =>
+                matchesSourceDir(filePath, moduleName, pkg.packageName, sourceDir, basePath)
+            );
+
+            if (match) {
+                buckets.get(match.packageName)!.push(entry);
+            } else {
+                remaining.push(entry);
+            }
+        }
+
+        return [
+            { ...pkg, entries: remaining },
+            ...children.map(({ packageName }) => ({
+                packageName,
+                entryPointPackage: pkg.packageName,
+                entries: buckets.get(packageName)!
+            }))
+        ];
+    });
+}
+
 /** The API of the packages, and where the declarations of Angular, its CDK and RxJS their types name are documented. */
 export function extractApiToJson(packages: ModuleInfo[]): {
     entryCollections: EntryCollection[];
     externalPages: Map<string, ExternalApiPage>;
 } {
+    const subpackagesByModule = new Map<string, readonly SubpackageConfig[]>(
+        packages.map(({ moduleName, subpackages }) => [moduleName, subpackages ?? []])
+    );
     const modules = packages.reduce<{ [moduleName: string]: PackageMetadata[] }>((res, current) => {
         res[current.moduleName] = getModulePackagePaths(current)
             .map((packagePath: string) => basename(packagePath))
@@ -154,14 +219,18 @@ export function extractApiToJson(packages: ModuleInfo[]): {
         ({ moduleName, packages }) =>
             ({
                 moduleName,
-                packagesApiInfo: packages.map(({ packageName, entries, classesMetadata, declarations }) => ({
-                    packageName,
-                    // A package's own declarations first: an unexported helper elsewhere may share an exported name.
-                    entries: updateEntries(entries, classesMetadata, entriesByName, metadataByName, {
-                        ...declarationsByName,
-                        ...declarations
-                    })
-                }))
+                packagesApiInfo: splitSubpackages(
+                    packages.map(({ packageName, entries, classesMetadata, declarations }) => ({
+                        packageName,
+                        // A package's own declarations first: an unexported helper elsewhere may share an exported name.
+                        entries: updateEntries(entries, classesMetadata, entriesByName, metadataByName, {
+                            ...declarationsByName,
+                            ...declarations
+                        })
+                    })),
+                    moduleName,
+                    subpackagesByModule.get(moduleName)
+                )
             }) as EntryCollection
     );
 

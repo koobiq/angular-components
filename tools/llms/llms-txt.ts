@@ -9,6 +9,7 @@ import { COMPONENT_GUIDE_FILE } from './component-guide';
 import { pageSummary } from './page-markdown';
 import {
     createExampleResolver,
+    getEntryPoint,
     getMarkdownUrl,
     getPageSource,
     getSiteUrl,
@@ -73,7 +74,7 @@ const getSummary = (item: DocsStructureItem, sources: LlmsPageSources): string |
 const renderItemLink = (item: DocsStructureItem, sources: LlmsPageSources): string => {
     const notes = [
         getSummary(item, sources),
-        item.hasApi && item.apiId ? `Entry point: \`@koobiq/components/${item.apiId}\`.` : null
+        item.hasApi && item.apiId ? `Entry point: \`${getEntryPoint(item.apiId)}\`.` : null
     ].filter(Boolean);
 
     return `- [${item.name.en}](${getMarkdownUrl(item)})${notes.length ? `: ${notes.join(' ')}` : ''}`;

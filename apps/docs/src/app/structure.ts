@@ -1266,7 +1266,7 @@ const structure: DocsStructure = makeStructure({
                     },
                     path: 'packages/components/core/formatters/date',
                     svgPreview: 'date',
-                    hasApi: false,
+                    hasApi: true,
                     apiId: 'date-formatter',
                     hasExamples: true
                 },
@@ -1288,7 +1288,7 @@ const structure: DocsStructure = makeStructure({
                         en: 'Forms'
                     },
                     svgPreview: 'forms',
-                    hasApi: false,
+                    hasApi: true,
                     apiId: 'forms',
                     hasExamples: false
                 },
@@ -1300,7 +1300,7 @@ const structure: DocsStructure = makeStructure({
                     },
                     path: 'packages/components/core/formatters/number',
                     svgPreview: 'number',
-                    hasApi: false,
+                    hasApi: true,
                     apiId: 'number-formatter',
                     hasExamples: false
                 },
