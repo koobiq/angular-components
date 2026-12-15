@@ -43,7 +43,11 @@ import { KbqAppSwitcherIconSanitizer } from './app-switcher-icon-sanitizer';
         </div>
 
         @if (toggle()) {
-            <div class="kbq-app-switcher-list-item__toggle" [class.kbq-expanded]="!collapsed()">
+            <div
+                class="kbq-app-switcher-list-item__toggle"
+                [class.kbq-app-switcher-list-item__toggle_inline]="!hasIcon()"
+                [class.kbq-expanded]="!collapsed()"
+            >
                 <i kbq-icon="kbq-chevron-down-s_16" aria-hidden="true" color="contrast-fade"></i>
             </div>
         }
@@ -88,6 +92,9 @@ export class KbqAppSwitcherListItem extends KbqDropdownItem {
      * re-parse the SVG each time.
      */
     protected readonly safeIcon = computed(() => this.iconSanitizer.sanitize(this.app().icon));
+
+    /** Whether the row renders a leading icon that the hover/focus toggle can replace in place. */
+    protected readonly hasIcon = computed(() => Boolean(this.safeIcon() || this.app().iconSrc));
 
     /** Toggles the group when this row is a group header; plain rows keep their link behaviour. */
     clickHandler(event: MouseEvent) {
