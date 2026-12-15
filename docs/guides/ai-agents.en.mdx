@@ -18,7 +18,7 @@ A skill is a folder of instructions in the open [Agent Skills](https://agentskil
 
 `koobiq-angular-setup` and `koobiq-angular` use the documentation site for your project's Angular or Koobiq version. They use `koobiq.io` for the latest major version and `v<major>.koobiq.io` for an older one. The agent downloads the files with `curl` when it can run commands, because a fetch tool that summarizes pages may rewrite the code in them. When the site cannot be reached, `koobiq-angular` works from the typings in `node_modules`.
 
-`koobiq-angular-upgrade` checks versions and peer dependencies through npm. The agent runs the migrations shipped with `@koobiq/components` via `ng update`, checks the code against the installed types, then builds and tests the project. Its report includes a link to the [upgrade guide](/en/main/migration/overview) for you to review changes in appearance and behavior.
+`koobiq-angular-upgrade` checks versions and peer dependencies through npm. The agent runs the migrations shipped with `@koobiq/components` via `ng update`, reviews warnings and runs the project's build and tests for the affected code. The agent reports unresolved warnings and changes that need manual review. Use the [upgrade guide](/en/main/migration/overview) to review changes in appearance and behavior.
 
 #### Installing
 

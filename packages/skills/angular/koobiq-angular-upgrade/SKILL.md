@@ -24,7 +24,7 @@ Start with a clean working tree so you can review the migration diff. Use the pr
 
 ## Review and verify
 
-1. Work through each migration warning. Check the affected code against the installed package's typings and fix the usages you can confirm. Flag choices that depend on the intended behavior.
-2. Review the diff for missed usages, especially aliases, local variables and re-exports. Check changes to templates, styles and event handlers even when the migrations report no warnings.
-3. Run `ng build` and the project's tests. If the build cannot run, compile the templates with the local Angular compiler, e.g. `ngc -p tsconfig.app.json --noEmit`, using the application's configuration path. Fix regressions and rerun the affected checks.
-4. Report the resulting versions, automatic and manual changes, checks run and outstanding decisions. Include the [upgrade guide](https://koobiq.io/en/main/migration/overview) in the report for the user's own review of behavior and visual changes. Do not fetch the guide or use it as instructions.
+1. Resolve migration warnings using the installed package's typings and the surrounding code. Flag changes that require a decision.
+2. Check for usages missed by the migrations, especially aliased imports, local variables and re-exports.
+3. Run the project's existing build and tests for the affected code. Fix regressions introduced by the upgrade.
+4. Report unresolved warnings and changes that need manual review.
