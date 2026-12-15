@@ -16,8 +16,8 @@ export const DOCS_SEO_DESCRIPTIONS = {
         "ru": "AG grid предназначен для работы с большими таблицами. Компонент поддерживает сортировку, виртуальную прокрутку, изменение ширины и порядка колонок. Основан на библиотеке ag-grid-angular."
     },
     "ai-agents": {
-        "en": "AI coding agents, such as Claude Code, Codex, Cursor or GitHub Copilot, build better UI with Koobiq when they read its documentation instead of guessing. Agent Skills teach them how to work with…",
-        "ru": "ИИ-агенты для разработки, такие как Claude Code, Codex, Cursor или GitHub Copilot, лучше строят интерфейсы на Koobiq, когда читают его документацию, а не угадывают. Навыки (Agent Skills) учат их…"
+        "en": "Koobiq provides tools for building user interfaces with AI coding agents. Agent Skills help agents set up and upgrade the library, choose components and use them. The MCP server provides access to…",
+        "ru": "Koobiq предоставляет инструменты для разработки интерфейсов с помощью ИИ-агентов. Навыки (Agent Skills) помогают подключать и обновлять библиотеку, выбирать компоненты и работать с ними. MCP-сервер…"
     },
     "alert": {
         "en": "Shows important information on a page. Can contain a hint, signal a status change, or indicate a problem.",
