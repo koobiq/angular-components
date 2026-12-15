@@ -659,6 +659,37 @@ test.describe('KbqScrollbar', () => {
             await expect(viewport.locator('kbq-scrollbar-track')).not.toBeAttached();
             await expect(viewport).not.toHaveClass(/kbq-scrollbar-viewport_native-scrollbar-hidden/);
         });
+
+        test('keeps the default cursor on styled scrollbar parts even when the host uses a text cursor', async ({
+            page
+        }) => {
+            const readScrollbarCursors = (locator: Locator) =>
+                locator.evaluate((el) => {
+                    el.style.cursor = 'text';
+
+                    return {
+                        scrollbar: getComputedStyle(el, '::-webkit-scrollbar').cursor,
+                        track: getComputedStyle(el, '::-webkit-scrollbar-track').cursor,
+                        thumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').cursor,
+                        corner: getComputedStyle(el, '::-webkit-scrollbar-corner').cursor
+                    };
+                });
+
+            const expected = {
+                scrollbar: 'default',
+                track: 'default',
+                thumb: 'default',
+                corner: 'default'
+            };
+
+            const hostCursors = await readScrollbarCursors(page.getByTestId('e2eNativeScrollbarSelf'));
+            const descendantCursors = await readScrollbarCursors(
+                page.getByTestId('e2eNativeScrollbarDescendantsNested')
+            );
+
+            expect(hostCursors).toEqual(expected);
+            expect(descendantCursors).toEqual(expected);
+        });
     });
 
     test.describe('E2eScrollbarPadding', () => {

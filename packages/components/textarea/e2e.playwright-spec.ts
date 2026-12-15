@@ -98,6 +98,60 @@ test.describe('KbqTextareaModule', () => {
 
             expect(rows).toBe(3);
         });
+
+        test('should keep the default arrow cursor on scrollbar parts instead of inheriting the textarea text cursor', async ({
+            page
+        }) => {
+            await page.goto('/E2eTextareaDefault');
+            const textarea = page.getByTestId('resizable_textarea');
+
+            await textarea.fill('line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8');
+            await expect
+                .poll(() =>
+                    textarea.evaluate((el: HTMLTextAreaElement) => ({
+                        overflowsY: el.scrollHeight > el.clientHeight,
+                        overflowY: getComputedStyle(el).overflowY,
+                        scrollbarWidth: getComputedStyle(el, '::-webkit-scrollbar').width
+                    }))
+                )
+                .toEqual({ overflowsY: true, overflowY: 'auto', scrollbarWidth: '14px' });
+
+            const readCursors = () =>
+                textarea.evaluate((el) => ({
+                    host: getComputedStyle(el).cursor,
+                    scrollbar: getComputedStyle(el, '::-webkit-scrollbar').cursor,
+                    track: getComputedStyle(el, '::-webkit-scrollbar-track').cursor,
+                    thumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').cursor,
+                    corner: getComputedStyle(el, '::-webkit-scrollbar-corner').cursor
+                }));
+
+            const expected = {
+                host: 'text',
+                scrollbar: 'default',
+                track: 'default',
+                thumb: 'default',
+                corner: 'default'
+            };
+
+            const box = (await textarea.boundingBox())!;
+            const scrollbarX = box.x + box.width - 7;
+            const scrollbarY = box.y + box.height / 2;
+
+            await page.mouse.move(scrollbarX, scrollbarY);
+            const hoveredCursors = await readCursors();
+
+            expect(hoveredCursors).toEqual(expected);
+
+            await page.mouse.down();
+
+            try {
+                const activeCursors = await readCursors();
+
+                expect(activeCursors).toEqual(expected);
+            } finally {
+                await page.mouse.up();
+            }
+        });
     });
 
     test.describe('E2eTextareaGrowBehavior', () => {
