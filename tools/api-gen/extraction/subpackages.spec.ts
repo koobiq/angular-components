@@ -41,21 +41,33 @@ describe(splitSubpackages.name, () => {
         );
 
         expect(
-            result.map(({ packageName, entryPointPackage, entries }) => ({
+            result.map(({ packageName, entryPointPackage, primaryExport, entries }) => ({
                 packageName,
                 entryPointPackage,
+                primaryExport,
                 names: entries.map(({ name }) => name)
             }))
         ).toEqual([
-            { packageName: 'button', entryPointPackage: undefined, names: ['KbqButton'] },
+            { packageName: 'button', entryPointPackage: undefined, primaryExport: undefined, names: ['KbqButton'] },
             {
                 packageName: 'core',
                 entryPointPackage: undefined,
+                primaryExport: undefined,
                 names: ['KbqFormattersModule', 'KbqDataSizePipe', 'KbqFormFieldControl', 'WithoutSource']
             },
-            { packageName: 'date-formatter', entryPointPackage: 'core', names: ['DateFormatter'] },
-            { packageName: 'forms', entryPointPackage: 'core', names: ['KbqFormsModule'] },
-            { packageName: 'number-formatter', entryPointPackage: 'core', names: ['KbqDecimalPipe'] }
+            {
+                packageName: 'date-formatter',
+                entryPointPackage: 'core',
+                primaryExport: 'KbqFormattersModule',
+                names: ['DateFormatter']
+            },
+            { packageName: 'forms', entryPointPackage: 'core', primaryExport: undefined, names: ['KbqFormsModule'] },
+            {
+                packageName: 'number-formatter',
+                entryPointPackage: 'core',
+                primaryExport: 'KbqFormattersModule',
+                names: ['KbqDecimalPipe']
+            }
         ]);
     });
 

@@ -126,9 +126,10 @@ export function splitSubpackages(
 
         return [
             { ...pkg, entries: remaining },
-            ...children.map(({ packageName }) => ({
+            ...children.map(({ packageName, primaryExport }) => ({
                 packageName,
                 entryPointPackage: pkg.packageName,
+                ...(primaryExport && { primaryExport }),
                 entries: buckets.get(packageName)!
             }))
         ];

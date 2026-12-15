@@ -221,7 +221,8 @@ export function getApiEntryPoint(
     moduleName: string,
     packageName: string,
     pages: ReadonlyMap<string, ApiEntryPage | ExternalApiPage> = new Map(),
-    entryPointPackage: string = packageName
+    entryPointPackage: string = packageName,
+    primaryExport?: string
 ): DocsApiEntryPoint {
     const path = `@koobiq/${moduleName}/${entryPointPackage}`;
     const tabId = `@koobiq/${moduleName}/${packageName}`;
@@ -233,7 +234,7 @@ export function getApiEntryPoint(
 
     return {
         path,
-        primaryExport: ngModule?.name,
+        primaryExport: ngModule?.name ?? primaryExport,
         groups: groupEntries(entries).map(({ group: { id, title }, entries: grouped }) => ({
             id,
             title,

@@ -961,21 +961,23 @@ describe('api manifest generation', () => {
         });
     });
 
-    it('preserves entryPointPackage for subpackages', () => {
+    it('preserves entryPointPackage and primaryExport for subpackages', () => {
         const [collection] = generateManifest([
             {
                 moduleName: 'components',
                 packagesApiInfo: [
                     {
-                        packageName: 'forms',
+                        packageName: 'date-formatter',
                         entryPointPackage: 'core',
-                        entries: [entry({ name: 'KbqFormsModule', entryType: EntryType.NgModule })]
+                        primaryExport: 'KbqFormattersModule',
+                        entries: [entry({ name: 'DateFormatter', entryType: EntryType.UndecoratedClass })]
                     }
                 ]
             }
         ]);
 
         expect(collection.packagesApiInfo[0].entryPointPackage).toBe('core');
+        expect(collection.packagesApiInfo[0].primaryExport).toBe('KbqFormattersModule');
     });
 });
 

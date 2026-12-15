@@ -22,9 +22,10 @@ export function generateManifest(apiCollections: EntryCollection[]): EntryCollec
 
     return apiCollections.map(({ moduleName, packagesApiInfo }: EntryCollection) => ({
         moduleName: moduleName,
-        packagesApiInfo: packagesApiInfo.map(({ packageName, entryPointPackage, entries }) => ({
+        packagesApiInfo: packagesApiInfo.map(({ packageName, entryPointPackage, primaryExport, entries }) => ({
             packageName,
             ...(entryPointPackage && { entryPointPackage }),
+            ...(primaryExport && { primaryExport }),
             entries: entries.filter(isPublic).map((entry) => ({
                 ...entry,
                 members: entry.members?.filter((member: MemberEntry) => isDocumentedMember(entry, member)) || []

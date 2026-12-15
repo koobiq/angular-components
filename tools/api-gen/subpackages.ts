@@ -6,9 +6,19 @@ import type { SubpackageConfig } from './types';
  * and the Markdown for agents resolve their real entry point through this list.
  */
 export const CORE_SUBPACKAGES: readonly SubpackageConfig[] = [
-    { packageName: 'date-formatter', parentPackage: 'core', sourceDir: 'formatters/date' },
+    {
+        packageName: 'date-formatter',
+        parentPackage: 'core',
+        sourceDir: 'formatters/date',
+        primaryExport: 'KbqFormattersModule'
+    },
     { packageName: 'forms', parentPackage: 'core', sourceDir: 'forms' },
-    { packageName: 'number-formatter', parentPackage: 'core', sourceDir: 'formatters/number' }
+    {
+        packageName: 'number-formatter',
+        parentPackage: 'core',
+        sourceDir: 'formatters/number',
+        primaryExport: 'KbqFormattersModule'
+    }
 ];
 
 const parentBySubpackage = new Map<string, string>(

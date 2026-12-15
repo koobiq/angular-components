@@ -6,6 +6,8 @@ export interface PackageApiInfo<T = DocEntry> {
     packageName: string;
     /** Real entry point subpath when this API tab documents a subset of another entry point (e.g. `core`). */
     entryPointPackage?: string;
+    /** Fallback NgModule name for the import line when the subpackage does not declare its own NgModule. */
+    primaryExport?: string;
     entries: T[];
 }
 
@@ -98,6 +100,8 @@ export interface SubpackageConfig {
     parentPackage: string;
     /** POSIX subdirectory path under the parent package (e.g. `'formatters/date'`). */
     sourceDir: string;
+    /** NgModule name to show in the API tab import line when the subpackage declares none of its own. */
+    primaryExport?: string;
 }
 
 export interface ModuleInfo {

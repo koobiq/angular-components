@@ -133,6 +133,20 @@ describe(getApiEntryPoint.name, () => {
         ]);
     });
 
+    it('falls back to the configured primaryExport when a subpackage declares no NgModule of its own', () => {
+        const dateFormatter = getApiEntryPoint(
+            [classEntry({ name: 'DateFormatter', entryType: EntryType.UndecoratedClass })],
+            'components',
+            'date-formatter',
+            new Map(),
+            'core',
+            'KbqFormattersModule'
+        );
+
+        expect(dateFormatter.path).toBe('@koobiq/components/core');
+        expect(dateFormatter.primaryExport).toBe('KbqFormattersModule');
+    });
+
     it('documents an entry with the reason it is deprecated, its description and its examples', () => {
         const [constant] = getEntries([
             entry({
