@@ -2688,6 +2688,19 @@ export class KbqSelect
         this.navigableOptions.reset(selectAllOption ? [selectAllOption, ...options] : options);
         this.navigableOptions.notifyOnChanges();
 
+        if (this.withVirtualScroll && this.keyManager.activeItem) {
+            const activeItem = this.keyManager.activeItem;
+
+            // Under virtual scroll the active option either left the rendered window (stale) or had its
+            // view recycled for another item (which resets `active` via `valueInput`). Drop it from the
+            // key manager so keyboard actions and `aria-activedescendant` do not target an offscreen or
+            // recycled option.
+            if (this.keyManager.isActiveItemStale() || !activeItem.active) {
+                activeItem.setInactiveStyles();
+                this.keyManager.updateActiveItem(-1);
+            }
+        }
+
         if (selectAllOptionAppeared && this.panelOpen) {
             this.highlightCorrectOption();
         }

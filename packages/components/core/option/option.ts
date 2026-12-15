@@ -11,6 +11,7 @@ import {
     inject,
     InjectionToken,
     input,
+    linkedSignal,
     type OnDestroy,
     signal,
     untracked,
@@ -234,7 +235,13 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
 
     // The selected state for `aria-selected`, apart from the one `kbq-selected` reads.
     private readonly ariaSelected = computed(() => this.selected);
-    private readonly activeState = signal(false);
+
+    // Reset when `value` changes so a view recycled by `cdk-virtual-scroll` does not carry
+    // `.kbq-active` onto the item that took its place.
+    private readonly activeState = linkedSignal({
+        source: () => this.valueInput(),
+        computation: () => false
+    });
     private mostRecentViewValue = '';
 
     /**

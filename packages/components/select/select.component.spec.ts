@@ -7756,6 +7756,123 @@ describe('KbqSelect', () => {
                 expect(isPlaceholderRendered(fixture)).toBe(true);
             });
         });
+
+        describe('active option under view recycling', () => {
+            it('should clear active state when the active option view is recycled on scroll', async () => {
+                const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
+                const instance = fixture.componentInstance;
+
+                await finishInit(fixture);
+
+                instance.select().open();
+                await finishInit(fixture);
+
+                const viewport = instance.select().virtualScrollViewport()!;
+                const initialRange = viewport.getRenderedRange();
+
+                expect(initialRange.end).toBeGreaterThan(0);
+
+                // Activate the first option (mirrors opening a select or hovering an option).
+                instance.select().keyManager.setFirstItemActive();
+                fixture.detectChanges();
+
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(1);
+
+                // Scroll past the initially rendered window so CdkVirtualForOf recycles the active option's view.
+                const nextStart = initialRange.end + 5;
+                const nextEnd = nextStart + (initialRange.end - initialRange.start);
+
+                viewport.setRenderedRange({ start: nextStart, end: nextEnd });
+                await finishInit(fixture);
+
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
+                expect(instance.select().keyManager.activeItem).toBeNull();
+                expect(instance.select().keyManager.activeItemIndex).toBe(-1);
+            });
+
+            it('should keep active state while the active option stays in the rendered range', async () => {
+                const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
+                const instance = fixture.componentInstance;
+
+                await finishInit(fixture);
+
+                instance.select().open();
+                await finishInit(fixture);
+
+                const viewport = instance.select().virtualScrollViewport()!;
+                const initialRange = viewport.getRenderedRange();
+                const targetOption = instance.select().options.toArray()[2];
+
+                instance.select().keyManager.setActiveItem(targetOption);
+                fixture.detectChanges();
+
+                expect(targetOption.active).toBe(true);
+
+                // Shift the rendered range while keeping index 2 rendered.
+                viewport.setRenderedRange({ start: 1, end: initialRange.end + 1 });
+                await finishInit(fixture);
+
+                expect(targetOption.active).toBe(true);
+                expect(instance.select().keyManager.activeItem).toBe(targetOption);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(1);
+            });
+
+            it('should allow activating a recycled option again via mouseenter after scroll', async () => {
+                const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
+                const instance = fixture.componentInstance;
+
+                await finishInit(fixture);
+
+                instance.select().open();
+                await finishInit(fixture);
+
+                const viewport = instance.select().virtualScrollViewport()!;
+                const initialRange = viewport.getRenderedRange();
+
+                instance.select().keyManager.setFirstItemActive();
+                fixture.detectChanges();
+
+                const nextStart = initialRange.end + 5;
+                const nextEnd = nextStart + (initialRange.end - initialRange.start);
+
+                viewport.setRenderedRange({ start: nextStart, end: nextEnd });
+                await finishInit(fixture);
+
+                const renderedOptions = overlayContainerElement.querySelectorAll<HTMLElement>('kbq-option');
+
+                dispatchFakeEvent(renderedOptions[0], 'mouseenter');
+                fixture.detectChanges();
+
+                const activeElements = overlayContainerElement.querySelectorAll('kbq-option.kbq-active');
+
+                expect(activeElements.length).toBe(1);
+                expect(activeElements[0]).toBe(renderedOptions[0]);
+                expect(instance.select().keyManager.activeItem).toBe(instance.select().options.first);
+            });
+
+            it('should clear active state when the active option leaves the rendered range without recycling', async () => {
+                testInstance.select().open();
+                await finishInit(fixture);
+
+                const viewport = testInstance.viewport();
+                const initialRange = viewport.getRenderedRange();
+
+                testInstance.select().keyManager.setFirstItemActive();
+                fixture.detectChanges();
+
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(1);
+
+                const nextStart = initialRange.end + 5;
+                const nextEnd = nextStart + (initialRange.end - initialRange.start);
+
+                viewport.setRenderedRange({ start: nextStart, end: nextEnd });
+                await finishInit(fixture);
+
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
+                expect(testInstance.select().keyManager.activeItem).toBeNull();
+                expect(testInstance.select().keyManager.activeItemIndex).toBe(-1);
+            });
+        });
     });
 
     describe('ErrorStateMatcher', () => {
