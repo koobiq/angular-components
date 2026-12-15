@@ -17,7 +17,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <div class="example-row">
-            <div class="kbq-form__label">{{ t().button }}</div>
+            <div class="kbq-form__label">{{ t().action }}</div>
             <kbq-form-field class="example-select-field">
                 <kbq-select [value]="selected">
                     @for (option of options; track option) {
@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
                     <kbq-select-footer>
                         <button type="button" kbq-select-footer-item>
                             <i kbq-icon="kbq-plus_16"></i>
-                            Button
+                            Action
                         </button>
                     </kbq-select-footer>
                 </kbq-select>
