@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Directionality } from '@angular/cdk/bidi';
 import {
     DOWN_ARROW,
@@ -17,6 +18,7 @@ import { Component, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
+import { compile } from 'sass';
 import {
     createKeyboardEvent,
     dispatchKeyboardEvent,
@@ -962,6 +964,43 @@ describe('KbqAppSwitcher', () => {
 
             expect(formField?.classList.contains('kbq-form-field_in-overlay')).toBe(true);
             expect(formField?.classList.contains('kbq-form-field_no-borders')).toBe(true);
+        });
+
+        it('moves search container vertical spacing into the clickable form-field container and focuses input on click', async () => {
+            trigger.show();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            const searchContainer = overlayContainerElement.querySelector<HTMLElement>(
+                '.kbq-app-switcher__search-container'
+            )!;
+            const formFieldContainer = searchContainer.querySelector<HTMLElement>('.kbq-form-field__container')!;
+            const input = searchContainer.querySelector<HTMLInputElement>('input.kbq-input')!;
+
+            const style = document.createElement('style');
+
+            style.textContent = compile(join(__dirname, 'app-switcher.scss')).css;
+            document.head.appendChild(style);
+
+            try {
+                const wrapperStyle = getComputedStyle(searchContainer);
+                const containerStyle = getComputedStyle(formFieldContainer);
+
+                // The former dead-zone padding-top on `.kbq-app-switcher__search-container` is removed
+                // and moved into `.kbq-form-field__container`, along with the gap above `<kbq-divider>`.
+                expect(wrapperStyle.paddingTop).toMatch(/^0(px)?$/);
+                expect(wrapperStyle.marginBottom).toBe('calc(var(--kbq-size-xxs) * -1)');
+                expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
+                expect(containerStyle.paddingBottom).toBe('var(--kbq-size-xxs)');
+            } finally {
+                style.remove();
+            }
+
+            input.blur();
+            formFieldContainer.click();
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(input);
         });
 
         it('shows empty state message when no apps match the search query', async () => {
