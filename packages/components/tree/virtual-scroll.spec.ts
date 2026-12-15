@@ -1579,4 +1579,64 @@ describe('Virtual scroll review regressions (nested tree, viewChange loop, custo
         expect(scrollToIndexSpy).toHaveBeenCalledWith(99);
         expect(tree.keyManager.activeItem?.data?.id).toBe('node-99');
     });
+
+    it('should not scroll back to top when highlighting a rendered virtual option before wrapper transform flushes', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 256 });
+        fixture.componentInstance.dataSource.data = buildLargeFlatItems(500);
+        fixture.detectChanges();
+        fixture.componentInstance.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const viewport = fixture.componentInstance.viewport();
+        const tree = fixture.componentInstance.tree();
+        const targetNode = fixture.componentInstance.treeControl.dataNodes[300]!;
+
+        tree.selectionModel.select(targetNode);
+        await scrollViewportToIndex(viewport, viewportEl, 300);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const contentWrapper = viewportEl.querySelector('.cdk-virtual-scroll-content-wrapper') as HTMLElement;
+        const targetOption = tree.renderedOptions.find((option) => option.data === targetNode)!;
+        const optionIndexInRange = 300 - viewport.getRenderedRange().start;
+        const offsetInsideWrapper = optionIndexInRange * 32;
+        const currentScrollTop = viewportEl.scrollTop;
+
+        // Simulate stale `translateY(0px)` before CDK's async `_doChangeDetection()` updates wrapper transform.
+        contentWrapper.getBoundingClientRect = () =>
+            ({
+                width: 320,
+                height: tree.renderedOptions.length * 32,
+                top: -currentScrollTop,
+                bottom: -currentScrollTop + tree.renderedOptions.length * 32,
+                left: 0,
+                right: 320,
+                x: 0,
+                y: -currentScrollTop,
+                toJSON: () => ({})
+            }) as DOMRect;
+        targetOption.getHostElement().getBoundingClientRect = () =>
+            ({
+                width: 320,
+                height: 32,
+                top: -currentScrollTop + offsetInsideWrapper,
+                bottom: -currentScrollTop + offsetInsideWrapper + 32,
+                left: 0,
+                right: 320,
+                x: 0,
+                y: -currentScrollTop + offsetInsideWrapper,
+                toJSON: () => ({})
+            }) as DOMRect;
+
+        const scrollToOffsetSpy = vi.spyOn(viewport, 'scrollToOffset');
+
+        tree.highlightSelectedOption();
+
+        expect(scrollToOffsetSpy).not.toHaveBeenCalled();
+        expect(viewportEl.scrollTop).toBe(currentScrollTop);
+    });
 });

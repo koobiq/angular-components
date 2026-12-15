@@ -2445,6 +2445,32 @@ export class KbqTreeSelection<T = any, K = T>
             const viewportRect = viewport.elementRef.nativeElement.getBoundingClientRect();
 
             if (optionRect.height > 0 && viewportRect.height > 0) {
+                const contentWrapper = this.elementRef.nativeElement.parentElement;
+                const contentOffset = viewport.getOffsetToRenderedContentStart();
+
+                if (contentWrapper && contentOffset !== null) {
+                    const wrapperRect = contentWrapper.getBoundingClientRect();
+
+                    if (wrapperRect.height > 0) {
+                        // `renderedRangeStream` renders new rows synchronously while `CdkVirtualScrollViewport`
+                        // flushes `.cdk-virtual-scroll-content-wrapper`'s `transform` asynchronously on the next
+                        // change detection pass. Measuring relative to the wrapper cancels out any stale transform
+                        // and anchors the row to CDK's logical content offset instead.
+                        const optionTop = contentOffset + (optionRect.top - wrapperRect.top);
+                        const optionBottom = contentOffset + (optionRect.bottom - wrapperRect.top);
+                        const scrollOffset = viewport.measureScrollOffset();
+                        const viewportSize = viewport.elementRef.nativeElement.clientHeight || viewportRect.height;
+
+                        if (optionTop < scrollOffset) {
+                            viewport.scrollToOffset(Math.max(0, optionTop));
+                        } else if (optionBottom > scrollOffset + viewportSize) {
+                            viewport.scrollToOffset(Math.max(0, optionBottom - viewportSize));
+                        }
+
+                        return;
+                    }
+                }
+
                 if (optionRect.top < viewportRect.top) {
                     viewport.scrollToOffset(
                         Math.max(0, viewport.measureScrollOffset() - (viewportRect.top - optionRect.top))
