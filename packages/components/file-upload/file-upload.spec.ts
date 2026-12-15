@@ -41,6 +41,7 @@ import {
 } from '@koobiq/components/core';
 import { kbqFormFieldDefaultOptionsProvider, KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqProgressSpinner } from '@koobiq/components/progress-spinner';
+import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import {
     type KbqDropzoneData,
     KbqFileUploadEmptyState,
@@ -732,6 +733,21 @@ describe(KbqMultipleFileUploadComponent.name, () => {
                 expect(component.files).toHaveLength(1);
                 expect(filesChangeSpy).not.toHaveBeenCalled();
             });
+        });
+    });
+
+    describe('remove button tooltip', () => {
+        it('should expose localized tooltip text on the remove button', () => {
+            addFiles(fixture, component.fileUpload(), [FILE_NAME]);
+
+            const removeButton = fixture.debugElement.query(By.css(`.kbq-file-upload__action`));
+
+            expect(removeButton.injector.get(KbqTooltipTrigger).content).toBe(
+                ruRULocaleData.fileUpload.multiple.remove
+            );
+            expect(removeButton.nativeElement.getAttribute('aria-label')).toBe(
+                `${ruRULocaleData.a11y.remove} ${FILE_NAME}`
+            );
         });
     });
 
@@ -1808,6 +1824,18 @@ describe(KbqSingleFileUploadComponent.name, () => {
             await vi.runOnlyPendingTimersAsync();
 
             expect(document.activeElement).toBe(component.fileUpload().input!.nativeElement);
+        });
+    });
+
+    describe('remove button tooltip', () => {
+        it('should expose localized tooltip text on the remove button', () => {
+            dispatchEvent(component.fileUpload().input!.nativeElement, getMockedChangeEvent(FILE_NAME));
+            fixture.detectChanges();
+
+            const removeButton = fixture.debugElement.query(By.css(`.kbq-file-upload__action`));
+
+            expect(removeButton.injector.get(KbqTooltipTrigger).content).toBe(ruRULocaleData.fileUpload.single.remove);
+            expect(removeButton.nativeElement.getAttribute('aria-label')).toBe(ruRULocaleData.a11y.remove);
         });
     });
 

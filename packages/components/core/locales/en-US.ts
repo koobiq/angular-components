@@ -55,7 +55,8 @@ export const enUSLocaleData = {
             captionTextWithFolder: 'Drag here or {{ browseLink }} or {{ browseLinkFolderMixed }}',
             browseLink: 'choose file',
             browseLinkFolder: 'choose folder',
-            browseLinkFolderMixed: 'folder'
+            browseLinkFolderMixed: 'folder',
+            remove: 'Delete'
         },
         multiple: {
             captionText: 'or {{ browseLink }}',
@@ -66,7 +67,8 @@ export const enUSLocaleData = {
             browseLink: 'choose files',
             browseLinkFolder: 'choose folder',
             browseLinkFolderMixed: 'folder',
-            title: 'Drag here'
+            title: 'Drag here',
+            remove: 'Delete'
         }
     },
     codeBlock: {

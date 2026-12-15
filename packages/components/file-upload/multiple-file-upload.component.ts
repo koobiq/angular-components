@@ -39,6 +39,7 @@ import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
 import { KbqListModule } from '@koobiq/components/list';
 import { KbqProgressSpinnerModule, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
 import { KbqScrollbar } from '@koobiq/components/scrollbar';
+import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { type KbqDropzoneData, KbqFileUploadEmptyState, KbqFullScreenDropzoneService } from './dropzone';
 import {
     type KbqFile,
@@ -66,6 +67,7 @@ export const KBQ_MULTIPLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqMultipleFileUplo
         NgTemplateOutlet,
         KbqFileDropDirective,
         KbqIconButton,
+        KbqTooltipTrigger,
         KbqIcon,
         KbqListModule,
         KbqDataSizePipe,
