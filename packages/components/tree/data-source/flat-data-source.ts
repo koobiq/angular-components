@@ -222,8 +222,15 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
      * Replaces a single flattened node without re-flattening the tree, preserving its expanded state
      * even when the tree control has no `trackBy`.
      *
+     * Does not patch the nested `data` source: a subsequent write to `data` rebuilds the flattened list
+     * from the nested tree. The replacement must be a new object reference, otherwise the tree differ
+     * and `OnPush` views will not re-render the row.
+     *
+     * Does not rewire `parent` back-references stored on other flattened nodes (for example, captured from
+     * `transformFunction`): use `treeControl.getParents()` instead of walking `node.parent`.
+     *
      * @param target The flattened node to replace, or a predicate that matches it.
-     * @param updater The replacement node, or a function that derives it from the matched node.
+     * @param updater The replacement node, or a function that derives a new node object from the matched node.
      * @returns `true` when the node was found and updated, `false` otherwise.
      */
     updateNode(target: F | ((node: F) => boolean), updater: F | ((node: F) => F)): boolean {
