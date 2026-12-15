@@ -1,6 +1,6 @@
 import { type CollectionViewer, DataSource, type SelectionChange } from '@angular/cdk/collections';
 import { signal } from '@angular/core';
-import { BehaviorSubject, map, merge, type Observable, take } from 'rxjs';
+import { BehaviorSubject, filter, map, merge, type Observable, take, tap } from 'rxjs';
 import type { FlatTreeControl } from '../control/flat-tree-control';
 import type { TreeControl } from '../control/tree-control';
 
@@ -149,6 +149,7 @@ enum KbqTreeDataSourceChangeTypes {
  */
 export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     private readonly _data = signal<T[]>([]);
+    private updatingNode = false;
 
     flattenedData = new BehaviorSubject<F[]>([]);
     expandedData = new BehaviorSubject<F[]>([]);
@@ -186,12 +187,22 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     connect(_collectionViewer: CollectionViewer): Observable<F[]> {
         return merge(
             this.treeControl.expansionModel.changed.pipe(
+                filter(() => !this.updatingNode),
                 map((value) => ({ type: KbqTreeDataSourceChangeTypes.Expansion, value }))
             ),
             this.treeControl.filterModel.changed.pipe(
+                filter(() => !this.updatingNode),
                 map(() => ({ type: KbqTreeDataSourceChangeTypes.Filter, value: this.treeControl.filterModel.selected }))
             ),
-            this.flattenedData
+            this.flattenedData.pipe(
+                filter(() => !this.updatingNode),
+                tap((nodes) => {
+                    // Keep `dataNodes` in sync when a consumer pushes to `flattenedData` directly.
+                    if (this.treeControl.dataNodes !== nodes) {
+                        this.treeControl.dataNodes = nodes;
+                    }
+                })
+            )
         ).pipe(
             map((changeObj: any): any => {
                 if (changeObj.type === KbqTreeDataSourceChangeTypes.Filter) {
@@ -205,6 +216,79 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
                 return this.expansionHandler(changeObj.value);
             })
         );
+    }
+
+    /**
+     * Replaces a single flattened node without re-flattening the tree, preserving its expanded state
+     * even when the tree control has no `trackBy`.
+     *
+     * @param target The flattened node to replace, or a predicate that matches it.
+     * @param updater The replacement node, or a function that derives it from the matched node.
+     * @returns `true` when the node was found and updated, `false` otherwise.
+     */
+    updateNode(target: F | ((node: F) => boolean), updater: F | ((node: F) => F)): boolean {
+        const current = this.flattenedData.value;
+        const index =
+            typeof target === 'function' ? current.findIndex(target as (node: F) => boolean) : current.indexOf(target);
+
+        if (index === -1) {
+            return false;
+        }
+
+        const previousNode = current[index]!;
+        const nextNode = typeof updater === 'function' ? (updater as (node: F) => F)(previousNode) : updater;
+        const nextFlattened = current.slice();
+
+        nextFlattened[index] = nextNode;
+        this.treeControl.dataNodes = nextFlattened;
+
+        const previousKey = this.expansionKey(previousNode);
+        const nextKey = this.expansionKey(nextNode);
+
+        if (this.treeControl.hasActiveFilter) {
+            // Suppress intermediate emissions from `connect()` so the active filter stays intact.
+            this.updatingNode = true;
+
+            try {
+                if (previousKey !== nextKey) {
+                    this.replaceExpansionKey(previousKey, nextKey);
+                    this.replacePreFilterExpansionKey(previousKey, nextKey);
+                }
+
+                this.flattenedData.next(nextFlattened);
+            } finally {
+                this.updatingNode = false;
+            }
+
+            if (previousNode !== nextNode && this.treeControl.filterModel.isSelected(previousNode)) {
+                const nextFiltered = this.treeControl.filterModel.selected.map((node) =>
+                    node === previousNode ? nextNode : node
+                );
+
+                // `setSelection` preserves existing Set entries and appends new ones, which would move the
+                // replaced node out of depth-first order. Clearing silently first keeps the order intact.
+                this.treeControl.filterModel.clear(false);
+                this.treeControl.filterModel.select(...nextFiltered);
+            }
+
+            return true;
+        }
+
+        if (previousKey !== nextKey) {
+            // Transfer expansion atomically while suppressing `connect()`, then emit once through `flattenedData`
+            // so the branch never flashes collapsed and its child views are kept intact.
+            this.updatingNode = true;
+
+            try {
+                this.replaceExpansionKey(previousKey, nextKey);
+            } finally {
+                this.updatingNode = false;
+            }
+        }
+
+        this.flattenedData.next(nextFlattened);
+
+        return true;
     }
 
     filterHandler(): F[] {
@@ -223,5 +307,31 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
 
     disconnect() {
         // no op
+    }
+
+    private expansionKey(node: F): K {
+        return this.treeControl.trackBy ? this.treeControl.trackBy(node) : (node as unknown as K);
+    }
+
+    private replaceExpansionKey(previousKey: K, nextKey: K): void {
+        if (!this.treeControl.expansionModel.isSelected(previousKey)) {
+            return;
+        }
+
+        this.treeControl.expansionModel.setSelection(
+            ...this.treeControl.expansionModel.selected.map((key) => (key === previousKey ? nextKey : key))
+        );
+    }
+
+    private replacePreFilterExpansionKey(previousKey: K, nextKey: K): void {
+        const index = this.treeControl.expandedItemsBeforeFiltration.indexOf(previousKey);
+
+        if (index === -1) {
+            return;
+        }
+
+        this.treeControl.expandedItemsBeforeFiltration = this.treeControl.expandedItemsBeforeFiltration.map((key) =>
+            key === previousKey ? nextKey : key
+        );
     }
 }

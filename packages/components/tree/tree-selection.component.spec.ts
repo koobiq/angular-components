@@ -18,6 +18,7 @@ import {
     UP_ARROW
 } from '@angular/cdk/keycodes';
 import {
+    ChangeDetectionStrategy,
     Component,
     type DebugElement,
     Directive,
@@ -7484,5 +7485,225 @@ describe('KbqTreeSelection with rows that share a value', () => {
 
         expect(getNodes(fixture.nativeElement).length).toBe(8);
         expect(keyboardRows()).toEqual(getNodes(fixture.nativeElement));
+    });
+});
+
+interface DynamicIconNode {
+    id: string;
+    name: string;
+    icon: string;
+    children?: DynamicIconNode[];
+}
+
+interface DynamicIconFlatNode {
+    id: string;
+    name: string;
+    icon: string;
+    level: number;
+    expandable: boolean;
+}
+
+const buildDynamicIconData = (): DynamicIconNode[] => [
+    {
+        id: 'docs',
+        name: 'Documents',
+        icon: 'folder',
+        children: [
+            { id: 'draft', name: 'Draft', icon: 'file' },
+            { id: 'report', name: 'Report', icon: 'file' }
+        ]
+    },
+    { id: 'notes', name: 'Notes', icon: 'file' }
+];
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                <span class="node-icon">{{ node.icon }}</span>
+                <span class="node-name">{{ node.name }}</span>
+            </kbq-tree-option>
+            <kbq-tree-option *kbqTreeNodeDef="let node; when: hasChild" kbqTreeNodePadding>
+                <kbq-tree-node-toggle [node]="node" />
+                <span class="node-icon">{{ node.icon }}</span>
+                <span class="node-name">{{ node.name }}</span>
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class OnPushTreeWithDynamicIcon {
+    readonly tree = viewChild.required<KbqTreeSelection<DynamicIconFlatNode>>(KbqTreeSelection);
+
+    readonly treeControl = new FlatTreeControl<DynamicIconFlatNode>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name
+    );
+    readonly dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<DynamicIconNode, DynamicIconFlatNode>(
+            (node, level) => ({
+                id: node.id,
+                name: node.name,
+                icon: node.icon,
+                level,
+                expandable: !!node.children?.length
+            }),
+            (node) => node.level,
+            (node) => node.expandable,
+            (node) => node.children
+        ),
+        buildDynamicIconData()
+    );
+
+    protected hasChild(_: number, node: DynamicIconFlatNode): boolean {
+        return node.expandable;
+    }
+}
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                <span class="node-icon">{{ node.icon }}</span>
+                <span class="node-name">{{ node.name }}</span>
+            </kbq-tree-option>
+            <kbq-tree-option *kbqTreeNodeDef="let node; when: hasChild" kbqTreeNodePadding>
+                <kbq-tree-node-toggle [node]="node" />
+                <span class="node-icon">{{ node.icon }}</span>
+                <span class="node-name">{{ node.name }}</span>
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class OnPushKeyedTreeWithDynamicIcon {
+    readonly tree = viewChild.required<KbqTreeSelection<DynamicIconFlatNode, string>>(KbqTreeSelection);
+
+    readonly treeControl = new FlatTreeControl<DynamicIconFlatNode, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<DynamicIconNode, DynamicIconFlatNode>(
+            (node, level) => ({
+                id: node.id,
+                name: node.name,
+                icon: node.icon,
+                level,
+                expandable: !!node.children?.length
+            }),
+            (node) => node.level,
+            (node) => node.expandable,
+            (node) => node.children
+        ),
+        buildDynamicIconData()
+    );
+
+    protected hasChild(_: number, node: DynamicIconFlatNode): boolean {
+        return node.expandable;
+    }
+}
+
+describe('KbqTreeSelection node updates', () => {
+    it('should re-render an updated node field in an OnPush host without collapsing it or recreating children', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushTreeWithDynamicIcon);
+        const component = fixture.componentInstance;
+        const options = (): KbqTreeOption<DynamicIconFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<DynamicIconFlatNode>);
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const docsNode = component.treeControl.dataNodes.find((node) => node.id === 'docs')!;
+
+        component.treeControl.expand(docsNode);
+        component.tree().selectionModel.select(docsNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(options().length).toBe(4);
+        const childBefore = options()[1];
+
+        expect(options()[0].getHostElement().querySelector('.node-icon')?.textContent?.trim()).toBe('folder');
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'docs',
+            (node) => ({ ...node, icon: 'folder-alert' })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const updatedOptions = options();
+
+        expect(updatedOptions.length).toBe(4);
+        expect(updatedOptions[0].getHostElement().querySelector('.node-icon')?.textContent?.trim()).toBe(
+            'folder-alert'
+        );
+        expect(updatedOptions[0].isExpanded).toBe(true);
+        // Child views were not destroyed and recreated because the branch never collapsed.
+        expect(updatedOptions[1]).toBe(childBefore);
+        // Selection followed the replacement node by value.
+        expect(updatedOptions[0].selected).toBe(true);
+    });
+
+    it('should re-render an updated node field in place when trackBy is configured on an OnPush host', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushKeyedTreeWithDynamicIcon);
+        const component = fixture.componentInstance;
+        const options = (): KbqTreeOption<DynamicIconFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<DynamicIconFlatNode>);
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const docsNode = component.treeControl.dataNodes.find((node) => node.id === 'docs')!;
+
+        component.treeControl.expand(docsNode);
+        component.tree().selectionModel.select(docsNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const docsOptionBefore = options()[0];
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'docs',
+            (node) => ({ ...node, icon: 'folder-alert' })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const updatedOptions = options();
+
+        expect(updatedOptions.length).toBe(4);
+        // Same option instance reused in place.
+        expect(updatedOptions[0]).toBe(docsOptionBefore);
+        expect(updatedOptions[0].getHostElement().querySelector('.node-icon')?.textContent?.trim()).toBe(
+            'folder-alert'
+        );
+        expect(updatedOptions[0].isExpanded).toBe(true);
+        expect(updatedOptions[0].selected).toBe(true);
     });
 });

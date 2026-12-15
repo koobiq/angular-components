@@ -265,6 +265,7 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     filterHandler(): F[];
     // (undocumented)
     flattenedData: BehaviorSubject<F[]>;
+    updateNode(target: F | ((node: F) => boolean), updater: F | ((node: F) => F)): boolean;
 }
 
 // @public
