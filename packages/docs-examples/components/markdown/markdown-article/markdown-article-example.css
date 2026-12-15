@@ -1,0 +1,3 @@
+:host ::ng-deep img[alt='image-with-custom-width'] {
+    width: 50%;
+}

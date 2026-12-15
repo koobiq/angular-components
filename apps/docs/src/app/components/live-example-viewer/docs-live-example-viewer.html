@@ -79,5 +79,5 @@
 </div>
 
 @if (isSourceShown() && files.length > 0) {
-    <kbq-code-block [files]="files" [filled]="true" [lineNumbers]="true" />
+    <kbq-code-block [files]="codeFiles()" [filled]="true" [lineNumbers]="true" />
 }

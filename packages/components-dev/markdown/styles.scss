@@ -1,4 +1,6 @@
 dev-app {
     display: block;
-    max-width: 608px;
+    box-sizing: border-box;
+    max-width: 1396px;
+    padding: var(--kbq-size-xxl);
 }

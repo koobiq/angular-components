@@ -16,7 +16,52 @@
     }
 
     display: block;
+    min-width: 0;
     overflow-x: auto;
+    overflow-wrap: anywhere;
+
+    &.kbq-markdown_big {
+        $standalone: 'pre, blockquote, figure, kbq-alert, .kbq-alert, [role="alert"], .kbq-markdown__output > img';
+        $image-wrapper: ':is(p, figure)';
+        $block: ':is(#{$standalone}, p:has(> img:only-child, > img:first-child + em:last-child))';
+
+        width: 100%;
+        container: kbq-markdown / inline-size;
+
+        .kbq-markdown__h5:has(+ h6) {
+            margin-bottom: 6px;
+        }
+
+        #{$block} + #{$block} {
+            margin-block-start: var(--kbq-size-xxl);
+        }
+
+        #{$block} + #{$image-wrapper} > img:only-child,
+        #{$image-wrapper}:has(+ :is(#{$standalone}), + #{$image-wrapper} > img:only-child) > img:only-child,
+        .kbq-markdown__output > img:has(+ :is(#{$standalone}), + #{$image-wrapper} > img:only-child),
+        .kbq-markdown__output > #{$block} + img {
+            display: block;
+        }
+    }
+
+    :is(
+        .kbq-markdown__h1,
+        .kbq-markdown__h2,
+        .kbq-markdown__h3,
+        .kbq-markdown__h4,
+        .kbq-markdown__h5,
+        .kbq-markdown__h6
+    ):has(+ :is(h1, h2, h3, h4, h5, h6)) {
+        margin-bottom: var(--kbq-markdown-heading-pair-gap);
+    }
+
+    .kbq-markdown__h1:has(+ h2) {
+        margin-bottom: 6px;
+    }
+
+    :is(pre, blockquote, figure, .kbq-markdown__table-scroll) + :is(h1, h2, h3, h4, h5, h6) {
+        margin-top: calc(var(--kbq-markdown-internal-body-line-height) + 8px);
+    }
 
     .kbq-markdown__input {
         display: none;
@@ -70,18 +115,17 @@
 
     .kbq-markdown__ol {
         display: grid;
-        grid-template-columns: minmax(var(--kbq-size-xxl, 0px), max-content) minmax(0, 1fr);
+        grid-template-columns: max-content minmax(0, 1fr);
         padding: 0;
         list-style: decimal outside;
 
-        // Reserve a leading inset plus the full native marker, including its trailing space.
+        // Size the column from the native counter, including its trailing space.
         &::after {
             content: counter(list-item) '. ';
 
             grid-area: 1 / 1;
 
             height: 0;
-            padding-inline-start: var(--kbq-size-s);
 
             white-space: pre;
             font-variant-numeric: tabular-nums;
@@ -101,6 +145,11 @@
     }
 
     .kbq-markdown__blockquote {
+        @include squircle.kbq-squircle(
+            var(--kbq-markdown-code-size-border-radius),
+            border-top-right-radius border-bottom-right-radius
+        );
+
         margin-top: var(--kbq-markdown-blockquote-size-margin-top);
         margin-right: 0;
         margin-bottom: var(--kbq-markdown-blockquote-size-margin-bottom);
@@ -111,9 +160,33 @@
         border-left-width: var(--kbq-markdown-blockquote-size-line-width);
     }
 
-    .kbq-markdown__blockquote > .kbq-markdown__p {
+    .kbq-markdown__blockquote > :first-child {
         margin-top: 0;
+    }
+
+    .kbq-markdown__blockquote > :last-child {
         margin-bottom: 0;
+    }
+
+    .kbq-markdown__li > :is(ul, ol) {
+        margin-block: var(--kbq-markdown-list-size-item-margin-bottom) 0;
+    }
+
+    .kbq-markdown__li > :is(ul, ol) > li:last-child {
+        margin-bottom: 0;
+    }
+
+    .kbq-markdown__li > p:first-child {
+        margin-top: 0;
+    }
+
+    .kbq-markdown__li > p:last-child {
+        margin-bottom: 0;
+    }
+
+    .kbq-markdown__li > p:has(+ :is(p, ul, ol)),
+    .kbq-markdown__li > p + p {
+        margin-block: var(--kbq-markdown-list-size-item-margin-bottom);
     }
 
     .kbq-markdown__pre {
@@ -131,8 +204,10 @@
     }
 
     .kbq-markdown__code:not(.kbq-markdown__pre > .kbq-markdown__code) {
+        --kbq-markdown-code-size-border-radius: 4px;
+
         padding: var(--kbq-markdown-code-size-inline-padding);
-        white-space: nowrap;
+        white-space: break-spaces;
     }
 
     .kbq-markdown__img {
@@ -145,6 +220,33 @@
             margin-top: var(--kbq-markdown-image-size-caption-margin-top);
             margin-bottom: var(--kbq-markdown-image-size-caption-margin-bottom);
         }
+    }
+
+    figure,
+    .kbq-markdown__p:has(> img:first-child + em:last-child) {
+        margin-block: var(--kbq-markdown-code-size-multiline-margin-top)
+            var(--kbq-markdown-code-size-multiline-margin-bottom);
+        margin-inline: 0;
+
+        > img {
+            display: block;
+            margin: 0;
+        }
+    }
+
+    figure > figcaption {
+        margin-top: var(--kbq-markdown-image-size-caption-margin-top);
+        color: var(--kbq-markdown-image-caption-text);
+    }
+
+    .kbq-markdown__table-scroll {
+        max-width: 100%;
+        margin-bottom: var(--kbq-markdown-table-size-margin-bottom);
+        // Reserve room for the hover track so that it does not cover the last row.
+        padding-block-end: calc(var(--kbq-scrollbar-track-size, 14px) + var(--kbq-size-xxs));
+        overflow-x: auto;
+
+        overflow-wrap: normal;
     }
 
     .kbq-markdown__hr {
@@ -162,7 +264,7 @@
         border-collapse: collapse;
 
         max-width: 100%;
-        margin-bottom: var(--kbq-markdown-table-size-margin-bottom);
+        margin-bottom: 0;
         overflow-x: auto;
 
         td {
@@ -172,7 +274,54 @@
         th,
         td {
             padding: var(--kbq-markdown-table-size-padding);
+            padding-block: var(--kbq-markdown-table-cell-padding-block);
             font-weight: 400;
+        }
+    }
+
+    .kbq-markdown__table > thead > tr:last-child > :is(th, td) {
+        padding-bottom: var(--kbq-markdown-table-header-padding-end);
+    }
+
+    .kbq-markdown__table > thead + tbody > tr:first-child > :is(th, td) {
+        padding-top: var(--kbq-markdown-table-first-row-padding-start);
+    }
+
+    .kbq-markdown__hot-key {
+        display: inline-flex;
+        font: inherit;
+        white-space: nowrap;
+    }
+
+    .kbq-markdown__hot-key-button {
+        @include squircle.kbq-squircle(4px);
+
+        position: relative;
+
+        display: inline-block;
+
+        box-sizing: border-box;
+        min-width: 20px;
+        margin-inline: 2px;
+        padding-inline: 4px;
+
+        font: inherit;
+        text-align: center;
+
+        color: var(--kbq-foreground-contrast);
+        border: none;
+
+        &::before {
+            content: '';
+
+            position: absolute;
+            inset: 1px -1px 0;
+
+            border: 1px solid var(--kbq-line-contrast-fade);
+            border-radius: inherit;
+            corner-shape: inherit;
+
+            pointer-events: none;
         }
     }
 
@@ -199,4 +348,8 @@
             padding-right: 0;
         }
     }
+}
+
+.kbq-markdown-table-full-width .kbq-markdown__table {
+    inline-size: 100%;
 }

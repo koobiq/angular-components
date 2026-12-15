@@ -2,11 +2,13 @@ import type { Translations } from '@koobiq/docs-examples/i18n';
 
 /** Markdown source of the examples, keyed by example. */
 export interface ExampleTranslation {
+    sizeLabel: string;
     headersCombinations: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
+        sizeLabel: 'Размер статьи',
         headersCombinations: `## Система защиты данных
 ### Уровни безопасности
 #### Типы угроз
@@ -18,6 +20,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
 Мониторинг происходит в реальном времени. Несколько инцидентов формируют единую картину угроз. Новые события отображаются в журнале безопасности. Если угроз много, критические выделяются с приоритетом. Чаще всего атаки обнаруживаются автоматически, но администратор может запустить ручную проверку.`
     },
     default: {
+        sizeLabel: 'Article size',
         headersCombinations: `## Data Protection System
 ### Security Levels
 #### Threat Types

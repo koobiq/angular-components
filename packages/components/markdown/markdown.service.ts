@@ -22,25 +22,39 @@ export class KbqMarkdownService {
     }
 
     private transform(htmlContent: string): string {
-        let transformed = htmlContent;
+        // Match complete HTML tokens so a quoted attribute cannot be mistaken for a table boundary.
+        return htmlContent.replace(
+            /<!--[\s\S]*?-->|<(script|style)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi,
+            (token: string) => {
+                const tag = /^<(\/?)([\w:-]+)/.exec(token);
 
-        MARKDOWN_TAGS_TO_CLASS_ALIAS.forEach((tag) => {
-            transformed = transformed.replace(
-                // The whole tag name: `<a` must not take `<abbr>` or `<aside>` for a link
-                new RegExp(`<${tag}(?=[\\s/>])`, 'g'),
-                () => `<${tag} class="${CLASS_PREFIX}__${tag}"`
-            );
-        });
+                if (!tag || /^(script|style)$/i.test(tag[2]!)) {
+                    return token;
+                }
 
-        MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS.forEach((tag) => {
-            transformed = transformed.replace(
-                // `\\s`, because a template literal eats the backslash first: `\s` would reach the
-                // constructor as a bare `s` and match `<pss>` rather than `<p >`.
-                new RegExp(`<${tag}\\s*>`, 'g'),
-                (_match: string) => `<${tag} class="${CLASS_PREFIX}__${tag}">`
-            );
-        });
+                const name = tag[2]!.toLowerCase();
 
-        return transformed;
+                if (tag[1]) {
+                    return name === 'table' ? `${token}</div>` : token;
+                }
+
+                const attributes = token
+                    .slice(tag[0].length)
+                    .matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g);
+                const hasTabindex = [...attributes].some((attribute) => attribute[1]!.toLowerCase() === 'tabindex');
+                const wholeAlias = MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS.includes(name) && /^<\w+\s*>$/.test(token);
+                let result = wholeAlias
+                    ? `<${name} class="${CLASS_PREFIX}__${name}">`
+                    : MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(name)
+                      ? token.replace(/^<[\w:-]+/, `$& class="${CLASS_PREFIX}__${name}"`)
+                      : token;
+
+                if (name === 'pre' && !hasTabindex) {
+                    result = result.replace(/>$/, ' tabindex="0">');
+                }
+
+                return name === 'table' ? `<div class="${CLASS_PREFIX}__table-scroll" tabindex="0">${result}` : result;
+            }
+        );
     }
 }

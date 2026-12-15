@@ -8,6 +8,63 @@ describe(KbqMarkdownService.name, () => {
         service = TestBed.inject(KbqMarkdownService);
     });
 
+    it.each(['</table >', '</TABLE>'])('keeps content after a raw table outside its scroll wrapper: %s', (closing) => {
+        const host = document.createElement('div');
+
+        host.innerHTML = service.parseToHtml(
+            `<table data-note="</table>"><tr><td>Cell</td></tr>${closing}\n\nAfter table.`
+        );
+
+        expect(host.querySelector('table')!.getAttribute('data-note')).toBe('</table>');
+        expect(host.querySelector('p')!.parentElement).toBe(host);
+        expect(host.querySelectorAll('.kbq-markdown__table-scroll')).toHaveLength(1);
+    });
+
+    it('renders standard Markdown tables inside a full-width wrapper without capturing the next table', () => {
+        const host = document.createElement('div');
+
+        host.innerHTML = service.parseToHtml(
+            '<div class="kbq-markdown-table-full-width">\n\n| Service |\n| --- |\n| Directory |\n\n</div>\n\n| Other |\n| --- |\n| Storage |'
+        );
+
+        expect(host.querySelectorAll('table')).toHaveLength(2);
+        expect(host.querySelectorAll('.kbq-markdown-table-full-width table')).toHaveLength(1);
+        expect(host.querySelector('.kbq-markdown-table-full-width td')?.textContent).toBe('Directory');
+        expect(host.querySelectorAll('.kbq-markdown__table-scroll')).toHaveLength(2);
+        expect(host.lastElementChild?.querySelector('td')?.textContent).toBe('Storage');
+    });
+
+    it('makes generated code blocks focusable and preserves authored tabindex', () => {
+        const host = document.createElement('div');
+
+        host.innerHTML = service.parseToHtml('```\nlong code\n```\n\n<pre title="a > b" tabindex="-1">authored</pre>');
+
+        expect(host.querySelectorAll('pre')[0].getAttribute('tabindex')).toBe('0');
+        expect(host.querySelectorAll('pre')[1].getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('wraps every table exactly once and preserves its column alignment', () => {
+        const html = service.parseToHtml(
+            '| Name | Value |\n| :--- | ---: |\n| One | 1 |\n\nText\n\n| Second |\n| --- |\n| Two |'
+        );
+
+        expect(html.match(/class="kbq-markdown__table-scroll"/g)).toHaveLength(2);
+        expect(html).toContain(
+            '<div class="kbq-markdown__table-scroll" tabindex="0"><table class="kbq-markdown__table">'
+        );
+        expect(html).toContain('align="right">1</td>');
+        expect(html).toContain('</table></div>');
+    });
+
+    it('wraps a table inside a list item without changing the item contents', () => {
+        const html = service.parseToHtml('1. Package\n\n   | Name |\n   | --- |\n   | components |');
+
+        expect(html).toContain('<li class="kbq-markdown__li"><p class="kbq-markdown__p">Package</p>');
+        expect(html).toContain('<div class="kbq-markdown__table-scroll" tabindex="0"><table');
+        expect(html).toContain('components</td>');
+        expect(html.match(/class="kbq-markdown__table-scroll"/g)).toHaveLength(1);
+    });
+
     it('should alias the tags marked emits itself', () => {
         expect(service.parseToHtml('paragraph')).toContain('<p class="kbq-markdown__p">');
         expect(service.parseToHtml('[title](https://koobiq.io)')).toContain('<a class="kbq-markdown__a"');
@@ -33,7 +90,7 @@ describe(KbqMarkdownService.name, () => {
 
         const code = service.parseToHtml('```\nx\n```');
 
-        expect(code).toContain('<pre class="kbq-markdown__pre">');
+        expect(code).toContain('<pre class="kbq-markdown__pre" tabindex="0">');
         expect(code).not.toContain('<pre class="kbq-markdown__p">');
     });
 

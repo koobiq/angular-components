@@ -184,7 +184,7 @@ export class DocsTokensTable extends DocsLocaleState {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'kbq-markdown'
+        class: 'kbq-markdown kbq-markdown_big'
     }
 })
 export class DocsTokensOverview extends DocsLocaleState implements AfterViewInit {

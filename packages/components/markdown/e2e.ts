@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, ViewEncapsulation } from '@angular/core';
 import { KbqMarkdown, kbqMarkdownMarkedOptionsProvider } from './markdown.component';
 
 @Component({
@@ -88,4 +88,154 @@ export class E2eMarkdownListContent {
 
     // Keep continuation lines aligned when replacing each top-level number with a bullet.
     protected readonly unordered = this.ordered.replace(/^\d+\./gm, (marker) => '-'.padEnd(marker.length));
+}
+
+@Component({
+    selector: 'e2e-markdown-sizes',
+    imports: [KbqMarkdown],
+    template: `
+        <div>
+            @for (value of widths; track value) {
+                <button type="button" (click)="width.set(value)">{{ value }} px</button>
+            }
+        </div>
+        <div class="e2e-markdown-sizes">
+            <kbq-markdown data-testid="normal" [style.width.px]="width()" [markdownText]="article" />
+            <kbq-markdown data-testid="big" size="big" [style.width.px]="width()" [markdownText]="article" />
+            <div class="kbq-markdown kbq-markdown_big" data-testid="prepared" [style.width.px]="width()">
+                <h1 class="kbq-markdown__h1">Prepared article</h1>
+                <p class="kbq-markdown__p">Prepared HTML uses the same typography.</p>
+                <div class="kbq-markdown__table-scroll" tabindex="0">
+                    <table class="kbq-markdown__table">
+                        <tbody class="kbq-markdown__tbody">
+                            <tr>
+                                <td style="white-space: nowrap">
+                                    A prepared table with a long row that remains reachable inside its own scroll
+                                    region.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <kbq-markdown
+                data-testid="custom"
+                size="big"
+                style="width: 320px; --kbq-markdown-h1-font-size: 31px; --kbq-markdown-h1-line-height: 39px"
+                [markdownText]="article"
+            />
+            <div class="kbq-markdown kbq-markdown_big" style="width: 650px">
+                <kbq-markdown data-testid="nested" style="width: 320px" [markdownText]="article" />
+            </div>
+            <kbq-markdown
+                data-testid="author-css"
+                class="e2e-markdown-author-heading"
+                size="big"
+                style="width: 320px"
+                [markdownText]="article"
+            />
+            <div class="e2e-markdown-flex">
+                <span>Sibling</span>
+                <kbq-markdown data-testid="flex-normal" markdownText="An article in a flex row." />
+            </div>
+            <div class="e2e-markdown-flex">
+                <span>Sibling</span>
+                <kbq-markdown data-testid="flex-big" size="big" markdownText="An article in a flex row." />
+            </div>
+        </div>
+    `,
+    styles: `
+        .e2e-markdown-sizes {
+            display: grid;
+            grid-template-columns: repeat(2, max-content);
+            gap: 24px;
+        }
+
+        .e2e-markdown-author-heading {
+            --kbq-markdown-h1-font-size: 20px;
+            --kbq-markdown-h1-line-height: 28px;
+        }
+
+        .e2e-markdown-flex {
+            display: flex;
+            width: 650px;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None
+})
+export class E2eMarkdownSizes {
+    protected readonly widths = [320, 479, 480, 481, 650];
+    protected readonly width = signal(650);
+    protected readonly article =
+        '# Heading one\n\n## Heading two\n\n### Heading three\n\n#### Heading four\n\n##### Heading five\n\n###### Heading six\n\nArticle paragraph.';
+}
+
+@Component({
+    selector: 'e2e-markdown-article-blocks',
+    imports: [KbqMarkdown],
+    template: `
+        <button type="button" (click)="replaceArticle()">Replace article</button>
+        <button type="button" (click)="width.set(320)">Narrow articles</button>
+        <div class="e2e-markdown-articles" data-testid="e2eScreenshotTarget">
+            <kbq-markdown data-testid="normal" [markdownText]="article()" />
+            <kbq-markdown data-testid="big" size="big" [style.width.px]="width()" [markdownText]="article()" />
+        </div>
+    `,
+    styles: `
+        .e2e-markdown-articles {
+            display: grid;
+            grid-template-columns: 320px 650px;
+            gap: 24px;
+            width: max-content;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class E2eMarkdownArticleBlocks {
+    protected readonly width = signal(650);
+    protected readonly article = signal(`# Release notes
+
+## Review the draft
+
+Read the [release guide](#guide). Use **clear descriptions** and save with <kbd class="kbq-markdown__hot-key-button">Ctrl</kbd>+<kbd class="kbq-markdown__hot-key-button">S</kbd>.
+
+> Check the result in the product.
+>
+> Keep the incident open for another cycle.
+
+Save the file as \`release-notes-with-a-long-file-name.md\`.
+
+~~~json
+{"release": "21.3", "description": "a long line that must remain reachable without scrolling the article"}
+~~~
+
+### Verify the details
+
+##### Small heading
+###### Last heading
+
+Read [\`the release file\`](#file).
+
+~~~text
+First block
+~~~
+
+> A quote after code.
+
+98. Read the article.
+99. Check the table.
+100. Publish the release.
+
+| Package | Status | Description | Last column |
+| --- | --- | --- | --- |
+| components-experimental | Ready | Detailed-release-verification-with-a-long-unbroken-value | Reachable |
+
+<figure><img alt="Release illustration" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='48'%3E%3Crect width='280' height='48' fill='%23d5e8f5'/%3E%3C/svg%3E"><figcaption>Review before publishing.</figcaption></figure>
+
+https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article`);
+
+    protected replaceArticle(): void {
+        this.article.set('# Updated article\n\n| Result |\n| --- |\n| Replaced |');
+    }
 }

@@ -5136,7 +5136,8 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "componentName": "MarkdownArticleExample",
     "files": [
       "markdown-article-example.ts",
-      "markdown-article-example.html"
+      "markdown-article-example.html",
+      "markdown-article-example.css"
     ],
     "localImportFiles": [
       "../../../i18n/index.ts",
@@ -5154,7 +5155,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-code-block-example.ts",
       "markdown-code-block-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-code-block-example",
     "primaryFile": "markdown-code-block-example.ts",
     "importPath": "components/markdown"
@@ -5175,6 +5179,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "markdown-code-example.ts",
     "importPath": "components/markdown"
   },
+  "markdown-container": {
+    "packagePath": "components/markdown/markdown-container",
+    "title": "Container-aware Markdown headings",
+    "componentName": "MarkdownContainerExample",
+    "files": [
+      "markdown-container-example.ts",
+      "markdown-container-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-container-example",
+    "primaryFile": "markdown-container-example.ts",
+    "importPath": "components/markdown"
+  },
   "markdown-divider": {
     "packagePath": "components/markdown/markdown-divider",
     "title": "Markdown divider",
@@ -5183,7 +5203,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-divider-example.ts",
       "markdown-divider-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-divider-example",
     "primaryFile": "markdown-divider-example.ts",
     "importPath": "components/markdown"
@@ -5202,6 +5225,23 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "markdown-headers-combinations-example",
     "primaryFile": "markdown-headers-combinations-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-hot-keys": {
+    "packagePath": "components/markdown/markdown-hot-keys",
+    "title": "Keyboard keys and shortcuts",
+    "componentName": "MarkdownHotKeysExample",
+    "files": [
+      "markdown-hot-keys-example.ts",
+      "markdown-hot-keys-example.html",
+      "markdown-hot-keys-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-hot-keys-example",
+    "primaryFile": "markdown-hot-keys-example.ts",
     "importPath": "components/markdown"
   },
   "markdown-image": {
@@ -5315,6 +5355,54 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "markdown-paragraph-example.ts",
     "importPath": "components/markdown"
   },
+  "markdown-prepared-html": {
+    "packagePath": "components/markdown/markdown-prepared-html",
+    "title": "Prepared HTML with a wide table",
+    "componentName": "MarkdownPreparedHtmlExample",
+    "files": [
+      "markdown-prepared-html-example.ts",
+      "markdown-prepared-html-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-prepared-html-example",
+    "primaryFile": "markdown-prepared-html-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-quote-nested": {
+    "packagePath": "components/markdown/markdown-quote-nested",
+    "title": "Nested blockquote",
+    "componentName": "MarkdownQuoteNestedExample",
+    "files": [
+      "markdown-quote-nested-example.ts",
+      "markdown-quote-nested-example.html"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-quote-nested-example",
+    "primaryFile": "markdown-quote-nested-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-quote-paragraphs": {
+    "packagePath": "components/markdown/markdown-quote-paragraphs",
+    "title": "Blockquote with multiple paragraphs",
+    "componentName": "MarkdownQuoteParagraphsExample",
+    "files": [
+      "markdown-quote-paragraphs-example.ts",
+      "markdown-quote-paragraphs-example.html"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-quote-paragraphs-example",
+    "primaryFile": "markdown-quote-paragraphs-example.ts",
+    "importPath": "components/markdown"
+  },
   "markdown-quote": {
     "packagePath": "components/markdown/markdown-quote",
     "title": "Markdown quote",
@@ -5339,9 +5427,59 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-selection-example.ts",
       "markdown-selection-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-selection-example",
     "primaryFile": "markdown-selection-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-sizes": {
+    "packagePath": "components/markdown/markdown-sizes",
+    "title": "Markdown sizes",
+    "componentName": "MarkdownSizesExample",
+    "files": [
+      "markdown-sizes-example.ts",
+      "markdown-sizes-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-sizes-example",
+    "primaryFile": "markdown-sizes-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-edge": {
+    "packagePath": "components/markdown/markdown-table-edge",
+    "title": "Table scrolling to the panel edges",
+    "componentName": "MarkdownTableEdgeExample",
+    "files": [
+      "markdown-table-edge-example.ts",
+      "markdown-table-edge-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-edge-example",
+    "primaryFile": "markdown-table-edge-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-full-width": {
+    "packagePath": "components/markdown/markdown-table-full-width",
+    "title": "Full-width Markdown table",
+    "componentName": "MarkdownTableFullWidthExample",
+    "files": [
+      "markdown-table-full-width-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-full-width-example",
+    "primaryFile": "markdown-table-full-width-example.ts",
     "importPath": "components/markdown"
   },
   "markdown-table": {
@@ -5352,7 +5490,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-table-example.ts",
       "markdown-table-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-table-example",
     "primaryFile": "markdown-table-example.ts",
     "importPath": "components/markdown"
@@ -10913,8 +11054,10 @@ export type LiveExampleId =
   | 'markdown-article'
   | 'markdown-code-block'
   | 'markdown-code'
+  | 'markdown-container'
   | 'markdown-divider'
   | 'markdown-headers-combinations'
+  | 'markdown-hot-keys'
   | 'markdown-image'
   | 'markdown-line-break-with-markdown-text-input'
   | 'markdown-line-break'
@@ -10922,8 +11065,14 @@ export type LiveExampleId =
   | 'markdown-list'
   | 'markdown-overview'
   | 'markdown-paragraph'
+  | 'markdown-prepared-html'
+  | 'markdown-quote-nested'
+  | 'markdown-quote-paragraphs'
   | 'markdown-quote'
   | 'markdown-selection'
+  | 'markdown-sizes'
+  | 'markdown-table-edge'
+  | 'markdown-table-full-width'
   | 'markdown-table'
   | 'modal-button-loading'
   | 'modal-caption'

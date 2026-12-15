@@ -1,7 +1,196 @@
 import { expect, type Page, test } from '@playwright/test';
+import axe, { type AxeResults, type RunOptions } from 'axe-core';
 import { e2eEnableDarkTheme } from '../../e2e/utils';
 
 test.describe('KbqMarkdown', () => {
+    test.describe('E2eMarkdownArticleBlocks', () => {
+        test.use({ viewport: { width: 1200, height: 1700 } });
+
+        test('keeps table and code overflow local and updates their content', async ({ page }) => {
+            await page.goto('/E2eMarkdownArticleBlocks');
+
+            await page.getByRole('button', { name: 'Narrow articles' }).click();
+
+            for (const [size, heading, padding] of [
+                ['normal', '18px', '8px'],
+                ['big', '24px', '12px']
+            ]) {
+                const article = page.getByTestId(size);
+                const table = article.locator('.kbq-markdown__table-scroll');
+
+                await expect(table).toHaveCount(1);
+                await expect(article.locator('h1')).toHaveCSS('font-size', heading);
+                await expect(article.locator('blockquote').first()).toHaveCSS('padding-top', padding);
+                await expect
+                    .poll(() => article.evaluate((host) => host.scrollWidth - host.clientWidth))
+                    .toBeLessThanOrEqual(1);
+
+                await table.hover();
+                await page.mouse.wheel(1500, 0);
+                await expect.poll(() => table.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
+                await expect(article.getByRole('cell', { name: 'Reachable', exact: true })).toBeInViewport({
+                    ratio: 0.99
+                });
+                await expect.poll(() => article.evaluate((host) => host.scrollLeft)).toBe(0);
+
+                const code = article.locator('pre.kbq-markdown__pre').first();
+
+                await code.focus();
+                await code.press('ArrowRight');
+                await expect.poll(() => code.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
+            }
+
+            const normal = page.getByTestId('normal');
+
+            await page.getByRole('button', { name: 'Replace article' }).click();
+            await expect(normal.locator('.kbq-markdown__table-scroll')).toHaveCount(1);
+            await expect(normal.locator('.kbq-markdown__table-scroll .kbq-markdown__table-scroll')).toHaveCount(0);
+            await expect(normal.getByRole('cell', { name: 'Replaced', exact: true })).toBeVisible();
+        });
+
+        test('uses the selected article recipe for small type and adjacent blocks', async ({ page }) => {
+            await page.goto('/E2eMarkdownArticleBlocks');
+
+            for (const [size, padding, gap, pair, inlineHeight] of [
+                ['normal', '4px', '16px', '4px', '16px'],
+                ['big', '8px', '24px', '6px', '20px']
+            ]) {
+                const article = page.getByTestId(size);
+
+                await expect(article.locator('tbody td').first()).toHaveCSS('padding-bottom', padding);
+                await expect(article.locator('pre + blockquote')).toHaveCSS('margin-top', gap);
+                await expect(article.locator('h5')).toHaveCSS('margin-bottom', pair);
+                await expect(article.locator('p > code').first()).toHaveCSS('line-height', inlineHeight);
+                await expect(article.locator('strong')).toHaveCSS('font-weight', '600');
+                await expect(article.locator('h5')).toHaveCSS('font-feature-settings', /"zero" 0/);
+                await expect(article.locator('figcaption')).toHaveCSS('font-feature-settings', /"ss02" 0/);
+                const linkedCode = article.locator('a > code');
+                const codeBackground = await article
+                    .locator('pre')
+                    .first()
+                    .evaluate((code) => getComputedStyle(code).backgroundColor);
+
+                await expect
+                    .poll(() => linkedCode.evaluate((code) => getComputedStyle(code).backgroundColor))
+                    .not.toBe(codeBackground);
+            }
+        });
+
+        test('article blocks', async ({ page }) => {
+            await page.goto('/E2eMarkdownArticleBlocks');
+
+            const target = page.getByTestId('e2eScreenshotTarget');
+
+            await expect(target.getByTestId('normal').locator('h1')).toHaveCSS('font-size', '18px');
+            await expect(target.getByTestId('big').locator('h1')).toHaveCSS('font-size', '36px');
+            await page.mouse.move(1199, 1699);
+            await expect(target).toHaveScreenshot('03-article-blocks-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(target).toHaveScreenshot('03-article-blocks-dark.png');
+        });
+
+        test('article blocks meet WCAG AA', async ({ page }) => {
+            await page.goto('/E2eMarkdownArticleBlocks');
+            await page.addScriptTag({ content: axe.source });
+
+            for (const theme of ['light', 'dark']) {
+                const violations = await page.evaluate(async () => {
+                    const browserAxe = (
+                        window as unknown as {
+                            axe: { run(context: string, options: RunOptions): Promise<AxeResults> };
+                        }
+                    ).axe;
+                    const result = await browserAxe.run('[data-testid="e2eScreenshotTarget"]', {
+                        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+                    });
+
+                    return result.violations.map(({ id, nodes }) => ({
+                        id,
+                        targets: nodes.map(({ target }) => target)
+                    }));
+                });
+
+                expect(violations, theme).toEqual([]);
+                await e2eEnableDarkTheme(page);
+            }
+        });
+    });
+
+    test.describe('E2eMarkdownSizes', () => {
+        test.use({ viewport: { width: 1440, height: 900 } });
+
+        test('adapts big headings to the article container independently of the viewport', async ({ page }) => {
+            await page.goto('/E2eMarkdownSizes');
+
+            const wide = { sizes: [36, 24, 20, 18, 16, 14], heights: [44, 32, 28, 26, 24, 20] };
+            const narrow = { sizes: [24, 19, 18, 17, 16, 14], heights: [32, 27, 26, 25, 24, 20] };
+
+            for (const { width, sizes, heights } of [
+                { width: 650, ...wide },
+                { width: 479, ...narrow },
+                { width: 480, ...wide },
+                { width: 320, ...narrow },
+                { width: 481, ...wide },
+                { width: 650, ...wide }
+            ]) {
+                await page.getByRole('button', { name: `${width} px`, exact: true }).click();
+
+                for (const [index, size] of sizes.entries()) {
+                    await expect(page.getByTestId('big').locator(`h${index + 1}`)).toHaveCSS('font-size', `${size}px`);
+                    await expect(page.getByTestId('big').locator(`h${index + 1}`)).toHaveCSS(
+                        'line-height',
+                        `${heights[index]}px`
+                    );
+                }
+
+                await expect(page.getByTestId('prepared').locator('h1')).toHaveCSS('font-size', `${sizes[0]}px`);
+                await expect(page.getByTestId('normal').locator('p')).toHaveCSS('font-size', '14px');
+                await expect(page.getByTestId('big').locator('p')).toHaveCSS('font-size', '16px');
+
+                for (const [index, size] of [18, 16, 14, 14, 14, 14].entries()) {
+                    await expect(page.getByTestId('normal').locator(`h${index + 1}`)).toHaveCSS(
+                        'font-size',
+                        `${size}px`
+                    );
+                }
+            }
+        });
+
+        test('isolates nested normal typography and honors per-article heading overrides', async ({ page }) => {
+            await page.goto('/E2eMarkdownSizes');
+
+            await expect(page.getByTestId('nested').locator('h1')).toHaveCSS('font-size', '18px');
+            await expect(page.getByTestId('nested').locator('p')).toHaveCSS('font-size', '14px');
+            await expect(page.getByTestId('custom').locator('h1')).toHaveCSS('font-size', '31px');
+            await expect(page.getByTestId('custom').locator('h1')).toHaveCSS('line-height', '39px');
+            await page.getByRole('button', { name: '320 px', exact: true }).click();
+            const prepared = page.getByTestId('prepared');
+            const table = prepared.locator('.kbq-markdown__table-scroll');
+
+            await table.focus();
+            await table.press('ArrowRight');
+            await expect.poll(() => table.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
+            await expect
+                .poll(() => prepared.evaluate((host) => host.scrollWidth - host.clientWidth))
+                .toBeLessThanOrEqual(1);
+            await expect(prepared.locator('table')).toHaveCSS('display', 'table');
+        });
+
+        test('honors author stylesheets and keeps a useful width as a flex child', async ({ page }) => {
+            await page.goto('/E2eMarkdownSizes');
+
+            await expect(page.getByTestId('author-css').locator('h1')).toHaveCSS('font-size', '20px');
+            await expect(page.getByTestId('author-css').locator('h1')).toHaveCSS('line-height', '28px');
+
+            for (const id of ['flex-normal', 'flex-big']) {
+                await expect.poll(() => page.getByTestId(id).evaluate((host) => host.clientWidth)).toBeGreaterThan(100);
+                await expect
+                    .poll(() => page.getByTestId(id).evaluate((host) => host.scrollWidth - host.clientWidth))
+                    .toBeLessThanOrEqual(1);
+            }
+        });
+    });
+
     test.describe('E2eMarkdownListContent', () => {
         const getTarget = (page: Page) => page.getByTestId('e2eMarkdownListContent').getByTestId('e2eScreenshotTarget');
 
@@ -23,8 +212,11 @@ test.describe('KbqMarkdown', () => {
                     'Save the results.'
                 ]);
                 await expect(checks.locator(':scope > p + pre')).toHaveCSS('display', 'block');
-                await expect(items.locator(':scope > p + table')).toHaveCSS('display', 'table');
-                await expect(items.locator(':scope > table + hr')).toBeVisible();
+                await expect(items.locator(':scope > p + .kbq-markdown__table-scroll > table')).toHaveCSS(
+                    'display',
+                    'table'
+                );
+                await expect(items.locator(':scope > .kbq-markdown__table-scroll + hr')).toBeVisible();
                 await expect(items.getByRole('checkbox')).toBeChecked();
                 await expect(items.locator(':scope > p + ul')).toHaveCSS('display', 'block');
                 await expect(items.locator(':scope > ul > li')).toHaveText(['Run yarn why marked.', 'Keep the log.']);
@@ -47,12 +239,14 @@ test.describe('KbqMarkdown', () => {
                     .locator('kbq-markdown')
                     .filter({ has: page.locator(`.kbq-markdown__output > ${tag}`) });
                 const cell = markdown.getByRole('cell', { name: 'Ready' });
+                const scroll = markdown.locator('.kbq-markdown__table-scroll');
 
                 await markdown.getByRole('columnheader', { name: 'Package' }).hover();
                 await expect(cell).not.toBeInViewport({ ratio: 1 });
                 await page.mouse.wheel(320, 0);
-                await expect(cell).toBeInViewport({ ratio: 1 });
-                await expect.poll(() => markdown.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
+                await expect(cell).toBeInViewport({ ratio: 0.99 });
+                await expect.poll(() => scroll.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
+                await expect.poll(() => markdown.evaluate((host) => host.scrollLeft)).toBe(0);
             }
         });
     });

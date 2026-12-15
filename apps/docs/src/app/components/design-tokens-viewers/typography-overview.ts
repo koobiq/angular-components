@@ -50,7 +50,7 @@ import { docsData } from './data/typography';
     styleUrl: 'design-tokens.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'kbq-markdown'
+        class: 'kbq-markdown kbq-markdown_big'
     }
 })
 export class DocsTypographyTable extends DocsLocaleState {

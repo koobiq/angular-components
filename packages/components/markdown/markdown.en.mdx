@@ -13,56 +13,153 @@ npm install marked
 </div>
 </div>
 
+### Article sizes
+
+By default, Markdown uses `size="normal"`: body text 14/20 and H1 18/26, matching interface typography. Choose `size="big"` for body text 16/24 and larger headings. Each size includes its own spacing, tables, code and captions.
+
+<Example id="markdown-sizes" source="markdown" />
+
+### Responsiveness
+
+In the `big` size, headings adapt through CSS Container Queries. H1 uses 36/44 when the article is at least 480 px wide and 24/32 below 480 px; the lower headings follow the smaller scale. The body text stays 16/24. The `normal` heading scale stays the same at every width.
+
+Change the panel width in the example. Headings become smaller when the article narrows, even when the browser window stays the same size.
+
+<Example id="markdown-container" source="markdown" />
+
 ### Headers
 
-<Example id="markdown-overview" />
+<Example id="markdown-overview" source="markdown" />
 
 ### Paragraph
 
-<Example id="markdown-paragraph" />
+<Example id="markdown-paragraph" source="markdown" />
 
 ### Text emphasis
 
-<Example id="markdown-selection" />
+<Example id="markdown-selection" source="markdown" />
 
 ### Blockquote
 
-<Example id="markdown-quote" />
+<Example id="markdown-quote" source="markdown" />
+
+#### Multiple paragraphs
+
+<Example id="markdown-quote-paragraphs" source="markdown" />
+
+#### Nested blockquote
+
+<Example id="markdown-quote-nested" source="markdown" />
 
 ### Lists
 
-<Example id="markdown-list" />
+<Example id="markdown-list" source="markdown" />
 
 ### Inline code
 
-<Example id="markdown-code" />
+<Example id="markdown-code" source="markdown" />
 
 ### Code block
 
-<Example id="markdown-code-block" />
+<Example id="markdown-code-block" source="markdown" />
+
+Code blocks use an overlay scrollbar.
+
+In prepared HTML, add `tabindex="0"` to `pre` to allow keyboard scrolling. The component adds the attribute automatically when rendering Markdown.
+
+### Keyboard keys and shortcuts
+
+<Example id="markdown-hot-keys" source="markdown" />
 
 ### Horizontal rule
 
-<Example id="markdown-divider" />
+<Example id="markdown-divider" source="markdown" />
 
 ### Link
 
-<Example id="markdown-link" />
+Visited links use a different color by default. Set `[useVisited]="false"` to disable this styling. For prepared HTML, add the `kbq-markdown_no-visited` class to the `kbq-markdown` container.
+
+<Example id="markdown-link" source="markdown" />
 
 ### Image
 
-<Example id="markdown-image" />
+<Example id="markdown-image" source="markdown" />
 
 ### Table
 
-<Example id="markdown-table" />
+<Example id="markdown-table" source="markdown" />
+
+#### Wide table
+
+Wide tables scroll within the article gutters. The Koobiq scrollbar appears on hover or scrolling; reserved space below the table prevents it from covering the last row.
+
+In prepared HTML, wrap a wide table in `kbq-markdown__table-scroll` with `tabindex="0"` to allow keyboard scrolling. The component adds the wrapper and attribute automatically when rendering Markdown.
+
+```html
+<div class="kbq-markdown kbq-markdown_big">
+    <div class="kbq-markdown__table-scroll" tabindex="0">
+        <table class="kbq-markdown__table">
+            <!-- Article table -->
+        </table>
+    </div>
+</div>
+```
+
+<Example id="markdown-prepared-html" />
+
+#### Full-width table
+
+To stretch a specific table to the available article width, wrap it in a `div` with the `kbq-markdown-table-full-width` class. Leave blank lines between the wrapper tags and the Markdown table:
+
+```plaintext
+<div class="kbq-markdown-table-full-width">
+
+| Service | Status |
+| --- | --- |
+| Directory | Available |
+
+</div>
+```
+
+The class stretches only the tables inside the wrapper. Other tables retain their content width. Columns are sized according to their content; horizontal scrolling remains available when the table does not fit. The class works with MDX, `KbqMarkdown` content, and prepared HTML. No additional CSS is required.
+
+<Example id="markdown-table-full-width" source="markdown" />
+
+#### Table scrolling to the panel edges
+
+To extend the scrolling area to the panel edges, give the table wrapper negative inline margins and matching inline padding. This is an article layout customization; negative margins are not applied by default.
+
+<Example id="markdown-table-edge" source="markdown" />
 
 ### Line break
 
 To create a line break in a component template, you need to add two spaces `&#32;&#32;` at the end of the line.
 
-<Example id="markdown-line-break" />
+<Example id="markdown-line-break" source="markdown" />
 
 When using the `markdownText` attribute, you need to add `\n` at the end of the line and also enable the configuration option `{ breaks: true }`.
 
-<Example id="markdown-line-break-with-markdown-text-input" />
+<Example id="markdown-line-break-with-markdown-text-input" source="markdown" />
+
+### Prepared HTML
+
+For prepared HTML, use the `kbq-markdown` root class and the `kbq-markdown__*` element classes. Add `kbq-markdown_big` for the big size; the root without a modifier uses normal.
+
+```html
+<div class="kbq-markdown kbq-markdown_big">
+    <p class="kbq-markdown__p">Article text</p>
+</div>
+```
+
+### Custom heading sizes
+
+For an occasional adjustment, set the heading CSS variables on the article. This changes that heading without recalculating other levels:
+
+```css
+.my-article {
+    --kbq-markdown-h1-font-size: 20px;
+    --kbq-markdown-h1-line-height: 28px;
+}
+```
+
+The variables take precedence over container adaptation. Each heading level has the corresponding `h1` through `h6` variables.

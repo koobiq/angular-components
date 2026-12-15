@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { MarkdownExamplesModule } from 'packages/docs-examples/components/markdown';
 import { DevThemeToggle } from '../theme-toggle';
+import { DevMarkdownContent } from './markdown-content';
+import { DevMarkdownScrollComparison } from './markdown-scroll-comparison';
+import { DevMarkdownTypography } from './markdown-typography';
 
 @Component({
     selector: 'dev-examples',
     imports: [MarkdownExamplesModule],
     template: `
         <markdown-article-example />
+        <hr />
+        <markdown-hot-keys-example id="hot-keys" />
         <hr />
         <markdown-code-block-example />
         <hr />
@@ -35,6 +40,10 @@ import { DevThemeToggle } from '../theme-toggle';
         <markdown-selection-example />
         <hr />
         <markdown-table-example />
+        <hr />
+        <markdown-table-full-width-example id="table-full-width" />
+        <hr />
+        <markdown-table-edge-example id="table-edge" />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -42,7 +51,7 @@ export class DevDocsExamples {}
 
 @Component({
     selector: 'dev-app',
-    imports: [DevDocsExamples, DevThemeToggle],
+    imports: [DevDocsExamples, DevThemeToggle, DevMarkdownContent, DevMarkdownTypography, DevMarkdownScrollComparison],
     templateUrl: './template.html',
     styleUrl: './styles.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

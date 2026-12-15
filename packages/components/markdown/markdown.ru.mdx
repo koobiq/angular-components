@@ -13,56 +13,153 @@ npm install marked
 </div>
 </div>
 
+### Размеры статьи
+
+По умолчанию Markdown использует `size="normal"`: основной текст 14/20 и H1 18/26, соразмерные интерфейсному тексту. Вариант `size="big"` содержит основной текст 16/24 и более крупные заголовки. Каждый вариант включает свои отступы, оформление таблиц, кода и подписей.
+
+<Example id="markdown-sizes" source="markdown" />
+
+### Адаптивность
+
+В варианте `big` заголовки адаптируются через CSS Container Queries. При ширине статьи от 480 px H1 использует размер 36/44, при ширине меньше 480 px — 24/32; младшие заголовки переходят на уменьшенную шкалу. Основной текст остается 16/24. Шкала заголовков `normal` сохраняется при любой ширине.
+
+Изменение ширины панели в примере позволяет увидеть адаптацию. Заголовки уменьшаются при сужении статьи, даже если размер окна браузера остается прежним.
+
+<Example id="markdown-container" source="markdown" />
+
 ### Заголовки
 
-<Example id="markdown-overview" />
+<Example id="markdown-overview" source="markdown" />
 
 ### Абзац
 
-<Example id="markdown-paragraph" />
+<Example id="markdown-paragraph" source="markdown" />
 
 ### Выделение текста
 
-<Example id="markdown-selection" />
+<Example id="markdown-selection" source="markdown" />
 
 ### Цитата
 
-<Example id="markdown-quote" />
+<Example id="markdown-quote" source="markdown" />
+
+#### Несколько абзацев
+
+<Example id="markdown-quote-paragraphs" source="markdown" />
+
+#### Вложенная цитата
+
+<Example id="markdown-quote-nested" source="markdown" />
 
 ### Списки
 
-<Example id="markdown-list" />
+<Example id="markdown-list" source="markdown" />
 
 ### Код
 
-<Example id="markdown-code" />
+<Example id="markdown-code" source="markdown" />
 
 ### Блок кода
 
-<Example id="markdown-code-block" />
+<Example id="markdown-code-block" source="markdown" />
+
+В блоках кода скроллбар отображается поверх содержимого.
+
+В подготовленном HTML добавь `tabindex="0"` на `pre`, чтобы блок можно было прокручивать с клавиатуры. При преобразовании Markdown компонент добавляет атрибут автоматически.
+
+### Клавиши и сочетания
+
+<Example id="markdown-hot-keys" source="markdown" />
 
 ### Горизонтальный разделитель
 
-<Example id="markdown-divider" />
+<Example id="markdown-divider" source="markdown" />
 
 ### Ссылка
 
-<Example id="markdown-link" />
+По умолчанию посещённые ссылки выделяются цветом. Чтобы отключить это оформление, установи `[useVisited]="false"`. Для подготовленного HTML добавь класс `kbq-markdown_no-visited` на контейнер `kbq-markdown`.
+
+<Example id="markdown-link" source="markdown" />
 
 ### Изображение
 
-<Example id="markdown-image" />
+<Example id="markdown-image" source="markdown" />
 
 ### Таблица
 
-<Example id="markdown-table" />
+<Example id="markdown-table" source="markdown" />
+
+#### Широкая таблица
+
+Широкие таблицы прокручиваются внутри отступов статьи. Кубиковский скроллбар появляется при наведении или прокрутке; под него зарезервировано место, поэтому он не перекрывает последнюю строку.
+
+В подготовленном HTML широкую таблицу нужно поместить в обёртку `kbq-markdown__table-scroll` с `tabindex="0"`, чтобы её можно было прокручивать с клавиатуры. При преобразовании Markdown компонент добавляет обёртку и атрибут автоматически.
+
+```html
+<div class="kbq-markdown kbq-markdown_big">
+    <div class="kbq-markdown__table-scroll" tabindex="0">
+        <table class="kbq-markdown__table">
+            <!-- Article table -->
+        </table>
+    </div>
+</div>
+```
+
+<Example id="markdown-prepared-html" />
+
+#### Таблица на всю ширину
+
+Чтобы растянуть конкретную таблицу на доступную ширину статьи, оберни её в `div` с классом `kbq-markdown-table-full-width`. Между тегами обёртки и Markdown-таблицей оставь пустые строки:
+
+```plaintext
+<div class="kbq-markdown-table-full-width">
+
+| Сервис | Статус |
+| --- | --- |
+| Каталог | Доступен |
+
+</div>
+```
+
+Класс растягивает только таблицы внутри обёртки. Остальные таблицы сохраняют ширину по содержимому. Колонки распределяются с учётом содержимого; если таблица не помещается, сохраняется горизонтальная прокрутка. Класс подходит для MDX, содержимого `KbqMarkdown` и подготовленного HTML. Дополнительный CSS не нужен.
+
+<Example id="markdown-table-full-width" source="markdown" />
+
+#### Таблица до границ панели
+
+Если область прокрутки должна доходить до границ панели, задай отрицательные внешние отступы обёртке таблицы и компенсируй их внутренними. Это настройка окружающей статьи; по умолчанию отрицательных отступов нет.
+
+<Example id="markdown-table-edge" source="markdown" />
 
 ### Перенос строки
 
 Для создания переноса строки в шаблоне компонента необходимо добавить два пробела `&#32;&#32;` в конце строки.
 
-<Example id="markdown-line-break" />
+<Example id="markdown-line-break" source="markdown" />
 
 При использовании атрибута `markdownText` необходимо добавить `\n` в конце строки, предварительно включив опцию конфигурации `{ breaks: true }`.
 
-<Example id="markdown-line-break-with-markdown-text-input" />
+<Example id="markdown-line-break-with-markdown-text-input" source="markdown" />
+
+### Подготовленный HTML
+
+Для готовой HTML-разметки используется корневой класс `kbq-markdown` и классы элементов `kbq-markdown__*`. Для размера `big` добавляется `kbq-markdown_big`; без модификатора применяется `normal`.
+
+```html
+<div class="kbq-markdown kbq-markdown_big">
+    <p class="kbq-markdown__p">Article text</p>
+</div>
+```
+
+### Изменение размера заголовка
+
+Для отдельного изменения заголовка используются CSS-переменные на статье. Они меняют этот заголовок без пересчета остальных уровней:
+
+```css
+.my-article {
+    --kbq-markdown-h1-font-size: 20px;
+    --kbq-markdown-h1-line-height: 28px;
+}
+```
+
+Переменные имеют приоритет над адаптацией по контейнеру. Для каждого уровня заголовка существуют соответствующие переменные с `h1`–`h6` в имени.

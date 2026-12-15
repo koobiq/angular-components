@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, type DebugElement, signal, type Type } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, DebugElement, signal, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { KbqMarkdown } from '@koobiq/components/markdown';
@@ -185,6 +185,134 @@ class MarkdownWithTextAndProjectedContent {
 }
 
 describe(KbqMarkdown.name, () => {
+    it('attaches custom scrollbars once and releases them when content is replaced or cleared', async () => {
+        const fixture = createComponent(KbqMarkdown);
+        const application = TestBed.inject(ApplicationRef);
+        const initialViewCount = application.viewCount;
+        const host: HTMLElement = fixture.nativeElement;
+
+        fixture.componentRef.setInput(
+            'markdownText',
+            '| Name | Value |\n| --- | --- |\n| first | one |\n\n~~~\nfirst code\n~~~'
+        );
+        await fixture.whenStable();
+
+        expect(host.querySelectorAll('.kbq-markdown__table-scroll.kbq-scrollbar-viewport')).toHaveLength(1);
+        expect(host.querySelectorAll('pre.kbq-markdown__pre.kbq-scrollbar-viewport')).toHaveLength(1);
+        expect(host.querySelectorAll('kbq-scrollbar-track')).toHaveLength(2);
+        expect(host.querySelector('table')?.textContent).toContain('first');
+
+        fixture.componentRef.setInput('size', 'big');
+        await fixture.whenStable();
+        expect(host.querySelectorAll('kbq-scrollbar-track')).toHaveLength(2);
+
+        fixture.componentRef.setInput('markdownText', '~~~\nreplacement code\n~~~');
+        await fixture.whenStable();
+        expect(host.querySelector('table')).toBeNull();
+        expect(host.querySelectorAll('kbq-scrollbar-track')).toHaveLength(1);
+        expect(host.querySelector('code')?.textContent).toContain('replacement code');
+
+        fixture.componentRef.setInput('markdownText', null);
+        await renderProjectedChange(fixture);
+        expect(host.querySelectorAll('kbq-scrollbar-track')).toHaveLength(0);
+        expect(application.viewCount).toBe(initialViewCount);
+    });
+
+    it('destroys attached scrollbar views with the Markdown component', async () => {
+        TestBed.configureTestingModule({ imports: [KbqMarkdown] });
+        const application = TestBed.inject(ApplicationRef);
+        const initialViewCount = application.viewCount;
+        const fixture = TestBed.createComponent(KbqMarkdown);
+
+        fixture.autoDetectChanges();
+        fixture.componentRef.setInput('markdownText', '~~~\ncode\n~~~');
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('kbq-scrollbar-track')).not.toBeNull();
+
+        fixture.destroy();
+        expect(application.viewCount).toBe(initialViewCount);
+    });
+
+    it('attaches scrollbars to changing projected Markdown', async () => {
+        const fixture = createComponent(MarkdownWithChangingProjection);
+
+        fixture.componentInstance.projected.set('~~~\nprojected code\n~~~');
+        await renderProjectedChange(fixture);
+        expect(fixture.nativeElement.querySelectorAll('pre.kbq-scrollbar-viewport')).toHaveLength(1);
+
+        fixture.componentInstance.projected.set('# No code');
+        await renderProjectedChange(fixture);
+        expect(fixture.nativeElement.querySelectorAll('kbq-scrollbar-track')).toHaveLength(0);
+    });
+
+    it('can disable and restore visited styling without changing the links', async () => {
+        const fixture = TestBed.createComponent(KbqMarkdown);
+
+        fixture.componentRef.setInput('markdownText', '[Link](https://example.com)');
+        fixture.detectChanges();
+        const host: HTMLElement = fixture.nativeElement;
+        const link = host.querySelector('a');
+
+        expect(host.classList.contains('kbq-markdown_no-visited')).toBe(false);
+        expect(link?.getAttribute('href')).toBe('https://example.com');
+
+        fixture.componentRef.setInput('useVisited', false);
+        fixture.detectChanges();
+        expect(host.classList.contains('kbq-markdown_no-visited')).toBe(true);
+        expect(host.querySelector('a')).toBe(link);
+
+        fixture.componentRef.setInput('useVisited', '');
+        fixture.detectChanges();
+        expect(host.classList.contains('kbq-markdown_no-visited')).toBe(false);
+
+        fixture.componentRef.setInput('useVisited', 'false');
+        fixture.detectChanges();
+        expect(host.classList.contains('kbq-markdown_no-visited')).toBe(true);
+        await fixture.whenStable();
+    });
+
+    it('defaults to normal', async () => {
+        const fixture = createComponent(MarkdownWithChangingText);
+
+        await fixture.whenStable();
+
+        expect(getMarkdownDebugElement(fixture.debugElement).nativeElement.classList).toContain('kbq-markdown_normal');
+    });
+
+    it('switches from normal to big and back', async () => {
+        const fixture = createComponent(KbqMarkdown);
+        const markdown: HTMLElement = fixture.nativeElement;
+
+        fixture.componentRef.setInput('size', 'big');
+        await fixture.whenStable();
+
+        expect(markdown.classList).toContain('kbq-markdown_big');
+        expect(markdown.classList).not.toContain('kbq-markdown_normal');
+
+        fixture.componentRef.setInput('size', 'normal');
+        await fixture.whenStable();
+
+        expect(markdown.classList).toContain('kbq-markdown_normal');
+        expect(markdown.classList).not.toContain('kbq-markdown_big');
+    });
+
+    it('keeps markdown output when size changes', async () => {
+        const fixture = createComponent(KbqMarkdown);
+
+        fixture.componentRef.setInput('markdownText', '# from the input');
+
+        await fixture.whenStable();
+
+        const markdown: HTMLElement = fixture.nativeElement;
+        const heading = markdown.querySelector('h1')!;
+
+        fixture.componentRef.setInput('size', 'big');
+        await fixture.whenStable();
+
+        expect(markdown.querySelector('h1')).toBe(heading);
+        expect(heading.textContent).toBe('from the input');
+    });
+
     // The component is standalone, so the service it injects has to be reachable without `KbqMarkdownModule`
     it('should render when imported on its own, without the module or a provider for the service', async () => {
         const fixture = createComponent(MarkdownWithChangingText);
@@ -197,13 +325,23 @@ describe(KbqMarkdown.name, () => {
     it('should generate html from markdown string', () => {
         const { debugElement } = createComponent(GenerateHTMLFromMarkdownString);
 
-        expect(getMarkdownDebugElement(debugElement)).toMatchSnapshot();
+        const snapshot = getMarkdownDebugElement(debugElement).nativeElement.cloneNode(true) as HTMLElement;
+
+        snapshot.querySelectorAll('.kbq-scrollbar-viewport').forEach((element, index) => {
+            element.id = `scroll-viewport-${index}`;
+        });
+        expect(new DebugElement(snapshot)).toMatchSnapshot();
     });
 
     it('should generate html from markdown inline template', () => {
         const { debugElement } = createComponent(GenerateHTMLFromMarkdownInlineTemplate);
 
-        expect(getMarkdownDebugElement(debugElement)).toMatchSnapshot();
+        const snapshot = getMarkdownDebugElement(debugElement).nativeElement.cloneNode(true) as HTMLElement;
+
+        snapshot.querySelectorAll('.kbq-scrollbar-viewport').forEach((element, index) => {
+            element.id = `scroll-viewport-${index}`;
+        });
+        expect(new DebugElement(snapshot)).toMatchSnapshot();
     });
 
     it('should customize the scrollbars of the host and of the rendered content', () => {

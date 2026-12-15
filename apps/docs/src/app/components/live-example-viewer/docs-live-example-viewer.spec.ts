@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, map } from 'rxjs';
 import type { Mock } from 'vitest';
 import { kbqCodeBlockHighlightJsConfigProvider } from '@koobiq/components/code-block';
@@ -20,7 +21,10 @@ const EXAMPLE_SOURCE_PATH = 'docs-content/examples-source/select';
     selector: 'docs-basic-select-example',
     template: 'Basic select'
 })
-class BasicSelectExample {}
+class BasicSelectExample {
+    readonly markdownSource = signal('# Draft');
+    readonly t = signal({ article: 'Localized article' });
+}
 
 const provideDocsLocale = (locale: DocsLocale) => {
     const changes = new BehaviorSubject<DocsLocale>(locale);
@@ -302,6 +306,73 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
             expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'CSS']);
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
+        });
+
+        it('keeps the existing source tabs when Markdown source is not enabled', () => {
+            showSource();
+
+            expect(fixture.nativeElement.querySelector('kbq-code-block').textContent).not.toContain(
+                `${EXAMPLE_ID}.mdx`
+            );
+        });
+
+        it('shows authored Markdown first and updates it with the example', () => {
+            fixture.componentRef.setInput('showMarkdownSource', true);
+            fixture.detectChanges();
+            showSource();
+
+            const code = (): HTMLElement => fixture.nativeElement.querySelector('kbq-code-block');
+
+            expect(code().textContent).toContain(`${EXAMPLE_ID}.mdx`);
+            expect(code().textContent).toContain('# Draft');
+
+            const outlet = fixture.debugElement.query(By.directive(BasicSelectExample));
+            const example = outlet.componentInstance as BasicSelectExample;
+
+            example.markdownSource.set('# Updated');
+            fixture.detectChanges();
+
+            expect(code().textContent).toContain('# Updated');
+            expect(code().textContent).not.toContain('# Draft');
+        });
+
+        it('shows named files with localized data and omits the site localization helpers', () => {
+            EXAMPLE_COMPONENTS[EXAMPLE_ID]!.localImportFiles = ['l10n.ts', '../../../i18n/index.ts'];
+            fixture.componentRef.setInput('showMarkdownSource', true);
+            fixture.detectChanges();
+            toggle().click();
+            fixture.detectChanges();
+
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush(
+                [
+                    "import { Component } from '@angular/core';",
+                    "import { injectTranslation } from '@koobiq/docs-examples/i18n';",
+                    "import { TRANSLATIONS } from './l10n';",
+                    '/** Example */',
+                    'class Example { readonly t = injectTranslation(TRANSLATIONS); }'
+                ].join('\n')
+            );
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p></p>');
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.files.map(({ filename }) => filename)).toEqual([
+                'basic-select-example.ts',
+                'basic-select-example.html'
+            ]);
+            const code = fixture.nativeElement.querySelector('kbq-code-block');
+
+            expect(code.textContent).not.toContain('i18n/index.ts');
+            expect(code.textContent).not.toContain('l10n.ts');
+            const tsTab: HTMLElement = Array.from<HTMLElement>(code.querySelectorAll('[role="tab"]')).find(
+                (tab) => tab.textContent?.trim() === 'basic-select-example.ts'
+            )!;
+
+            tsTab.click();
+            fixture.detectChanges();
+
+            expect(code.textContent).toContain('signal(EXAMPLE_TEXT)');
+            expect(code.textContent).toContain('Localized article');
+            expect(code.textContent).not.toContain('injectTranslation');
         });
 
         it('renders the example class the page passes', () => {
