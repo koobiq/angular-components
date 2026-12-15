@@ -28,7 +28,7 @@
     "dependencies": {
         "commander": "^15.0.0",
         "chalk": "^6.0.0",
-        "inquirer": "^14.0.2",
+        "inquirer": "^15.0.0",
         "merge2": "^1.4.1",
         "conventional-changelog": "^8.1.0",
         "conventional-changelog-angular": "^9.2.1",
