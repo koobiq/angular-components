@@ -20,4 +20,4 @@ Or with the [skills CLI](https://github.com/vercel-labs/skills), which may clone
 npx skills add koobiq/angular-components/packages/skills
 ```
 
-The skills hold no copy of the documentation: they read the Markdown the documentation site serves for agents, from the site of the version a project uses (`koobiq.io` or `v<major>.koobiq.io`), so they follow every change to a component without being edited. They work with Koobiq 21 and later. See the [AI agents guide](https://koobiq.io/en/main/ai-agents/overview) for installing them and the network access they need.
+The skills work with Koobiq 21 and later. `koobiq-angular-setup` and `koobiq-angular` read the documentation site for the project's version. `koobiq-angular-upgrade` checks package versions and peer dependencies through npm and uses the migrations shipped with `@koobiq/components`. See the [AI agents guide](https://koobiq.io/en/main/ai-agents/overview) for installation and network access.

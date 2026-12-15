@@ -1,4 +1,4 @@
-AI coding agents, such as Claude Code, Codex, Cursor or GitHub Copilot, build better UI with Koobiq when they read its documentation instead of guessing. Agent Skills teach them how to work with Koobiq and where to read, the MCP server answers from the packages your project has installed, and every page of this documentation is also Markdown they can read. The skills hold no copy of the documentation: they read the site of the version your project uses, so they stay current without updates. Where the site disagrees with the typings of the version you have installed, the typings are right.
+AI coding agents, such as Claude Code, Codex, Cursor or GitHub Copilot, build better UI with Koobiq when they read its documentation instead of guessing. Agent Skills teach them how to work with Koobiq and where to read, the MCP server answers from the packages your project has installed, and every page of this documentation is also Markdown they can read. Where the site disagrees with the typings of the version you have installed, the typings are right.
 
 ### Agent Skills
 
@@ -14,7 +14,9 @@ A skill is a folder of instructions in the open [Agent Skills](https://agentskil
 
 #### How the skills read the documentation
 
-A skill reads the version of `@koobiq/components` in your project, then the site of that version: `koobiq.io` for the latest major version, `v<major>.koobiq.io` for an older one. It downloads the files it needs with `curl` where it can run commands, because a fetch tool that summarizes pages may rewrite the code in them. When the site cannot be reached, the skill says so and works from the typings in `node_modules`.
+`koobiq-angular-setup` and `koobiq-angular` use the documentation site for your project's Angular or Koobiq version. They use `koobiq.io` for the latest major version and `v<major>.koobiq.io` for an older one. The agent downloads the files with `curl` when it can run commands, because a fetch tool that summarizes pages may rewrite the code in them. When the site cannot be reached, `koobiq-angular` works from the typings in `node_modules`.
+
+`koobiq-angular-upgrade` checks versions and peer dependencies through npm. The agent runs the migrations shipped with `@koobiq/components` via `ng update`, checks the code against the installed types, then builds and tests the project. Its report includes a link to the [upgrade guide](/en/main/migration/overview) for you to review changes in appearance and behavior.
 
 #### Installing
 
@@ -30,11 +32,11 @@ Add `--skill koobiq-angular` to install only one of them. The [GitHub CLI](https
 gh skill install koobiq/angular-components angular/koobiq-angular
 ```
 
-The skills change only when the way of reading the documentation does; `npx skills update` or `gh skill update` brings them up to date. Whatever release they come from, they read the site of the version your project uses; to install the skills of a given release, add its tag: `npx skills add koobiq/angular-components/packages/skills#<version>` or `gh skill install koobiq/angular-components angular/koobiq-angular@<version>`.
+Update the skills with `npx skills update` or `gh skill update`. To install the skills of a given release, add its tag to the command `npx skills add koobiq/angular-components/packages/skills#<version>` or `gh skill install koobiq/angular-components angular/koobiq-angular@<version>`.
 
 #### Network access
 
-The skills need to reach `koobiq.io` and its subdomains. In Claude Code, allow them in `.claude/settings.json`:
+`koobiq-angular-upgrade` needs access to your project's package registry. `koobiq-angular-setup` and `koobiq-angular` need access to `koobiq.io` and its subdomains. In Claude Code, allow them in `.claude/settings.json`:
 
 ```json
 {
@@ -50,7 +52,7 @@ With the sandbox on, these rules also let commands such as `curl` reach the site
 
 An agent loads a skill on its own when the request matches the description of the skill. To make sure it does, name the skill in the request: "Use the koobiq-angular skill to add a filter bar to the table".
 
-The skills are instructions only: they run no scripts of their own and read nothing but the Koobiq site. Install them from `koobiq/angular-components`, and review what an agent changes as you would review the code of a colleague.
+Install the skills from `koobiq/angular-components`, and review what an agent changes as you would review the code of a colleague.
 
 ### MCP server
 
