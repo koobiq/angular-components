@@ -73,7 +73,7 @@
 
 <kbq-dropdown #savedFilters="kbqDropdown" [class]="'kbq-filters__dropdown'">
     <div [style.display]="isEmpty ? 'none' : 'initial'">
-        <kbq-form-field noBorders>
+        <kbq-form-field noBorders (click)="stopEventPropagation($event)">
             <i kbq-icon="kbq-magnifying-glass_16" kbqPrefix></i>
 
             <input
@@ -82,7 +82,6 @@
                 [placeholder]="strings.searchPlaceholder"
                 [attr.aria-label]="strings.searchPlaceholder"
                 [formControl]="searchControl"
-                (click)="stopEventPropagation($event)"
                 (keydown)="searchKeydownHandler($event)"
             />
             <kbq-cleaner />

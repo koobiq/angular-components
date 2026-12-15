@@ -1448,6 +1448,31 @@ describe('KbqFilters', () => {
             expect(document.activeElement?.classList.contains('kbq-input')).toBe(true);
         });
 
+        it('should keep dropdown open and focus search input when clicking search container', async () => {
+            vi.useFakeTimers();
+
+            initFixture(null, [createFilter([], { name: 'Alpha' })]);
+
+            filtersDebugElement.query(By.css('.kbq-dropdown-trigger')).nativeElement.click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const formField = document.querySelector<HTMLElement>('.kbq-filters__dropdown .kbq-form-field');
+            const container = formField?.querySelector<HTMLElement>('.kbq-form-field__container');
+            const input = formField?.querySelector<HTMLInputElement>('input.kbq-input');
+
+            expect(formField?.classList.contains('kbq-form-field_in-overlay')).toBe(true);
+            expect(formField?.classList.contains('kbq-form-field_no-borders')).toBe(true);
+
+            input?.blur();
+            container?.click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(getFiltersComponent().opened).toBe(true);
+            expect(document.activeElement).toBe(input);
+        });
+
         it('should list filters and the saveAsNewFilter action in the dropdown', async () => {
             vi.useFakeTimers();
 

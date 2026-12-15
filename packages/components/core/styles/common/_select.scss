@@ -159,6 +159,17 @@
     }
 }
 
+// Adds the panel's outer horizontal inset (`--kbq-size-xxs`) to the search form field's own
+// container padding so the field can span edge-to-edge without shifting its icon or text.
+@mixin kbq-panel-search-field-padding() {
+    --kbq-form-field-size-container-left-padding: calc(
+        var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs)
+    );
+    --kbq-form-field-size-container-right-padding: calc(
+        var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs)
+    );
+}
+
 %kbq-select-panel {
     @include squircle.kbq-squircle(var(--kbq-select-panel-size-border-radius, var(--kbq-size-border-radius)));
 
@@ -210,10 +221,20 @@
 
     .kbq-select__search-container {
         flex-shrink: 0;
-        padding: var(--kbq-size-xxs);
         border-bottom: {
             width: 1px;
             style: solid;
+        }
+
+        // Move the container's inset into the form field so clicks all the way to the panel edges
+        // hit `.kbq-form-field__container` and focus the search input.
+        .kbq-form-field {
+            @include kbq-panel-search-field-padding();
+
+            .kbq-form-field__container {
+                padding-top: var(--kbq-size-xxs);
+                padding-bottom: var(--kbq-size-xxs);
+            }
         }
     }
 }

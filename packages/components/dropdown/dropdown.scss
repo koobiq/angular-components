@@ -78,6 +78,33 @@
         margin-right: calc(var(--kbq-size-xxs) * -1);
         margin-left: calc(var(--kbq-size-xxs) * -1);
     }
+
+    // Extend borderless search fields into `.kbq-dropdown__content`'s outer padding so clicks at
+    // the panel edges focus the input instead of hitting `.kbq-dropdown__content` and closing the panel.
+    .kbq-form-field.kbq-form-field_no-borders,
+    .kbq-form-field.kbq-form-field_without-borders {
+        @include select.kbq-panel-search-field-padding();
+
+        width: calc(100% + var(--kbq-size-xxs) * 2);
+        margin-right: calc(var(--kbq-size-xxs) * -1);
+        margin-left: calc(var(--kbq-size-xxs) * -1);
+
+        &:first-child {
+            margin-top: calc(var(--kbq-size-xxs) * -1);
+
+            .kbq-form-field__container {
+                padding-top: var(--kbq-size-xxs);
+            }
+        }
+
+        &:has(+ .kbq-divider) {
+            margin-bottom: calc(var(--kbq-size-xxs) * -1);
+
+            .kbq-form-field__container {
+                padding-bottom: var(--kbq-size-xxs);
+            }
+        }
+    }
 }
 
 .kbq-dropdown__content {

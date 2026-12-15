@@ -22,7 +22,12 @@
 }
 
 .kbq-app-switcher__search-container {
-    padding-top: var(--kbq-size-xxs);
+    margin-bottom: calc(var(--kbq-size-xxs) * -1);
+
+    .kbq-form-field__container {
+        padding-top: var(--kbq-size-xxs);
+        padding-bottom: var(--kbq-size-xxs);
+    }
 }
 
 .kbq-app-switcher__search-result {

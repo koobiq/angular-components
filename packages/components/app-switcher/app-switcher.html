@@ -1,7 +1,7 @@
 @if (trigger) {
     @if (trigger.withSearch) {
         <div class="kbq-app-switcher__search-container" (mouseenter)="otherSites()?.close()">
-            <kbq-form-field noBorders>
+            <kbq-form-field noBorders [inOverlay]="true">
                 <i kbq-icon="kbq-magnifying-glass_16" aria-hidden="true" kbqPrefix></i>
                 <input
                     kbqInput
