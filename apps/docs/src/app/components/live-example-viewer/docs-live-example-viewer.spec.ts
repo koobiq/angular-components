@@ -82,7 +82,8 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             componentName: 'BasicSelectExample',
             selector: 'basic-select-example',
             packagePath: 'select',
-            files: ['basic-select-example.ts', 'basic-select-example.html']
+            files: ['basic-select-example.ts', 'basic-select-example.html'],
+            localImportFiles: []
         } as LiveExample;
 
         requestFullscreen = vi.fn().mockResolvedValue(undefined);
@@ -228,6 +229,32 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
             expect(fixture.componentInstance.files).toHaveLength(2);
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
+        });
+
+        it('shows the l10n source tab when l10n.ts is a local import', () => {
+            EXAMPLE_COMPONENTS[EXAMPLE_ID] = {
+                componentName: 'BasicSelectExample',
+                selector: 'basic-select-example',
+                packagePath: 'select',
+                files: ['basic-select-example.ts', 'basic-select-example.html', 'basic-select-example.css'],
+                localImportFiles: ['l10n.ts']
+            } as LiveExample;
+
+            fixture.componentRef.setInput('example', 'temp');
+            fixture.componentRef.setInput('example', EXAMPLE_ID);
+            fixture.detectChanges();
+
+            toggle().click();
+            fixture.detectChanges();
+
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p></p>');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.css`).flush('.x {}');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
+            expect(fixture.componentInstance.files[2]).toMatchObject({ filename: 'l10n', language: 'typescript' });
         });
 
         it('renders the example class the page passes', () => {
