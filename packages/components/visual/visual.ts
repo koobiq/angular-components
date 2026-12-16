@@ -45,12 +45,20 @@ const resolveVisualBasePath = (
 const visualFile = (
     name: KbqVisualName,
     colorScheme: KbqThemeColorScheme,
-    basePath: string
-): { src: string; srcset: string; size: number } => {
+    basePath: string,
+    sizesHint: string | undefined
+): { src: string; srcset: string; size: number; sizes: string } => {
+    const size = kbqVisualSizeByName[name];
     const prefix = `${basePath.replace(/\/+$/, '')}/${colorScheme}/${name}`;
     const src = `${prefix}.webp`;
+    const sizes = sizesHint?.trim() || `${size}px`;
 
-    return { src, srcset: `${src} 1x, ${prefix}@2x.webp 2x`, size: kbqVisualSizeByName[name] };
+    return {
+        src,
+        srcset: `${src} ${size}w, ${prefix}@2x.webp ${size * 2}w`,
+        size,
+        sizes
+    };
 };
 
 /**
@@ -76,7 +84,22 @@ const visualFile = (
  */
 @Component({
     selector: 'kbq-visual',
-    templateUrl: './visual.html',
+    template: `
+        @if (source(); as picture) {
+            <!-- eslint-disable @angular-eslint/template/prefer-ngsrc -- src/srcset built from @koobiq/visuals catalog; NgOptimizedImage would need a loader -->
+            <img
+                decoding="async"
+                loading="lazy"
+                [alt]="alt()"
+                [height]="picture.size"
+                [sizes]="picture.sizes"
+                [src]="picture.src"
+                [srcset]="picture.srcset"
+                [width]="picture.size"
+            />
+            <!-- eslint-enable @angular-eslint/template/prefer-ngsrc -->
+        }
+    `,
     styleUrl: './visual.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
@@ -102,6 +125,13 @@ export class KbqVisual {
     readonly colorScheme = input<KbqThemeColorScheme | undefined>(undefined);
 
     /**
+     * Native `sizes` hint for which `srcset` file to download. Defaults to the
+     * catalog size in pixels. Set a CSS length when the picture is shown
+     * smaller, for example `80px`.
+     */
+    readonly sizes = input<string | undefined>(undefined);
+
+    /**
      * URL prefix of the served visual files. Defaults to `KBQ_VISUAL_BASE_PATH`.
      * An empty or whitespace value falls back to the provider.
      */
@@ -123,7 +153,7 @@ export class KbqVisual {
 
         if (!colorScheme) return null;
 
-        return visualFile(name, colorScheme, basePath);
+        return visualFile(name, colorScheme, basePath, this.sizes());
     });
 
     constructor() {

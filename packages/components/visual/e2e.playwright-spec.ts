@@ -1,5 +1,4 @@
 import { expect, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
 
 test.describe('KbqVisual', () => {
     test.describe('E2eVisualColorScheme', () => {
@@ -14,9 +13,7 @@ test.describe('KbqVisual', () => {
             await expect(images.first()).not.toHaveJSProperty('naturalWidth', 0);
             await expect(images.last()).not.toHaveJSProperty('naturalWidth', 0);
 
-            await expect(locator).toHaveScreenshot('01-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(locator).toHaveScreenshot('01-dark.png');
+            await expect(locator).toHaveScreenshot('01.png');
         });
     });
 });

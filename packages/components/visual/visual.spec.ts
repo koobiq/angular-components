@@ -3,13 +3,19 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
 import type { KbqVisualName } from '@koobiq/visuals/types';
 import { KbqVisual, kbqVisualProvider } from './visual';
-import { resetKbqVisualWarnings } from './visual-warnings';
+import { kbqVisualWarnings } from './visual-warnings';
+
+const resetKbqVisualWarnings = (): void => {
+    kbqVisualWarnings.names.clear();
+    kbqVisualWarnings.missingBasePath = false;
+    kbqVisualWarnings.invalidColorSchemes.clear();
+};
 
 @Component({
     selector: 'visual-test-host',
     imports: [KbqVisual],
     template: `
-        <kbq-visual [alt]="alt()" [basePath]="basePath()" [colorScheme]="scheme()" [name]="name()" />
+        <kbq-visual [alt]="alt()" [basePath]="basePath()" [colorScheme]="scheme()" [name]="name()" [sizes]="sizes()" />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -18,6 +24,7 @@ class VisualTestHost {
     readonly alt = signal('No groups');
     readonly scheme = signal<KbqThemeColorScheme | undefined>(undefined);
     readonly basePath = signal<string | undefined>(undefined);
+    readonly sizes = signal<string | undefined>(undefined);
 }
 
 describe('KbqVisual', () => {
@@ -53,8 +60,9 @@ describe('KbqVisual', () => {
 
         expect(img?.getAttribute('src')).toBe('assets/images/light/empty_192.webp');
         expect(img?.getAttribute('srcset')).toBe(
-            'assets/images/light/empty_192.webp 1x, assets/images/light/empty_192@2x.webp 2x'
+            'assets/images/light/empty_192.webp 192w, assets/images/light/empty_192@2x.webp 384w'
         );
+        expect(img?.getAttribute('sizes')).toBe('192px');
         expect(img?.getAttribute('alt')).toBe('No groups');
         expect(img?.getAttribute('width')).toBe('192');
         expect(img?.getAttribute('height')).toBe('192');
@@ -72,7 +80,7 @@ describe('KbqVisual', () => {
 
         expect(img?.getAttribute('src')).toBe('assets/images/dark/empty_192.webp');
         expect(img?.getAttribute('srcset')).toBe(
-            'assets/images/dark/empty_192.webp 1x, assets/images/dark/empty_192@2x.webp 2x'
+            'assets/images/dark/empty_192.webp 192w, assets/images/dark/empty_192@2x.webp 384w'
         );
     });
 
@@ -86,10 +94,26 @@ describe('KbqVisual', () => {
 
         expect(img?.getAttribute('src')).toBe('https://koobiq.io/assets/images/dark/empty_256.webp');
         expect(img?.getAttribute('srcset')).toBe(
-            'https://koobiq.io/assets/images/dark/empty_256.webp 1x, https://koobiq.io/assets/images/dark/empty_256@2x.webp 2x'
+            'https://koobiq.io/assets/images/dark/empty_256.webp 256w, https://koobiq.io/assets/images/dark/empty_256@2x.webp 512w'
         );
+        expect(img?.getAttribute('sizes')).toBe('256px');
         expect(img?.getAttribute('width')).toBe('256');
         expect(img?.getAttribute('height')).toBe('256');
+    });
+
+    it('uses a pinned sizes hint', () => {
+        const fixture = create((host) => host.sizes.set('80px'));
+
+        expect(image(fixture)?.getAttribute('sizes')).toBe('80px');
+        expect(image(fixture)?.getAttribute('srcset')).toBe(
+            'assets/images/light/empty_192.webp 192w, assets/images/light/empty_192@2x.webp 384w'
+        );
+    });
+
+    it('falls back to the catalog size when sizes is empty', () => {
+        const fixture = create((host) => host.sizes.set('   '));
+
+        expect(image(fixture)?.getAttribute('sizes')).toBe('192px');
     });
 
     it('does not rewrite the body theme when colorScheme is pinned', () => {

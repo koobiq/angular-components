@@ -11,8 +11,12 @@ import { KbqVisual, kbqVisualProvider } from './visual';
     styles: `
         :host {
             display: inline-flex;
-            gap: var(--kbq-size-l);
-            padding: var(--kbq-size-l);
+            gap: var(--kbq-size-s);
+            padding: var(--kbq-size-s);
+
+            kbq-visual {
+                inline-size: 80px;
+            }
         }
     `,
     providers: [kbqVisualProvider({ basePath: 'assets/images' })],

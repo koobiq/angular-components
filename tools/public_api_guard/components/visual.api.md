@@ -21,13 +21,15 @@ export class KbqVisual {
     readonly basePath: InputSignal<string | undefined>;
     readonly colorScheme: InputSignal<KbqThemeColorScheme | undefined>;
     readonly name: InputSignal<KbqVisualName>;
+    readonly sizes: InputSignal<string | undefined>;
     protected readonly source: i0.Signal<{
         src: string;
         srcset: string;
         size: number;
+        sizes: string;
     } | null>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqVisual, "kbq-visual", ["kbqVisual"], { "name": { "alias": "name"; "required": true; "isSignal": true; }; "alt": { "alias": "alt"; "required": true; "isSignal": true; }; "colorScheme": { "alias": "colorScheme"; "required": false; "isSignal": true; }; "basePath": { "alias": "basePath"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqVisual, "kbq-visual", ["kbqVisual"], { "name": { "alias": "name"; "required": true; "isSignal": true; }; "alt": { "alias": "alt"; "required": true; "isSignal": true; }; "colorScheme": { "alias": "colorScheme"; "required": false; "isSignal": true; }; "sizes": { "alias": "sizes"; "required": false; "isSignal": true; }; "basePath": { "alias": "basePath"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqVisual, never>;
 }

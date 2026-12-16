@@ -7,6 +7,10 @@ import { DevThemeToggle } from '../theme-toggle';
     imports: [VisualExamplesModule],
     template: `
         <visual-overview-example />
+        <hr />
+        <visual-sizes-example />
+        <hr />
+        <visual-static-theme-example />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })

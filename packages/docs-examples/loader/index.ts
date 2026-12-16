@@ -1433,6 +1433,10 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/validation').then((m) => m.ValidationTagListExample);
         case 'visual-overview':
             return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualOverviewExample);
+        case 'visual-sizes':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualSizesExample);
+        case 'visual-static-theme':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualStaticThemeExample);
         default:
             return undefined;
     }
