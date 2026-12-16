@@ -437,8 +437,8 @@
             "factory": "./migrations/native-interactive-hosts/index"
         },
         "layout-class-prefix": {
-            "version": "21.3.0-0",
-            "description": "Adds the kbq- prefix to static Koobiq layout utility classes in templates and Angular host metadata.",
+            "version": "21.4.0-0",
+            "description": "ng update only displays a reminder. Run ng g @koobiq/components:layout-class-prefix to add the kbq- prefix to static layout classes in templates and Angular host metadata.",
             "factory": "./migrations/layout-class-prefix/index#onUpdate"
         }
     }

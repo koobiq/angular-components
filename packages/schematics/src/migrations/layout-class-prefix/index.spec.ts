@@ -1,7 +1,49 @@
 import { join } from 'node:path';
 import { HostTree } from '@angular-devkit/schematics';
 import { SchematicTestRunner } from '@angular-devkit/schematics/testing';
-import { compile } from 'sass';
+import { compile, compileString } from 'sass';
+
+describe('layout-flex Sass entry points', () => {
+    const loadPaths = [join(__dirname, '../../../../components')];
+
+    it('keeps the legacy mixin compatible for default and named breakpoints', () => {
+        const current = compileString(
+            `@use 'layout-flex' as layout;
+            @include layout.layouts-for-breakpoint('test');`,
+            { loadPaths }
+        );
+        const legacy = compileString(
+            `@use 'core/styles/visual/layout';
+            @include layout.layouts-for-breakpoint();
+            @include layout.layouts-for-breakpoint('test');`,
+            { loadPaths }
+        );
+
+        expect(current.css).toContain(':is(.kbq-layout-row, .layout-row)');
+        expect(current.css).toContain(':is(.kbq-layout-test-row, .layout-test-row)');
+        expect(legacy.css).toBe(current.css);
+    });
+
+    it('clears the opposite margin without consuming free flex space in RTL', () => {
+        const rules = compileString("@use 'layout-flex';", { loadPaths }).css.split('}');
+
+        for (const [size, percent] of [
+            [0, 0],
+            [5, 5],
+            [33, 100 / 3],
+            [66, 200 / 3],
+            [95, 95]
+        ] as const) {
+            const rule = rules.find((value) => value.includes(`[dir=rtl] :is(.kbq-offset-${size},`));
+
+            expect(rule).toContain(`:is(.kbq-flex-offset-${size}, .flex-offset-${size})`);
+            expect(rule).toContain('margin-left: 0;');
+            const margin = rule?.match(/margin-right: ([\d.]+)%?;/)?.[1];
+
+            expect(Number(margin)).toBeCloseTo(percent);
+        }
+    });
+});
 
 describe('layout-class-prefix', () => {
     const runner = new SchematicTestRunner('schematics', join(__dirname, '../../collection.json'));
@@ -77,6 +119,67 @@ describe('layout-class-prefix', () => {
         const repeated = await runner.runSchematic('layout-class-prefix', {}, result);
 
         expect(repeated.readText('/view.ts')).toBe(expected);
+    });
+
+    it('supports static ngClass and long-form Angular bindings', async () => {
+        const tree = new HostTree();
+
+        tree.create(
+            '/view.html',
+            `<div ngClass="layout-row custom" bind-class.flex="active" bind-class="'flex-25'"
+            bind-attr.class="'layout-column'" bind-ngClass="['layout-wrap', other]"></div>`
+        );
+        const result = await runner.runSchematic('layout-class-prefix', {}, tree);
+
+        expect(result.readText('/view.html'))
+            .toBe(`<div ngClass="kbq-layout-row custom" bind-class.kbq-flex="active" bind-class="'kbq-flex-25'"
+            bind-attr.class="'kbq-layout-column'" bind-ngClass="['kbq-layout-wrap', other]"></div>`);
+    });
+
+    it('prefixes array entries and map keys without rewriting conditions or variable names', async () => {
+        const tree = new HostTree();
+
+        tree.create(
+            '/view.html',
+            `<div [ngClass]="['layout-row', 'flex', other, ready ? 'flex' : 'custom']"
+            [class]="{'layout-gap-l': ready, flex: true, 'custom': mode === 'flex'}"></div>
+            <div [ngClass]='{flex}'></div>`
+        );
+        const result = await runner.runSchematic('layout-class-prefix', {}, tree);
+
+        expect(result.readText('/view.html'))
+            .toBe(`<div [ngClass]="['kbq-layout-row', 'kbq-flex', other, ready ? 'flex' : 'custom']"
+            [class]="{'kbq-layout-gap-l': ready, 'kbq-flex': true, 'custom': mode === 'flex'}"></div>
+            <div [ngClass]='{"kbq-flex": flex}'></div>`);
+        const repeated = await runner.runSchematic('layout-class-prefix', {}, result);
+
+        expect(repeated.readText('/view.html')).toBe(result.readText('/view.html'));
+    });
+
+    it('limits static labelClass and contentClass replacements to form fields', async () => {
+        const tree = new HostTree();
+        const source = `<kbq-form-field horizontal labelClass="flex-25" contentClass="flex-75" />
+            <kbq-skeleton-form-field labelClass="flex-33" [contentClass]="expr" />
+            <custom-field labelClass="flex" contentClass="layout-row" />`;
+
+        tree.create('/view.html', source);
+        const result = await runner.runSchematic('layout-class-prefix', {}, tree);
+
+        expect(result.readText('/view.html')).toBe(source.replace(/flex-(25|75|33)/g, 'kbq-flex-$1'));
+    });
+
+    it('preserves TypeScript quotes in decorated class expressions', async () => {
+        const tree = new HostTree();
+
+        tree.create(
+            '/view.ts',
+            `import { Component } from '@angular/core';
+const View = @Component({template: '<div class="layout-row"></div>', host: {'[class]': '{flex: ready}'}}) class {};`
+        );
+        const result = await runner.runSchematic('layout-class-prefix', {}, tree);
+
+        expect(result.readText('/view.ts')).toBe(String.raw`import { Component } from '@angular/core';
+const View = @Component({template: '<div class="kbq-layout-row"></div>', host: {'[class]': '{\'kbq-flex\': ready}'}}) class {};`);
     });
 
     it('only edits Angular decorator metadata and preserves escapes in inline templates', async () => {

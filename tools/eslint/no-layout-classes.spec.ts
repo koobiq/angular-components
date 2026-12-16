@@ -39,6 +39,18 @@ describe('no-layout-classes', () => {
         }
     });
 
+    it('checks concatenated strings without treating dynamic fragments as classes', async () => {
+        const html = `<div [class]="'layout-' + 'row'" [ngClass]="[('kbq-' + 'flex') + '-33', 'flex' + suffix]"></div>`;
+        const diagnostics = await messages(component + '.html', html);
+
+        expect(diagnostics).toHaveLength(2);
+        expect(diagnostics).toContainEqual(expect.stringContaining('"layout-row"'));
+        expect(diagnostics).toContainEqual(expect.stringContaining('"kbq-flex-33"'));
+        expect(
+            await messages(component + '.ts', `@Directive({host: {'[class]': "'layout-' + 'wrap'"}}) class Probe {}`)
+        ).toEqual([expect.stringContaining('"layout-wrap"')]);
+    });
+
     it('checks component hosts and inline templates in both libraries', async () => {
         for (const library of ['components', 'components-experimental']) {
             const diagnostics = await messages(`packages/${library}/probe/probe.ts`, source);

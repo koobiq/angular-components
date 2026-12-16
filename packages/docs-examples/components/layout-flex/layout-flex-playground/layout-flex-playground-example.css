@@ -34,10 +34,15 @@
     min-inline-size: 2rem;
 }
 
-/* A 13rem column fits at least two 4rem items even with the largest gap. */
 .example-preview.kbq-layout-column.kbq-layout-wrap {
-    --example-columns: round(up, calc(var(--example-item-count) / 2), 1);
+    --example-items-per-column: 3;
+    --example-columns: round(up, calc(var(--example-item-count) / var(--example-items-per-column)), 1);
     --example-item-width: 2rem;
+
+    /* Three 4rem items leave 1rem for both gaps. */
+    &:is(.kbq-layout-gap-m, .kbq-layout-gap-xl, .kbq-layout-gap-3xl) {
+        --example-items-per-column: 2;
+    }
 }
 
 .example-preview.kbq-layout-row.kbq-layout-nowrap {

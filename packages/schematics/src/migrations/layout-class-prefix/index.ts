@@ -1,10 +1,9 @@
-import type { Attribute } from '@angular/compiler';
+import type { AST, Attribute, Element, ParseSpan } from '@angular/compiler';
 import type { Rule } from '@angular-devkit/schematics';
 import ts from 'typescript';
 import { setupOptions } from '../../utils/package-config';
 import { visitProjectFiles } from '../../utils/project-files';
 import type { ReplacementMigrationOptions } from '../../utils/replacement-driver';
-import { forEachClass } from '../../utils/typescript';
 import { layoutClasses } from './layout-classes';
 
 function prefix(name: string): string {
@@ -13,14 +12,6 @@ function prefix(name: string): string {
 
 function classList(value: string): string {
     return value.replace(/\S+/g, prefix);
-}
-
-function boundClassList(expression: string): string {
-    return expression.replace(
-        /^(\s*)(['"])([^'"\\]*)\2(\s*)$/,
-        (_, before: string, quote: string, classes: string, after: string) =>
-            before + quote + classList(classes) + quote + after
-    );
 }
 
 function classBinding(key: string): string {
@@ -79,9 +70,55 @@ export function onUpdate(): Rule {
 
 export default function (options: ReplacementMigrationOptions): Rule {
     return async (tree, context) => {
-        const { HtmlParser, RecursiveVisitor, visitAll } = await import('@angular/compiler');
+        const ng = await import('@angular/compiler');
         const project = await setupOptions(options.project, tree);
-        const parser = new HtmlParser();
+        const parser = new ng.HtmlParser();
+        const expressions = new ng.Parser(new ng.Lexer());
+
+        function boundClassList(expression: string, outerQuote?: string): string {
+            const start = new ng.ParseLocation(new ng.ParseSourceFile(expression, ''), 0, 0, 0);
+            const span = new ng.ParseSourceSpan(start, start.moveBy(expression.length));
+            const parsed = expressions.parseBinding(expression, span, 0);
+
+            if (parsed.errors.length) return expression;
+            const changes: Edit[] = [];
+
+            function editQuoted({ start, end }: ParseSpan) {
+                const raw = expression.slice(start + 1, end - 1);
+                const value = classList(raw);
+
+                if (raw !== value) changes.push({ start: start + 1, end: end - 1, value });
+            }
+
+            function visit(node: AST) {
+                if (node instanceof ng.ParenthesizedExpression) {
+                    visit(node.expression);
+                } else if (node instanceof ng.LiteralPrimitive && typeof node.value === 'string') {
+                    editQuoted(node.span);
+                } else if (node instanceof ng.LiteralArray) {
+                    node.expressions.forEach(visit);
+                } else if (node instanceof ng.LiteralMap) {
+                    for (const key of node.keys) {
+                        if (key.kind !== 'property') continue;
+
+                        if (key.quoted) {
+                            editQuoted(key.span);
+                        } else if (layoutClasses.has(key.key)) {
+                            // A prefixed key needs quotes. Keep the original variable in a shorthand property.
+                            const quote = outerQuote === "'" ? '"' : "'";
+                            const value =
+                                quote + prefix(key.key) + quote + (key.isShorthandInitialized ? ': ' + key.key : '');
+
+                            changes.push({ start: key.span.start, end: key.span.end, value });
+                        }
+                    }
+                }
+            }
+
+            visit(parsed.ast);
+
+            return applyEdits(expression, changes);
+        }
 
         visitProjectFiles(tree.getDir(project?.root || '/'), (file, entry) => {
             if (!/\.(?:html|ts)$/.test(file)) return;
@@ -98,24 +135,39 @@ export default function (options: ReplacementMigrationOptions): Rule {
                     if (value.slice(start, end) !== replacement) changes.push({ start, end, value: replacement });
                 }
 
-                class ClassVisitor extends RecursiveVisitor {
-                    override visitAttribute(attr: Attribute) {
+                class ClassVisitor extends ng.RecursiveVisitor {
+                    override visitElement(element: Element) {
+                        super.visitElement(element, element.name);
+                    }
+
+                    override visitAttribute(attr: Attribute, elementName: string) {
                         const { keySpan, valueSpan } = attr;
+                        const name = attr.name.replace(/^bind-(.+)$/, '[$1]');
+                        const binding = classBinding(name);
 
-                        if (keySpan && classBinding(attr.name) !== attr.name)
-                            edit(keySpan.start.offset, keySpan.end.offset, classBinding(attr.name));
+                        if (keySpan && binding !== name) {
+                            const key = name === attr.name ? binding : 'bind-' + binding.slice(1, -1);
+
+                            edit(keySpan.start.offset, keySpan.end.offset, key);
+                        }
+
                         if (!valueSpan) return;
-                        const raw = value.slice(valueSpan.start.offset, valueSpan.end.offset);
+                        const start = valueSpan.start.offset;
+                        const end = valueSpan.end.offset;
+                        const raw = value.slice(start, end);
+                        const formFieldClass =
+                            ['kbq-form-field', 'kbq-skeleton-form-field'].includes(elementName) &&
+                            ['labelClass', 'contentClass'].includes(name);
 
-                        if (attr.name === 'class' && !raw.includes('{{')) {
-                            edit(valueSpan.start.offset, valueSpan.end.offset, classList(raw));
-                        } else if (['[ngClass]', '[class]', '[attr.class]'].includes(attr.name)) {
-                            edit(valueSpan.start.offset, valueSpan.end.offset, boundClassList(raw));
+                        if ((name === 'class' || name === 'ngClass' || formFieldClass) && !raw.includes('{{')) {
+                            edit(start, end, classList(raw));
+                        } else if (['[ngClass]', '[class]', '[attr.class]'].includes(name)) {
+                            edit(start, end, boundClassList(raw, value[start - 1]));
                         }
                     }
                 }
 
-                visitAll(new ClassVisitor(), parsed.rootNodes);
+                ng.visitAll(new ClassVisitor(), parsed.rootNodes);
 
                 return applyEdits(value, changes);
             }
@@ -133,7 +185,11 @@ export default function (options: ReplacementMigrationOptions): Rule {
                     const start = node.getStart(ast);
                     const delimiter = source[start];
 
-                    if (source.slice(start + 1, node.end - 1) === node.text) {
+                    if (
+                        delimiter &&
+                        !value.includes(delimiter) &&
+                        source.slice(start + 1, node.end - 1) === node.text
+                    ) {
                         edits.push({ start: start + 1, end: node.end - 1, value });
                     } else {
                         // Offsets in decoded HTML differ from those in an escaped TypeScript literal.
@@ -184,7 +240,10 @@ export default function (options: ReplacementMigrationOptions): Rule {
                     }
                 }
 
-                forEachClass(ast, (node) => {
+                ast.forEachChild(function visit(node) {
+                    node.forEachChild(visit);
+                    if (!ts.isClassLike(node)) return;
+
                     for (const { expression } of ts.getDecorators(node) ?? []) {
                         if (!ts.isCallExpression(expression) || !decorators.has(expression.expression.getText(ast)))
                             continue;

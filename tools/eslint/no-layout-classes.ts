@@ -19,10 +19,23 @@ import {
 import type { AST as ESLintAST, Linter, Rule } from 'eslint';
 import { layoutClasses } from '../../packages/schematics/src/migrations/layout-class-prefix/layout-classes';
 
+function staticString(expression: AST): string | undefined {
+    if (expression instanceof ParenthesizedExpression) return staticString(expression.expression);
+    if (expression instanceof LiteralPrimitive && typeof expression.value === 'string') return expression.value;
+    if (!(expression instanceof Binary) || expression.operation !== '+') return;
+
+    const left = staticString(expression.left);
+    const right = staticString(expression.right);
+
+    return left !== undefined && right !== undefined ? left + right : undefined;
+}
+
 function classValues(expression: AST): string[] {
     if (expression instanceof ASTWithSource) return classValues(expression.ast);
     if (expression instanceof ParenthesizedExpression) return classValues(expression.expression);
-    if (expression instanceof LiteralPrimitive && typeof expression.value === 'string') return [expression.value];
+    const literal = staticString(expression);
+
+    if (literal !== undefined) return [literal];
     if (expression instanceof LiteralArray) return expression.expressions.flatMap(classValues);
     if (expression instanceof LiteralMap)
         return expression.keys.flatMap((key) => (key.kind === 'property' ? [key.key] : []));

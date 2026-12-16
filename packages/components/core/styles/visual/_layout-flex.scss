@@ -84,9 +84,9 @@
 
         #{$offsets} {
             @if $i != 0 {
-                @include rtl.rtl-prop(margin-left, margin-right, #{$i * 5 + '%'}, auto);
+                @include rtl.rtl-prop(margin-left, margin-right, #{$i * 5 + '%'}, 0);
             } @else {
-                @include rtl.rtl-prop(margin-left, margin-right, 0, auto);
+                @include rtl.rtl-prop(margin-left, margin-right, 0, 0);
             }
         }
     }
@@ -102,7 +102,7 @@
         }
 
         #{$offsets} {
-            @include rtl.rtl-prop(margin-left, margin-right, calc(100% / 3), auto);
+            @include rtl.rtl-prop(margin-left, margin-right, calc(100% / 3), 0);
         }
     }
 
@@ -117,7 +117,7 @@
         }
 
         #{$offsets} {
-            @include rtl.rtl-prop(margin-left, margin-right, calc(200% / 3), auto);
+            @include rtl.rtl-prop(margin-left, margin-right, calc(200% / 3), 0);
         }
     }
 }

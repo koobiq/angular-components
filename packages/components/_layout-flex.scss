@@ -1,3 +1,5 @@
+@forward './core/styles/visual/layout-flex' show layouts-for-breakpoint;
+
 @use './core/styles/visual/layout-flex';
 
 @include layout-flex.layouts-for-breakpoint();
