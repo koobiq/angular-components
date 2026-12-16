@@ -9,5 +9,6 @@ export const esLAFileUploadLocaleData: KbqMultipleFileUploadLocaleConfiguration 
     browseLink: 'elija',
     browseLinkFolder: 'carpeta',
     browseLinkFolderMixed: 'carpeta',
-    title: 'Agregar fotos'
+    title: 'Agregar fotos',
+    remove: 'Eliminar'
 };

@@ -9,5 +9,6 @@ export const ptBRFileUploadLocaleData: KbqMultipleFileUploadLocaleConfiguration 
     browseLink: 'escolher',
     browseLinkFolder: 'pasta',
     browseLinkFolderMixed: 'pasta',
-    title: 'Adicionar fotos'
+    title: 'Adicionar fotos',
+    remove: 'Remover'
 };

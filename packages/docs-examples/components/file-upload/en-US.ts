@@ -9,5 +9,6 @@ export const enUSFileUploadLocaleData: KbqMultipleFileUploadLocaleConfiguration 
     browseLink: 'choose',
     browseLinkFolder: 'choose folder',
     browseLinkFolderMixed: 'choose folder',
-    title: 'Add photos'
+    title: 'Add photos',
+    remove: 'Delete'
 };
