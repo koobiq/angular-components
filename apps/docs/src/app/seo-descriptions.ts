@@ -366,5 +366,9 @@ export const DOCS_SEO_DESCRIPTIONS = {
     "versioning": {
         "en": "Our releases follow the versioning described in the Semver spec.",
         "ru": "Для наших релизов мы придерживаемся версионирования основанного на Semver spec."
+    },
+    "visual": {
+        "en": "kbq-visual shows a library picture from @koobiq/visuals for the current color scheme. There is no default path: serve the package light/ and dark/ .webp files and set kbqVisualProvider or the…",
+        "ru": "kbq-visual показывает картинку из @koobiq/visuals для текущей цветовой схемы. Базы по умолчанию нет: файлы .webp из каталогов light/ и dark/ пакета нужно отдавать с сервера и задать…"
     }
 } as const;

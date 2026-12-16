@@ -195,6 +195,8 @@
 /en/components/tree-select/examples
 /en/components/username/overview
 /en/components/username/api
+/en/components/visual/overview
+/en/components/visual/api
 /en/other/date-formatter/overview
 /en/other/date-formatter/examples
 /en/other/filesize-formatter/overview
@@ -399,6 +401,8 @@
 /ru/components/tree-select/examples
 /ru/components/username/overview
 /ru/components/username/api
+/ru/components/visual/overview
+/ru/components/visual/api
 /ru/other/date-formatter/overview
 /ru/other/date-formatter/examples
 /ru/other/filesize-formatter/overview

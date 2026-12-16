@@ -108,6 +108,7 @@ export const devAppRoutes: Routes = [
     // Shares one chunk with 'filter-bar'; see filter-bar-chunk.ts.
     { path: 'username', loadComponent: () => import('./filter-bar-chunk').then((m) => m.DevUsernameApp) },
     { path: 'validation', loadComponent: () => import('../validation/module').then((m) => m.DevApp) },
+    { path: 'visual', loadComponent: () => import('../visual/module').then((m) => m.DevApp) },
     { path: 'z-index', loadComponent: () => import('../z-index/module').then((m) => m.DevApp) }
 ];
 

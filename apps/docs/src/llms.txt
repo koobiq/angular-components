@@ -106,6 +106,7 @@ Rules for code that uses Koobiq:
 - [Tree](https://koobiq.io/en/components/tree.md): A hierarchical list (tree) is a tree-structured catalog for working with large amounts of data. Entry point: `@koobiq/components/tree`.
 - [Tree select](https://koobiq.io/en/components/tree-select.md): Tree Select lets users search and select one or more values from hierarchical data while preserving the tree structure. Entry point: `@koobiq/components/tree-select`.
 - [Username](https://koobiq.io/en/components/username.md): The component displays user information in a consistent style and builds the label from the profile data, following the selected display mode and the compact option. Entry point: `@koobiq/components/username`.
+- [Visual](https://koobiq.io/en/components/visual.md): `kbq-visual` shows a library picture from `@koobiq/visuals` for the current color scheme. Entry point: `@koobiq/components/visual`.
 
 ## Other
 

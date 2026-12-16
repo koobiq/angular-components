@@ -311,6 +311,7 @@
         "dev:typography": "ng serve dev-typography --port 3003",
         "dev:username": "ng serve dev-username --port 3003",
         "dev:validation": "ng serve dev-validation --port 3003",
+        "dev:visual": "ng serve dev-visual --port 3003",
         "dev:z-index": "ng serve dev-z-index --port 3003",
         "-----SSR-----": "--------------------------------------------------------------------------------------------",
         "ssr:dev": "ng serve dev-ssr --port 3003",
