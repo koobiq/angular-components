@@ -18,7 +18,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
       2. Второй пункт третьего уровня
    2. Второй подпункт
 3. Третий пункт
-4. Четвёртый пункт
+4. Четвертый пункт
 
 ### Маркированный список
 
@@ -29,7 +29,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     - Второй пункт третьего уровня
   - Второй подпункт
 - Третий пункт
-- Четвёртый пункт`
+- Четвертый пункт`
     },
     default: {
         sizeLabel: 'Article size',

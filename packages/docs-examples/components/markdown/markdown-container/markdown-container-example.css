@@ -24,7 +24,6 @@ kbq-label {
 
 .example-markdown-width {
     --kbq-form-field-label-margin-bottom: 0;
-    --kbq-form-field-hint-size-margin-top: 0;
 
     inline-size: 100%;
 }

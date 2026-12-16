@@ -53,11 +53,9 @@
         }
 
         .kbq-markdown__a .kbq-markdown__code {
+            // An inline block stops the link underline from extending into the code.
+            display: inline-block;
             background-color: var(--kbq-background-theme-less);
-        }
-
-        .kbq-markdown__a:has(.kbq-markdown__code) {
-            text-decoration-line: none;
         }
 
         .kbq-markdown__img + em {

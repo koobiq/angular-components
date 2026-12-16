@@ -2,18 +2,22 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
 import { MarkdownExamplesModule } from 'packages/docs-examples/components/markdown';
 import { DevThemeToggle } from '../theme-toggle';
 import { DevMarkdownContent } from './markdown-content';
+import { DevMarkdownHotKeys } from './markdown-hot-keys/markdown-hot-keys-example';
+import { DevMarkdownQuoteNested } from './markdown-quote-nested/markdown-quote-nested-example';
 import { DevMarkdownScrollComparison } from './markdown-scroll-comparison';
 import { DevMarkdownTypography } from './markdown-typography';
 
 @Component({
     selector: 'dev-examples',
-    imports: [MarkdownExamplesModule],
+    imports: [MarkdownExamplesModule, DevMarkdownHotKeys, DevMarkdownQuoteNested],
     template: `
         <markdown-article-example />
         <hr />
-        <markdown-hot-keys-example id="hot-keys" />
+        <dev-markdown-hot-keys id="hot-keys" />
         <hr />
         <markdown-code-block-example />
+        <hr />
+        <markdown-syntax-highlighting-example />
         <hr />
         <markdown-code-example />
         <hr />
@@ -36,6 +40,8 @@ import { DevMarkdownTypography } from './markdown-typography';
         <markdown-paragraph-example />
         <hr />
         <markdown-quote-example />
+        <hr />
+        <dev-markdown-quote-nested id="nested-quote" />
         <hr />
         <markdown-selection-example />
         <hr />

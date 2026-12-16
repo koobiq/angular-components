@@ -112,6 +112,12 @@ test('Markdown keeps documentation big and adapts the live article to its contai
     await expect(heading).toHaveCSS('font-size', '36px');
     await width.press('Home');
     await expect(heading).toHaveCSS('font-size', '24px');
+    await example.getByText('480 px', { exact: true }).click();
+    await expect(width).toHaveAttribute('aria-valuetext', '480 px');
+    await expect(heading).toHaveCSS('font-size', '36px');
+    await width.press('ArrowLeft');
+    await expect(width).toHaveAttribute('aria-valuetext', '479 px');
+    await expect(heading).toHaveCSS('font-size', '24px');
     await width.press('End');
     await expect(heading).toHaveCSS('font-size', '36px');
 
@@ -119,7 +125,6 @@ test('Markdown keeps documentation big and adapts the live article to its contai
     const controls = example.locator('header');
 
     await expect(example.locator('.example-markdown-container')).toHaveCSS('height', '400px');
-    await expect(example.locator('kbq-hint')).toContainText('Сузь статью в режиме Big');
     await expect(example.locator('kbq-markdown')).toHaveCSS('padding', '0px');
     await expect(example.locator('kbq-markdown')).toHaveCSS('outline-style', 'none');
     await expect(controls).toHaveCSS('box-shadow', 'none');
@@ -147,20 +152,17 @@ test('prepared Markdown examples switch between Normal and Big', async ({ page }
             'markdown-container',
             'markdown-overview',
             'markdown-paragraph',
+            'markdown-line-break',
             'markdown-selection',
             'markdown-quote',
-            'markdown-quote-paragraphs',
-            'markdown-quote-nested',
             'markdown-list',
             'markdown-code',
             'markdown-code-block',
-            'markdown-hot-keys',
             'markdown-divider',
             'markdown-link',
             'markdown-image',
             'markdown-table',
-            'markdown-line-break',
-            'markdown-line-break-with-markdown-text-input'
+            'markdown-hot-keys'
         ],
         examples: ['markdown-headers-combinations', 'markdown-article']
     };
@@ -186,20 +188,39 @@ test('prepared Markdown examples switch between Normal and Big', async ({ page }
     expect(errors).toEqual([]);
 });
 
+test('Markdown underlines the text of links in headings and next to inline code', async ({ page }) => {
+    await page.goto('/ru/components/markdown/overview');
+    await waitForHydration(page);
+
+    const example = page.locator('markdown-link-example');
+    const heading = example.getByRole('heading', { name: 'Что такое полный перебор' });
+    const suffix = heading.getByRole('link', { name: 'полный перебор', exact: true });
+    const mixed = example.getByRole('link', { name: 'Атака brute-force', exact: true });
+
+    await expect(example.locator('kbq-markdown p')).toHaveCount(1);
+    await expect(example.getByRole('link', { name: 'отчете', exact: true })).toHaveCSS(
+        'text-decoration-line',
+        'underline'
+    );
+    await expect(suffix).toHaveCSS('text-decoration-line', 'underline');
+    await expect(mixed).toHaveCSS('text-decoration-line', 'underline');
+    await expect(mixed.locator('code')).toHaveCSS('display', 'inline-block');
+});
+
 test('Markdown preserves blockquote spacing and keeps nested lists compact', async ({ page }) => {
     await page.goto('/ru/components/markdown/overview');
     await waitForHydration(page);
 
-    await expect(page.getByRole('heading', { name: 'Несколько абзацев', exact: true, level: 4 })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Вложенная цитата', exact: true, level: 4 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Цитата', exact: true, level: 4 })).toBeVisible();
+    const quote = page.locator('markdown-quote-example');
+    const paragraphs = quote.locator('blockquote > p');
+
+    await expect(paragraphs).toHaveCount(3);
 
     for (const [size, gap] of [
         ['Normal', 8],
         ['Big', 12]
     ] as const) {
-        const quote = page.locator('markdown-quote-paragraphs-example');
-        const paragraphs = quote.locator('blockquote > p');
-
         await quote.getByRole('radio', { name: size, exact: true }).click();
         await expect(paragraphs.first()).toHaveCSS('margin-top', '0px');
         await expect(paragraphs.last()).toHaveCSS('margin-bottom', '0px');
@@ -225,23 +246,29 @@ test('Markdown preserves blockquote spacing and keeps nested lists compact', asy
     }
 });
 
-test('prepared HTML scrolls a wide table inside its example', async ({ page }) => {
+test('Markdown supports keyboard scrolling within a wide table', async ({ page }) => {
     await page.goto('/ru/components/markdown/overview');
     await waitForHydration(page);
-    const example = page.locator('markdown-prepared-html-example');
-    const region = example.getByRole('region', { name: 'Состояние сервисов после обновления' });
+    const example = page
+        .locator('docs-live-example-viewer')
+        .filter({ has: page.locator('markdown-table-scroll-example') });
+    const region = example.locator('.kbq-markdown__table-scroll');
+    const paragraphLeft = () =>
+        example.locator('markdown-table-scroll-example p').evaluate((element) => element.getBoundingClientRect().left);
 
     await expect.poll(() => region.evaluate((host) => host.scrollWidth > host.clientWidth)).toBe(true);
     await region.focus();
+    const initialLeft = await paragraphLeft();
+
     await region.press('ArrowRight');
     await expect.poll(() => region.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
-    await example.getByRole('radio', { name: 'Big', exact: true }).click();
-    await expect(example.locator('.kbq-markdown')).toHaveClass(/kbq-markdown_size_big/);
-    await example.getByRole('radio', { name: 'Normal', exact: true }).click();
-    await expect(example.locator('.kbq-markdown')).not.toHaveClass(/kbq-markdown_size_big/);
+    await expect.poll(paragraphLeft).toBe(initialLeft);
     await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
         .toBe(true);
+
+    await example.getByRole('button', { name: 'Показать код', exact: true }).click();
+    await expect(example.locator('kbq-code-block pre code').first()).toContainText('| Сервис | Версия |');
 });
 
 test.describe('docs app', () => {

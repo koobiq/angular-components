@@ -1,0 +1,14 @@
+<kbq-button-toggle-group class="layout-margin-bottom-l" [aria-label]="shortcuts().sizeLabel" [(ngModel)]="size">
+    <kbq-button-toggle value="normal">Normal</kbq-button-toggle>
+    <kbq-button-toggle value="big">Big</kbq-button-toggle>
+</kbq-button-toggle-group>
+
+<kbq-markdown [size]="size()" [markdownText]="t().article" />
+
+<h4>{{ t().wrappingLabel }}</h4>
+<div class="dev-shortcut-wrap">
+    <kbq-markdown [size]="size()" [markdownText]="shortcuts().article" />
+</div>
+
+<h4>{{ t().tableLabel }}</h4>
+<kbq-markdown [size]="size()" [markdownText]="t().table" />

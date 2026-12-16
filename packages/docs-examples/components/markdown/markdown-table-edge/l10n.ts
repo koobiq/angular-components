@@ -8,7 +8,7 @@ export interface ExampleTranslation {
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         sizeLabel: 'Размер статьи',
-        article: `Перед публикацией проверь версии сервисов. Текст и крайние ячейки таблицы сохраняют отступ от границ панели, а область прокрутки занимает всю её ширину.
+        article: `В таблице указаны версии сервисов и состояние обновления. Область прокрутки занимает всю ширину панели.
 
 | Сервис | Версия | Окружение | Состояние | Ответственный | Артефакт |
 | --- | --- | --- | --- | --- | --- |
@@ -16,11 +16,11 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
 | Хранилище документов | 21.3.0 | Рабочее | Обновление запланировано | Команда документов | document-storage-21.3.0.zip |
 | Сервис уведомлений | 21.2.4 | Тестовое | Проверяется | Команда коммуникаций | notification-service-21.2.4.zip |
 
-После проверки сохрани отчёт. Этот абзац показывает обычную границу текста.`
+У текста над таблицей и под ней одинаковые отступы от краев панели.`
     },
     default: {
         sizeLabel: 'Article size',
-        article: `Check service versions before publishing. The text and the table's outer cells retain the panel gutters, while the scrolling area spans the panel's full width.
+        article: `The table lists service versions and update status. The scroll area spans the full width of the panel.
 
 | Service | Version | Environment | Status | Owner | Artifact |
 | --- | --- | --- | --- | --- | --- |
@@ -28,6 +28,6 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
 | Document storage | 21.3.0 | Production | Update scheduled | Documents team | document-storage-21.3.0.zip |
 | Notification service | 21.2.4 | Testing | Under review | Communications team | notification-service-21.2.4.zip |
 
-Save the report after the review. This paragraph shows the regular text boundary.`
+The text above and below the table has the same inset from the panel edges.`
     }
 };

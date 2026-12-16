@@ -12,17 +12,10 @@ import { TRANSLATIONS } from './l10n';
     selector: 'markdown-hot-keys-example',
     imports: [KbqMarkdown, FormsModule, KbqButtonToggleModule],
     templateUrl: './markdown-hot-keys-example.html',
-    styleUrl: './markdown-hot-keys-example.css',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MarkdownHotKeysExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-    readonly markdownSource = computed(() => [
-            this.t().article,
-            `#### ${this.t().wrappingLabel}`,
-            this.t().wrapping,
-            `#### ${this.t().tableLabel}`,
-            this.t().table
-        ].join('\n\n'));
+    readonly markdownSource = computed(() => this.t().article);
     protected readonly size = signal<KbqMarkdownSize>('normal');
 }

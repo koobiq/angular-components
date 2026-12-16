@@ -3,8 +3,4 @@
     <kbq-button-toggle value="big">Big</kbq-button-toggle>
 </kbq-button-toggle-group>
 
-<div class="layout-margin-bottom-l">
-    <kbq-checkbox [(ngModel)]="useVisited">{{ t().useVisitedLabel }}</kbq-checkbox>
-</div>
-
-<kbq-markdown [size]="size()" [useVisited]="useVisited()" [markdownText]="t().link" />
+<kbq-markdown [size]="size()" [markdownText]="t().link" />

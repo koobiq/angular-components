@@ -3,7 +3,6 @@ import type { Translations } from '@koobiq/docs-examples/i18n';
 export interface ExampleTranslation {
     sizeLabel: string;
     width: string;
-    hint: string;
     articleLabel: string;
     article: string;
 }
@@ -12,87 +11,85 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         sizeLabel: 'Размер статьи',
         width: 'Ширина статьи',
-        hint: 'Сузь статью в режиме Big, чтобы увидеть, как меняется размер заголовков.',
         articleLabel: 'Статья о восстановлении синхронизации',
         article: `# Восстановление синхронизации
 
-Проверьте состояние подключения и время последнего обновления каталога.
+Если в каталоге не появились последние изменения, причину можно найти в журнале синхронизации. В нем указаны время обновления и состояние подключения.
 
 ## Проверка журнала
 
-Откройте журнал и найдите последнюю завершенную попытку синхронизации.
+В журнале видны все попытки синхронизации. Последняя завершенная попытка показывает, удалось ли обновить каталог и на каком этапе произошла ошибка.
 
 ### Время обновления
 
-Сравните время изменения записи с последним успешным обновлением. После восстановления подключения запустите синхронизацию повторно.
+Если запись изменилась после последней успешной синхронизации, новые данные появятся в каталоге при следующем обновлении.
 
 ## Восстановление подключения
 
-Убедитесь, что сервер каталога доступен из сети продукта. Если адрес сервера изменился, обновите настройки подключения и повторите проверку.
+Для синхронизации сервер каталога должен быть доступен из сети продукта. Если адрес сервера изменился, администратор может указать новый адрес в настройках подключения.
 
 ### Проверка доступа
 
-Учетной записи нужны права на чтение записей каталога. Проверьте срок действия пароля и убедитесь, что запись не заблокирована.
+Для чтения записей каталога нужны соответствующие права. Подключение может прерваться, если срок действия пароля истек или учетная запись заблокирована. Проверка соединения проходит в три этапа.
 
-1. Откройте настройки подключения.
-2. Проверьте адрес сервера и учетные данные.
-3. Выполните проверку соединения.
+1. Система проверяет доступность сервера по указанному адресу.
+2. Сервер проверяет учетные данные.
+3. Система проверяет доступ к записям каталога.
 
 ## Повторная синхронизация
 
-После успешной проверки запустите синхронизацию вручную. Дождитесь завершения операции: время выполнения зависит от количества записей и доступности сервера.
+После успешной проверки синхронизацию можно запустить вручную. Продолжительность операции зависит от количества записей и доступности сервера.
 
-> Не запускайте несколько попыток одновременно. Сначала дождитесь результата текущей операции.
+> Повторную синхронизацию можно начать после завершения текущей.
 
 ### Проверка результата
 
-Откройте журнал и убедитесь, что последняя попытка завершилась без ошибок. Сравните количество записей до и после обновления.
+В журнале видны результат последней попытки и количество обновленных записей. Эти данные помогают понять, все ли изменения попали в каталог.
 
 ## Если ошибка повторяется
 
-Сохраните время попытки и сообщение из журнала. Передайте эти сведения администратору вместе с адресом сервера и описанием выполненных проверок.`
+Для диагностики администратору пригодятся адрес сервера, время последней попытки, сообщение из журнала и результаты проверки соединения.`
     },
     default: {
         sizeLabel: 'Article size',
         width: 'Article width',
-        hint: 'Narrow the article in Big mode to see how the headings change size.',
         articleLabel: 'Article about restoring synchronization',
         article: `# Restoring synchronization
 
-Check the connection status and the time of the last directory update.
+When the latest changes are missing from the directory, the synchronization log can help identify the cause. It shows the update time and connection status.
 
 ## Reviewing the log
 
-Open the log and find the last completed synchronization attempt.
+The log lists all synchronization attempts. The latest completed attempt shows whether the directory was updated and where any error occurred.
 
 ### Update time
 
-Compare the record modification time with the last successful update. Run synchronization again after restoring the connection.
+If a record changed after the last successful synchronization, the new data will appear in the directory after the next update.
 
 ## Restoring the connection
 
-Make sure the directory server is reachable from the product network. If the server address has changed, update the connection settings and check again.
+Synchronization requires a directory server that the product can reach over the network. If the server address changes, the administrator can update it in the connection settings.
 
 ### Checking access
 
-The account needs permission to read directory records. Check whether the password has expired and make sure the account is not locked.
+The account needs permission to read directory records. An expired password or a locked account can interrupt the connection. The connection test has three stages.
 
-1. Open the connection settings.
-2. Check the server address and credentials.
-3. Test the connection.
+1. The system checks whether the server is reachable at the specified address.
+2. The server verifies the credentials.
+3. The system checks access to directory records.
 
 ## Running synchronization again
 
-After a successful check, start synchronization manually. Wait for the operation to finish: its duration depends on the number of records and server availability.
+After a successful check, synchronization can start manually. The time it takes depends on the number of records and server availability.
 
-> Do not start multiple attempts at once. Wait for the current operation to finish first.
+> Another synchronization can start once the current one finishes.
 
 ### Checking the result
 
-Open the log and make sure the latest attempt completed without errors. Compare the number of records before and after the update.
+The log shows the outcome of the latest attempt and the number of updated records. These details help confirm that all changes reached the directory.
 
 ## If the error returns
 
-Save the attempt time and the log message. Send these details to the administrator along with the server address and a description of the checks you performed.`
+The server address, time of the last attempt, log message and connection test results help the administrator diagnose the problem.`
     }
 };

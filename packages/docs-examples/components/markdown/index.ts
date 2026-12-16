@@ -13,15 +13,14 @@ import { MarkdownLinkExample } from './markdown-link/markdown-link-example';
 import { MarkdownListExample } from './markdown-list/markdown-list-example';
 import { MarkdownOverviewExample } from './markdown-overview/markdown-overview-example';
 import { MarkdownParagraphExample } from './markdown-paragraph/markdown-paragraph-example';
-import { MarkdownPreparedHtmlExample } from './markdown-prepared-html/markdown-prepared-html-example';
 import { MarkdownQuoteExample } from './markdown-quote/markdown-quote-example';
-import { MarkdownQuoteNestedExample } from './markdown-quote-nested/markdown-quote-nested-example';
-import { MarkdownQuoteParagraphsExample } from './markdown-quote-paragraphs/markdown-quote-paragraphs-example';
 import { MarkdownSelectionExample } from './markdown-selection/markdown-selection-example';
 import { MarkdownSizesExample } from './markdown-sizes/markdown-sizes-example';
+import { MarkdownSyntaxHighlightingExample } from './markdown-syntax-highlighting/markdown-syntax-highlighting-example';
 import { MarkdownTableExample } from './markdown-table/markdown-table-example';
 import { MarkdownTableEdgeExample } from './markdown-table-edge/markdown-table-edge-example';
 import { MarkdownTableFullWidthExample } from './markdown-table-full-width/markdown-table-full-width-example';
+import { MarkdownTableScrollExample } from './markdown-table-scroll/markdown-table-scroll-example';
 
 export {
     MarkdownArticleExample,
@@ -38,15 +37,14 @@ export {
     MarkdownListExample,
     MarkdownOverviewExample,
     MarkdownParagraphExample,
-    MarkdownPreparedHtmlExample,
     MarkdownQuoteExample,
-    MarkdownQuoteNestedExample,
-    MarkdownQuoteParagraphsExample,
     MarkdownSelectionExample,
     MarkdownSizesExample,
+    MarkdownSyntaxHighlightingExample,
     MarkdownTableEdgeExample,
     MarkdownTableExample,
-    MarkdownTableFullWidthExample
+    MarkdownTableFullWidthExample,
+    MarkdownTableScrollExample
 };
 
 const EXAMPLES = [
@@ -65,14 +63,13 @@ const EXAMPLES = [
     MarkdownLinkExample,
     MarkdownListExample,
     MarkdownParagraphExample,
-    MarkdownPreparedHtmlExample,
     MarkdownQuoteExample,
-    MarkdownQuoteParagraphsExample,
-    MarkdownQuoteNestedExample,
     MarkdownSelectionExample,
+    MarkdownSyntaxHighlightingExample,
     MarkdownTableEdgeExample,
     MarkdownTableExample,
-    MarkdownTableFullWidthExample
+    MarkdownTableFullWidthExample,
+    MarkdownTableScrollExample
 ];
 
 @NgModule({

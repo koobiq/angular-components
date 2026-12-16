@@ -9,12 +9,12 @@ export interface ExampleTranslation {
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         sizeLabel: 'Размер статьи',
-        image: `![С подписью](https://koobiq.io/assets/images/markdown/markdown-image.png)
-*Подпись*`
+        image: `![Стеклянные пластины и красные квадраты](https://koobiq.io/assets/images/markdown/markdown-image.png)
+*Стеклянные пластины расположены в несколько слоев. Сквозь матовое стекло видны красные квадраты, а на гранях отражаются соседние пластины. С каждым слоем стекла контуры квадратов становятся мягче.*`
     },
     default: {
         sizeLabel: 'Article size',
-        image: `![With caption text](https://koobiq.io/assets/images/markdown/markdown-image.png)
-*Caption*`
+        image: `![Glass panels and red squares](https://koobiq.io/assets/images/markdown/markdown-image.png)
+*Glass panels overlap in several layers. Red squares show through the frosted glass, while the clear edges reflect the surrounding panels. Each layer of glass softens the outlines of the red squares beneath it.*`
     }
 };

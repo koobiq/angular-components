@@ -4,7 +4,7 @@
 <div class="kbq-callout__header">Note</div>
 <div class="kbq-callout__content kbq-docs-element-last-child-margin-bottom-0">
 
-Install [marked](https://github.com/markedjs/marked) to use the component.
+The component requires [Marked](https://github.com/markedjs/marked).
 
 ```bash
 npm install marked
@@ -13,194 +13,98 @@ npm install marked
 </div>
 </div>
 
-### Providing text
+### Text size
 
-Add `KbqMarkdown` from `@koobiq/components/markdown` to your component’s `imports`.
-
-For dynamic content or server-side rendering (SSR), pass a string to `[markdownText]`. For example, update `article` when the reader selects another article.
-
-```html
-<kbq-markdown [markdownText]="article" />
-```
-
-For short text, write Markdown directly in the template. Add `ngPreserveWhitespaces` to preserve spaces and line breaks.
-
-{/* prettier-ignore */}
-```html
-<kbq-markdown ngPreserveWhitespaces>
-**Important**
-
-Save your changes before leaving.
-</kbq-markdown>
-```
-
-Text between the tags appears only in the browser when `markdownText` is missing, `null`, or an empty string. To hide the text while loading, pass `null` to `[markdownText]` and leave the tags empty.
-
-### Article sizes
-
-The default `size="normal"` works well for text within the interface, such as help in a side panel. For longer articles, choose `size="big"` for larger text, headings and spacing.
+The default `size="normal"` works well for help text in a side panel. For longer articles, `size="big"` increases the size of the text, headings and spacing.
 
 <Example id="markdown-sizes" source="markdown" />
 
-### Article width
-
-By default, the article uses the available width. To limit line length, add the `article` class and set its `max-width`.
-
-```html
-<kbq-markdown class="article" size="big" [markdownText]="article" />
-```
-
-```css
-kbq-markdown.article {
-    max-width: var(--kbq-markdown-size-max-width);
-}
-```
-
-With `size="big"`, the maximum width is 640 px for 16 px text. Remove `size="big"` to use a maximum width of 560 px for 14 px text. Each line fits roughly the same number of characters. In a narrower panel, the article shrinks to fit.
-
 ### Responsiveness
 
-In `big` articles, headings get smaller when the article is narrower than 480 px. The body text stays the same size. In `normal` articles, both headings and body text keep their size at any width.
-
-Resize the panel in the example. Headings adapt to the width of the article even when the browser window stays the same size.
+The article adapts to its container. With `size="big"`, headings get smaller in narrow containers.
 
 <Example id="markdown-container" source="markdown" />
 
-### Headers
+### Article width
 
-Start a line with `#` and a space. Use `##` for a second-level heading and `###` for a third-level heading. Markdown supports six levels.
+By default, the article spans its container. Setting `max-width` to `var(--kbq-markdown-size-max-width)` limits each line to about 70–80 characters.
+
+```html
+<kbq-markdown class="article" [markdownText]="article" />
+
+<style>
+    kbq-markdown.article {
+        max-width: var(--kbq-markdown-size-max-width);
+    }
+</style>
+```
+
+### Elements
+
+In addition to basic Markdown syntax, articles support [image captions](#image), [tables](#table) and [keyboard keys and shortcuts](#keyboard-keys-and-shortcuts).
+
+#### Headers
 
 <Example id="markdown-overview" source="markdown" />
 
-### Paragraph
-
-Separate paragraphs with a blank line.
+#### Paragraph
 
 <Example id="markdown-paragraph" source="markdown" />
 
-### Text emphasis
-
-Use `*text*` for italics, `**text**` for bold, and `***text***` for both.
+#### Text emphasis
 
 <Example id="markdown-selection" source="markdown" />
 
-### Blockquote
+#### Link
 
-Start the line with `>` and a space. To separate paragraphs in a quote, insert a line containing only `>` between them.
-
-<Example id="markdown-quote" source="markdown" />
-
-#### Multiple paragraphs
-
-<Example id="markdown-quote-paragraphs" source="markdown" />
-
-#### Nested blockquote
-
-<Example id="markdown-quote-nested" source="markdown" />
-
-### Lists
-
-Start each item with `-` and a space. For a numbered list, use `1.`, `2.`, and so on.
-
-<Example id="markdown-list" source="markdown" />
-
-### Inline code
-
-Wrap a command or variable name in backticks to show it as inline code.
-
-<Example id="markdown-code" source="markdown" />
-
-### Code block
-
-Place three backticks on separate lines before and after the code. For syntax highlighting, place a [code block](en/components/code-block) next to `<kbq-markdown>` in your template and configure the languages.
-
-<Example id="markdown-code-block" source="markdown" />
-
-Long lines of code scroll horizontally within the code block.
-
-In prepared HTML, add `tabindex="0"` to `pre` to allow keyboard scrolling. The component adds the attribute automatically when rendering Markdown.
-
-### Keyboard keys and shortcuts
-
-<Example id="markdown-hot-keys" source="markdown" />
-
-### Horizontal rule
-
-Write `---` on its own line. Leave a blank line before it to avoid turning the previous paragraph into a heading.
-
-<Example id="markdown-divider" source="markdown" />
-
-### Link
-
-`KbqMarkdown` highlights visited links by default. Set `[useVisited]="false"` to turn off highlighting. In prepared HTML, add `kbq-markdown_use-visited` to the `kbq-markdown` container to highlight visited links.
-
-Put the link text in square brackets and the URL in parentheses, for example `[Documentation](https://koobiq.io)`.
+Visited links are highlighted by default. Setting `[useVisited]="false"` disables highlighting. In prepared HTML, highlighting requires the `kbq-markdown_use-visited` class on the `kbq-markdown` container.
 
 <Example id="markdown-link" source="markdown" />
 
-### Image
+#### Lists
 
-To add a caption, write `*Caption*` on the line immediately after `![Description](image.png)`. Leave no blank line between them.
+<Example id="markdown-list" source="markdown" />
+
+#### Inline code
+
+<Example id="markdown-code" source="markdown" />
+
+#### Code block
+
+<Example id="markdown-code-block" source="markdown" />
+
+##### Syntax highlighting
+
+For syntax highlighting, [`KbqCodeBlock`](en/components/code-block) renders a separate block next to `<kbq-markdown>`. The `[files]` input specifies the code and its language.
+
+<Example id="markdown-syntax-highlighting" />
+
+#### Image
+
+The component scales down images that are wider than the article to fit its width. Italic text directly below the image serves as its caption.
 
 <Example id="markdown-image" source="markdown" />
 
-### Table
+#### Blockquote
 
-Separate cells with `|`. In the row below the headings, use `:---` to align a column to the left, `:---:` to center it, or `---:` to align it to the right.
+<Example id="markdown-quote" source="markdown" />
 
-<Example id="markdown-table" source="markdown" />
+#### Horizontal rule
 
-#### Wide table
+<Example id="markdown-divider" source="markdown" />
 
-When a table is wider than the article, it scrolls horizontally while the rest of the article stays in place.
+#### Line break
 
-In prepared HTML, wrap a wide table in `kbq-markdown__table-scroll` with `tabindex="0"` to allow keyboard scrolling. The component adds the wrapper and attribute automatically when rendering Markdown.
-
-```html
-<div class="kbq-markdown kbq-markdown_size_big">
-    <div class="kbq-markdown__table-scroll" tabindex="0">
-        <table class="kbq-markdown__table">
-            <!-- Article table -->
-        </table>
-    </div>
-</div>
-```
-
-<Example id="markdown-prepared-html" />
-
-#### Full-width table
-
-To stretch a specific table to the available article width, wrap it in a `div` with the `kbq-markdown-table-full-width` class. Leave blank lines between the wrapper tags and the Markdown table:
-
-```plaintext
-<div class="kbq-markdown-table-full-width">
-
-| Service | Status |
-| --- | --- |
-| Directory | Available |
-
-</div>
-```
-
-The class stretches only the tables inside the wrapper. Other tables retain their content width. Columns are sized according to their content; horizontal scrolling remains available when the table does not fit. The class works with MDX, `KbqMarkdown` content, and prepared HTML. No additional CSS is required.
-
-<Example id="markdown-table-full-width" source="markdown" />
-
-#### Table scrolling to the panel edges
-
-To extend the scrolling area to the panel edges, give the table wrapper negative inline margins and matching inline padding. This is an article layout customization; negative margins are not applied by default.
-
-<Example id="markdown-table-edge" source="markdown" />
-
-### Line break
-
-To start a new line within a paragraph, add two spaces before the line break. This works both in the template and in `markdownText`.
+Two spaces or a backslash (`\`) at the end of a line preserve the line break within a paragraph or list item. In an HTML template, `&#32;&#32;` represents two spaces.
 
 <Example id="markdown-line-break" source="markdown" />
 
-If your text already contains line breaks (`\n`) without trailing spaces, add `kbqMarkdownMarkedOptionsProvider` from `@koobiq/components/markdown` to the parent component’s `providers`.
+With `breaks: true`, the component preserves line breaks (`\n`) without extra characters. The parent component can set this option in `providers`.
 
 ```typescript
+import { Component } from '@angular/core';
+import { KbqMarkdown, kbqMarkdownMarkedOptionsProvider } from '@koobiq/components/markdown';
+
 @Component({
     imports: [KbqMarkdown],
     providers: [kbqMarkdownMarkedOptionsProvider({ breaks: true })],
@@ -215,11 +119,39 @@ export class Article {
 
 Options apply to both text sources. The `async: true` option is unsupported.
 
-<Example id="markdown-line-break-with-markdown-text-input" source="markdown" />
+#### Table
+
+By default, the table width depends on its content.
+
+<Example id="markdown-table" source="markdown" />
+
+##### Horizontal scrolling
+
+Horizontal scrolling is available automatically when a table is wider than the article.
+
+<Example id="markdown-table-scroll" source="markdown" />
+
+##### Full article width
+
+The `kbq-markdown-table-full-width` class makes the table span the full width of its container.
+
+<Example id="markdown-table-full-width" source="markdown" />
+
+##### Scrolling to the panel edges
+
+A negative `margin-inline` on the table wrapper offsets the panel’s horizontal padding and extends the scroll area to its edges. Matching the wrapper’s `padding-inline` to the panel’s padding keeps the outermost cells aligned with the article text.
+
+<Example id="markdown-table-edge" source="markdown" />
+
+#### Keyboard keys and shortcuts
+
+Koobiq provides additional styles for keyboard shortcuts.
+
+<Example id="markdown-hot-keys" source="markdown" />
 
 ### Prepared HTML
 
-For prepared HTML, use the `kbq-markdown` root class and the `kbq-markdown__*` element classes. Add `kbq-markdown_size_big` for the big size; the root without a modifier uses normal.
+If a server or content management system (CMS) returns an article as HTML, it can use Koobiq article styles without the `<kbq-markdown>` component.
 
 ```html
 <div class="kbq-markdown kbq-markdown_size_big">
@@ -227,15 +159,25 @@ For prepared HTML, use the `kbq-markdown` root class and the `kbq-markdown__*` e
 </div>
 ```
 
-### Custom heading sizes
+### Styling
 
-For an occasional adjustment, set the heading CSS variables on the article. This changes that heading without recalculating other levels:
+The global stylesheet can override CSS variables and properties of individual elements.
 
 ```css
-.my-article {
-    --kbq-markdown-h1-font-size: 20px;
-    --kbq-markdown-h1-line-height: 28px;
+.article {
+    --kbq-markdown-h1-font-size: 32px;
+    --kbq-markdown-h1-line-height: 40px;
+}
+
+.article.kbq-markdown .kbq-markdown__blockquote {
+    padding: 16px 24px;
+    border-left-width: 2px;
+}
+
+@container kbq-markdown (width < 480px) {
+    .article .kbq-markdown__h1 {
+        --kbq-markdown-h1-font-size: 22px;
+        --kbq-markdown-h1-line-height: 28px;
+    }
 }
 ```
-
-The variables take precedence over container adaptation. Each heading level has the corresponding `h1` through `h6` variables.

@@ -189,7 +189,7 @@ export const DOCS_SEO_DESCRIPTIONS = {
     },
     "markdown": {
         "en": "KbqMarkdown - component that allows converting text written in Markdown markup language into HTML.",
-        "ru": "KbqMarkdown - компонент, который позволяет преобразовывать текст, написанный на языке разметки Markdown, в HTML."
+        "ru": "KbqMarkdown преобразует текст с разметкой Markdown в HTML. Компонент подходит для статей, инструкций и справки в приложении."
     },
     "migration": {
         "en": "New versions include improvements but also contain breaking changes; they must be applied step by step.",

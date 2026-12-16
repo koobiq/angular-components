@@ -9,12 +9,20 @@ export interface ExampleTranslation {
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         sizeLabel: 'Размер статьи',
-        lineBreak: `Первая строка  
-Вторая строка`
+        lineBreak: `Первая строка
+Вторая строка
+
+- Первый пункт
+  Продолжение первого пункта
+- Второй пункт`
     },
     default: {
         sizeLabel: 'Article size',
-        lineBreak: `First line  
-Second line`
+        lineBreak: `First line
+Second line
+
+- First item
+  Continuation of the first item
+- Second item`
     }
 };

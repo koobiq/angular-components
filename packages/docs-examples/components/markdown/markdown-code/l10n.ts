@@ -9,10 +9,10 @@ export interface ExampleTranslation {
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         sizeLabel: 'Размер статьи',
-        code: 'Для обработки Markdown установите пакет `marked` командой `npm install marked`. Передайте статью через `markdownText` и выберите вариант `size="normal"`. Для увеличенного текста используйте `size="big"`.'
+        code: 'Команда `npm install marked` устанавливает пакет `marked`. Компонент получает текст статьи через `markdownText`. По умолчанию действует `size="normal"`. При `size="big"` текст становится крупнее.'
     },
     default: {
         sizeLabel: 'Article size',
-        code: 'To render Markdown, install the `marked` package with `npm install marked`. Pass the article through `markdownText` and choose `size="normal"`. Use `size="big"` for larger text.'
+        code: 'The `npm install marked` command installs the `marked` package. The component receives the article through `markdownText`. The default size is `size="normal"`. The `size="big"` option increases the text size.'
     }
 };

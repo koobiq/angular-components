@@ -34,8 +34,14 @@ import { TRANSLATIONS } from './l10n';
                         <span>{{ t().width }}</span>
                         <output aria-hidden="true">{{ formatWidth(width()) }}</output>
                     </kbq-label>
-                    <kbq-slider [min]="320" [max]="650" [step]="1" [displayWith]="formatWidth" [(value)]="width" />
-                    <kbq-hint compact>{{ t().hint }}</kbq-hint>
+                    <kbq-slider
+                        [min]="320"
+                        [max]="650"
+                        [step]="1"
+                        [marks]="widthMarks"
+                        [displayWith]="formatWidth"
+                        [(value)]="width"
+                    />
                 </kbq-form-field>
             </header>
             <div
@@ -68,4 +74,5 @@ export class MarkdownContainerExample {
     protected readonly size = signal<KbqMarkdownSize>('big');
 
     protected readonly formatWidth = (value: number): string => `${value} px`;
+    protected readonly widthMarks = [{ value: 480, label: this.formatWidth(480) }];
 }

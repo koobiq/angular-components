@@ -1,21 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
 import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { TRANSLATIONS } from './l10n';
+import { DEV_QUOTE_TRANSLATIONS } from './l10n';
 
-/**
- * @title Blockquote with multiple paragraphs
- */
 @Component({
-    selector: 'markdown-quote-paragraphs-example',
+    selector: 'dev-markdown-quote-nested',
     imports: [KbqMarkdown, FormsModule, KbqButtonToggleModule],
-    templateUrl: './markdown-quote-paragraphs-example.html',
+    templateUrl: './markdown-quote-nested-example.html',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class MarkdownQuoteParagraphsExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
-    readonly markdownSource = computed(() => this.t().quote);
+export class DevMarkdownQuoteNested {
+    protected readonly t = injectTranslation(DEV_QUOTE_TRANSLATIONS);
     protected readonly size = signal<KbqMarkdownSize>('normal');
 }
