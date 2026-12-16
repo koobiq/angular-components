@@ -8,8 +8,8 @@ import { parseTemplate } from '../../utils/typescript';
 import type { Schema } from './schema';
 
 const MESSAGE =
-    'Markdown now defaults to normal (14/20, H1 18px). Set size="big" on kbq-markdown, or add ' +
-    'kbq-markdown_big to prepared HTML, to keep 16/24. Big headings adapt to the article container below 480px.';
+    'Markdown now defaults to normal. To keep the previous body text size, set size="big" on kbq-markdown ' +
+    'or add kbq-markdown_size_big to prepared HTML. In prepared HTML, add kbq-markdown_use-visited to highlight visited links.';
 
 function hasDefaultArticle(nodes: Element[]): boolean {
     return nodes.some((node) => {
@@ -24,7 +24,7 @@ function hasDefaultArticle(nodes: Element[]): boolean {
         const prepared =
             node.name !== 'kbq-markdown' &&
             classes.includes('kbq-markdown') &&
-            !classes.some((name) => name === 'kbq-markdown_big' || name === 'kbq-markdown_normal');
+            !classes.some((name) => name === 'kbq-markdown_size_big' || name === 'kbq-markdown_size_normal');
 
         return (
             (node.name === 'kbq-markdown' && !hasSize) || prepared || dynamic || hasDefaultArticle(node.children ?? [])

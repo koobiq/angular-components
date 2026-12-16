@@ -102,7 +102,7 @@ export class E2eMarkdownListContent {
         <div class="e2e-markdown-sizes">
             <kbq-markdown data-testid="normal" [style.width.px]="width()" [markdownText]="article" />
             <kbq-markdown data-testid="big" size="big" [style.width.px]="width()" [markdownText]="article" />
-            <div class="kbq-markdown kbq-markdown_big" data-testid="prepared" [style.width.px]="width()">
+            <div class="kbq-markdown kbq-markdown_size_big" data-testid="prepared" [style.width.px]="width()">
                 <h1 class="kbq-markdown__h1">Prepared article</h1>
                 <p class="kbq-markdown__p">Prepared HTML uses the same typography.</p>
                 <div class="kbq-markdown__table-scroll" tabindex="0">
@@ -124,7 +124,7 @@ export class E2eMarkdownListContent {
                 style="width: 320px; --kbq-markdown-h1-font-size: 31px; --kbq-markdown-h1-line-height: 39px"
                 [markdownText]="article"
             />
-            <div class="kbq-markdown kbq-markdown_big" style="width: 650px">
+            <div class="kbq-markdown kbq-markdown_size_big" style="width: 650px">
                 <kbq-markdown data-testid="nested" style="width: 320px" [markdownText]="article" />
             </div>
             <kbq-markdown
@@ -244,7 +244,7 @@ https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article
 @Component({
     selector: 'e2e-markdown-prepared-html',
     template: `
-        <div class="kbq-markdown kbq-markdown_big" style="width: 320px" data-testid="article">
+        <div class="kbq-markdown kbq-markdown_size_big" style="width: 320px" data-testid="article">
             <h1 class="kbq-markdown__h1">Prepared article</h1>
             <div class="kbq-markdown__table-scroll" tabindex="0">
                 <table class="kbq-markdown__table" style="min-width: 640px">
@@ -270,10 +270,10 @@ export class E2eMarkdownPreparedHtml {}
     selector: 'e2e-markdown-nested-articles',
     imports: [KbqMarkdown],
     template: `
-        <div class="kbq-markdown kbq-markdown_big">
+        <div class="kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited">
             <kbq-markdown data-testid="nested-normal" [markdownText]="article" [useVisited]="false" />
         </div>
-        <div class="kbq-markdown kbq-markdown_no-visited">
+        <div class="kbq-markdown">
             <kbq-markdown data-testid="nested-big" size="big" [markdownText]="article" />
         </div>
     `,

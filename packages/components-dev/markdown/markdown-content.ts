@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqLink } from '@koobiq/components/link';
-import { KbqMarkdown } from '@koobiq/components/markdown';
+import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
 import { KbqSlider } from '@koobiq/components/slider';
 import { KbqTextareaModule } from '@koobiq/components/textarea';
 import { devBlockArticle, devTypographyArticle } from './markdown-fixtures';
@@ -94,7 +94,7 @@ import { devBlockArticle, devTypographyArticle } from './markdown-fixtures';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevMarkdownContent {
-    protected readonly size = signal<'normal' | 'big'>('normal');
+    protected readonly size = signal<KbqMarkdownSize>('normal');
     protected readonly fullWidthValue = 650;
 
     protected readonly formatWidth = (value: number): string =>

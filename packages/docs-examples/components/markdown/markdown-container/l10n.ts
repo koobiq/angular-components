@@ -12,7 +12,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         sizeLabel: 'Размер статьи',
         width: 'Ширина статьи',
-        hint: 'В варианте Big заголовки уменьшаются при ширине статьи меньше 480 px. Ширина окна остается прежней.',
+        hint: 'Сузь статью в режиме Big, чтобы увидеть, как меняется размер заголовков.',
         articleLabel: 'Статья о восстановлении синхронизации',
         article: `# Восстановление синхронизации
 
@@ -55,7 +55,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     default: {
         sizeLabel: 'Article size',
         width: 'Article width',
-        hint: 'Big headings become smaller below an article width of 480 px. The window width stays the same.',
+        hint: 'Narrow the article in Big mode to see how the headings change size.',
         articleLabel: 'Article about restoring synchronization',
         article: `# Restoring synchronization
 

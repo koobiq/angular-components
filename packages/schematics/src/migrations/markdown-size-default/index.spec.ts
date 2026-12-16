@@ -38,7 +38,7 @@ describe('markdown-size-default', () => {
     }
 
     it('reports the default change in an external template without rewriting it', async () => {
-        expect(await report('<kbq-markdown />')).toContain('14/20');
+        expect(await report('<kbq-markdown />')).toContain('defaults to normal');
     });
 
     it('reports inline templates', async () => {
@@ -71,7 +71,7 @@ export class App { value = { message: 'A real TypeScript object' }; }`,
     });
 
     it('reports the unconfigured element in a mixed file', async () => {
-        expect(await report('<kbq-markdown size="big" /><kbq-markdown />')).toContain('14/20');
+        expect(await report('<kbq-markdown size="big" /><kbq-markdown />')).toContain('defaults to normal');
     });
 
     it('handles a greater-than sign in an attribute and ignores commented elements', async () => {
@@ -82,13 +82,13 @@ export class App { value = { message: 'A real TypeScript object' }; }`,
 
     it('reports prepared HTML and explains its big modifier', async () => {
         expect(await report('<div class="kbq-markdown"><p class="kbq-markdown__p">Article</p></div>')).toContain(
-            'kbq-markdown_big'
+            'kbq-markdown_size_big'
         );
     });
 
     it('does not report explicit prepared sizes or unrelated classes', async () => {
         expect(
-            await report('<div class="kbq-markdown kbq-markdown_big"></div><p class="kbq-markdown__p">Text</p>')
+            await report('<div class="kbq-markdown kbq-markdown_size_big"></div><p class="kbq-markdown__p">Text</p>')
         ).not.toContain('[markdown-size-default]');
     });
 

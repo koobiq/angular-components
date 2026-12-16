@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { KbqMarkdown } from '@koobiq/components/markdown';
+import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
 import { KbqSlider } from '@koobiq/components/slider';
 import { devTypographyArticle } from './markdown-fixtures';
 
@@ -63,7 +63,7 @@ import { devTypographyArticle } from './markdown-fixtures';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevMarkdownTypography {
-    protected readonly sizes = ['normal', 'big'] as const;
+    protected readonly sizes: KbqMarkdownSize[] = ['normal', 'big'];
     protected readonly fullWidthValue = 650;
 
     protected readonly formatWidth = (value: number): string =>

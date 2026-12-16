@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
-import { KbqMarkdown, kbqMarkdownMarkedOptionsProvider } from '@koobiq/components/markdown';
+import { KbqMarkdown, kbqMarkdownMarkedOptionsProvider, type KbqMarkdownSize } from '@koobiq/components/markdown';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -25,5 +25,5 @@ import { TRANSLATIONS } from './l10n';
 export class MarkdownLineBreakWithMarkdownTextInputExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
     readonly markdownSource = computed(() => this.t().lineBreak);
-    protected readonly size = signal<'normal' | 'big'>('normal');
+    protected readonly size = signal<KbqMarkdownSize>('normal');
 }

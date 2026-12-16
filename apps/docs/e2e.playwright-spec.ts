@@ -119,7 +119,7 @@ test('Markdown keeps documentation big and adapts the live article to its contai
     const controls = example.locator('header');
 
     await expect(example.locator('.example-markdown-container')).toHaveCSS('height', '400px');
-    await expect(example.locator('kbq-hint')).toContainText('при ширине статьи меньше 480 px');
+    await expect(example.locator('kbq-hint')).toContainText('Сузь статью в режиме Big');
     await expect(example.locator('kbq-markdown')).toHaveCSS('padding', '0px');
     await expect(example.locator('kbq-markdown')).toHaveCSS('outline-style', 'none');
     await expect(controls).toHaveCSS('box-shadow', 'none');
@@ -177,9 +177,9 @@ test('prepared Markdown examples switch between Normal and Big', async ({ page }
             const blocks = await articles.all();
 
             await example.getByRole('radio', { name: 'Normal', exact: true }).click();
-            await expect(articles).toHaveClass(blocks.map(() => /\bkbq-markdown_normal\b/));
+            await expect(articles).toHaveClass(blocks.map(() => /\bkbq-markdown_size_normal\b/));
             await example.getByRole('radio', { name: 'Big', exact: true }).click();
-            await expect(articles).toHaveClass(blocks.map(() => /\bkbq-markdown_big\b/));
+            await expect(articles).toHaveClass(blocks.map(() => /\bkbq-markdown_size_big\b/));
         }
     }
 
@@ -236,9 +236,9 @@ test('prepared HTML scrolls a wide table inside its example', async ({ page }) =
     await region.press('ArrowRight');
     await expect.poll(() => region.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);
     await example.getByRole('radio', { name: 'Big', exact: true }).click();
-    await expect(example.locator('.kbq-markdown')).toHaveClass(/kbq-markdown_big/);
+    await expect(example.locator('.kbq-markdown')).toHaveClass(/kbq-markdown_size_big/);
     await example.getByRole('radio', { name: 'Normal', exact: true }).click();
-    await expect(example.locator('.kbq-markdown')).not.toHaveClass(/kbq-markdown_big/);
+    await expect(example.locator('.kbq-markdown')).not.toHaveClass(/kbq-markdown_size_big/);
     await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
         .toBe(true);

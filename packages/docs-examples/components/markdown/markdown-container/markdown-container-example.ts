@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
 import { KbqOverflowShadowContainer, KbqOverflowShadowTop } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { KbqMarkdown } from '@koobiq/components/markdown';
+import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqSlider } from '@koobiq/components/slider';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -65,7 +65,7 @@ export class MarkdownContainerExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
     readonly markdownSource = computed(() => this.t().article);
     protected readonly width = signal(600);
-    protected readonly size = signal<'normal' | 'big'>('big');
+    protected readonly size = signal<KbqMarkdownSize>('big');
 
     protected readonly formatWidth = (value: number): string => `${value} px`;
 }

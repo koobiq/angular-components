@@ -23,7 +23,7 @@
     overflow-x: auto;
     overflow-wrap: anywhere;
 
-    &.kbq-markdown_big {
+    &.kbq-markdown_size_big {
         width: 100%;
         container: kbq-markdown / inline-size;
     }
@@ -252,10 +252,7 @@
     .kbq-markdown__table-scroll {
         max-width: 100%;
         margin-bottom: var(--kbq-markdown-table-size-margin-bottom);
-        // Reserve room for the hover track so that it does not cover the last row.
-        padding-block-end: calc(var(--kbq-scrollbar-track-size, 14px) + var(--kbq-size-xxs));
         overflow-x: auto;
-
         overflow-wrap: normal;
     }
 

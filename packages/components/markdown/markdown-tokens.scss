@@ -94,7 +94,7 @@
     --kbq-markdown-internal-block-gap: initial;
     --kbq-markdown-internal-adjacent-image-display: inline;
 
-    &.kbq-markdown_no-visited {
+    &:not(.kbq-markdown_use-visited) {
         --kbq-link-state-visited-text: var(--kbq-link-text);
         --kbq-link-state-visited-hover-text: var(--kbq-link-state-hover-text);
         --kbq-link-state-visited-active-text: var(--kbq-link-state-active-text);
@@ -103,7 +103,7 @@
         --kbq-link-state-visited-active-border-bottom: var(--kbq-link-state-active-border-bottom);
     }
 
-    &.kbq-markdown_big {
+    &.kbq-markdown_size_big {
         --kbq-markdown-internal-h5-pair-gap: 6px;
         --kbq-markdown-internal-block-gap: var(--kbq-size-xxl);
         --kbq-markdown-internal-adjacent-image-display: block;

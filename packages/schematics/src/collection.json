@@ -475,7 +475,7 @@
             "schema": "./migrations/uninitialized-members/schema.json"
         },
         "markdown-size-default": {
-            "description": "Reports the Markdown default size changing to normal (14/20 with H1 18px). Use size=\"big\" or kbq-markdown_big to keep body text 16/24. Warn-only; no consumer files are rewritten.",
+            "description": "Reports the Markdown default size changing to normal. Use size=\"big\" or kbq-markdown_size_big to keep the previous body text size. Warn-only; no consumer files are rewritten.",
             "factory": "./migrations/markdown-size-default/index",
             "schema": "./migrations/markdown-size-default/schema.json"
         },

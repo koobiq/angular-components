@@ -15,15 +15,15 @@ npm install marked
 
 ### Article sizes
 
-By default, Markdown uses `size="normal"`: body text 14/20 and H1 18/26, matching interface typography. Choose `size="big"` for body text 16/24 and larger headings. Each size includes its own spacing, tables, code and captions.
+The default `size="normal"` works well for text within the interface, such as help in a side panel. For longer articles, choose `size="big"` for larger text, headings and spacing.
 
 <Example id="markdown-sizes" source="markdown" />
 
 ### Responsiveness
 
-In the `big` size, headings adapt through CSS Container Queries. H1 uses 36/44 when the article is at least 480 px wide and 24/32 below 480 px; the lower headings follow the smaller scale. The body text stays 16/24. The `normal` heading scale stays the same at every width.
+In `big` articles, headings get smaller when space is limited. The body text stays the same size. In `normal` articles, both headings and body text keep their size at any width.
 
-Change the panel width in the example. Headings become smaller when the article narrows, even when the browser window stays the same size.
+Resize the panel in the example. Headings adapt to the width of the article even when the browser window stays the same size.
 
 <Example id="markdown-container" source="markdown" />
 
@@ -63,7 +63,7 @@ Change the panel width in the example. Headings become smaller when the article 
 
 <Example id="markdown-code-block" source="markdown" />
 
-Code blocks use an overlay scrollbar.
+Long lines of code scroll horizontally within the code block.
 
 In prepared HTML, add `tabindex="0"` to `pre` to allow keyboard scrolling. The component adds the attribute automatically when rendering Markdown.
 
@@ -77,7 +77,7 @@ In prepared HTML, add `tabindex="0"` to `pre` to allow keyboard scrolling. The c
 
 ### Link
 
-Visited links use a different color by default. Set `[useVisited]="false"` to disable this styling. For prepared HTML, add the `kbq-markdown_no-visited` class to the `kbq-markdown` container.
+`KbqMarkdown` highlights visited links by default. Set `[useVisited]="false"` to turn off highlighting. In prepared HTML, add `kbq-markdown_use-visited` to the `kbq-markdown` container to highlight visited links.
 
 <Example id="markdown-link" source="markdown" />
 
@@ -91,12 +91,12 @@ Visited links use a different color by default. Set `[useVisited]="false"` to di
 
 #### Wide table
 
-Wide tables scroll within the article gutters. The Koobiq scrollbar appears on hover or scrolling; reserved space below the table prevents it from covering the last row.
+When a table is wider than the article, it scrolls horizontally while the rest of the article stays in place.
 
 In prepared HTML, wrap a wide table in `kbq-markdown__table-scroll` with `tabindex="0"` to allow keyboard scrolling. The component adds the wrapper and attribute automatically when rendering Markdown.
 
 ```html
-<div class="kbq-markdown kbq-markdown_big">
+<div class="kbq-markdown kbq-markdown_size_big">
     <div class="kbq-markdown__table-scroll" tabindex="0">
         <table class="kbq-markdown__table">
             <!-- Article table -->
@@ -143,10 +143,10 @@ When using the `markdownText` attribute, you need to add `\n` at the end of the 
 
 ### Prepared HTML
 
-For prepared HTML, use the `kbq-markdown` root class and the `kbq-markdown__*` element classes. Add `kbq-markdown_big` for the big size; the root without a modifier uses normal.
+For prepared HTML, use the `kbq-markdown` root class and the `kbq-markdown__*` element classes. Add `kbq-markdown_size_big` for the big size; the root without a modifier uses normal.
 
 ```html
-<div class="kbq-markdown kbq-markdown_big">
+<div class="kbq-markdown kbq-markdown_size_big">
     <p class="kbq-markdown__p">Article text</p>
 </div>
 ```

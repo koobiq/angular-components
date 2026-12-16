@@ -2,12 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
-import { KbqMarkdown } from '@koobiq/components/markdown';
-import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
+import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
+import { KbqNativeScrollbar } from '@koobiq/components/scrollbar';
 
 @Component({
     selector: 'dev-markdown-scroll-comparison',
-    imports: [NgTemplateOutlet, FormsModule, KbqButtonToggleModule, KbqMarkdown, KbqScrollbarViewport],
+    imports: [NgTemplateOutlet, FormsModule, KbqButtonToggleModule, KbqMarkdown, KbqNativeScrollbar],
     template: `
         <h2>Прокрутка таблиц и кода</h2>
         <kbq-button-toggle-group aria-label="Размер статьи" [(ngModel)]="size">
@@ -15,19 +15,19 @@ import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
             <kbq-button-toggle value="big">Big</kbq-button-toggle>
         </kbq-button-toggle-group>
 
-        <h3>1. Таблица без наложения, код с оверлеем</h3>
-        <p>Таблица и код прокручиваются по горизонтали. Ползунок появляется при наведении или прокрутке.</p>
+        <h3>1. Таблица и блок кода</h3>
+        <p>Таблица и код прокручиваются по горизонтали.</p>
         <div class="dev-scroll-comparison-panel">
             <kbq-markdown [size]="size()" [markdownText]="tableAndCode" />
         </div>
 
         <h3>2. Отступы прокручиваемой таблицы</h3>
         <p>Область таблицы доходит до рамки, а крайние ячейки сохраняют отступ 24 px.</p>
-        <div class="dev-scroll-comparison-panel kbq-markdown" [class.kbq-markdown_big]="size() === 'big'">
+        <div class="dev-scroll-comparison-panel kbq-markdown" [class.kbq-markdown_size_big]="size() === 'big'">
             <div class="kbq-markdown__output">
                 <p class="kbq-markdown__p">{{ introduction }}</p>
                 <div
-                    kbqScrollbarViewport
+                    kbqNativeScrollbar
                     class="kbq-markdown__table-scroll dev-scroll-comparison-edge"
                     tabindex="0"
                     role="region"
@@ -83,7 +83,7 @@ import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
     encapsulation: ViewEncapsulation.None
 })
 export class DevMarkdownScrollComparison {
-    protected readonly size = signal<'normal' | 'big'>('normal');
+    protected readonly size = signal<KbqMarkdownSize>('normal');
     protected readonly columns = ['Сервис', 'Версия', 'Окружение', 'Состояние', 'Ответственный', 'Артефакт'];
     protected readonly rows = [
         ['Каталог сотрудников', '21.3.0', 'Рабочее', 'Доступен', 'Команда платформы', 'employee-directory-21.3.0.zip'],

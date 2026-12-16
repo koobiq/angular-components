@@ -3,7 +3,7 @@
 exports[`KbqMarkdown > should generate html from markdown inline template 1`] = `
 DebugElement {
   "nativeNode": <kbq-markdown
-    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants kbq-markdown_normal"
+    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants kbq-markdown_size_normal kbq-markdown_use-visited"
   >
     <pre
       class="kbq-markdown__input"
@@ -311,16 +311,9 @@ npm install jquery
       
 
       <div
-        class="kbq-scrollbar-viewport kbq-scrollbar-viewport_native-scrollbar-hidden kbq-markdown__table-scroll"
-        id="scroll-viewport-0"
+        class="kbq-markdown__table-scroll"
         tabindex="0"
       >
-        <kbq-scrollbar-track
-          class="kbq-scrollbar-track kbq-scrollbar-track_hover"
-        >
-          
-          
-        </kbq-scrollbar-track>
         <table
           class="kbq-markdown__table"
         >
@@ -478,16 +471,9 @@ npm install jquery
       
 
       <pre
-        class="kbq-scrollbar-viewport kbq-scrollbar-viewport_native-scrollbar-hidden kbq-markdown__pre"
-        id="scroll-viewport-1"
+        class="kbq-markdown__pre"
         tabindex="0"
       >
-        <kbq-scrollbar-track
-          class="kbq-scrollbar-track kbq-scrollbar-track_hover"
-        >
-          
-          
-        </kbq-scrollbar-track>
         <code
           class="kbq-markdown__code"
         >
@@ -505,7 +491,7 @@ npm install jquery
 exports[`KbqMarkdown > should generate html from markdown string 1`] = `
 DebugElement {
   "nativeNode": <kbq-markdown
-    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants kbq-markdown_normal"
+    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants kbq-markdown_size_normal kbq-markdown_use-visited"
   >
     <pre
       class="kbq-markdown__input"
@@ -738,16 +724,9 @@ Second line
       
 
       <div
-        class="kbq-scrollbar-viewport kbq-scrollbar-viewport_native-scrollbar-hidden kbq-markdown__table-scroll"
-        id="scroll-viewport-0"
+        class="kbq-markdown__table-scroll"
         tabindex="0"
       >
-        <kbq-scrollbar-track
-          class="kbq-scrollbar-track kbq-scrollbar-track_hover"
-        >
-          
-          
-        </kbq-scrollbar-track>
         <table
           class="kbq-markdown__table"
         >
@@ -905,16 +884,9 @@ Second line
       
 
       <pre
-        class="kbq-scrollbar-viewport kbq-scrollbar-viewport_native-scrollbar-hidden kbq-markdown__pre"
-        id="scroll-viewport-1"
+        class="kbq-markdown__pre"
         tabindex="0"
       >
-        <kbq-scrollbar-track
-          class="kbq-scrollbar-track kbq-scrollbar-track_hover"
-        >
-          
-          
-        </kbq-scrollbar-track>
         <code
           class="kbq-markdown__code"
         >

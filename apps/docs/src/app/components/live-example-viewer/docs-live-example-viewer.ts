@@ -72,7 +72,7 @@ const isLoader = (component: Type<unknown> | DocsExampleLoader): component is Do
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        class: 'docs-live-example-viewer kbq-markdown kbq-markdown_big'
+        class: 'docs-live-example-viewer kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited'
     }
 })
 export class DocsLiveExampleViewerComponent extends DocsLocaleState {
