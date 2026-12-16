@@ -308,12 +308,15 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
         });
 
+        const sourceTabs = () =>
+            Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('kbq-code-block [role="tab"]'));
+
+        const tabLabels = () => sourceTabs().map((tab) => tab.textContent?.trim());
+
         it('keeps the existing source tabs when Markdown source is not enabled', () => {
             showSource();
 
-            expect(fixture.nativeElement.querySelector('kbq-code-block').textContent).not.toContain(
-                `${EXAMPLE_ID}.mdx`
-            );
+            expect(tabLabels()).toEqual(['HTML', 'TS']);
         });
 
         it('shows authored Markdown first and updates it with the example', () => {
@@ -323,7 +326,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
             const code = (): HTMLElement => fixture.nativeElement.querySelector('kbq-code-block');
 
-            expect(code().textContent).toContain(`${EXAMPLE_ID}.mdx`);
+            expect(tabLabels()).toEqual(['MDX', 'HTML', 'TS']);
             expect(code().textContent).toContain('# Draft');
 
             const outlet = fixture.debugElement.query(By.directive(BasicSelectExample));
@@ -336,7 +339,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             expect(code().textContent).not.toContain('# Draft');
         });
 
-        it('shows named files with localized data and omits the site localization helpers', () => {
+        it('shows localized data and omits the site localization helpers', () => {
             EXAMPLE_COMPONENTS[EXAMPLE_ID]!.localImportFiles = ['l10n.ts', '../../../i18n/index.ts'];
             fixture.componentRef.setInput('showMarkdownSource', true);
             fixture.detectChanges();
@@ -355,19 +358,12 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p></p>');
             fixture.detectChanges();
 
-            expect(fixture.componentInstance.files.map(({ filename }) => filename)).toEqual([
-                'basic-select-example.ts',
-                'basic-select-example.html'
-            ]);
             const code = fixture.nativeElement.querySelector('kbq-code-block');
 
-            expect(code.textContent).not.toContain('i18n/index.ts');
-            expect(code.textContent).not.toContain('l10n.ts');
-            const tsTab: HTMLElement = Array.from<HTMLElement>(code.querySelectorAll('[role="tab"]')).find(
-                (tab) => tab.textContent?.trim() === 'basic-select-example.ts'
-            )!;
-
-            tsTab.click();
+            expect(tabLabels()).toEqual(['MDX', 'HTML', 'TS']);
+            sourceTabs()
+                .find((tab) => tab.textContent?.trim() === 'TS')!
+                .click();
             fixture.detectChanges();
 
             expect(code.textContent).toContain('import { signal, Component }');

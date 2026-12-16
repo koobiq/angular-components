@@ -127,10 +127,9 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         return typeof content === 'string'
             ? [
-                  { filename: `${this.example()}.mdx`, language: 'markdown', content },
+                  { filename: 'MDX', language: 'markdown', content },
                   ...files.map((file) => ({
                       ...file,
-                      filename: file.filename || file.language,
                       content:
                           translations && typeof translations === 'object'
                               ? docsLocalizeExampleSource(file.content, translations)
@@ -287,11 +286,6 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         const observables = fileNames.map((fileName) => {
             const importPath = docsNormalizePath(`${docsContentPath}/${fileName}`);
-            if (includeLocalFiles) {
-                const language = this.determineLanguage(fileName);
-
-                return this.fetchCode(importPath).pipe(map((content) => ({ filename: fileName, content, language })));
-            }
 
             const file$ = this.fetchCode(importPath).pipe(map((content) => this.toExampleFileData(fileName, content)));
 
@@ -303,14 +297,10 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         forkJoin(observables).subscribe({
             next: (results: ExampleFileData[]) => {
-                // Sorts the files according to the predefined preferredExampleFileOrder by language
-                if (!includeLocalFiles) {
-                    results.sort(
-                        (a, b) =>
-                            preferredExampleFileOrder.indexOf(a.filename) -
-                            preferredExampleFileOrder.indexOf(b.filename)
-                    );
-                }
+                results.sort(
+                    (a, b) =>
+                        preferredExampleFileOrder.indexOf(a.filename) - preferredExampleFileOrder.indexOf(b.filename)
+                );
 
                 // Assign rather than append: showing the source again for the same example would
                 // otherwise duplicate every source tab.
