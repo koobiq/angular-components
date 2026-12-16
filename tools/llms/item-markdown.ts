@@ -1,10 +1,11 @@
 import { docsHasMarkdown } from '../../apps/docs/src/app/page-paths';
 import { type DocsStructureItem, DocsStructureItemId, DocsStructureItemTab } from '../../apps/docs/src/app/structure';
-import { getNgModuleNames, renderApiAsMarkdown } from '../api-gen/rendering/markdown';
+import { renderApiAsMarkdown } from '../api-gen/rendering/markdown';
 import { renderDesignTokens } from './design-tokens';
 import { pageToMarkdown } from './page-markdown';
 import {
     createExampleResolver,
+    getApiNgModuleNames,
     getEntryPoint,
     getPageSource,
     getPageUrl,
@@ -41,7 +42,7 @@ export const renderItemMarkdown = (
 
     if (!overview && !api && !isDesignTokens) return null;
 
-    const ngModules = api ? getNgModuleNames(api) : [];
+    const ngModules = api ? getApiNgModuleNames(item.apiId!, api) : [];
     const blocks = [
         `${heading(0)} ${item.name.en}`,
         [

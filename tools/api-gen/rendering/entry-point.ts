@@ -41,7 +41,10 @@ const nonEmpty = <T>(items: T[]): T[] | undefined => (items.length ? items : und
 
 /** Where an entry is documented: on the API tab of its entry point. */
 export interface ApiEntryPage {
-    /** The import path of the entry point, `@koobiq/components/core`. */
+    /**
+     * Tab identifier compared by `getTypeLink` (`@koobiq/components/core`, or the virtual subpackage id
+     * `@koobiq/components/date-formatter` for a `core` subpackage so links stay scoped per API tab).
+     */
     entryPoint: string;
     /** The API tab showing the entry point, without the locale: `components/core/api`. */
     page: string;
@@ -60,7 +63,10 @@ export interface ExternalApiPage {
 export interface TypeLinks {
     /** Where each entry the API tabs document is, and each declaration of another library, by its name. */
     pages: ReadonlyMap<string, ApiEntryPage | ExternalApiPage>;
-    /** The entry point whose tab the types are on: an entry of it is linked on the tab itself. */
+    /**
+     * Identifier of the API tab the types are on (`@koobiq/components/<packageName>`, including virtual
+     * subpackage ids): compared with `ApiEntryPage.entryPoint` by `getTypeLink` to emit same-tab anchors.
+     */
     entryPoint: string;
     /** The entry the types are shown in, which a link would only lead back to. */
     self: string;

@@ -25,5 +25,12 @@ const parentBySubpackage = new Map<string, string>(
     CORE_SUBPACKAGES.map(({ packageName, parentPackage }) => [packageName, parentPackage])
 );
 
+const primaryExportBySubpackage = new Map<string, string>(
+    CORE_SUBPACKAGES.flatMap(({ packageName, primaryExport }) => (primaryExport ? [[packageName, primaryExport]] : []))
+);
+
 /** Real `@koobiq/components/<entryPoint>` subpath a consumer imports the API of `apiId` from. */
 export const getEntryPointPackage = (apiId: string): string => parentBySubpackage.get(apiId) ?? apiId;
+
+/** Configured fallback NgModule for a subpackage that declares none of its own, or `undefined`. */
+export const getSubpackagePrimaryExport = (apiId: string): string | undefined => primaryExportBySubpackage.get(apiId);

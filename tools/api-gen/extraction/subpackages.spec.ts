@@ -1,5 +1,5 @@
 import { type DocEntry, EntryType } from '../rendering/entities';
-import { CORE_SUBPACKAGES, getEntryPointPackage } from '../subpackages';
+import { CORE_SUBPACKAGES, getEntryPointPackage, getSubpackagePrimaryExport } from '../subpackages';
 import { splitSubpackages } from './index';
 
 const entry = (name: string, filePath?: string): DocEntry =>
@@ -71,6 +71,27 @@ describe(splitSubpackages.name, () => {
         ]);
     });
 
+    it('normalizes backslashes and leading or trailing slashes in basePath and sourceDir', () => {
+        const result = splitSubpackages(
+            [
+                {
+                    packageName: 'core',
+                    entries: [
+                        entry('DateFormatter', 'C:\\repo\\packages\\components\\core\\formatters\\date\\formatter.ts')
+                    ]
+                }
+            ],
+            'components',
+            [{ packageName: 'date-formatter', parentPackage: 'core', sourceDir: '/formatters\\date/' }],
+            '\\packages/'
+        );
+
+        expect(result.map(({ packageName, entries }) => [packageName, entries.map(({ name }) => name)])).toEqual([
+            ['core', []],
+            ['date-formatter', ['DateFormatter']]
+        ]);
+    });
+
     it('returns packages unchanged when no subpackages are configured', () => {
         const packages = [{ packageName: 'core', entries: [entry('DateFormatter')] }];
 
@@ -85,5 +106,14 @@ describe(getEntryPointPackage.name, () => {
         expect(getEntryPointPackage('number-formatter')).toBe('core');
         expect(getEntryPointPackage('button')).toBe('button');
         expect(getEntryPointPackage('core')).toBe('core');
+    });
+});
+
+describe(getSubpackagePrimaryExport.name, () => {
+    it('returns the configured fallback NgModule for formatter subpackages and undefined otherwise', () => {
+        expect(getSubpackagePrimaryExport('date-formatter')).toBe('KbqFormattersModule');
+        expect(getSubpackagePrimaryExport('number-formatter')).toBe('KbqFormattersModule');
+        expect(getSubpackagePrimaryExport('forms')).toBeUndefined();
+        expect(getSubpackagePrimaryExport('button')).toBeUndefined();
     });
 });

@@ -75,6 +75,8 @@ const getModulePackagePaths = ({ moduleName, include, exclude }: ModuleInfo): st
     return src(join(BASE_PATH, moduleName, rule));
 };
 
+const normalizePathSegment = (value: string): string => value.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+
 const matchesSourceDir = (
     filePath: string | undefined,
     moduleName: string,
@@ -85,7 +87,9 @@ const matchesSourceDir = (
     if (!filePath) return false;
 
     const normalized = filePath.replace(/\\/g, '/');
-    const segment = `${basePath}/${moduleName}/${parentPackage}/${sourceDir}/`;
+    const normalizedBase = normalizePathSegment(basePath);
+    const normalizedDir = normalizePathSegment(sourceDir);
+    const segment = `${[normalizedBase, moduleName, parentPackage, normalizedDir].filter(Boolean).join('/')}/`;
 
     return normalized.includes(`/${segment}`) || normalized.startsWith(segment);
 };
