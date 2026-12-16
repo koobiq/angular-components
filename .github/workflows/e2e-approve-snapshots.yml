@@ -19,7 +19,7 @@ jobs:
   # of that branch into its base. A branch behind its base would commit screenshots of a tree the next run never
   # renders, and they would fail it, so such a branch is sent to rebase first.
   check_base:
-    if: ${{ github.event.issue.pull_request && github.event.comment.body == '/approve-snapshots' && contains(fromJSON('["OWNER", "MEMBER"]'), github.event.comment.author_association) }}
+    if: ${{ github.event.issue.pull_request && contains(github.event.comment.body, '/approve-snapshots') && contains(fromJSON('["OWNER", "MEMBER"]'), github.event.comment.author_association) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -33,6 +33,9 @@ jobs:
         id: check
         with:
           script: |
+            // Ignore quoted commands and mentions before making any API calls.
+            if (context.payload.comment.body.trim() !== '/approve-snapshots') return;
+
             const { number } = context.issue;
             const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
             const comment = (body) => github.rest.issues.createComment({ ...context.repo, issue_number: number, body });
