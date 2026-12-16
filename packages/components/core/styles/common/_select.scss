@@ -159,9 +159,22 @@
     }
 }
 
+// Panels already paint `--kbq-background-card` and clip to their own squircle corners.
+// Keeping an edge-to-edge search field transparent and square prevents anti-aliasing corner
+// artifacts where the field's own squircle and opaque fill meet the panel's rounded corners.
+@mixin kbq-panel-search-field-surface() {
+    --kbq-form-field-size-border-radius: 0;
+    --kbq-form-field-default-background: transparent;
+    --kbq-form-field-states-focused-background: transparent;
+    --kbq-form-field-states-error-background: transparent;
+    --kbq-form-field-states-disabled-background: transparent;
+}
+
 // Adds the panel's outer horizontal inset (`--kbq-size-xxs`) to the search form field's own
 // container padding so the field can span edge-to-edge without shifting its icon or text.
 @mixin kbq-panel-search-field-padding() {
+    @include kbq-panel-search-field-surface();
+
     --kbq-form-field-size-container-left-padding: calc(
         var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs)
     );

@@ -1,4 +1,5 @@
 @use './app-switcher-theme';
+@use '../core/styles/common/select';
 @use '../core/styles/common/squircle';
 
 .kbq-app-switcher {
@@ -23,6 +24,10 @@
 
 .kbq-app-switcher__search-container {
     margin-bottom: calc(var(--kbq-size-xxs) * -1);
+
+    .kbq-form-field.kbq-form-field_in-overlay {
+        @include select.kbq-panel-search-field-surface();
+    }
 
     .kbq-form-field__container {
         padding-top: var(--kbq-size-xxs);

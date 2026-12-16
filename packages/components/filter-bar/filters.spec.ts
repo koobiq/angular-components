@@ -1515,6 +1515,11 @@ describe('KbqFilters', () => {
                 expect(fieldStyle.marginRight).toBe('calc(var(--kbq-size-xxs) * -1)');
                 expect(fieldStyle.marginTop).toBe('calc(var(--kbq-size-xxs) * -1)');
                 expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-border-radius').trim()).toBe('0');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-default-background').trim()).toBe('transparent');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-states-focused-background').trim()).toBe(
+                    'transparent'
+                );
                 expect(fieldStyle.getPropertyValue('--kbq-form-field-size-container-left-padding').trim()).toBe(
                     'calc(var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs))'
                 );
@@ -1527,10 +1532,10 @@ describe('KbqFilters', () => {
 
             // jsdom's selector engine does not evaluate `:has()`, so assert the compiled divider-gap rules directly.
             expect(compiledCss).toMatch(
-                /\.kbq-dropdown__panel\s+\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider\)[^{]*\{[^}]*margin-bottom:\s*calc\(var\(--kbq-size-xxs\)\s*\*\s*-1\)/
+                /\.kbq-dropdown__content\s+\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)[^{]*\{[^}]*margin-bottom:\s*calc\(var\(--kbq-size-xxs\)\s*\*\s*-1\)/
             );
             expect(compiledCss).toMatch(
-                /\.kbq-dropdown__panel\s+\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider\)\s+\.kbq-form-field__container[^{]*\{[^}]*padding-bottom:\s*var\(--kbq-size-xxs\)/
+                /\.kbq-dropdown__content\s+\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)\s+\.kbq-form-field__container[^{]*\{[^}]*padding-bottom:\s*var\(--kbq-size-xxs\)/
             );
         });
 

@@ -1,4 +1,5 @@
-﻿import { FocusMonitor, InputModalityDetector } from '@angular/cdk/a11y';
+﻿import { join } from 'node:path';
+import { FocusMonitor, InputModalityDetector } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
 import {
     A,
@@ -51,6 +52,7 @@ import {
 } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { map, merge, type Observable, of, Subject, type Subscription, take, timer } from 'rxjs';
+import { compile } from 'sass';
 import type { MockInstance } from 'vitest';
 import {
     createKeyboardEvent,
@@ -11718,6 +11720,61 @@ describe('KbqSelect', () => {
             vi.spyOn(footer!, 'getBoundingClientRect').mockImplementation(whenConnected(box(32)));
             expect(measured.measurePanelChrome()).toBe(true);
             expect(measured.panelChromeHeight - withoutSiblings).toBe(72);
+        });
+
+        it('should move search container padding into the clickable form-field container without corner artifacts', async () => {
+            TestBed.configureTestingModule({ imports: [SelectWithSearchAndFooter] });
+
+            const fixture = TestBed.createComponent(SelectWithSearchAndFooter);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            fixture.componentInstance.select().open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const searchContainer = document.querySelector<HTMLElement>('.kbq-select__search-container')!;
+            const formField = searchContainer.querySelector<HTMLElement>('.kbq-form-field')!;
+            const formFieldContainer = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
+            const input = formField.querySelector<HTMLInputElement>('input.kbq-input')!;
+
+            const style = document.createElement('style');
+
+            style.textContent = compile(join(__dirname, 'select.scss')).css;
+            document.head.appendChild(style);
+
+            try {
+                const wrapperStyle = getComputedStyle(searchContainer);
+                const fieldStyle = getComputedStyle(formField);
+                const containerStyle = getComputedStyle(formFieldContainer);
+
+                expect(wrapperStyle.paddingTop).toMatch(/^0(px)?$/);
+                expect(wrapperStyle.paddingRight).toMatch(/^0(px)?$/);
+                expect(wrapperStyle.paddingBottom).toMatch(/^0(px)?$/);
+                expect(wrapperStyle.paddingLeft).toMatch(/^0(px)?$/);
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-border-radius').trim()).toBe('0');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-default-background').trim()).toBe('transparent');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-states-focused-background').trim()).toBe(
+                    'transparent'
+                );
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-container-left-padding').trim()).toBe(
+                    'calc(var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs))'
+                );
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-container-right-padding').trim()).toBe(
+                    'calc(var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs))'
+                );
+                expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
+                expect(containerStyle.paddingBottom).toBe('var(--kbq-size-xxs)');
+            } finally {
+                style.remove();
+            }
+
+            input.blur();
+            formFieldContainer.click();
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(input);
         });
 
         it('should refit a single-line panel when the window is resized', async () => {

@@ -974,6 +974,7 @@ describe('KbqAppSwitcher', () => {
             const searchContainer = overlayContainerElement.querySelector<HTMLElement>(
                 '.kbq-app-switcher__search-container'
             )!;
+            const formField = searchContainer.querySelector<HTMLElement>('.kbq-form-field')!;
             const formFieldContainer = searchContainer.querySelector<HTMLElement>('.kbq-form-field__container')!;
             const input = searchContainer.querySelector<HTMLInputElement>('input.kbq-input')!;
 
@@ -984,12 +985,18 @@ describe('KbqAppSwitcher', () => {
 
             try {
                 const wrapperStyle = getComputedStyle(searchContainer);
+                const fieldStyle = getComputedStyle(formField);
                 const containerStyle = getComputedStyle(formFieldContainer);
 
                 // The former dead-zone padding-top on `.kbq-app-switcher__search-container` is removed
                 // and moved into `.kbq-form-field__container`, along with the gap above `<kbq-divider>`.
                 expect(wrapperStyle.paddingTop).toMatch(/^0(px)?$/);
                 expect(wrapperStyle.marginBottom).toBe('calc(var(--kbq-size-xxs) * -1)');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-border-radius').trim()).toBe('0');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-default-background').trim()).toBe('transparent');
+                expect(fieldStyle.getPropertyValue('--kbq-form-field-states-focused-background').trim()).toBe(
+                    'transparent'
+                );
                 expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
                 expect(containerStyle.paddingBottom).toBe('var(--kbq-size-xxs)');
             } finally {

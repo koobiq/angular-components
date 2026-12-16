@@ -78,6 +78,12 @@
         margin-right: calc(var(--kbq-size-xxs) * -1);
         margin-left: calc(var(--kbq-size-xxs) * -1);
     }
+}
+
+.kbq-dropdown__content {
+    display: flex;
+    flex-direction: column;
+    padding: var(--kbq-size-xxs);
 
     // Extend borderless search fields into `.kbq-dropdown__content`'s outer padding so clicks at
     // the panel edges focus the input instead of hitting `.kbq-dropdown__content` and closing the panel.
@@ -89,15 +95,7 @@
         margin-right: calc(var(--kbq-size-xxs) * -1);
         margin-left: calc(var(--kbq-size-xxs) * -1);
 
-        &:first-child {
-            margin-top: calc(var(--kbq-size-xxs) * -1);
-
-            .kbq-form-field__container {
-                padding-top: var(--kbq-size-xxs);
-            }
-        }
-
-        &:has(+ .kbq-divider) {
+        &:has(+ .kbq-divider_horizontal.kbq-divider_paddings) {
             margin-bottom: calc(var(--kbq-size-xxs) * -1);
 
             .kbq-form-field__container {
@@ -105,12 +103,19 @@
             }
         }
     }
-}
 
-.kbq-dropdown__content {
-    display: flex;
-    flex-direction: column;
-    padding: var(--kbq-size-xxs);
+    // Absorb the top outer padding only for a search field at the very top of the panel
+    // (either a direct first child or the first child of a top-level wrapper, as in `kbq-filters`).
+    > .kbq-form-field.kbq-form-field_no-borders:first-child,
+    > .kbq-form-field.kbq-form-field_without-borders:first-child,
+    > :first-child > .kbq-form-field.kbq-form-field_no-borders:first-child,
+    > :first-child > .kbq-form-field.kbq-form-field_without-borders:first-child {
+        margin-top: calc(var(--kbq-size-xxs) * -1);
+
+        .kbq-form-field__container {
+            padding-top: var(--kbq-size-xxs);
+        }
+    }
 }
 
 .kbq-dropdown-footer {
