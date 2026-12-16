@@ -1,20 +1,18 @@
+@use 'sass:list';
 @use '../core/styles/common/squircle';
 
 .kbq-markdown {
     $standalone: 'pre, blockquote, figure, kbq-alert, .kbq-alert, [role="alert"], .kbq-markdown__output > img';
     $block: ':is(#{$standalone}, p:has(> img:only-child, > img:first-child + em:last-child))';
 
-    // h1, h2, h3, h4, h5, h6
-    @for $i from 1 through 6 {
-        .kbq-markdown__h#{$i} {
-            @for $i from 1 through 6 {
-                & + .kbq-markdown__h#{$i} {
-                    margin-top: 0;
-                }
-            }
+    $headings: ();
 
-            margin-top: var(--kbq-markdown-h#{$i}-size-margin-top);
-            margin-bottom: var(--kbq-markdown-h#{$i}-size-margin-bottom);
+    @for $level from 1 through 6 {
+        $headings: list.append($headings, '.kbq-markdown__h#{$level}', comma);
+
+        .kbq-markdown__h#{$level} {
+            margin-top: var(--kbq-markdown-h#{$level}-size-margin-top);
+            margin-bottom: var(--kbq-markdown-h#{$level}-size-margin-bottom);
         }
     }
 
@@ -40,14 +38,11 @@
         display: var(--kbq-markdown-internal-adjacent-image-display);
     }
 
-    :is(
-        .kbq-markdown__h1,
-        .kbq-markdown__h2,
-        .kbq-markdown__h3,
-        .kbq-markdown__h4,
-        .kbq-markdown__h5,
-        .kbq-markdown__h6
-    ):has(+ :is(h1, h2, h3, h4, h5, h6)) {
+    :is(#{$headings}) + :is(#{$headings}) {
+        margin-top: 0;
+    }
+
+    :is(#{$headings}):has(+ :is(h1, h2, h3, h4, h5, h6)) {
         margin-bottom: var(--kbq-markdown-heading-pair-gap);
     }
 
@@ -100,19 +95,19 @@
         position: relative;
         padding: var(--kbq-markdown-list-size-ul-padding);
         list-style: none;
-    }
 
-    .kbq-markdown__ul > li::before {
-        content: '—';
+        > li::before {
+            content: '—';
 
-        position: absolute;
-        left: 0;
+            position: absolute;
+            left: 0;
 
-        display: block;
+            display: block;
 
-        width: 24px;
+            width: 24px;
 
-        text-align: left;
+            text-align: left;
+        }
     }
 
     .kbq-markdown__ol {
@@ -141,8 +136,7 @@
         }
     }
 
-    .kbq-markdown__p + .kbq-markdown__ul,
-    .kbq-markdown__p + .kbq-markdown__ol {
+    .kbq-markdown__p + :is(.kbq-markdown__ul, .kbq-markdown__ol) {
         margin-top: var(--kbq-markdown-list-size-margin-top-after-paragraph);
     }
 
@@ -162,14 +156,14 @@
 
         border-left-style: solid;
         border-left-width: var(--kbq-markdown-blockquote-size-line-width);
-    }
 
-    .kbq-markdown__blockquote > :first-child {
-        margin-top: 0;
-    }
+        > :first-child {
+            margin-top: 0;
+        }
 
-    .kbq-markdown__blockquote > :last-child {
-        margin-bottom: 0;
+        > :last-child {
+            margin-bottom: 0;
+        }
     }
 
     .kbq-markdown__li > :is(ul, ol) {
@@ -332,27 +326,22 @@
         }
     }
 
-    .kbq-markdown__table > .kbq-markdown__thead {
-        text-align: left;
-        border-bottom-style: solid;
-        border-bottom-width: var(--kbq-markdown-table-size-border-width);
-
-        th:first-child {
-            padding-left: 0;
+    .kbq-markdown__table {
+        > .kbq-markdown__thead {
+            text-align: left;
+            border-bottom-style: solid;
+            border-bottom-width: var(--kbq-markdown-table-size-border-width);
         }
 
-        th:last-child {
-            padding-right: 0;
-        }
-    }
+        > .kbq-markdown__thead th,
+        > .kbq-markdown__tbody td {
+            &:first-child {
+                padding-left: 0;
+            }
 
-    .kbq-markdown__table > .kbq-markdown__tbody {
-        td:first-child {
-            padding-left: 0;
-        }
-
-        td:last-child {
-            padding-right: 0;
+            &:last-child {
+                padding-right: 0;
+            }
         }
     }
 }

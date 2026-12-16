@@ -22,6 +22,10 @@
     }
 }
 
+@mixin -kbq-markdown-typography-level($level) {
+    @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, $level);
+}
+
 @mixin kbq-markdown-typography() {
     @container kbq-markdown (width < 480px) {
         @for $level from 1 through 6 {
@@ -46,7 +50,7 @@
 
         @for $level from 1 through 6 {
             .kbq-markdown__h#{$level} {
-                @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, md-h#{$level});
+                @include -kbq-markdown-typography-level(md-h#{$level});
 
                 font-size: var(
                     --kbq-markdown-h#{$level}-font-size,
@@ -71,7 +75,7 @@
 
         @each $part, $role in (thead: header, tbody: cell) {
             .kbq-markdown__#{$part} {
-                @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, md-table-#{$role});
+                @include -kbq-markdown-typography-level(md-table-#{$role});
 
                 font-size: var(--kbq-markdown-internal-table-#{$role}-font-size);
                 font-feature-settings:
@@ -150,7 +154,7 @@
         .kbq-markdown__p,
         .kbq-markdown__ul,
         .kbq-markdown__ol {
-            @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, md-body);
+            @include -kbq-markdown-typography-level(md-body);
 
             font-size: var(--kbq-markdown-internal-body-font-size);
             font-feature-settings:
@@ -169,7 +173,7 @@
         }
 
         .kbq-markdown__code {
-            @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, md-inline-code);
+            @include -kbq-markdown-typography-level(md-inline-code);
 
             font-size: var(--kbq-markdown-internal-code-font-size);
             line-height: var(--kbq-markdown-internal-inline-code-line-height);
@@ -181,7 +185,7 @@
 
         .kbq-markdown__img + em,
         figcaption {
-            @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, md-caption);
+            @include -kbq-markdown-typography-level(md-caption);
 
             font-size: var(--kbq-markdown-internal-caption-font-size);
             font-feature-settings:

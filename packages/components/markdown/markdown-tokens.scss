@@ -8,10 +8,11 @@
 }
 
 .kbq-markdown {
-    // The links of markdown take the tokens of the link component
     @include link.kbq-link-tokens();
 
-    --kbq-markdown-bg: transparent;
+    // Keep a similar number of characters per line at 14px (560px) and 16px (640px).
+    --kbq-markdown-size-max-width: calc(var(--kbq-markdown-internal-body-font-size, 14px) * 40);
+
     --kbq-markdown-h1-size-max-width: var(--kbq-markdown-size-max-width);
     --kbq-markdown-h1-size-margin-top: var(--kbq-markdown-internal-body-line-height);
     --kbq-markdown-h1-size-margin-bottom: var(--kbq-markdown-p-size-margin-bottom);
@@ -30,9 +31,11 @@
     --kbq-markdown-h6-size-max-width: var(--kbq-markdown-size-max-width);
     --kbq-markdown-h6-size-margin-top: var(--kbq-markdown-internal-body-line-height);
     --kbq-markdown-h6-size-margin-bottom: var(--kbq-markdown-p-size-margin-bottom);
+
     --kbq-markdown-p-size-max-width: var(--kbq-markdown-size-max-width);
     --kbq-markdown-p-size-margin-top: var(--kbq-size-s);
     --kbq-markdown-p-size-margin-bottom: var(--kbq-size-s);
+
     --kbq-markdown-list-size-max-width: var(--kbq-markdown-size-max-width);
     --kbq-markdown-list-size-margin-top: var(--kbq-markdown-p-size-margin-top);
     --kbq-markdown-list-size-margin-bottom: var(--kbq-markdown-p-size-margin-bottom);
@@ -40,6 +43,7 @@
     --kbq-markdown-list-size-ol-number-padding-right: var(--kbq-size-xxs);
     --kbq-markdown-list-size-ul-padding: 0 0 0 var(--kbq-size-xxl);
     --kbq-markdown-list-size-item-margin-bottom: var(--kbq-size-xxs);
+
     --kbq-markdown-blockquote-size-max-width: var(--kbq-markdown-size-max-width);
     --kbq-markdown-blockquote-size-margin-top: var(--kbq-size-l);
     --kbq-markdown-blockquote-size-margin-bottom: var(--kbq-size-l);
@@ -47,24 +51,38 @@
     --kbq-markdown-blockquote-size-line-width: var(--kbq-size-xxs);
     --kbq-markdown-blockquote-size-border-radius: 0;
     --kbq-markdown-blockquote-size-border-width: 0;
+
     --kbq-markdown-code-size-multiline-margin-top: var(--kbq-size-l);
     --kbq-markdown-code-size-multiline-margin-bottom: var(--kbq-size-l);
     --kbq-markdown-code-size-inline-padding: 0 var(--kbq-size-xxs);
     --kbq-markdown-code-size-multiline-padding: var(--kbq-size-m) var(--kbq-size-l);
     --kbq-markdown-code-size-border-radius: var(--kbq-size-border-radius);
     --kbq-markdown-code-size-border-width: var(--kbq-size-border-width);
+
     --kbq-markdown-image-size-max-width: var(--kbq-markdown-size-max-width);
     --kbq-markdown-image-size-margin-top: var(--kbq-size-m);
     --kbq-markdown-image-size-margin-bottom: var(--kbq-size-m);
     --kbq-markdown-image-size-caption-margin-top: var(--kbq-size-s);
     --kbq-markdown-image-size-caption-margin-bottom: 0;
+
     --kbq-markdown-hr-size-width: 1px;
     --kbq-markdown-hr-size-margin-vertical: var(--kbq-size-xxl);
+
     --kbq-markdown-table-size-border-width: var(--kbq-size-border-width);
     --kbq-markdown-table-size-padding: var(--kbq-size-s);
     --kbq-markdown-table-size-margin-bottom: var(--kbq-size-m);
-    --kbq-markdown-size-max-width: 650px;
+    --kbq-markdown-table-cell-padding-block: var(--kbq-size-xxs);
+    --kbq-markdown-table-header-padding-end: 8px;
+    --kbq-markdown-table-first-row-padding-start: 10px;
+
+    --kbq-markdown-heading-pair-gap: 4px;
+    --kbq-markdown-internal-h5-pair-gap: var(--kbq-markdown-heading-pair-gap);
+    --kbq-markdown-internal-block-gap: initial;
+    --kbq-markdown-internal-adjacent-image-display: inline;
+
     /* THEME TOKENS */
+    --kbq-markdown-bg: transparent;
+
     --kbq-markdown-h1-color: var(--kbq-foreground-contrast);
     --kbq-markdown-h2-color: var(--kbq-foreground-contrast);
     --kbq-markdown-h3-color: var(--kbq-foreground-contrast);
@@ -73,26 +91,22 @@
     --kbq-markdown-h6-color: var(--kbq-foreground-contrast);
     --kbq-markdown-p-color: var(--kbq-foreground-contrast);
     --kbq-markdown-list-color: var(--kbq-foreground-contrast);
+
     --kbq-markdown-blockquote-text: var(--kbq-foreground-contrast);
     --kbq-markdown-blockquote-line: var(--kbq-line-contrast-less);
     --kbq-markdown-blockquote-background: var(--kbq-background-contrast-less);
     --kbq-markdown-blockquote-border: transparent;
+
     --kbq-markdown-code-text: var(--kbq-foreground-contrast);
     --kbq-markdown-code-background: var(--kbq-background-contrast-less);
     --kbq-markdown-code-border: var(--kbq-line-contrast-less);
+
     --kbq-markdown-image-caption-text: var(--kbq-foreground-contrast-secondary);
     --kbq-markdown-hr-color: var(--kbq-line-contrast-less);
+
     --kbq-markdown-table-header: var(--kbq-foreground-contrast-secondary);
     --kbq-markdown-table-body: var(--kbq-foreground-contrast);
     --kbq-markdown-table-border: var(--kbq-line-contrast-less);
-
-    --kbq-markdown-table-cell-padding-block: var(--kbq-size-xxs);
-    --kbq-markdown-table-header-padding-end: 8px;
-    --kbq-markdown-table-first-row-padding-start: 10px;
-    --kbq-markdown-heading-pair-gap: 4px;
-    --kbq-markdown-internal-h5-pair-gap: var(--kbq-markdown-heading-pair-gap);
-    --kbq-markdown-internal-block-gap: initial;
-    --kbq-markdown-internal-adjacent-image-display: inline;
 
     &:not(.kbq-markdown_use-visited) {
         --kbq-link-state-visited-text: var(--kbq-link-text);

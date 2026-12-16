@@ -4,7 +4,7 @@
 <div class="kbq-callout__header">Note</div>
 <div class="kbq-callout__content kbq-docs-element-last-child-margin-bottom-0">
 
-For the component to work, the [`marked`](https://github.com/markedjs/marked) dependency is required:
+Install [marked](https://github.com/markedjs/marked) to use the component.
 
 ```bash
 npm install marked
@@ -13,15 +13,54 @@ npm install marked
 </div>
 </div>
 
+### Providing text
+
+Add `KbqMarkdown` from `@koobiq/components/markdown` to your component’s `imports`.
+
+For dynamic content or server-side rendering (SSR), pass a string to `[markdownText]`. For example, update `article` when the reader selects another article.
+
+```html
+<kbq-markdown [markdownText]="article" />
+```
+
+For short text, write Markdown directly in the template. Add `ngPreserveWhitespaces` to preserve spaces and line breaks.
+
+{/* prettier-ignore */}
+```html
+<kbq-markdown ngPreserveWhitespaces>
+**Important**
+
+Save your changes before leaving.
+</kbq-markdown>
+```
+
+Text between the tags appears only in the browser when `markdownText` is missing, `null`, or an empty string. To hide the text while loading, pass `null` to `[markdownText]` and leave the tags empty.
+
 ### Article sizes
 
 The default `size="normal"` works well for text within the interface, such as help in a side panel. For longer articles, choose `size="big"` for larger text, headings and spacing.
 
 <Example id="markdown-sizes" source="markdown" />
 
+### Article width
+
+By default, the article uses the available width. To limit line length, add the `article` class and set its `max-width`.
+
+```html
+<kbq-markdown class="article" size="big" [markdownText]="article" />
+```
+
+```css
+kbq-markdown.article {
+    max-width: var(--kbq-markdown-size-max-width);
+}
+```
+
+With `size="big"`, the maximum width is 640 px for 16 px text. Remove `size="big"` to use a maximum width of 560 px for 14 px text. Each line fits roughly the same number of characters. In a narrower panel, the article shrinks to fit.
+
 ### Responsiveness
 
-In `big` articles, headings get smaller when space is limited. The body text stays the same size. In `normal` articles, both headings and body text keep their size at any width.
+In `big` articles, headings get smaller when the article is narrower than 480 px. The body text stays the same size. In `normal` articles, both headings and body text keep their size at any width.
 
 Resize the panel in the example. Headings adapt to the width of the article even when the browser window stays the same size.
 
@@ -29,17 +68,25 @@ Resize the panel in the example. Headings adapt to the width of the article even
 
 ### Headers
 
+Start a line with `#` and a space. Use `##` for a second-level heading and `###` for a third-level heading. Markdown supports six levels.
+
 <Example id="markdown-overview" source="markdown" />
 
 ### Paragraph
+
+Separate paragraphs with a blank line.
 
 <Example id="markdown-paragraph" source="markdown" />
 
 ### Text emphasis
 
+Use `*text*` for italics, `**text**` for bold, and `***text***` for both.
+
 <Example id="markdown-selection" source="markdown" />
 
 ### Blockquote
+
+Start the line with `>` and a space. To separate paragraphs in a quote, insert a line containing only `>` between them.
 
 <Example id="markdown-quote" source="markdown" />
 
@@ -53,13 +100,19 @@ Resize the panel in the example. Headings adapt to the width of the article even
 
 ### Lists
 
+Start each item with `-` and a space. For a numbered list, use `1.`, `2.`, and so on.
+
 <Example id="markdown-list" source="markdown" />
 
 ### Inline code
 
+Wrap a command or variable name in backticks to show it as inline code.
+
 <Example id="markdown-code" source="markdown" />
 
 ### Code block
+
+Place three backticks on separate lines before and after the code. For syntax highlighting, place a [code block](en/components/code-block) next to `<kbq-markdown>` in your template and configure the languages.
 
 <Example id="markdown-code-block" source="markdown" />
 
@@ -73,19 +126,27 @@ In prepared HTML, add `tabindex="0"` to `pre` to allow keyboard scrolling. The c
 
 ### Horizontal rule
 
+Write `---` on its own line. Leave a blank line before it to avoid turning the previous paragraph into a heading.
+
 <Example id="markdown-divider" source="markdown" />
 
 ### Link
 
 `KbqMarkdown` highlights visited links by default. Set `[useVisited]="false"` to turn off highlighting. In prepared HTML, add `kbq-markdown_use-visited` to the `kbq-markdown` container to highlight visited links.
 
+Put the link text in square brackets and the URL in parentheses, for example `[Documentation](https://koobiq.io)`.
+
 <Example id="markdown-link" source="markdown" />
 
 ### Image
 
+To add a caption, write `*Caption*` on the line immediately after `![Description](image.png)`. Leave no blank line between them.
+
 <Example id="markdown-image" source="markdown" />
 
 ### Table
+
+Separate cells with `|`. In the row below the headings, use `:---` to align a column to the left, `:---:` to center it, or `---:` to align it to the right.
 
 <Example id="markdown-table" source="markdown" />
 
@@ -133,11 +194,26 @@ To extend the scrolling area to the panel edges, give the table wrapper negative
 
 ### Line break
 
-To create a line break in a component template, you need to add two spaces `&#32;&#32;` at the end of the line.
+To start a new line within a paragraph, add two spaces before the line break. This works both in the template and in `markdownText`.
 
 <Example id="markdown-line-break" source="markdown" />
 
-When using the `markdownText` attribute, you need to add `\n` at the end of the line and also enable the configuration option `{ breaks: true }`.
+If your text already contains line breaks (`\n`) without trailing spaces, add `kbqMarkdownMarkedOptionsProvider` from `@koobiq/components/markdown` to the parent component’s `providers`.
+
+```typescript
+@Component({
+    imports: [KbqMarkdown],
+    providers: [kbqMarkdownMarkedOptionsProvider({ breaks: true })],
+    template: `
+        <kbq-markdown [markdownText]="text" />
+    `
+})
+export class Article {
+    readonly text = 'First line\nSecond line';
+}
+```
+
+Options apply to both text sources. The `async: true` option is unsupported.
 
 <Example id="markdown-line-break-with-markdown-text-input" source="markdown" />
 
