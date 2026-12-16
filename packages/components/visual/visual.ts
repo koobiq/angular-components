@@ -5,13 +5,16 @@ import {
     effect,
     inject,
     InjectionToken,
+    Injector,
     input,
+    type InputSignal,
     isDevMode,
     type Provider,
     ViewEncapsulation
 } from '@angular/core';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
 import { type KbqVisualName, kbqVisualSizeByName } from '@koobiq/visuals/types';
+import { kbqVisualWarnings } from './visual-warnings';
 
 /** URL prefix of the served `light/` and `dark/` visual files. */
 export const KBQ_VISUAL_BASE_PATH = new InjectionToken<string>('KBQ_VISUAL_BASE_PATH');
@@ -28,10 +31,15 @@ export const kbqVisualProvider = (config: KbqVisualConfig): Provider => ({
     useValue: config.basePath
 });
 
-const reportedNames = new Set<string>();
-let reportedMissingBasePath = false;
-
 const isCatalogName = (name: string): name is KbqVisualName => Object.hasOwn(kbqVisualSizeByName, name);
+
+const isColorScheme = (value: string | undefined | null): value is KbqThemeColorScheme =>
+    value === 'light' || value === 'dark';
+
+const resolveVisualBasePath = (
+    inputPath: string | undefined | null,
+    configuredPath: string | undefined | null
+): string | undefined => inputPath?.trim() || configuredPath?.trim() || undefined;
 
 /** URL of a catalog name for one color scheme, plus the retina `srcset`. */
 const visualFile = (
@@ -51,8 +59,19 @@ const visualFile = (
  * `name` is a Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
  * A name the catalog does not list renders nothing.
  *
+ * There is no default base path. Set `kbqVisualProvider({ basePath })` or the
+ * `basePath` input. `basePath` is a trusted URL prefix of the served `light/`
+ * and `dark/` `.webp` files, including the retina `@2x` pair. `@koobiq/visuals`
+ * is an optional peer; `ng add` does not install it.
+ *
+ * A pinned `colorScheme` does not construct `KbqThemeService`.
+ *
  * ```html
- * <kbq-visual name="empty_192" alt="No groups" />
+ * <kbq-visual
+ *   name="empty_192"
+ *   alt="No groups"
+ *   basePath="https://koobiq.io/assets/images"
+ * />
  * ```
  */
 @Component({
@@ -67,29 +86,44 @@ const visualFile = (
     exportAs: 'kbqVisual'
 })
 export class KbqVisual {
-    private readonly theme = inject(KbqThemeService);
+    private readonly injector = inject(Injector);
     private readonly configuredBasePath = inject(KBQ_VISUAL_BASE_PATH, { optional: true });
 
     /** Visual Name from `@koobiq/visuals/types`. */
-    readonly name = input.required<KbqVisualName>();
+    readonly name: InputSignal<KbqVisualName> = input.required<KbqVisualName>();
 
     /** Text alternative of the picture. */
     readonly alt = input.required<string>();
 
-    /** Color scheme of the file. Defaults to the current `KbqThemeService.colorScheme`. */
+    /**
+     * Color scheme of the file. Defaults to `KbqThemeService.colorScheme`,
+     * which constructs the service and applies the theme.
+     */
     readonly colorScheme = input<KbqThemeColorScheme | undefined>(undefined);
 
-    /** URL prefix of the served visual files. Defaults to `KBQ_VISUAL_BASE_PATH`. */
+    /**
+     * URL prefix of the served visual files. Defaults to `KBQ_VISUAL_BASE_PATH`.
+     * An empty or whitespace value falls back to the provider.
+     */
     readonly basePath = input<string | undefined>(undefined);
 
     /** @docs-private */
     protected readonly source = computed(() => {
         const name = this.name();
-        const basePath = this.basePath() ?? this.configuredBasePath ?? undefined;
+        const basePath = resolveVisualBasePath(this.basePath(), this.configuredBasePath);
 
         if (!basePath || !isCatalogName(name)) return null;
 
-        return visualFile(name, this.colorScheme() ?? this.theme.colorScheme(), basePath);
+        const pinned = this.colorScheme();
+        const colorScheme = isColorScheme(pinned)
+            ? pinned
+            : pinned === undefined
+              ? this.injector.get(KbqThemeService).colorScheme()
+              : null;
+
+        if (!colorScheme) return null;
+
+        return visualFile(name, colorScheme, basePath);
     });
 
     constructor() {
@@ -97,17 +131,24 @@ export class KbqVisual {
 
         effect(() => {
             const name = this.name();
-            const basePath = this.basePath() ?? this.configuredBasePath ?? undefined;
+            const basePath = resolveVisualBasePath(this.basePath(), this.configuredBasePath);
+            const pinned = this.colorScheme();
 
-            if (!basePath && !reportedMissingBasePath) {
-                reportedMissingBasePath = true;
+            if (!basePath && !kbqVisualWarnings.missingBasePath) {
+                kbqVisualWarnings.missingBasePath = true;
                 // eslint-disable-next-line no-console
                 console.warn('KbqVisual: provide kbqVisualProvider or set basePath.');
             }
 
-            if (isCatalogName(name) || reportedNames.has(name)) return;
+            if (pinned !== undefined && !isColorScheme(pinned) && !kbqVisualWarnings.invalidColorSchemes.has(pinned)) {
+                kbqVisualWarnings.invalidColorSchemes.add(pinned);
+                // eslint-disable-next-line no-console
+                console.warn('KbqVisual: colorScheme must be "light" or "dark".');
+            }
 
-            reportedNames.add(name);
+            if (isCatalogName(name) || kbqVisualWarnings.names.has(name)) return;
+
+            kbqVisualWarnings.names.add(name);
             // eslint-disable-next-line no-console
             console.warn(`KbqVisual: "${name}" is not in the catalog.`);
         });

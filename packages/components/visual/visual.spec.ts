@@ -3,6 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
 import type { KbqVisualName } from '@koobiq/visuals/types';
 import { KbqVisual, kbqVisualProvider } from './visual';
+import { resetKbqVisualWarnings } from './visual-warnings';
 
 @Component({
     selector: 'visual-test-host',
@@ -20,9 +21,10 @@ class VisualTestHost {
 }
 
 describe('KbqVisual', () => {
-    const create = (): ComponentFixture<VisualTestHost> => {
+    const create = (patch?: (host: VisualTestHost) => void): ComponentFixture<VisualTestHost> => {
         const fixture = TestBed.createComponent(VisualTestHost);
 
+        patch?.(fixture.componentInstance);
         fixture.detectChanges();
 
         return fixture;
@@ -38,6 +40,13 @@ describe('KbqVisual', () => {
         });
     });
 
+    afterEach(() => {
+        TestBed.resetTestingModule();
+        localStorage.clear();
+        document.body.className = '';
+        resetKbqVisualWarnings();
+    });
+
     it('points the image at the light file of the current color scheme', () => {
         const fixture = create();
         const img = image(fixture);
@@ -48,6 +57,9 @@ describe('KbqVisual', () => {
         );
         expect(img?.getAttribute('alt')).toBe('No groups');
         expect(img?.getAttribute('width')).toBe('192');
+        expect(img?.getAttribute('height')).toBe('192');
+        expect(img?.getAttribute('loading')).toBe('lazy');
+        expect(img?.getAttribute('decoding')).toBe('async');
     });
 
     it('follows KbqThemeService.colorScheme', () => {
@@ -56,19 +68,49 @@ describe('KbqVisual', () => {
         TestBed.inject(KbqThemeService).setMode('dark');
         fixture.detectChanges();
 
-        expect(image(fixture)?.getAttribute('src')).toBe('assets/images/dark/empty_192.webp');
+        const img = image(fixture);
+
+        expect(img?.getAttribute('src')).toBe('assets/images/dark/empty_192.webp');
+        expect(img?.getAttribute('srcset')).toBe(
+            'assets/images/dark/empty_192.webp 1x, assets/images/dark/empty_192@2x.webp 2x'
+        );
     });
 
     it('uses a pinned color scheme and base path', () => {
-        const fixture = create();
+        const fixture = create((host) => {
+            host.scheme.set('dark');
+            host.basePath.set('https://koobiq.io/assets/images');
+            host.name.set('empty_256');
+        });
+        const img = image(fixture);
 
-        fixture.componentInstance.scheme.set('dark');
-        fixture.componentInstance.basePath.set('https://koobiq.io/assets/images');
-        fixture.componentInstance.name.set('empty_256');
-        fixture.detectChanges();
+        expect(img?.getAttribute('src')).toBe('https://koobiq.io/assets/images/dark/empty_256.webp');
+        expect(img?.getAttribute('srcset')).toBe(
+            'https://koobiq.io/assets/images/dark/empty_256.webp 1x, https://koobiq.io/assets/images/dark/empty_256@2x.webp 2x'
+        );
+        expect(img?.getAttribute('width')).toBe('256');
+        expect(img?.getAttribute('height')).toBe('256');
+    });
 
-        expect(image(fixture)?.getAttribute('src')).toBe('https://koobiq.io/assets/images/dark/empty_256.webp');
-        expect(image(fixture)?.getAttribute('width')).toBe('256');
+    it('does not rewrite the body theme when colorScheme is pinned', () => {
+        document.body.className = 'kbq-app-background kbq-dark';
+
+        const fixture = create((host) => host.scheme.set('dark'));
+
+        expect(image(fixture)?.getAttribute('src')).toBe('assets/images/dark/empty_192.webp');
+        expect(document.body.className).toBe('kbq-app-background kbq-dark');
+    });
+
+    it('falls back to the provider when the basePath input is empty', () => {
+        const fixture = create((host) => host.basePath.set('   '));
+
+        expect(image(fixture)?.getAttribute('src')).toBe('assets/images/light/empty_192.webp');
+    });
+
+    it('strips a trailing slash from basePath', () => {
+        const fixture = create((host) => host.basePath.set('assets/images/'));
+
+        expect(image(fixture)?.getAttribute('src')).toBe('assets/images/light/empty_192.webp');
     });
 
     it('renders nothing and warns when the name is not in the catalog', () => {
@@ -80,6 +122,13 @@ describe('KbqVisual', () => {
 
         expect(image(fixture)).toBeNull();
         expect(warn).toHaveBeenCalledWith('KbqVisual: "empty_128" is not in the catalog.');
+
+        fixture.componentInstance.name.set('missing_192' as KbqVisualName);
+        fixture.detectChanges();
+        fixture.componentInstance.name.set('empty_128' as KbqVisualName);
+        fixture.detectChanges();
+
+        expect(warn.mock.calls.filter((call) => String(call[0]).includes('empty_128'))).toHaveLength(1);
         warn.mockRestore();
     });
 
@@ -92,6 +141,24 @@ describe('KbqVisual', () => {
 
         expect(image(fixture)).toBeNull();
         expect(warn).toHaveBeenCalledWith('KbqVisual: provide kbqVisualProvider or set basePath.');
+        warn.mockRestore();
+    });
+
+    it('uses a basePath input when the provider is missing', () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [VisualTestHost] });
+
+        const fixture = create((host) => host.basePath.set('https://cdn.example.com/assets/images'));
+
+        expect(image(fixture)?.getAttribute('src')).toBe('https://cdn.example.com/assets/images/light/empty_192.webp');
+    });
+
+    it('renders nothing and warns when colorScheme is not light or dark', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const fixture = create((host) => host.scheme.set('sepia' as KbqThemeColorScheme));
+
+        expect(image(fixture)).toBeNull();
+        expect(warn).toHaveBeenCalledWith('KbqVisual: colorScheme must be "light" or "dark".');
         warn.mockRestore();
     });
 

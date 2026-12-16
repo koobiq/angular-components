@@ -37,8 +37,11 @@ installed next to it — `@koobiq/luxon-date-adapter` or `@koobiq/moment-date-ad
 base package on its own, Yarn and pnpm do not, so install it explicitly. The adapter is provided next to the
 locale, see below. Install `marked` if you use
 [markdown](/en/components/markdown), `highlight.js` if you use
-[code-block](/en/components/code-block), and `@angular/router` if you use
-[breadcrumbs](/en/components/breadcrumbs).
+[code-block](/en/components/code-block), `@angular/router` if you use
+[breadcrumbs](/en/components/breadcrumbs), and `@koobiq/visuals` if you use
+`KbqVisual`. `ng add` does not install `@koobiq/visuals` or copy its files.
+There is no default `basePath`: serve the package `light/` and `dark/` `.webp`
+files and set `kbqVisualProvider` or the `basePath` input.
 
 ### Change detection
 

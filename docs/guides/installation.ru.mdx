@@ -36,8 +36,10 @@ npm install @koobiq/components overlayscrollbars@2.7.3 @koobiq/icons @koobiq/des
 обёртка над базовым адаптером, который нужно установить рядом: `@koobiq/luxon-date-adapter` или
 `@koobiq/moment-date-adapter`. npm добавляет базовый пакет сам, Yarn и pnpm — нет, поэтому указывайте
 его явно. Адаптер подключается рядом с локалью, см. ниже. Установите `marked`, если используете [markdown](/ru/components/markdown), `highlight.js`,
-если используете [code-block](/ru/components/code-block), и `@angular/router`, если используете
-[breadcrumbs](/ru/components/breadcrumbs).
+если используете [code-block](/ru/components/code-block), `@angular/router`, если используете
+[breadcrumbs](/ru/components/breadcrumbs), и `@koobiq/visuals`, если используете `KbqVisual`.
+`ng add` не ставит `@koobiq/visuals` и не копирует его файлы. Базы по умолчанию нет: разместите
+файлы `.webp` из каталогов `light/` и `dark/` пакета и задайте `kbqVisualProvider` или `basePath`.
 
 ### Обнаружение изменений
 

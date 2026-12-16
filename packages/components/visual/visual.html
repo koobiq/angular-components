@@ -1,4 +1,13 @@
 @if (source(); as picture) {
-    <!-- eslint-disable-next-line @angular-eslint/template/prefer-ngsrc -->
-    <img [alt]="alt()" [height]="picture.size" [src]="picture.src" [srcset]="picture.srcset" [width]="picture.size" />
+    <!-- eslint-disable @angular-eslint/template/prefer-ngsrc -- src/srcset built from @koobiq/visuals catalog; NgOptimizedImage would need a loader -->
+    <img
+        decoding="async"
+        loading="lazy"
+        [alt]="alt()"
+        [height]="picture.size"
+        [src]="picture.src"
+        [srcset]="picture.srcset"
+        [width]="picture.size"
+    />
+    <!-- eslint-enable @angular-eslint/template/prefer-ngsrc -->
 }

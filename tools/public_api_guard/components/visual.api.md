@@ -4,9 +4,11 @@
 
 ```ts
 
-import * as _angular_core from '@angular/core';
+import * as i0 from '@angular/core';
 import { InjectionToken } from '@angular/core';
+import { InputSignal } from '@angular/core';
 import { KbqThemeColorScheme } from '@koobiq/components/core';
+import { KbqVisualName } from '@koobiq/visuals/types';
 import { Provider } from '@angular/core';
 
 // @public
@@ -15,19 +17,19 @@ export const KBQ_VISUAL_BASE_PATH: InjectionToken<string>;
 // @public
 export class KbqVisual {
     constructor();
-    readonly alt: _angular_core.InputSignal<string>;
-    readonly basePath: _angular_core.InputSignal<string | undefined>;
-    readonly colorScheme: _angular_core.InputSignal<KbqThemeColorScheme | undefined>;
-    readonly name: _angular_core.InputSignal<"403_192" | "403_256" | "404_192" | "404_256" | "bad_192" | "bad_256" | "empty_192" | "empty_256" | "folder-plus_192" | "folder-plus_256" | "folder_192" | "folder_256" | "language_192" | "language_256" | "lock-bad_192" | "lock-bad_256" | "lock_192" | "lock_256" | "reload_192" | "reload_256" | "upload-settings_192" | "upload-settings_256" | "upload_192" | "upload_256">;
-    protected readonly source: _angular_core.Signal<{
+    readonly alt: InputSignal<string>;
+    readonly basePath: InputSignal<string | undefined>;
+    readonly colorScheme: InputSignal<KbqThemeColorScheme | undefined>;
+    readonly name: InputSignal<KbqVisualName>;
+    protected readonly source: i0.Signal<{
         src: string;
         srcset: string;
         size: number;
     } | null>;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqVisual, "kbq-visual", ["kbqVisual"], { "name": { "alias": "name"; "required": true; "isSignal": true; }; "alt": { "alias": "alt"; "required": true; "isSignal": true; }; "colorScheme": { "alias": "colorScheme"; "required": false; "isSignal": true; }; "basePath": { "alias": "basePath"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqVisual, "kbq-visual", ["kbqVisual"], { "name": { "alias": "name"; "required": true; "isSignal": true; }; "alt": { "alias": "alt"; "required": true; "isSignal": true; }; "colorScheme": { "alias": "colorScheme"; "required": false; "isSignal": true; }; "basePath": { "alias": "basePath"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqVisual, never>;
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqVisual, never>;
 }
 
 // @public
@@ -35,14 +37,14 @@ export type KbqVisualConfig = {
     basePath: string;
 };
 
-// @public (undocumented)
+// @public
 export class KbqVisualModule {
     // (undocumented)
-    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqVisualModule, never>;
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqVisualModule, never>;
     // (undocumented)
-    static ɵinj: _angular_core.ɵɵInjectorDeclaration<KbqVisualModule>;
+    static ɵinj: i0.ɵɵInjectorDeclaration<KbqVisualModule>;
     // (undocumented)
-    static ɵmod: _angular_core.ɵɵNgModuleDeclaration<KbqVisualModule, never, [typeof KbqVisual], [typeof KbqVisual]>;
+    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqVisualModule, never, [typeof KbqVisual], [typeof KbqVisual]>;
 }
 
 // @public
