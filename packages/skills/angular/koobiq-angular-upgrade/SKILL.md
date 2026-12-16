@@ -12,7 +12,7 @@ compatibility: Upgrades to @koobiq/components 21 or later. Requires the Angular 
 1. Check `git status` and the installed versions of `@koobiq/components` and `@angular/core` in `node_modules` or the lockfile. The ranges in `package.json` may cover several releases.
 2. If the user only wants to fix a previous upgrade or replace a deprecated API, review the installed version, existing diff and any migration output. Skip to **Review and verify**.
 3. Use the version the user requested, or resolve the latest release with `npm view @koobiq/components@latest version`. For a major or minor version, use `npm view "@koobiq/components@<version>" version --json` and pick the highest matching stable version. Keep the exact version as the final target.
-4. This skill targets Koobiq 21 and later. Stop if the target is older than 21, would downgrade the project or cannot be resolved. If it is already installed, go straight to review and verification.
+4. This skill targets Koobiq 21 and later. Stop if the target is older than 21, would downgrade the project or cannot be resolved. If it is already installed, skip to **Review and verify**.
 
 ## Run the migrations
 
