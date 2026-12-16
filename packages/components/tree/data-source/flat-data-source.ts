@@ -283,11 +283,13 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
 
         if (previousKey !== nextKey) {
             // Transfer expansion atomically while suppressing `connect()`, then emit once through `flattenedData`
-            // so the branch never flashes collapsed and its child views are kept intact.
+            // so the branch never flashes collapsed and its child views are kept intact. Also update
+            // `expandedItemsBeforeFiltration` in case `resetFilter()` just queued `restoreExpansionState()`.
             this.updatingNode = true;
 
             try {
                 this.replaceExpansionKey(previousKey, nextKey);
+                this.replacePreFilterExpansionKey(previousKey, nextKey);
             } finally {
                 this.updatingNode = false;
             }

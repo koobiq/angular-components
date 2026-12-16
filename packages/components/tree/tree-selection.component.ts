@@ -1667,6 +1667,12 @@ export class KbqTreeSelection<T = any, K = T>
             this.updateRenderedOptions();
         }
 
+        // Rows updated in place through `trackBy` do not emit `renderedOptions.changes`, so reconcile the selection
+        // model whenever `dataNodes` changed.
+        if (this.treeControl.dataNodes !== this.lastSyncedDataNodes) {
+            this.syncSelectionModelToDataNodes();
+        }
+
         this.scheduleCheckboxSync(false);
 
         // The "select all" row is rendered ahead of what its state reads: new rows bind their inputs after it and join
@@ -1698,6 +1704,8 @@ export class KbqTreeSelection<T = any, K = T>
             if (this.destroyed || (!force && dataNodes === this.checkboxSyncedDataNodes)) return;
 
             this.checkboxSyncedDataNodes = dataNodes;
+            // Reconcile before recomputing checkboxes when a data source assigns `dataNodes` after emitting.
+            this.syncSelectionModelToDataNodes();
             this.unorderedOptions.forEach((option) => option.markForCheck());
         });
     }

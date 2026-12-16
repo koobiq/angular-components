@@ -527,5 +527,28 @@ describe('KbqTreeFlatDataSource', () => {
             expect(names(emissions[emissions.length - 1]!)).toEqual(['root', 'documents', 'images', 'other']);
             expect(byName(emissions[emissions.length - 1]!, 'root')).toBe(updatedRoot);
         });
+
+        it('should preserve pre-filter expansion when updateNode is called synchronously right after resetFilter', async () => {
+            const emissions: FlatNode[][] = [];
+
+            dataSource.data = buildData();
+            dataSource.connect(collectionViewer).subscribe((nodes) => emissions.push(nodes));
+
+            const root = byName(control.dataNodes, 'root');
+
+            control.expand(root);
+            control.applyFilter('draft');
+            await Promise.resolve();
+
+            const updatedRoot: FlatNode = { ...root, icon: 'folder-alert' };
+
+            control.resetFilter();
+            dataSource.updateNode(root, updatedRoot);
+            await Promise.resolve();
+
+            expect(control.isExpanded(updatedRoot)).toBe(true);
+            expect(names(emissions[emissions.length - 1]!)).toEqual(['root', 'documents', 'images', 'other']);
+            expect(byName(emissions[emissions.length - 1]!, 'root')).toBe(updatedRoot);
+        });
     });
 });

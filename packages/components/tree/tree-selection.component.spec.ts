@@ -7567,7 +7567,7 @@ class OnPushTreeWithDynamicIcon {
 @Component({
     imports: [KbqTreeModule],
     template: `
-        <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+        <kbq-tree-selection [dataSource]="dataSource" [multiple]="multiple" [treeControl]="treeControl">
             <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
                 <span class="node-icon">{{ node.icon }}</span>
                 <span class="node-name">{{ node.name }}</span>
@@ -7584,6 +7584,7 @@ class OnPushTreeWithDynamicIcon {
 class OnPushKeyedTreeWithDynamicIcon {
     readonly tree = viewChild.required<KbqTreeSelection<DynamicIconFlatNode, string>>(KbqTreeSelection);
 
+    multiple: 'checkbox' | false = false;
     readonly treeControl = new FlatTreeControl<DynamicIconFlatNode, string>(
         (node) => node.level,
         (node) => node.expandable,
@@ -7705,5 +7706,67 @@ describe('KbqTreeSelection node updates', () => {
         );
         expect(updatedOptions[0].isExpanded).toBe(true);
         expect(updatedOptions[0].selected).toBe(true);
+        // Selection model holds the new node object, not the stale reference.
+        expect(component.tree().selectionModel.isSelected(updatedOptions[0].data!)).toBe(true);
+        expect(component.tree().selectionModel.selected).toEqual([updatedOptions[0].data!]);
+
+        // Clicking the updated option with Ctrl toggles its selection off cleanly.
+        component.tree().noUnselectLast = false;
+        updatedOptions[0].selectViaInteraction(new MouseEvent('click', { ctrlKey: true }));
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(component.tree().selectionModel.selected).toEqual([]);
+        expect(updatedOptions[0].selected).toBe(false);
+    });
+
+    it('should reconcile selectionModel and descendants state on in-place trackBy update in multiple mode', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushKeyedTreeWithDynamicIcon);
+        const component = fixture.componentInstance;
+
+        component.multiple = 'checkbox';
+
+        const options = (): KbqTreeOption<DynamicIconFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<DynamicIconFlatNode>);
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const docsNode = component.treeControl.dataNodes.find((node) => node.id === 'docs')!;
+        const draftNode = component.treeControl.dataNodes.find((node) => node.id === 'draft')!;
+
+        component.treeControl.expand(docsNode);
+        component.tree().selectionModel.select(draftNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'draft',
+            (node) => ({ ...node, icon: 'file-alert' })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const [docsOption, draftOption] = options();
+
+        expect(component.tree().selectionModel.isSelected(draftOption.data!)).toBe(true);
+        expect(component.tree().selectionModel.selected).toEqual([draftOption.data!]);
+        expect(docsOption.descendantsPartiallySelected()).toBe(true);
+        expect(docsOption.descendantsAllSelected()).toBe(false);
+
+        // Clicking the updated option deselects it instead of duplicating an entry in selectionModel.
+        draftOption.selectViaInteraction();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(component.tree().selectionModel.selected).toEqual([]);
+        expect(draftOption.selected).toBe(false);
+        expect(docsOption.descendantsPartiallySelected()).toBe(false);
     });
 });
