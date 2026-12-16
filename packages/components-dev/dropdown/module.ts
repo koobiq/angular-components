@@ -10,6 +10,7 @@ import { KbqTitleModule } from '@koobiq/components/title';
 import {
     DropdownDisabledExample,
     DropdownItemActionExample,
+    DropdownItemBadgeExample,
     DropdownItemLinkExample,
     DropdownItemProgressExample,
     DropdownLazyloadDataExample,
@@ -35,6 +36,7 @@ import { DevThemeToggle } from '../theme-toggle';
         DropdownDisabledExample,
         DropdownItemProgressExample,
         DropdownItemActionExample,
+        DropdownItemBadgeExample,
         DropdownItemLinkExample,
         DropdownLazyloadDataExample,
         DropdownOpenByArrowDownExample,
@@ -68,6 +70,9 @@ import { DevThemeToggle } from '../theme-toggle';
         <hr />
 
         <dropdown-item-action-example />
+        <hr />
+
+        <dropdown-item-badge-example />
         <hr />
 
         <dropdown-item-link-example />

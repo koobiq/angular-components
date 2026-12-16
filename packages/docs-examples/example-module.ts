@@ -2415,6 +2415,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "dropdown-item-action-example.ts",
     "importPath": "components/dropdown"
   },
+  "dropdown-item-badge": {
+    "packagePath": "components/dropdown/dropdown-item-badge",
+    "title": "Dropdown items with right-aligned badges",
+    "componentName": "DropdownItemBadgeExample",
+    "files": [
+      "dropdown-item-badge-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "dropdown-item-badge-example",
+    "primaryFile": "dropdown-item-badge-example.ts",
+    "importPath": "components/dropdown"
+  },
   "dropdown-item-link": {
     "packagePath": "components/dropdown/dropdown-item-link",
     "title": "Dropdown item as a link",
@@ -10664,6 +10679,7 @@ export type LiveExampleId =
   | 'dl-width-sync'
   | 'dropdown-disabled'
   | 'dropdown-item-action'
+  | 'dropdown-item-badge'
   | 'dropdown-item-link'
   | 'dropdown-item-progress'
   | 'dropdown-lazyload-data'
