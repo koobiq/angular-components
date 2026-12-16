@@ -6,7 +6,7 @@ import { BehaviorSubject, map } from 'rxjs';
 import type { Mock } from 'vitest';
 import { kbqCodeBlockHighlightJsConfigProvider } from '@koobiq/components/code-block';
 import { KbqStateSavingService } from '@koobiq/components/core';
-import { EXAMPLE_COMPONENTS, type LiveExample } from '@koobiq/docs-examples';
+import { EXAMPLE_COMPONENTS } from '@koobiq/docs-examples';
 import { DOCS_HIGHLIGHT_JS_LANGUAGES } from '../../constants/highlight-js';
 import { DocsLocale } from '../../constants/locale';
 import { DocsLocaleService } from '../../services/locale';
@@ -79,12 +79,15 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
     beforeEach(async () => {
         EXAMPLE_COMPONENTS[EXAMPLE_ID] = {
+            title: 'Basic Select',
             componentName: 'BasicSelectExample',
             selector: 'basic-select-example',
-            packagePath: 'select',
+            primaryFile: 'basic-select-example.ts',
             files: ['basic-select-example.ts', 'basic-select-example.html'],
-            localImportFiles: []
-        } as LiveExample;
+            localImportFiles: [] as string[],
+            packagePath: 'select',
+            importPath: 'select'
+        };
 
         requestFullscreen = vi.fn().mockResolvedValue(undefined);
         exitFullscreen = vi.fn().mockResolvedValue(undefined);
@@ -233,12 +236,15 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
         it('shows the l10n source tab when l10n.ts is a local import', () => {
             EXAMPLE_COMPONENTS[EXAMPLE_ID] = {
+                title: 'Basic Select',
                 componentName: 'BasicSelectExample',
                 selector: 'basic-select-example',
-                packagePath: 'select',
+                primaryFile: 'basic-select-example.ts',
                 files: ['basic-select-example.ts', 'basic-select-example.html', 'basic-select-example.css'],
-                localImportFiles: ['l10n.ts']
-            } as LiveExample;
+                localImportFiles: ['l10n.ts'],
+                packagePath: 'select',
+                importPath: 'select'
+            };
 
             fixture.componentRef.setInput('example', 'temp');
             fixture.componentRef.setInput('example', EXAMPLE_ID);
