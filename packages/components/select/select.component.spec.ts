@@ -1888,6 +1888,34 @@ class CdkVirtualScrollFilteredSelect {
         new KbqVirtualOption(value, false, value.name);
 }
 
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        ReactiveFormsModule,
+        ScrollingModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select
+                placeholder="Placeholder"
+                [compareWith]="compareWith"
+                [formControl]="control"
+                [virtualOptionFactory]="virtualOptionFactory"
+            >
+                <cdk-virtual-scroll-viewport [itemSize]="32" [minBufferPx]="100" [maxBufferPx]="200">
+                    <kbq-option *cdkVirtualFor="let option of visible; trackBy: trackByIndex" [value]="option">
+                        {{ option.name }}
+                    </kbq-option>
+                </cdk-virtual-scroll-viewport>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class CdkVirtualScrollTrackByIndexSelect extends CdkVirtualScrollFilteredSelect {
+    readonly trackByIndex = (index: number) => index;
+}
+
 /** Same as `CdkVirtualScrollFilteredSelect`, but the trigger is rendered by the consumer. */
 @Component({
     imports: [
@@ -7776,6 +7804,9 @@ describe('KbqSelect', () => {
                 instance.select().keyManager.setFirstItemActive();
                 fixture.detectChanges();
 
+                const initialFirstOption = instance.select().options.first;
+
+                expect(initialFirstOption.active).toBe(true);
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(1);
 
                 // Scroll past the initially rendered window so CdkVirtualForOf recycles the active option's view.
@@ -7785,6 +7816,41 @@ describe('KbqSelect', () => {
                 viewport.setRenderedRange({ start: nextStart, end: nextEnd });
                 await finishInit(fixture);
 
+                expect(instance.select().options.toArray()).toContain(initialFirstOption);
+                expect(initialFirstOption.active).toBe(false);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
+                expect(instance.select().keyManager.activeItem).toBeNull();
+                expect(instance.select().keyManager.activeItemIndex).toBe(-1);
+            });
+
+            it('should clear keyManager activeItem when an index trackBy updates the active option in place', async () => {
+                const fixture = TestBed.createComponent(CdkVirtualScrollTrackByIndexSelect);
+                const instance = fixture.componentInstance;
+
+                await finishInit(fixture);
+
+                instance.select().open();
+                await finishInit(fixture);
+
+                instance.select().keyManager.setFirstItemActive();
+                fixture.detectChanges();
+
+                const initialFirstOption = instance.select().options.first;
+                const optionsChangesSpy = vi.fn();
+
+                instance.select().options.changes.subscribe(optionsChangesSpy);
+
+                expect(initialFirstOption.active).toBe(true);
+                expect(instance.select().keyManager.activeItem).toBe(initialFirstOption);
+
+                // Replace the data source with different items at the same indices so CdkVirtualForOf updates
+                // views in place via `trackByIndex` without emitting `options.changes`.
+                instance.visible = instance.options.slice(20);
+                await finishInit(fixture);
+
+                expect(optionsChangesSpy).not.toHaveBeenCalled();
+                expect(instance.select().options.first).toBe(initialFirstOption);
+                expect(initialFirstOption.active).toBe(false);
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
                 expect(instance.select().keyManager.activeItem).toBeNull();
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);

@@ -1532,6 +1532,13 @@ export class KbqSelect
     ngAfterContentChecked(): void {
         // Syncs the list here so `changes` emits after the projected items are bound and before the host bindings.
         this.optionsList();
+
+        // With an index-based `trackBy` on `*cdkVirtualFor`, views update in place without emitting
+        // `options.changes`: `KbqOption.active` resets via its `valueInput`, so drop the recycled
+        // option from the key manager here as well.
+        if (this.withVirtualScroll && this.keyManager.activeItem && !this.keyManager.activeItem.active) {
+            this.keyManager.updateActiveItem(-1);
+        }
     }
 
     ngAfterViewChecked(): void {
