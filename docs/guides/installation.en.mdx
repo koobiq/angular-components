@@ -30,18 +30,16 @@ npm install @koobiq/components overlayscrollbars@2.7.3 @koobiq/icons @koobiq/des
 that specific release, and this is the version `ng add` installs too. `@koobiq/design-tokens` is held to
 major version 4, the one this version of the library is built against.
 
-`@koobiq/angular-luxon-adapter` (or `@koobiq/angular-moment-adapter`) is only needed if you use the
-date components — [datepicker](/en/components/datepicker), [timepicker](/en/components/timepicker) or
-[filter-bar](/en/components/filter-bar). Either one is a wrapper around a base adapter that has to be
-installed next to it — `@koobiq/luxon-date-adapter` or `@koobiq/moment-date-adapter`. npm adds that
-base package on its own, Yarn and pnpm do not, so install it explicitly. The adapter is provided next to the
-locale, see below. Install `marked` if you use
-[markdown](/en/components/markdown), `highlight.js` if you use
-[code-block](/en/components/code-block), `@angular/router` if you use
-[breadcrumbs](/en/components/breadcrumbs), and `@koobiq/visuals` if you use
-`KbqVisual`. `ng add` does not install `@koobiq/visuals` or copy its files.
-There is no default `basePath`: serve the package `light/` and `dark/` `.webp`
-files and set `kbqVisualProvider` or the `basePath` input.
+Some components depend on packages that the install command does not include.
+
+| Package                          | Component                                                                                                                 | Note                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `@koobiq/angular-luxon-adapter`  | [datepicker](/en/components/datepicker), [timepicker](/en/components/timepicker), [filter-bar](/en/components/filter-bar) | Also needs `@koobiq/luxon-date-adapter`. npm adds it; Yarn and pnpm do not  |
+| `@koobiq/angular-moment-adapter` | [datepicker](/en/components/datepicker), [timepicker](/en/components/timepicker), [filter-bar](/en/components/filter-bar) | Also needs `@koobiq/moment-date-adapter`. npm adds it; Yarn and pnpm do not |
+| `marked`                         | [markdown](/en/components/markdown)                                                                                       | —                                                                           |
+| `highlight.js`                   | [code-block](/en/components/code-block)                                                                                   | —                                                                           |
+| `@angular/router`                | [breadcrumbs](/en/components/breadcrumbs)                                                                                 | —                                                                           |
+| `@koobiq/visuals`                | [visual](/en/components/visual)                                                                                           | The `ng add` command does not install the package or copy its files         |
 
 ### Change detection
 
