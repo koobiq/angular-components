@@ -14,7 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/workflows/actions/setup-node
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-node
       - run: yarn run build:mcp
       # guides.json/history.json are committed and only regenerated at release time: this is the
       # gate that catches a guide or a guarded entry point added on a branch without rerunning

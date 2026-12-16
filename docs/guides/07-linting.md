@@ -6,12 +6,13 @@ For the Prettier, ESLint and Stylelint configuration used in this repository, se
 
 ## What runs where
 
-| When                     | What                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `pre-commit` hook        | `lint-staged` on the staged files: prettier, stylelint and ESLint with `--fix`, cspell on Markdown |
-| `commit-msg` hook        | commitlint on the commit message                                                                   |
-| Linters workflow (CI)    | the commands below                                                                                 |
-| Commitlint workflow (CI) | commitlint on the pull request title                                                               |
+| When                      | What                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `pre-commit` hook         | `lint-staged` on the staged files: prettier, stylelint and ESLint with `--fix`, cspell on Markdown |
+| `commit-msg` hook         | commitlint on the commit message                                                                   |
+| Linters workflow (CI)     | the commands below                                                                                 |
+| Action lint workflow (CI) | [actionlint and zizmor](#action-lint) on workflows and local actions                               |
+| Commitlint workflow (CI)  | commitlint on the pull request title                                                               |
 
 The hooks run once they are enabled with `npx husky`, see [CONTRIBUTING.md](../../CONTRIBUTING.md#setup).
 
@@ -30,6 +31,21 @@ yarn run check-spec-types           # Type check of the Vitest specs
 yarn run check-tokens-data          # Design tokens docs data matches the installed @koobiq/design-tokens
 yarn run check-docs-pages           # English and Russian docs pages have the same structure
 ```
+
+## Action lint
+
+The [Action lint workflow](../../.github/workflows/action-lint.yml) pins the `actionlint` 1.7.12 Docker image by digest and `zizmor-action` v0.9.0 by commit. The action installs the latest stable `zizmor` release.
+
+Run both checks from the repository root with Docker and [uv](https://docs.astral.sh/uv/).
+
+```bash
+docker run --rm -v "$PWD:/repo:ro" -w /repo \
+    rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+uvx zizmor --strict-collection .github/workflows .github/actions
+```
+
+- `actionlint` checks workflow syntax and expressions. The image includes the same ShellCheck version as CI, so use it to reproduce shell script warnings.
+- `zizmor` audits workflows and local actions. Follow the rule linked in the finding, for example by limiting token permissions to the job that needs them. Set `GH_TOKEN` to include online audits as CI does.
 
 ## Fixing
 

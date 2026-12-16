@@ -1,0 +1,5 @@
+paths:
+    '.github/workflows/*.{yml,yaml}':
+        ignore:
+            # Remove once the pinned actionlint supports $/ references: https://github.com/rhysd/actionlint/pull/732
+            - '^specifying action "\$/\.github/actions/(setup-node|build-packages|build-docs)" in invalid format because ref is missing\.'

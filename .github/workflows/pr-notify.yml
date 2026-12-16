@@ -1,7 +1,10 @@
 name: Notification PR
 
+# pull_request_target so notifications fire for pull requests opened from a fork too: the
+# pull_request event has no access to repository secrets for forks. Nothing is checked out and
+# permissions are empty.
 on:
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types:
       - opened
 

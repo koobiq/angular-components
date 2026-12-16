@@ -4,7 +4,7 @@ name: Label PR
 # is read-only for them. Nothing is checked out and no pull-request-controlled code runs here —
 # only the title and body are read, and they reach the script through the environment.
 on:
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types:
       - opened
       - edited
