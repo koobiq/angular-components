@@ -239,3 +239,64 @@ https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article
         this.article.set('# Updated article\n\n| Result |\n| --- |\n| Replaced |');
     }
 }
+
+// Keep this route free of KbqMarkdown so only the consumer's theme can supply the layout.
+@Component({
+    selector: 'e2e-markdown-prepared-html',
+    template: `
+        <div class="kbq-markdown kbq-markdown_big" style="width: 320px" data-testid="article">
+            <h1 class="kbq-markdown__h1">Prepared article</h1>
+            <div class="kbq-markdown__table-scroll" tabindex="0">
+                <table class="kbq-markdown__table" style="min-width: 640px">
+                    <tbody>
+                        <tr><td>Wide table</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="kbq-markdown-table-full-width">
+                <table class="kbq-markdown__table" data-testid="full-width">
+                    <tbody>
+                        <tr><td>Short</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class E2eMarkdownPreparedHtml {}
+
+@Component({
+    selector: 'e2e-markdown-nested-articles',
+    imports: [KbqMarkdown],
+    template: `
+        <div class="kbq-markdown kbq-markdown_big">
+            <kbq-markdown data-testid="nested-normal" [markdownText]="article" [useVisited]="false" />
+        </div>
+        <div class="kbq-markdown kbq-markdown_no-visited">
+            <kbq-markdown data-testid="nested-big" size="big" [markdownText]="article" />
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class E2eMarkdownNestedArticles {
+    protected readonly article = `##### Heading five
+
+###### Heading six
+
+~~~text
+First code block
+~~~
+
+~~~text
+Second code block
+~~~
+
+[Visited link](#visited) and [unvisited link](#unvisited).
+
+<figure><img alt="Illustration" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E"></figure>
+
+~~~text
+Following block
+~~~`;
+}

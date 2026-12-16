@@ -3,6 +3,69 @@ import axe, { type AxeResults, type RunOptions } from 'axe-core';
 import { e2eEnableDarkTheme } from '../../e2e/utils';
 
 test.describe('KbqMarkdown', () => {
+    test('styles prepared HTML with the theme alone', async ({ page }) => {
+        await page.goto('/E2eMarkdownPreparedHtml');
+
+        const article = page.getByTestId('article');
+        const scroll = article.locator('.kbq-markdown__table-scroll');
+
+        await expect(article.locator('h1')).toHaveCSS('font-size', '24px');
+        await expect(article.getByTestId('full-width')).toHaveCSS('width', '320px');
+        await scroll.press('ArrowRight');
+        await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+        await expect.poll(() => article.evaluate((element) => element.scrollWidth)).toBe(320);
+    });
+
+    test('isolates nested article spacing and visited link states', async ({ page }) => {
+        await page.goto('/E2eMarkdownNestedArticles');
+        await expect(page.getByTestId('nested-big').locator('a')).toHaveCount(2);
+
+        // Browsers conceal :visited from getComputedStyle. Exercise the same rules using a class.
+        await page.evaluate(() => {
+            const replaceVisited = (rules: CSSRuleList) => {
+                for (const rule of rules) {
+                    if (rule instanceof CSSStyleRule && rule.selectorText.includes('.kbq-markdown__a:visited')) {
+                        rule.selectorText = rule.selectorText.replaceAll(':visited', '.e2e-visited');
+                    }
+
+                    if (rule instanceof CSSGroupingRule) replaceVisited(rule.cssRules);
+                }
+            };
+
+            for (const sheet of document.styleSheets) replaceVisited(sheet.cssRules);
+            for (const link of document.querySelectorAll('a[href="#visited"]')) link.classList.add('e2e-visited');
+        });
+
+        for (const [id, gap, pair, visited] of [
+            ['nested-normal', '16px', '4px', false],
+            ['nested-big', '24px', '6px', true]
+        ] as const) {
+            const article = page.getByTestId(id);
+
+            await expect(article.locator('pre + pre')).toHaveCSS('margin-top', gap);
+            await expect(article.locator('h5')).toHaveCSS('margin-bottom', pair);
+            await expect(article.locator('figure > img')).toHaveCSS('display', 'block');
+
+            for (const state of ['', 'kbq-hovered', 'kbq-active', 'cdk-keyboard-focused']) {
+                const [first, second] = await article.locator('a').evaluateAll(
+                    (links, stateClass) =>
+                        links.map((link) => {
+                            if (stateClass) link.classList.add(stateClass);
+                            const { color, textDecorationColor } = getComputedStyle(link);
+
+                            if (stateClass) link.classList.remove(stateClass);
+
+                            return { color, textDecorationColor };
+                        }),
+                    state
+                );
+
+                expect(first.color !== second.color).toBe(visited);
+                expect(first.textDecorationColor !== second.textDecorationColor).toBe(visited);
+            }
+        }
+    });
+
     test.describe('E2eMarkdownArticleBlocks', () => {
         test.use({ viewport: { width: 1200, height: 1700 } });
 
@@ -167,6 +230,8 @@ test.describe('KbqMarkdown', () => {
             const prepared = page.getByTestId('prepared');
             const table = prepared.locator('.kbq-markdown__table-scroll');
 
+            await expect(prepared).toHaveCSS('width', '320px');
+            await expect.poll(() => table.evaluate((host) => host.scrollWidth - host.clientWidth)).toBeGreaterThan(0);
             await table.focus();
             await table.press('ArrowRight');
             await expect.poll(() => table.evaluate((host) => host.scrollLeft)).toBeGreaterThan(0);

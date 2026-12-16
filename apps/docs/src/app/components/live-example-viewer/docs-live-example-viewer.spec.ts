@@ -370,6 +370,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             tsTab.click();
             fixture.detectChanges();
 
+            expect(code.textContent).toContain('import { signal, Component }');
             expect(code.textContent).toContain('signal(EXAMPLE_TEXT)');
             expect(code.textContent).toContain('Localized article');
             expect(code.textContent).not.toContain('injectTranslation');

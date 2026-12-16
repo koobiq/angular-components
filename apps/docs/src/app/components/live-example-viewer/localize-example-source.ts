@@ -7,7 +7,7 @@ export const docsLocalizeExampleSource = (source: string, translations: object):
             if (/from ['"](?:@koobiq\/docs-examples\/i18n|\.\/l10n)['"]/.test(statement)) return '';
 
             if (/from ['"]@angular\/core['"]/.test(statement) && !/\bsignal\b/.test(statement)) {
-                return statement.replace('{', '{ signal,');
+                return statement.replace(/^import\s*\{/, 'import { signal,');
             }
 
             return statement;

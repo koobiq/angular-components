@@ -90,8 +90,23 @@
     --kbq-markdown-table-header-padding-end: 8px;
     --kbq-markdown-table-first-row-padding-start: 10px;
     --kbq-markdown-heading-pair-gap: 4px;
+    --kbq-markdown-internal-h5-pair-gap: var(--kbq-markdown-heading-pair-gap);
+    --kbq-markdown-internal-block-gap: initial;
+    --kbq-markdown-internal-adjacent-image-display: inline;
+
+    &.kbq-markdown_no-visited {
+        --kbq-link-state-visited-text: var(--kbq-link-text);
+        --kbq-link-state-visited-hover-text: var(--kbq-link-state-hover-text);
+        --kbq-link-state-visited-active-text: var(--kbq-link-state-active-text);
+        --kbq-link-state-visited-border-bottom: var(--kbq-link-border-bottom);
+        --kbq-link-state-visited-hover-border-bottom: var(--kbq-link-state-hover-border-bottom);
+        --kbq-link-state-visited-active-border-bottom: var(--kbq-link-state-active-border-bottom);
+    }
 
     &.kbq-markdown_big {
+        --kbq-markdown-internal-h5-pair-gap: 6px;
+        --kbq-markdown-internal-block-gap: var(--kbq-size-xxl);
+        --kbq-markdown-internal-adjacent-image-display: block;
         --kbq-markdown-p-size-margin-top: var(--kbq-size-m);
         --kbq-markdown-p-size-margin-bottom: var(--kbq-size-m);
         --kbq-markdown-code-size-multiline-margin-top: var(--kbq-size-xl);

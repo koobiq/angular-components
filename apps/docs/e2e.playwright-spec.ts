@@ -171,12 +171,15 @@ test('prepared Markdown examples switch between Normal and Big', async ({ page }
 
         for (const id of ids) {
             const example = page.locator(`${id}-example`);
-            const article = example.locator('kbq-markdown');
+            const articles = example.locator('kbq-markdown');
+
+            await expect(articles.first()).toBeVisible();
+            const blocks = await articles.all();
 
             await example.getByRole('radio', { name: 'Normal', exact: true }).click();
-            await expect(article).not.toHaveClass(/kbq-markdown_big/);
+            await expect(articles).toHaveClass(blocks.map(() => /\bkbq-markdown_normal\b/));
             await example.getByRole('radio', { name: 'Big', exact: true }).click();
-            await expect(article).toHaveClass(/kbq-markdown_big/);
+            await expect(articles).toHaveClass(blocks.map(() => /\bkbq-markdown_big\b/));
         }
     }
 

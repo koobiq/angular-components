@@ -1,4 +1,6 @@
 @use '../core/styles/common/link';
+// Prepared HTML needs the article layout even when no KbqMarkdown instance is mounted.
+@use './markdown';
 @use './markdown-tokens';
 @use './markdown-typography' as typography;
 
@@ -25,7 +27,7 @@
             }
         }
 
-        &:not(.kbq-markdown_no-visited) .kbq-markdown__a:visited {
+        .kbq-markdown__a:visited {
             @include link.kbq-link-visited-states('&');
         }
 
