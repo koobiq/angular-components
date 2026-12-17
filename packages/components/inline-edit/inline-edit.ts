@@ -209,10 +209,15 @@ export interface KbqInlineEditViewContext {
     $implicit: KbqInlineEditValue | undefined;
 }
 
+/** How a preset reads and writes its controls, and how it treats Enter. */
 export interface KbqInlineEditPresetOptions {
+    /** Current control value. */
     read: () => KbqInlineEditValue;
+    /** Writes a saved or restored value back into the control. */
     write: (value: KbqInlineEditValue) => void;
+    /** Whether two values are the same. Falls back to `Object.is` when omitted. */
     compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
+    /** Keeps Edit Mode open while the value is not ready to save. */
     incomplete?: () => boolean;
     /** `save` commits on Enter, `modifier` only with Ctrl/Cmd, `ignore` never. */
     enter?: KbqInlineEditEnter;

@@ -197,16 +197,12 @@ export class KbqInlineEditPlaceholder {
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqInlineEditPlaceholder, never>;
 }
 
-// @public (undocumented)
+// @public
 export interface KbqInlineEditPresetOptions {
-    // (undocumented)
     compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
     enter?: KbqInlineEditEnter;
-    // (undocumented)
     incomplete?: () => boolean;
-    // (undocumented)
     read: () => KbqInlineEditValue;
-    // (undocumented)
     write: (value: KbqInlineEditValue) => void;
 }
 
