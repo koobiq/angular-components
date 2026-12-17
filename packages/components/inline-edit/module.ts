@@ -3,8 +3,13 @@ import { KbqInlineEdit, KbqInlineEditMenu, KbqInlineEditPlaceholder, KbqInlineEd
 import { KbqInlineEditDate } from './presets/inline-edit-date';
 import { KbqInlineEditDateTime } from './presets/inline-edit-datetime';
 import { KbqInlineEditSelect } from './presets/inline-edit-select';
+import { KbqInlineEditTagList } from './presets/inline-edit-tag-list';
 import { KbqInlineEditText } from './presets/inline-edit-text';
 import { KbqInlineEditTextarea } from './presets/inline-edit-textarea';
+import { KbqInlineEditTimeRange } from './presets/inline-edit-time-range';
+import { KbqInlineEditTimepicker } from './presets/inline-edit-timepicker';
+import { KbqInlineEditTimezone } from './presets/inline-edit-timezone';
+import { KbqInlineEditTreeSelect } from './presets/inline-edit-tree-select';
 
 const COMPONENTS = [
     KbqInlineEdit,
@@ -15,7 +20,12 @@ const COMPONENTS = [
     KbqInlineEditTextarea,
     KbqInlineEditSelect,
     KbqInlineEditDate,
-    KbqInlineEditDateTime
+    KbqInlineEditDateTime,
+    KbqInlineEditTagList,
+    KbqInlineEditTreeSelect,
+    KbqInlineEditTimezone,
+    KbqInlineEditTimepicker,
+    KbqInlineEditTimeRange
 ];
 
 @NgModule({

@@ -192,6 +192,51 @@ export type KbqTimeRangeOptionContext = KbqTimeRangeTypeContext & KbqTimeRangeUn
 // @public
 export type KbqTimeRangeRange = KbqRange & KbqTimeRangeTypeContext;
 
+// @public (undocumented)
+export class KbqTimeRangeService<T> {
+    constructor();
+    // (undocumented)
+    add(input: KbqCustomTimeRangeType): void;
+    bindBounds(min: Signal<T | null | undefined>, max: Signal<T | null | undefined>): void;
+    // (undocumented)
+    calculateTimeRange(type?: KbqTimeRangeType, rangeValue?: KbqRangeValue<T>): KbqRange;
+    // (undocumented)
+    checkAndCorrectTimeRangeValue(value: KbqTimeRangeRange | null | undefined, availableTimeRangeTypes: KbqTimeRangeType[], rangeValue: KbqRangeValue<T>): KbqTimeRangeRange;
+    // (undocumented)
+    combineDateAndTime(date: T, time: T): T;
+    // (undocumented)
+    readonly customTimeRangeTypes: KbqCustomTimeRangeType[] | null;
+    // (undocumented)
+    readonly dateAdapter: DateAdapter<T>;
+    // (undocumented)
+    readonly dateFormatter: DateFormatter<T>;
+    // (undocumented)
+    readonly DEFAULT_RANGE_TYPE: KbqTimeRangeType;
+    getDefaultRangeValue(): Required<KbqRangeValue<T>>;
+    // (undocumented)
+    getTimeRangeDefaultValue(rangeValue: KbqRangeValue<T>, availableTimeRangeTypes?: KbqTimeRangeType[]): KbqTimeRangeRange;
+    // (undocumented)
+    getTimeRangeTypeUnits(type: KbqTimeRangeType): KbqTimeRangeUnits;
+    // (undocumented)
+    getTimeRangeUnitByType(type: KbqTimeRangeType): KbqTimeRangeTranslationType;
+    // (undocumented)
+    lastUnitsRange: (unitsInfo: KbqTimeRangeUnits) => KbqRange;
+    readonly maxDate: Signal<NonNullable<T> | null>;
+    readonly minDate: Signal<NonNullable<T> | null>;
+    // (undocumented)
+    omitMilliseconds(date: T): T;
+    // (undocumented)
+    readonly providedDefaultTimeRangeTypes: KbqTimeRangeType[];
+    // (undocumented)
+    static range: (dateTimeISOString: string) => KbqRange;
+    // (undocumented)
+    readonly timeRangeConfig: Record<KbqTimeRangeType, Omit<KbqCustomTimeRangeType, 'type'>> & Record<string, Omit<KbqCustomTimeRangeType, 'type'>>;
+    // (undocumented)
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTimeRangeService<any>, never>;
+    // (undocumented)
+    static ɵprov: _angular_core.ɵɵInjectableDeclaration<KbqTimeRangeService<any>>;
+}
+
 // @public
 export class KbqTimeRangeTitle {
     // (undocumented)
@@ -265,8 +310,6 @@ export type KbqTimeRangeTypeContext = {
 export interface KbqTimeRangeUnits extends DurationObjectUnits {
 }
 
-// Warning: (ae-forgotten-export) The symbol "KbqTimeRangeService" needs to be exported by the entry point koobiq-components-time-range.d.ts
-//
 // @public
 export const rangeValidator: <T>(timeRangeService: KbqTimeRangeService<T>) => ValidatorFn;
 
