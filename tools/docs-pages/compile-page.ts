@@ -330,6 +330,7 @@ export function compilePage(
         return `<tr class="${CLASS_PREFIX}__tr">${cells.join('')}</tr>`;
     };
 
+    const occurrences = new Map<string, number>();
     const renderExample = (element: MdxJsxFlowElement): string => {
         if (element.children.length > 0) return fail(element, '<Example> does not take content');
 
@@ -370,9 +371,14 @@ export function compilePage(
 
         if (!pageExamples.includes(example)) pageExamples.push(example);
 
+        // Keep links to the first occurrence stable when the same example appears again on the page.
+        const occurrence = (occurrences.get(id) ?? 0) + 1;
+
+        occurrences.set(id, occurrence);
+        const occurrenceBinding = occurrence > 1 ? ` [occurrence]="${occurrence}"` : '';
         const marksBinding = marks ? ` [marks]="exampleMarks[${page.exampleMarks.push(marks) - 1}]"` : '';
 
-        return `<docs-live-example-viewer example="${escapeText(id)}"${marksBinding} [component]="examples.${example.componentName}" />`;
+        return `<docs-live-example-viewer example="${escapeText(id)}"${occurrenceBinding}${marksBinding} [component]="examples.${example.componentName}" />`;
     };
 
     /** An HTML element written in the page, with the classes of the documentation typography. */

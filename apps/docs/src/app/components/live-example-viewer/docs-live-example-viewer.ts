@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { DOCUMENT, Location, NgComponentOutlet } from '@angular/common';
 import {
     afterEveryRender,
     afterNextRender,
@@ -22,7 +22,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, map, type Observable } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { type KbqCodeBlockFile, KbqCodeBlockModule } from '@koobiq/components/code-block';
+import {
+    type KbqCodeBlockFile,
+    type KbqCodeBlockLineSelection,
+    KbqCodeBlockModule
+} from '@koobiq/components/code-block';
 import { kbqInjectNativeElement, KbqStateSavingService } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLink } from '@koobiq/components/link';
@@ -45,7 +49,7 @@ import { DocsFullscreenService } from '../../services/fullscreen';
 import { DocsStackblitzButtonComponent } from '../stackblitz/stackblitz-button';
 
 /** Preferred order for files of an example displayed in the viewer. */
-const preferredExampleFileOrder = ['HTML', 'TS', 'CSS'];
+const preferredExampleFileOrder = ['HTML', 'TS', 'CSS', 'SCSS'];
 
 interface ExampleFileData {
     filename: string;
@@ -102,6 +106,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
      * their compiler fails the build on any other.
      */
     readonly example = input.required<string>();
+    readonly occurrence = input(1);
 
     /**
      * Class of the example component, or the loader of an example that cannot render on the server. That one is
@@ -113,28 +118,30 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     /** Code to mark in the source of the example, wherever it occurs: what the section that shows it is about. */
     readonly marks = input<readonly string[]>([]);
 
+    private readonly linkId = computed(() =>
+        this.occurrence() === 1 ? this.example() : `${this.example()}:${this.occurrence()}`
+    );
+
     /** The source files of the example, once they have loaded. */
     private readonly sourceFiles = signal<KbqCodeBlockFile[]>([]);
-
-    /** The source files, with the code of `marks` marked in those that have it. */
-    private readonly markedFiles = computed(() =>
-        this.sourceFiles().map((file) => {
-            const markedText = this.marks().filter((mark) => file.content.includes(mark));
-
-            return markedText.length ? { ...file, markedText } : file;
-        })
-    );
     private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
 
     /** The file, by its extension, and the lines of the source that the address names, when it names this example. */
-    private readonly linkedLines = computed(() => {
-        const params = this.queryParams();
-        const lines = this.parseLines(params.get(DOCS_CODE_LINES_PARAM));
+    private readonly linkedLines = computed(
+        () => {
+            const params = this.queryParams();
 
-        return params.get(DOCS_CODE_EXAMPLE_PARAM) === this.example() && lines
-            ? { file: params.get(DOCS_CODE_FILE_PARAM), lines }
-            : null;
-    });
+            if (params.get(DOCS_CODE_EXAMPLE_PARAM) !== this.linkId()) return null;
+
+            const lines = this.parseLines(params.get(DOCS_CODE_LINES_PARAM));
+
+            return lines ? { file: params.get(DOCS_CODE_FILE_PARAM), lines } : null;
+        },
+        {
+            // Changing the examples language keeps the same link and must leave the reader where they are.
+            equal: (a, b) => a?.file === b?.file && a?.lines[0] === b?.lines[0] && a?.lines[1] === b?.lines[1]
+        }
+    );
 
     /** Index of the source file the address names, or `-1`. */
     private readonly linkedFileIndex = computed(() => {
@@ -143,16 +150,20 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         return link ? this.sourceFiles().findIndex(({ language }) => language?.toLowerCase() === link.file) : -1;
     });
 
-    protected readonly isSourceShown = signal(false);
+    /** The source files, with the code of `marks` marked in those that have it. */
+    readonly files = computed(() =>
+        this.sourceFiles().map((file) => {
+            const markedText = this.marks().filter((mark) => file.content.includes(mark));
 
-    /** The source files, with their marked code and the lines the address names. */
-    readonly files = computed(() => {
-        const index = this.linkedFileIndex();
+            return markedText.length ? { ...file, markedText } : file;
+        })
+    );
+    protected readonly isSourceShown = signal(false);
+    protected readonly selectedLines = computed<KbqCodeBlockLineSelection | null>(() => {
+        const fileIndex = this.linkedFileIndex();
         const lines = this.linkedLines()?.lines;
 
-        return this.markedFiles().map((file, fileIndex) =>
-            fileIndex === index && lines ? { ...file, markedLines: [lines] } : file
-        );
+        return fileIndex >= 0 && lines ? { fileIndex, start: lines[0], end: lines[1] } : null;
     });
 
     /**
@@ -162,7 +173,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     protected readonly activeFileIndex = linkedSignal({
         source: () => ({
             linked: this.linkedFileIndex(),
-            marked: this.markedFiles().findIndex(({ markedText }) => markedText),
+            marked: this.files().findIndex(({ markedText }) => markedText),
             files: this.sourceFiles()
         }),
         computation: ({ linked, marked, files }, previous): number => {
@@ -174,6 +185,9 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             return Math.max(marked, 0);
         }
     });
+
+    private readonly location = inject(Location);
+    private readonly document = inject(DOCUMENT);
 
     private readonly sourceCode = viewChild<unknown, ElementRef<HTMLElement>>('sourceCode', { read: ElementRef });
     readonly exampleElement = viewChild.required<ElementRef<HTMLElement>>('exampleElement');
@@ -229,14 +243,20 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         afterNextRender(() => this.followLinkedLines());
 
         afterEveryRender(() => {
-            const line = this.scrollsToLinkedLines
-                ? this.sourceCode()?.nativeElement.querySelector('.kbq-code-block__line_marked')
-                : null;
+            if (!this.scrollsToLinkedLines || !this.sourceFiles().length) return;
 
-            if (!line) return;
+            const selection = this.selectedLines();
+            const code = this.sourceCode()?.nativeElement.querySelector('code');
+
+            // The source is initially plain text. Once rows exist, a missing range will never appear.
+            if (selection && !code?.children.length) return;
 
             this.scrollsToLinkedLines = false;
-            line.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const line = selection && code?.children.item(selection.start - 1);
+
+            if (line?.classList.contains('kbq-code-block__line_selected')) {
+                line.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
         });
 
         // Start over whenever the key changes (replaces a side-effecting `@Input` setter).
@@ -262,19 +282,19 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         }
     }
 
-    /** Puts the lines the reader has selected in the source into the address of the page, or takes them out of it. */
-    protected shareLines(files: KbqCodeBlockFile[]): void {
-        const file = files[this.activeFileIndex()];
-        const [mark] = file?.markedLines ?? [];
-        const lines: DocsCodeLines | null = typeof mark === 'number' ? [mark, mark] : Array.isArray(mark) ? mark : null;
+    protected readonly lineLink = (selection: KbqCodeBlockLineSelection): string => {
+        const url = this.router.serializeUrl(this.linesUrl(selection));
 
-        // Unmarked lines of another example than the one the address names leave the address to it.
-        if (!lines && !this.linkedLines()) return;
+        return new URL(this.location.prepareExternalUrl(url), this.document.baseURI).href;
+    };
 
-        this.sharedLines = lines && this.linkKey(file?.language, lines);
-        // Lines a link named but the source could not mark are not scrolled to on the reader's own selection.
+    protected shareLines(selection: KbqCodeBlockLineSelection | null): void {
+        if (!selection && !this.linkedLines()) return;
+
+        this.sharedLines =
+            selection && this.linkKey(this.files()[selection.fileIndex]?.language, [selection.start, selection.end]);
         this.scrollsToLinkedLines = false;
-        this.navigateToLines(lines && { file: file?.language?.toLowerCase(), lines });
+        this.navigateToLines(selection);
     }
 
     /**
@@ -286,12 +306,16 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             () => {
                 const link = this.linkedLines();
 
+                const shared = this.sharedLines;
+
+                this.sharedLines = null;
+                this.scrollsToLinkedLines = false;
                 if (!link) return;
 
                 untracked(() => {
                     const file = this.sourceFiles()[this.linkedFileIndex()];
 
-                    if (this.linkKey(file?.language, link.lines) === this.sharedLines) return;
+                    if (this.linkKey(file?.language, link.lines) === shared) return;
 
                     this.scrollsToLinkedLines = true;
 
@@ -302,18 +326,21 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         );
     }
 
-    private navigateToLines(link: { file: string | undefined; lines: DocsCodeLines } | null): void {
-        void this.router.navigate([], {
+    private navigateToLines(selection: KbqCodeBlockLineSelection | null): void {
+        void this.router.navigateByUrl(this.linesUrl(selection), { replaceUrl: true });
+    }
+
+    private linesUrl(selection: KbqCodeBlockLineSelection | null) {
+        return this.router.createUrlTree([], {
             relativeTo: this.route,
-            queryParams: link
+            queryParams: selection
                 ? {
-                      [DOCS_CODE_EXAMPLE_PARAM]: this.example(),
-                      [DOCS_CODE_FILE_PARAM]: link.file,
-                      [DOCS_CODE_LINES_PARAM]: this.formatLines(link.lines)
+                      [DOCS_CODE_EXAMPLE_PARAM]: this.linkId(),
+                      [DOCS_CODE_FILE_PARAM]: this.files()[selection.fileIndex]?.language?.toLowerCase(),
+                      [DOCS_CODE_LINES_PARAM]: this.formatLines([selection.start, selection.end])
                   }
                 : DOCS_WITHOUT_CODE_LINES,
-            queryParamsHandling: 'merge',
-            replaceUrl: true
+            queryParamsHandling: 'merge'
         });
     }
 
@@ -411,7 +438,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         const docsContentPath = `docs-content/examples-source/${exampleData.packagePath}`;
 
         const observables = exampleData.files.map((fileName) => {
-            const language = this.determineLanguage(fileName);
+            const language = fileName.slice(fileName.lastIndexOf('.') + 1).toUpperCase();
             const importPath = `${docsContentPath}/${fileName}`;
 
             return this.fetchCode(importPath).pipe(
@@ -438,26 +465,6 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
                 console.error('Error fetching the files', error);
             }
         });
-    }
-
-    /**
-     * Determines the programming language from the file extension.
-     * @param fileName The name of the file, including its extension.
-     * @returns The uppercase string representing the programming language.
-     */
-    private determineLanguage(fileName: string): string {
-        const extension = fileName.split('.').pop();
-
-        switch (extension) {
-            case 'ts':
-                return 'TS';
-            case 'html':
-                return 'HTML';
-            case 'css':
-                return 'CSS';
-            default:
-                return 'Unknown';
-        }
     }
 
     /** Fetches the content of a file from the specified import path. */

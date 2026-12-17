@@ -243,7 +243,7 @@ describe(compilePage.name, () => {
             [
                 '<docs-live-example-viewer example="alert-status" [component]="examples.AlertStatusExample" />',
                 '<docs-live-example-viewer example="alert-overview" [component]="examples.AlertOverviewExample" />',
-                '<docs-live-example-viewer example="alert-status" [component]="examples.AlertStatusExample" />'
+                '<docs-live-example-viewer example="alert-status" [occurrence]="2" [component]="examples.AlertStatusExample" />'
             ].join('\n')
         );
         expect(page.examples).toEqual([EXAMPLES['alert-status'], EXAMPLES['alert-overview']]);

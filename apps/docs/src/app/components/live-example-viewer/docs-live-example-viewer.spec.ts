@@ -59,7 +59,10 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
     // Separate from `beforeEach` so a spec can re-create the component after changing the Fullscreen
     // API stubs: the capability is resolved once, by the root service, on the first render.
-    const createFixture = async (url = '/en/components/select/overview'): Promise<void> => {
+    const createFixture = async (
+        url = '/en/components/select/overview',
+        languages = DOCS_HIGHLIGHT_JS_LANGUAGES
+    ): Promise<void> => {
         TestBed.configureTestingModule({
             imports: [DocsLiveExampleViewerComponent],
             providers: [
@@ -67,7 +70,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
                 provideHttpClient(),
                 provideHttpClientTesting(),
                 provideRouter([{ path: '**', children: [] }]),
-                kbqCodeBlockHighlightJsConfigProvider({ languages: DOCS_HIGHLIGHT_JS_LANGUAGES })
+                kbqCodeBlockHighlightJsConfigProvider({ languages })
             ]
         });
 
@@ -292,9 +295,9 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
         describe('link to lines of the source', () => {
             const scrollIntoView = vi.fn();
-            const markedLines = (): string[] =>
+            const selectedLines = (): string[] =>
                 Array.from<HTMLElement>(
-                    fixture.nativeElement.querySelectorAll('kbq-code-block .kbq-code-block__line_marked')
+                    fixture.nativeElement.querySelectorAll('kbq-code-block .kbq-code-block__line_selected')
                 ).map(({ textContent }) => textContent?.trim() ?? '');
 
             // jsdom does not implement scrolling into view.
@@ -304,13 +307,41 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             it('opens the source at the lines of the file the address names and scrolls to them', async () => {
                 TestBed.resetTestingModule();
                 await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2-3`);
+                fixture.componentRef.setInput('marks', ['<p>']);
                 flushSource();
                 await fixture.whenStable();
 
+                expect(fixture.nativeElement.querySelector('kbq-code-block mark')?.textContent).toBeTruthy();
                 expect(toggle().getAttribute('aria-expanded')).toBe('true');
-                expect(markedLines()).toEqual(['One', '</p>']);
+                expect(selectedLines()).toEqual(['One', '</p>']);
                 expect(scrollIntoView).toHaveBeenCalledTimes(1);
                 expect(scrollIntoView.mock.contexts[0]).toHaveProperty('textContent', '\tOne\n');
+            });
+
+            it('opens and copies SCSS line links by file extension', async () => {
+                TestBed.resetTestingModule();
+                EXAMPLE_COMPONENTS[EXAMPLE_ID].files.push('basic-select-example.scss');
+                await createFixture('/en/components/select/overview?example=' + EXAMPLE_ID + '&file=scss&lines=2');
+                httpMock.expectOne(EXAMPLE_SOURCE_PATH + '/basic-select-example.scss').flush('p {\n    color: red;\n}');
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual(['color: red;']);
+                const block: KbqCodeBlock = fixture.debugElement.query(By.directive(KbqCodeBlock)).componentInstance;
+                const link = new URL(block.lineLink()!({ fileIndex: 2, start: 2, end: 2 }));
+
+                expect(link.searchParams.get('file')).toBe('scss');
+            });
+
+            it('opens the linked tab even when another tab has author marks', async () => {
+                TestBed.resetTestingModule();
+                await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=ts&lines=1`);
+                fixture.componentRef.setInput('marks', ['<p>']);
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual(['export class X {}']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
             });
 
             it('marks nothing for an address that names another example', async () => {
@@ -330,13 +361,18 @@ describe(DocsLiveExampleViewerComponent.name, () => {
                     By.directive(KbqCodeBlock)
                 ).componentInstance;
 
-                codeBlock.filesChange.emit(
-                    codeBlock.files().map((file, index) => (index === 0 ? { ...file, markedLines: [[2, 3]] } : file))
+                const selection = { fileIndex: 0, start: 2, end: 3 };
+                const link = new URL(codeBlock.lineLink()!(selection));
+
+                expect(link.pathname + link.search).toBe(
+                    `/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2-3`
                 );
+                expect(router.url).toBe('/en/components/select/overview');
+                codeBlock.selectedLines.set(selection);
                 await fixture.whenStable();
 
                 expect(router.url).toBe(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2-3`);
-                expect(markedLines()).toEqual(['One', '</p>']);
+                expect(selectedLines()).toEqual(['One', '</p>']);
                 // The reader is at the lines already.
                 expect(scrollIntoView).not.toHaveBeenCalled();
 
@@ -351,11 +387,70 @@ describe(DocsLiveExampleViewerComponent.name, () => {
                     By.directive(KbqCodeBlock)
                 ).componentInstance;
 
-                codeBlock.filesChange.emit(
-                    codeBlock.files().map((file, index) => (index === fileIndex ? { ...file, markedLines } : file))
-                );
+                const [range] = markedLines;
+
+                codeBlock.selectedLines.set(range ? { fileIndex, start: range[0], end: range[1] } : null);
                 await fixture.whenStable();
             };
+
+            it('keeps the reading position when only the examples language changes', async () => {
+                const router = TestBed.inject(Router);
+
+                showSource();
+                await selectLines(0, [[2, 3]]);
+                await router.navigate([], { queryParams: { 'examples-lang': 'ru-RU' }, queryParamsHandling: 'merge' });
+                await fixture.whenStable();
+
+                expect(router.url).toContain('examples-lang=ru-RU');
+                expect(selectedLines()).toEqual(['One', '</p>']);
+                expect(scrollIntoView).not.toHaveBeenCalled();
+            });
+
+            it('scrolls once to plain source rows when a language fails to load', async () => {
+                TestBed.resetTestingModule();
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+                try {
+                    await createFixture(
+                        '/en/components/select/overview?example=' + EXAMPLE_ID + '&file=html&lines=2-3',
+                        {
+                            html: vi.fn().mockRejectedValue(new Error('offline'))
+                        }
+                    );
+                    flushSource();
+                    await fixture.whenStable();
+
+                    expect(selectedLines()).toEqual(['One', '</p>']);
+                    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                    expect(scrollIntoView.mock.contexts[0]).toHaveProperty('textContent', '\tOne\n');
+                    const source: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block');
+                    const lookup = vi.spyOn(source, 'querySelector');
+
+                    fixture.detectChanges();
+                    expect(lookup).not.toHaveBeenCalled();
+                } finally {
+                    warn.mockRestore();
+                }
+            });
+
+            it('reopens the same selection when returning from a heading', async () => {
+                const router = TestBed.inject(Router);
+
+                showSource();
+                await selectLines(0, [[2, 3]]);
+                const link = router.url;
+
+                await router.navigateByUrl('/en/components/select/overview#heading');
+                await fixture.whenStable();
+                toggle().click();
+                await fixture.whenStable();
+                expect(toggle().getAttribute('aria-expanded')).toBe('false');
+
+                await router.navigateByUrl(link);
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['One', '</p>']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+            });
 
             it('keeps the reader on the file they unmark the lines of', async () => {
                 showSource();
@@ -413,23 +508,34 @@ describe(DocsLiveExampleViewerComponent.name, () => {
                 }
             });
 
-            it('scrolls to none of the lines the reader selects after a link to lines the source lacks', async () => {
-                // The code block warns that the line it is given is past the end of the file.
-                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-                try {
+            it.each(['file=html&lines=99', 'file=unknown&lines=1'])(
+                'stops looking for a missing target after rendering %s',
+                async (params) => {
                     TestBed.resetTestingModule();
-                    await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=99`);
+                    await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&${params}`);
                     flushSource();
                     await fixture.whenStable();
 
-                    await selectLines(0, [[2, 2]]);
+                    const source: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block');
+                    const lookup = vi.spyOn(source, 'querySelector');
 
-                    expect(markedLines()).toEqual(['One']);
+                    fixture.detectChanges();
+                    expect(lookup).not.toHaveBeenCalled();
                     expect(scrollIntoView).not.toHaveBeenCalled();
-                } finally {
-                    warn.mockRestore();
                 }
+            );
+
+            it('scrolls to none of the lines the reader selects after a link to lines the source lacks', async () => {
+                TestBed.resetTestingModule();
+                await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=99`);
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual([]);
+                await selectLines(0, [[2, 2]]);
+
+                expect(selectedLines()).toEqual(['One']);
+                expect(scrollIntoView).not.toHaveBeenCalled();
             });
         });
 

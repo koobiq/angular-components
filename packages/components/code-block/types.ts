@@ -52,3 +52,13 @@ export type KbqCodeBlockLineMark = number | [start: number, end: number] | strin
  * expression with capturing groups marks only what they capture: `/"name": "(John)"/` marks `John`.
  */
 export type KbqCodeBlockTextMark = string | RegExp;
+
+/** One continuous selection in a code block. */
+export type KbqCodeBlockLineSelection = {
+    /** Zero-based index in the files array. */
+    fileIndex: number;
+    /** First selected line, counted from 1. */
+    start: number;
+    /** Last selected line, included in the selection. */
+    end: number;
+};

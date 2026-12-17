@@ -2,7 +2,7 @@
     @if (!tabsHidden()) {
         <div class="kbq-code-block__header-tabs">
             <div kbqTabNavBar transparent [tabNavPanel]="tabPanel">
-                @for (file of files(); track $index) {
+                @for (file of files(); track tabLinkTemplate() ? file : $index) {
                     <!-- Mark tab-link as readonly if only single file present -->
                     <div
                         kbqTabLink
@@ -106,14 +106,39 @@
     kbqTabNavPanel
     class="kbq-code-block__main"
     tabindex="0"
+    [attr.aria-description]="navigationHint()"
     [style.max-height.px]="calculatedMaxHeight()"
+    (keydown)="onLineKeydown($event)"
+    (focusout)="onCodeBlur()"
+    (pointercancel)="leaveCode()"
+    (pointerleave)="$event.pointerType !== 'touch' && leaveCode()"
 >
     @if (activeFile(); as file) {
+        @if (lineLink()) {
+            <span class="kbq-code-block__line-action">
+                <button
+                    #lineButton
+                    #lineTooltip="kbqTooltip"
+                    type="button"
+                    class="kbq-code-block__line-link"
+                    tabindex="-1"
+                    kbqPlacement="top"
+                    [kbqPlacementPriority]="['top', 'bottom', 'topLeft', 'bottomLeft', 'topRight', 'bottomRight']"
+                    [kbqTooltip]="linkTooltipText()"
+                    [attr.aria-label]="linkTooltipText()"
+                    [hidden]="!actionLine()"
+                    (click)="copyLineLink()"
+                >
+                    <i [kbq-icon]="copied() ? 'kbq-check_16' : 'kbq-link_16'"></i>
+                </button>
+            </span>
+        }
         <pre #codeBlockPre class="kbq-code-block__pre"><code
             #codeBlockCode
             kbqCodeBlockHighlight
             class="kbq-code-block__code"
             [file]="file"
+            [selection]="selection()"
             (click)="onCodeClick($event)"
             (mousedown)="onCodeMousedown($event)"
         ></code></pre>

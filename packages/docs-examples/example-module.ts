@@ -1800,6 +1800,18 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "code-block-with-filled-example.ts",
     "importPath": "components/code-block"
   },
+  "code-block-with-line-link": {
+    "packagePath": "components/code-block/code-block-with-line-link",
+    "title": "Code block with links to lines on GitHub",
+    "componentName": "CodeBlockWithLineLinkExample",
+    "files": [
+      "code-block-with-line-link-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "code-block-with-line-link-example",
+    "primaryFile": "code-block-with-line-link-example.ts",
+    "importPath": "components/code-block"
+  },
   "code-block-with-line-selection": {
     "packagePath": "components/code-block/code-block-with-line-selection",
     "title": "Code-block with line selection",
@@ -1807,7 +1819,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "code-block-with-line-selection-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "code-block-with-line-selection-example",
     "primaryFile": "code-block-with-line-selection-example.ts",
     "importPath": "components/code-block"
@@ -10264,6 +10279,7 @@ export type LiveExampleId =
   | 'code-block-overview'
   | 'code-block-with-custom-locale-configuration'
   | 'code-block-with-filled'
+  | 'code-block-with-line-link'
   | 'code-block-with-line-selection'
   | 'code-block-with-link'
   | 'code-block-with-marks'

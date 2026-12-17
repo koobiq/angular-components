@@ -74,6 +74,14 @@ export const ruRULocaleData = {
         copyTooltip: 'Скопировать',
         viewAllText: 'Показать все',
         viewLessText: 'Свернуть',
+        copyLineLinkTooltip: 'Скопировать ссылку',
+        lineNavigationStartHint: 'Enter - перейти к строкам',
+        lineNavigationHint: 'Стрелки - перейти к строке, Esc - выйти',
+        lineSelectionHint: 'Пробел - выбрать строку, Shift со стрелками - выбрать диапазон',
+        copyLineLinkHint: 'Enter - скопировать ссылку',
+        lineLabel: 'Строка',
+        markedLineLabel: 'Отмечено автором',
+        selectedLineCountLabel: 'Выбрано строк',
         openExternalSystemTooltip: 'Открыть во внешней системе'
     },
     timezone: {

@@ -129,6 +129,120 @@ test.describe('docs app', () => {
         await expect(page.locator('kbq-code-block').first()).toBeVisible();
     });
 
+    test('shows and clears the code block selection without changing the address or author marks', async ({ page }) => {
+        await page.goto('/ru/components/code-block/overview?examples-lang=ru-RU');
+        await waitForHydration(page);
+
+        const url = page.url();
+        const example = page.locator('code-block-with-line-selection-example');
+        const reset = example.getByRole('button', { name: 'Сбросить' });
+        const selected = example.locator('.kbq-code-block__line_selected');
+
+        await expect(reset).toBeDisabled();
+        await example.locator('.kbq-code-block__main').press('Enter');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Space');
+        await expect(example.getByText('Выбрана строка 2')).toBeVisible();
+        await page.keyboard.press('Shift+ArrowDown');
+        await expect(example.getByText('Выбраны строки 2–3')).toBeVisible();
+        await expect(selected).toHaveCount(2);
+        await expect(page).toHaveURL(url);
+
+        await reset.press('Enter');
+        await expect(example.getByText('Строки не выбраны')).toBeFocused();
+        await expect(reset).toBeDisabled();
+        await expect(selected).toHaveCount(0);
+        await expect(example.locator('.kbq-code-block__line_marked mark')).toHaveText('critical');
+    });
+
+    test('previews and copies GitHub links to a range and a single line', async ({ page, context }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await page.goto('/en/components/code-block/overview');
+        await waitForHydration(page);
+
+        const example = page.locator('code-block-with-line-link-example');
+        const lines = example.locator('.kbq-code-block__line');
+        const copy = example.locator('.kbq-code-block__line-link');
+        const preview = example.getByRole('link');
+        const file =
+            'https://github.com/koobiq/angular-components/blob/21.3.0/packages/components/code-block/public-api.ts';
+        const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+
+        await expect(preview).toHaveAttribute('href', file + '#L2-L3');
+        await lines.nth(1).hover();
+        await copy.click();
+        await expect.poll(clipboard).toBe(file + '#L2-L3');
+
+        await lines.nth(3).hover();
+        await copy.click();
+        await expect.poll(clipboard).toBe(file + '#L4');
+        await expect(preview).toHaveAttribute('href', file + '#L4');
+        await expect(preview).toHaveText('public-api.ts#L4');
+    });
+
+    test('links only the selected occurrence of a repeated example', async ({ page }) => {
+        await page.goto('/en/components/timepicker/overview?example=timepicker-overview&file=ts&lines=2');
+        await waitForHydration(page);
+
+        const viewers = page.locator('docs-live-example-viewer[example="timepicker-overview"]');
+        const sources = viewers.locator(':scope > kbq-code-block');
+
+        await expect(viewers.first().locator(':scope > kbq-code-block .kbq-code-block__line_selected')).toHaveCount(1);
+        await expect(sources).toHaveCount(1);
+
+        const second = viewers.nth(1);
+
+        await second.locator('.docs-live-example__footer [role="button"]').first().click();
+        const source = second.locator(':scope > kbq-code-block');
+
+        await expect(source.locator('.kbq-code-block__line').first()).toBeVisible();
+        await source.locator('.kbq-code-block__main').press('Enter');
+        await page.keyboard.press('Space');
+        await expect(page).toHaveURL(/example=timepicker-overview:2&file=ts&lines=1/);
+        await page.reload();
+        await waitForHydration(page);
+        await expect(source.locator('.kbq-code-block__line_selected')).toBeInViewport();
+        await expect(sources).toHaveCount(1);
+    });
+
+    test('restores a selection on Back after following a heading and closing the source', async ({ page }) => {
+        await page.goto('/en/components/code-block/overview');
+        await waitForHydration(page);
+        const viewer = page.locator('docs-live-example-viewer[example="code-block-with-line-selection"]');
+        const toggle = viewer.locator('.docs-live-example__footer [role="button"]').first();
+        const source = viewer.locator(':scope > kbq-code-block');
+
+        await toggle.click();
+        await expect(source.locator('.kbq-code-block__line').first()).toBeVisible();
+        await source.locator('.kbq-code-block__main').press('Enter');
+        await page.keyboard.press('Shift+ArrowDown');
+        await expect(page).toHaveURL(/lines=1-2/);
+
+        await page.locator('.docs-anchors__link').first().click();
+        await expect(page).not.toHaveURL(/lines=/);
+        await toggle.click();
+        await expect(source).toHaveCount(0);
+
+        await page.goBack();
+        await expect(source.locator('.kbq-code-block__line_selected')).toHaveCount(2);
+        await expect(source.locator('.kbq-code-block__line_selected').first()).toBeInViewport();
+    });
+
+    test('opens a link to lines in the source independently of the code block example', async ({ page }) => {
+        await page.goto('/en/components/code-block/overview?example=code-block-with-line-selection&file=ts&lines=2-5');
+        await waitForHydration(page);
+
+        const viewer = page.locator('docs-live-example-viewer[example="code-block-with-line-selection"]');
+        const source = viewer.locator(':scope > kbq-code-block');
+        const selected = source.locator('.kbq-code-block__line_selected');
+
+        await expect(selected).toHaveCount(4);
+        await expect(selected.first()).toBeInViewport();
+        await selected.first().hover();
+        await expect(source.locator('.kbq-code-block__line-link')).toBeVisible();
+        await expect(viewer.locator('code-block-with-line-selection-example')).toContainText('No lines selected');
+    });
+
     test('separates the expanded clamped list from its collapse trigger without a comma', async ({ page }) => {
         await page.goto('/ru/components/clamped-list');
         await waitForHydration(page);

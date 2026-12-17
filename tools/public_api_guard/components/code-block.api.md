@@ -48,6 +48,7 @@ export const KBQ_CODE_BLOCK_LOCALE_CONFIGURATION: InjectionToken<KbqCodeBlockLoc
 export class KbqCodeBlock implements AfterViewInit {
     constructor();
     protected readonly actionbarVisible: _angular_core.Signal<boolean>;
+    protected readonly actionLine: _angular_core.Signal<HTMLElement | null>;
     protected readonly activeFile: _angular_core.Signal<KbqCodeBlockFile | undefined>;
     readonly activeFileIndex: _angular_core.WritableSignal<number>;
     readonly activeFileIndexChange: _angular_core.OutputEmitterRef<number>;
@@ -62,29 +63,39 @@ export class KbqCodeBlock implements AfterViewInit {
     readonly canToggleSoftWrap: _angular_core.InputSignalWithTransform<boolean, unknown>;
     protected readonly componentColor: typeof KbqComponentColors;
     protected readonly contentExceedsMaxHeight: _angular_core.WritableSignal<boolean | undefined>;
+    protected readonly copied: _angular_core.WritableSignal<boolean>;
     protected copyCode(): void;
+    protected copyLineLink(): void;
     protected downloadCode(): void;
     protected readonly fallbackFileName: string;
     readonly files: _angular_core.WritableSignal<KbqCodeBlockFile[]>;
-    readonly filesChange: _angular_core.OutputEmitterRef<KbqCodeBlockFile[]>;
     readonly filesInput: _angular_core.InputSignal<KbqCodeBlockFile[]>;
     readonly filled: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly hideTabs: _angular_core.WritableSignal<boolean>;
     readonly hideTabsChange: _angular_core.OutputEmitterRef<boolean>;
     readonly hideTabsInput: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    protected leaveCode(): void;
+    readonly lineLink: _angular_core.InputSignal<((selection: KbqCodeBlockLineSelection) => string) | undefined>;
     readonly lineNumbers: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    protected readonly linkTooltipText: _angular_core.Signal<string>;
     protected readonly localeConfiguration: _angular_core.Signal<KbqCodeBlockLocaleConfiguration>;
     readonly maxHeight: _angular_core.InputSignalWithTransform<number | undefined, unknown>;
+    protected readonly navigationHint: _angular_core.Signal<string | null>;
     // (undocumented)
     ngAfterViewInit(): void;
     readonly noBorder: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    protected onCodeBlur(): void;
     protected onCodeClick(event: MouseEvent): void;
     protected onCodeMousedown(event: MouseEvent): void;
+    protected onLineKeydown(event: KeyboardEvent): void;
     protected onSelectedTabChange(index: number): void;
     protected onViewAllEnterKeydown(event: Event): void;
     protected openLink(): void;
     protected readonly renderedFileIndex: _angular_core.Signal<number>;
+    protected readonly scrolled: _angular_core.WritableSignal<boolean>;
     scrollTo(options: KbqScrollbarScrollToOptions): void;
+    readonly selectedLines: _angular_core.ModelSignal<KbqCodeBlockLineSelection | null>;
+    protected readonly selection: _angular_core.Signal<KbqCodeBlockLineSelection | null>;
     readonly softWrap: _angular_core.WritableSignal<boolean>;
     readonly softWrapChange: _angular_core.OutputEmitterRef<boolean>;
     readonly softWrapInput: _angular_core.InputSignalWithTransform<boolean, unknown>;
@@ -96,7 +107,7 @@ export class KbqCodeBlock implements AfterViewInit {
     readonly viewAllChange: _angular_core.OutputEmitterRef<boolean>;
     readonly viewAllInput: _angular_core.InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqCodeBlock, "kbq-code-block", ["kbqCodeBlock"], { "lineNumbers": { "alias": "lineNumbers"; "required": false; "isSignal": true; }; "canSelectLines": { "alias": "canSelectLines"; "required": false; "isSignal": true; }; "filled": { "alias": "filled"; "required": false; "isSignal": true; }; "canToggleSoftWrap": { "alias": "canToggleSoftWrap"; "required": false; "isSignal": true; }; "softWrapInput": { "alias": "softWrap"; "required": false; "isSignal": true; }; "viewAllInput": { "alias": "viewAll"; "required": false; "isSignal": true; }; "maxHeight": { "alias": "maxHeight"; "required": false; "isSignal": true; }; "canDownloadInput": { "alias": "canDownload"; "required": false; "isSignal": true; }; "canCopy": { "alias": "canCopy"; "required": false; "isSignal": true; }; "alwaysShowActionbar": { "alias": "alwaysShowActionbar"; "required": false; "isSignal": true; }; "filesInput": { "alias": "files"; "required": false; "isSignal": true; }; "activeFileIndexInput": { "alias": "activeFileIndex"; "required": false; "isSignal": true; }; "noBorder": { "alias": "noBorder"; "required": false; "isSignal": true; }; "hideTabsInput": { "alias": "hideTabs"; "required": false; "isSignal": true; }; }, { "softWrapChange": "softWrapChange"; "viewAllChange": "viewAllChange"; "filesChange": "filesChange"; "activeFileIndexChange": "activeFileIndexChange"; "hideTabsChange": "hideTabsChange"; }, ["tabLinkTemplate"], never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqCodeBlock, "kbq-code-block", ["kbqCodeBlock"], { "lineNumbers": { "alias": "lineNumbers"; "required": false; "isSignal": true; }; "canSelectLines": { "alias": "canSelectLines"; "required": false; "isSignal": true; }; "filled": { "alias": "filled"; "required": false; "isSignal": true; }; "canToggleSoftWrap": { "alias": "canToggleSoftWrap"; "required": false; "isSignal": true; }; "softWrapInput": { "alias": "softWrap"; "required": false; "isSignal": true; }; "viewAllInput": { "alias": "viewAll"; "required": false; "isSignal": true; }; "maxHeight": { "alias": "maxHeight"; "required": false; "isSignal": true; }; "canDownloadInput": { "alias": "canDownload"; "required": false; "isSignal": true; }; "canCopy": { "alias": "canCopy"; "required": false; "isSignal": true; }; "alwaysShowActionbar": { "alias": "alwaysShowActionbar"; "required": false; "isSignal": true; }; "filesInput": { "alias": "files"; "required": false; "isSignal": true; }; "activeFileIndexInput": { "alias": "activeFileIndex"; "required": false; "isSignal": true; }; "selectedLines": { "alias": "selectedLines"; "required": false; "isSignal": true; }; "lineLink": { "alias": "lineLink"; "required": false; "isSignal": true; }; "noBorder": { "alias": "noBorder"; "required": false; "isSignal": true; }; "hideTabsInput": { "alias": "hideTabs"; "required": false; "isSignal": true; }; }, { "softWrapChange": "softWrapChange"; "viewAllChange": "viewAllChange"; "selectedLines": "selectedLinesChange"; "activeFileIndexChange": "activeFileIndexChange"; "hideTabsChange": "hideTabsChange"; }, ["tabLinkTemplate"], never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqCodeBlock, never>;
 }
@@ -134,10 +145,11 @@ export class KbqCodeBlockHighlight {
     protected readonly lineCount: _angular_core.Signal<number>;
     protected readonly lineNumberDigits: _angular_core.Signal<number>;
     readonly pending: _angular_core.Signal<boolean>;
+    readonly selection: _angular_core.InputSignal<KbqCodeBlockLineSelection | null>;
     readonly singleLine: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly startFrom: _angular_core.InputSignalWithTransform<number, unknown>;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqCodeBlockHighlight, "code[kbqCodeBlockHighlight]", ["kbqCodeBlockHighlight"], { "file": { "alias": "file"; "required": true; "isSignal": true; }; "startFrom": { "alias": "startFrom"; "required": false; "isSignal": true; }; "singleLine": { "alias": "singleLine"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqCodeBlockHighlight, "code[kbqCodeBlockHighlight]", ["kbqCodeBlockHighlight"], { "file": { "alias": "file"; "required": true; "isSignal": true; }; "selection": { "alias": "selection"; "required": false; "isSignal": true; }; "startFrom": { "alias": "startFrom"; "required": false; "isSignal": true; }; "singleLine": { "alias": "singleLine"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqCodeBlockHighlight, never>;
 }
@@ -157,6 +169,13 @@ export const kbqCodeBlockHighlightJsConfigProvider: (options: KbqCodeBlockHighli
 
 // @public
 export type KbqCodeBlockLineMark = number | [start: number, end: number] | string | RegExp;
+
+// @public
+export type KbqCodeBlockLineSelection = {
+    fileIndex: number;
+    start: number;
+    end: number;
+};
 
 // @public
 export const kbqCodeBlockLocaleConfigurationProvider: (configuration: KbqDeepPartial<KbqCodeBlockLocaleConfiguration>) => Provider;

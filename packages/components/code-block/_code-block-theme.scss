@@ -4,6 +4,10 @@
     @return var(--kbq-code-block-hljs-#{$attr});
 }
 
+@function kbq-code-block-syntax-contrast($kind) {
+    @return color-mix(in srgb, var(--kbq-code-block-hljs-#{$kind}-color) 35%, var(--kbq-code-block-text-color));
+}
+
 @mixin kbq-code-block-style($style-name) {
     $base: code-block-#{$style-name};
 
@@ -310,18 +314,107 @@
         }
 
         .kbq-code-block__line_marked {
-            background-color: var(--kbq-code-block-marked-line-background);
-            box-shadow: inset var(--kbq-code-block-size-marked-line-border-width) 0 0
-                var(--kbq-code-block-marked-line-border-color);
+            // Diff tokens add a translucent background of their own, even on an outlined block.
+            @each $kind in addition, deletion {
+                .hljs-#{$kind} {
+                    color: kbq-code-block-syntax-contrast($kind);
+                }
 
-            // A shadow has no logical sides: the bar follows the start of the line by hand.
-            &:dir(rtl) {
-                box-shadow: inset calc(var(--kbq-code-block-size-marked-line-border-width) * -1) 0 0
-                    var(--kbq-code-block-marked-line-border-color);
+                &.kbq-code-block__line_selected .hljs-#{$kind} {
+                    background-color: color-mix(
+                        in srgb,
+                        kbq-code-block-hljs-attr(#{$kind}-background) 35%,
+                        transparent
+                    );
+                }
+            }
+
+            background-color: var(--kbq-code-block-marked-line-background);
+        }
+
+        // A scrolled mark sits inside the sticky number, already clear of its selection border.
+        &:not(.kbq-code-block_scrolled) .kbq-code-block__line_marked.kbq-code-block__line_selected {
+            --kbq-code-block-mark-offset: var(--kbq-code-block-size-selected-line-border-width);
+        }
+
+        &:not(.kbq-code-block_scrolled) .kbq-code-block__line_marked,
+        &.kbq-code-block_scrolled .kbq-code-block__line_marked::before {
+            --kbq-code-block-mark-width: calc(
+                var(--kbq-code-block-size-marked-line-border-width) + var(--kbq-code-block-mark-offset, 0px)
+            );
+
+            box-shadow: inset var(--kbq-code-block-mark-width) 0 0 var(--kbq-code-block-marked-line-border-color);
+        }
+
+        &:not(.kbq-code-block_scrolled) .kbq-code-block__line_marked:dir(rtl),
+        &.kbq-code-block_scrolled .kbq-code-block__line_marked:dir(rtl)::before {
+            box-shadow: inset calc(var(--kbq-code-block-mark-width) * -1) 0 0
+                var(--kbq-code-block-marked-line-border-color);
+        }
+
+        .kbq-code-block__line_selected {
+            --kbq-code-block-selection: var(--kbq-code-block-selected-line-background);
+
+            background-image: linear-gradient(var(--kbq-code-block-selection), var(--kbq-code-block-selection));
+        }
+
+        .kbq-code-block__line_selected::before {
+            border-inline-start-color: var(--kbq-code-block-selected-line-border-color);
+        }
+
+        // A translucent mark needs an opaque base to cover text passing under the sticky number.
+        &.kbq-code-block_scrolled {
+            --kbq-code-block-margin-background: var(--kbq-code-block-outline-container-background);
+
+            &.kbq-code-block_filled {
+                --kbq-code-block-margin-background: var(--kbq-code-block-filled-actionbar-plate-background);
+            }
+
+            .kbq-code-block__line_marked {
+                --kbq-code-block-margin-mark: var(--kbq-code-block-marked-line-background);
+            }
+
+            .kbq-code-block__line::before {
+                background:
+                    linear-gradient(var(--kbq-code-block-hover, transparent), var(--kbq-code-block-hover, transparent)),
+                    linear-gradient(
+                        var(--kbq-code-block-selection, transparent),
+                        var(--kbq-code-block-selection, transparent)
+                    ),
+                    linear-gradient(
+                        var(--kbq-code-block-margin-mark, transparent),
+                        var(--kbq-code-block-margin-mark, transparent)
+                    ),
+                    var(--kbq-code-block-margin-background);
+            }
+        }
+
+        // The translucent syntax and gutter colors need more contrast when the row fills overlap.
+        &.kbq-code-block_filled .kbq-code-block__line_marked,
+        .kbq-code-block__line_selected,
+        .kbq-code-block__line_hovered,
+        &.kbq-code-block_can-select-lines:not(.kbq-code-block_has-line-link) .kbq-code-block__line:hover {
+            @each $kind in addition, built-in, comment, deletion, literal, meta, meta-string, name, number, regexp,
+                selector-tag, string, symbol, title
+            {
+                $class: $kind;
+
+                @if $kind == built-in {
+                    $class: built_in;
+                }
+
+                .hljs-#{$class} {
+                    color: kbq-code-block-syntax-contrast($kind);
+                }
+            }
+
+            &::before {
+                color: var(--kbq-code-block-text-color);
             }
         }
 
         .kbq-code-block__mark {
+            color: var(--kbq-code-block-text-color);
             background: var(--kbq-code-block-marked-text-background);
         }
 
@@ -338,13 +431,39 @@
             outline-color: var(--kbq-states-line-focus-theme);
         }
 
+        @media (forced-colors: active) {
+            // The browser suppresses both the background and the inset shadow of a marked row.
+            .kbq-code-block__line_marked::before {
+                outline: 1px dashed CanvasText;
+                outline-offset: -1px;
+            }
+
+            .kbq-code-block__line_selected::before {
+                border-inline-start-color: Highlight;
+            }
+        }
+
         // An image over the background color of a marked line, so that the hover shows on it too.
         @media (hover: hover) {
-            &.kbq-code-block_can-select-lines .kbq-code-block__code_line-numbers .kbq-code-block__line:hover {
-                background-image: linear-gradient(
-                    var(--kbq-code-block-hovered-line-background),
-                    var(--kbq-code-block-hovered-line-background)
-                );
+            &.kbq-code-block_can-select-lines:not(.kbq-code-block_has-line-link) .kbq-code-block__line:hover,
+            .kbq-code-block__line_hovered {
+                --kbq-code-block-hover: var(--kbq-code-block-hovered-line-background);
+
+                background-image:
+                    linear-gradient(var(--kbq-code-block-hover), var(--kbq-code-block-hover)),
+                    linear-gradient(
+                        var(--kbq-code-block-selection, transparent),
+                        var(--kbq-code-block-selection, transparent)
+                    );
+
+                // Leave enough contrast for text when hovering a selection over an author mark.
+                &.kbq-code-block__line_selected {
+                    --kbq-code-block-hover: color-mix(
+                        in srgb,
+                        var(--kbq-code-block-hovered-line-background) 30%,
+                        transparent
+                    );
+                }
             }
         }
     }

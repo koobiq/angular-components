@@ -76,6 +76,14 @@ export const ptBRLocaleData = {
         copyTooltip: 'Copiar',
         viewAllText: 'Mostrar todos',
         viewLessText: 'Mostrar menos',
+        copyLineLinkTooltip: 'Copiar link',
+        lineNavigationStartHint: 'Pressione Enter para navegar pelas linhas',
+        lineNavigationHint: 'Setas para mover, Esc para sair',
+        lineSelectionHint: 'Espaço para selecionar uma linha, Shift com setas para selecionar um intervalo',
+        copyLineLinkHint: 'Enter para copiar o link',
+        lineLabel: 'Linha',
+        markedLineLabel: 'Marcada pelo autor',
+        selectedLineCountLabel: 'Linhas selecionadas',
         openExternalSystemTooltip: 'Abrir em sistema externo'
     },
     timezone: {

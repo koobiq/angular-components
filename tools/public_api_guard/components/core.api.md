@@ -492,6 +492,14 @@ export const enUSLocaleData: {
         copyTooltip: string;
         viewAllText: string;
         viewLessText: string;
+        copyLineLinkTooltip: string;
+        lineNavigationStartHint: string;
+        lineNavigationHint: string;
+        lineSelectionHint: string;
+        copyLineLinkHint: string;
+        lineLabel: string;
+        markedLineLabel: string;
+        selectedLineCountLabel: string;
         openExternalSystemTooltip: string;
     };
     timezone: {
@@ -783,6 +791,14 @@ export const esLALocaleData: {
         copyTooltip: string;
         viewAllText: string;
         viewLessText: string;
+        copyLineLinkTooltip: string;
+        lineNavigationStartHint: string;
+        lineNavigationHint: string;
+        lineSelectionHint: string;
+        copyLineLinkHint: string;
+        lineLabel: string;
+        markedLineLabel: string;
+        selectedLineCountLabel: string;
         openExternalSystemTooltip: string;
     };
     timezone: {
@@ -1321,6 +1337,14 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             copyTooltip: string;
             viewAllText: string;
             viewLessText: string;
+            copyLineLinkTooltip: string;
+            lineNavigationStartHint: string;
+            lineNavigationHint: string;
+            lineSelectionHint: string;
+            copyLineLinkHint: string;
+            lineLabel: string;
+            markedLineLabel: string;
+            selectedLineCountLabel: string;
             openExternalSystemTooltip: string;
         };
         timezone: {
@@ -1587,6 +1611,14 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             copyTooltip: string;
             viewAllText: string;
             viewLessText: string;
+            copyLineLinkTooltip: string;
+            lineNavigationStartHint: string;
+            lineNavigationHint: string;
+            lineSelectionHint: string;
+            copyLineLinkHint: string;
+            lineLabel: string;
+            markedLineLabel: string;
+            selectedLineCountLabel: string;
             openExternalSystemTooltip: string;
         };
         timezone: {
@@ -1849,6 +1881,14 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             copyTooltip: string;
             viewAllText: string;
             viewLessText: string;
+            copyLineLinkTooltip: string;
+            lineNavigationStartHint: string;
+            lineNavigationHint: string;
+            lineSelectionHint: string;
+            copyLineLinkHint: string;
+            lineLabel: string;
+            markedLineLabel: string;
+            selectedLineCountLabel: string;
             openExternalSystemTooltip: string;
         };
         timezone: {
@@ -2117,6 +2157,14 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             copyTooltip: string;
             viewAllText: string;
             viewLessText: string;
+            copyLineLinkTooltip: string;
+            lineNavigationStartHint: string;
+            lineNavigationHint: string;
+            lineSelectionHint: string;
+            copyLineLinkHint: string;
+            lineLabel: string;
+            markedLineLabel: string;
+            selectedLineCountLabel: string;
             openExternalSystemTooltip: string;
         };
         timezone: {
@@ -2381,6 +2429,14 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             copyTooltip: string;
             viewAllText: string;
             viewLessText: string;
+            copyLineLinkTooltip: string;
+            lineNavigationStartHint: string;
+            lineNavigationHint: string;
+            lineSelectionHint: string;
+            copyLineLinkHint: string;
+            lineLabel: string;
+            markedLineLabel: string;
+            selectedLineCountLabel: string;
             openExternalSystemTooltip: string;
         };
         timezone: {
@@ -2944,6 +3000,14 @@ export type KbqCodeBlockLocaleConfiguration = {
     copyTooltip: string;
     viewAllText: string;
     viewLessText: string;
+    copyLineLinkTooltip?: string;
+    lineNavigationStartHint?: string;
+    lineNavigationHint?: string;
+    lineSelectionHint?: string;
+    copyLineLinkHint?: string;
+    lineLabel?: string;
+    markedLineLabel?: string;
+    selectedLineCountLabel?: string;
     openExternalSystemTooltip: string;
 };
 
@@ -5332,6 +5396,14 @@ export const ptBRLocaleData: {
         copyTooltip: string;
         viewAllText: string;
         viewLessText: string;
+        copyLineLinkTooltip: string;
+        lineNavigationStartHint: string;
+        lineNavigationHint: string;
+        lineSelectionHint: string;
+        copyLineLinkHint: string;
+        lineLabel: string;
+        markedLineLabel: string;
+        selectedLineCountLabel: string;
         openExternalSystemTooltip: string;
     };
     timezone: {
@@ -5810,6 +5882,14 @@ export const ruRULocaleData: {
         copyTooltip: string;
         viewAllText: string;
         viewLessText: string;
+        copyLineLinkTooltip: string;
+        lineNavigationStartHint: string;
+        lineNavigationHint: string;
+        lineSelectionHint: string;
+        copyLineLinkHint: string;
+        lineLabel: string;
+        markedLineLabel: string;
+        selectedLineCountLabel: string;
         openExternalSystemTooltip: string;
     };
     timezone: {
@@ -6163,6 +6243,14 @@ export const tkTMLocaleData: {
         copyTooltip: string;
         viewAllText: string;
         viewLessText: string;
+        copyLineLinkTooltip: string;
+        lineNavigationStartHint: string;
+        lineNavigationHint: string;
+        lineSelectionHint: string;
+        copyLineLinkHint: string;
+        lineLabel: string;
+        markedLineLabel: string;
+        selectedLineCountLabel: string;
         openExternalSystemTooltip: string;
     };
     timezone: {

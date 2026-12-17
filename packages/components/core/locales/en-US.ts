@@ -74,6 +74,14 @@ export const enUSLocaleData = {
         copyTooltip: 'Copy',
         viewAllText: 'Show all',
         viewLessText: 'Show less',
+        copyLineLinkTooltip: 'Copy link',
+        lineNavigationStartHint: 'Press Enter to navigate lines',
+        lineNavigationHint: 'Arrow keys to move, Escape to exit',
+        lineSelectionHint: 'Space to select a line, Shift with arrows to select a range',
+        copyLineLinkHint: 'Enter to copy a link',
+        lineLabel: 'Line',
+        markedLineLabel: 'Marked by author',
+        selectedLineCountLabel: 'Lines selected',
         openExternalSystemTooltip: 'Open in the external system'
     },
     timezone: {

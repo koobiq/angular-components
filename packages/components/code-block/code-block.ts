@@ -1,10 +1,11 @@
-import { A11yModule, FocusMonitor } from '@angular/cdk/a11y';
+import { A11yModule, FocusMonitor, LiveAnnouncer } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { Platform } from '@angular/cdk/platform';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
     afterEveryRender,
+    afterRenderEffect,
     type AfterViewInit,
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -20,6 +21,7 @@ import {
     Injector,
     input,
     linkedSignal,
+    model,
     numberAttribute,
     output,
     type Provider,
@@ -51,7 +53,8 @@ import { type KbqScrollbarScrollToOptions, KbqScrollbarViewport } from '@koobiq/
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { KbqToolTipModule, type KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqCodeBlockHighlight } from './code-block-highlight';
-import type { KbqCodeBlockFile, KbqCodeBlockLineMark, KbqTabLinkTemplateContext } from './types';
+import { countLines, isValidSelection } from './code-block-lines';
+import type { KbqCodeBlockFile, KbqCodeBlockLineSelection, KbqTabLinkTemplateContext } from './types';
 
 /** Localization configuration provider. */
 export const KBQ_CODE_BLOCK_LOCALE_CONFIGURATION = new InjectionToken<KbqCodeBlockLocaleConfiguration>(
@@ -86,7 +89,7 @@ export type KbqCodeBlockDefaultOptions = Partial<{
     /** Whether to display line numbers. Defaults to `false`. */
     lineNumbers: boolean;
 
-    /** Whether the reader can mark lines by clicking their numbers. Defaults to `false`. */
+    /** Whether the reader can select lines. Defaults to `false`. */
     canSelectLines: boolean;
 }>;
 
@@ -134,7 +137,9 @@ export class KbqCodeBlockTabLinkContent {}
         '[class.kbq-code-block_filled]': 'filled()',
         '[class.kbq-code-block_outline]': '!filled()',
         '[class.kbq-code-block_hide-line-numbers]': '!lineNumbers()',
-        '[class.kbq-code-block_can-select-lines]': 'canSelectLines() && lineNumbers()',
+        '[class.kbq-code-block_can-select-lines]': 'canSelectLines()',
+        '[class.kbq-code-block_scrolled]': 'scrolled()',
+        '[class.kbq-code-block_has-line-link]': '!!lineLink()',
         '[class.kbq-code-block_hide-tabs]': 'tabsHidden()',
         '[class.kbq-code-block_no-border]': 'noBorder() || filled()',
         '[class.kbq-code-block_show-actionbar]': 'actionbarVisible()',
@@ -153,10 +158,8 @@ export class KbqCodeBlock implements AfterViewInit {
     readonly lineNumbers = input(this.defaultOptions?.lineNumbers ?? false, { transform: booleanAttribute });
 
     /**
-     * Whether the reader can mark lines by clicking their numbers, which `lineNumbers` shows. A click marks a line or
-     * unmarks it, a click with Shift marks the lines from the one clicked before. The lines are written to
-     * `markedLines` of the active file, in place of its marks, and `[(files)]` gets them back. Defaults to
-     * `canSelectLines` of `KBQ_CODE_BLOCK_DEFAULT_OPTIONS`, or `false`.
+     * Enables selection in the margin beside the code and with the keyboard. Shift extends a selection.
+     * Defaults to `canSelectLines` of `KBQ_CODE_BLOCK_DEFAULT_OPTIONS`, or `false`.
      */
     readonly canSelectLines = input<boolean, boolean | string | null | undefined>(
         this.defaultOptions?.canSelectLines ?? false,
@@ -294,11 +297,11 @@ export class KbqCodeBlock implements AfterViewInit {
         }
     });
 
-    /** Output to support two-way binding on `[(files)]` property. */
-    readonly filesChange = output<KbqCodeBlockFile[]>();
+    /** Reader selection, independent of the file's marks. Defaults to `null`. */
+    readonly selectedLines = model<KbqCodeBlockLineSelection | null>(null);
 
-    /** The line a click without Shift marked last, which a click with Shift marks the lines from. */
-    private lineSelectionStart: { fileIndex: number; line: number } | null = null;
+    /** Builds a URL to copy for a line or range. Defaults to `undefined`, hiding the link button. */
+    readonly lineLink = input<(selection: KbqCodeBlockLineSelection) => string>();
 
     /** Defines which file (index) is active. */
     readonly activeFileIndex = linkedSignal(() => this.activeFileIndexInput());
@@ -361,6 +364,7 @@ export class KbqCodeBlock implements AfterViewInit {
     private readonly destroyRef = inject(DestroyRef);
     private readonly platform = inject(Platform);
     private readonly focusMonitor = inject(FocusMonitor);
+    private readonly liveAnnouncer = inject(LiveAnnouncer);
     private readonly clipboard = inject(Clipboard);
     private readonly domSanitizer = inject(DomSanitizer);
     private readonly document = inject<Document>(DOCUMENT);
@@ -377,7 +381,36 @@ export class KbqCodeBlock implements AfterViewInit {
      */
     readonly hideTabsChange = output<boolean>();
 
+    private readonly lineTooltip = viewChild<KbqTooltipTrigger>('lineTooltip');
+    private readonly lineButton = viewChild<ElementRef<HTMLButtonElement>>('lineButton');
+
     private readonly actionbarHovered = signal(false);
+    private readonly interactive = computed(
+        () => !!this.activeFile()?.content && (this.canSelectLines() || !!this.lineLink())
+    );
+    private readonly content = computed(() => this.activeFile()?.content ?? '');
+    private readonly lineCount = computed(() => countLines(this.content()));
+
+    /**
+     * Keep a snapshot in case the parent edits the emitted range before passing a copy back.
+     * An equal range from a URL round trip must preserve the Shift anchor and copy feedback.
+     *
+     * @docs-private
+     */
+    protected readonly selection = computed<KbqCodeBlockLineSelection | null>(
+        () => {
+            const selection = this.selectedLines();
+
+            return selection?.fileIndex === this.renderedFileIndex() && isValidSelection(selection, this.lineCount())
+                ? { ...selection }
+                : null;
+        },
+        {
+            equal: (a, b) => a?.fileIndex === b?.fileIndex && a?.start === b?.start && a?.end === b?.end
+        }
+    );
+
+    private readonly anchor = linkedSignal(() => this.selection()?.start);
 
     /**
      * A lone file with no filename has nothing to label a tab with, so the bar is hidden whatever was
@@ -413,16 +446,20 @@ export class KbqCodeBlock implements AfterViewInit {
             this.actionbarHovered()
     );
 
-    /**
-     * Whether the code content scrolls while nothing collapses it, which leaves keyboard users a way to scroll it.
-     * Collapsed under `maxHeight` it is clipped instead, and the "view all" button is the way in.
-     */
+    /** @docs-private */
+    protected readonly scrolled = signal(false);
+
+    /** The viewport is the only tab stop for scrolling and navigating source lines. */
     private get canCodeContentBeFocused(): boolean {
-        return !this.calculatedMaxHeight() && this.hasScroll(this.scrollbarViewport().getNativeElement());
+        return (
+            this.interactive() ||
+            (!this.calculatedMaxHeight() && this.hasScroll(this.scrollbarViewport().getNativeElement()))
+        );
     }
 
     constructor() {
         this.trackHoverState();
+        this.trackLineAction();
 
         // The template leaves the code content focusable, as the server renders it: the server cannot measure, and a
         // block that stays dehydrated under a `@defer` hydrate trigger would otherwise keep an overflow that no keyboard
@@ -444,6 +481,13 @@ export class KbqCodeBlock implements AfterViewInit {
     ngAfterViewInit(): void {
         this.setupContentOverflowDetection();
         this.revealScrollbarOnHighlight();
+
+        const viewport = this.scrollbarViewport();
+        const element = viewport.getNativeElement();
+
+        viewport.scrollChanges
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.scrolled.set(element.scrollLeft !== 0));
 
         this.copyButtonTooltip()
             ?.visibleChange.pipe(takeUntilDestroyed(this.destroyRef))
@@ -508,87 +552,413 @@ export class KbqCodeBlock implements AfterViewInit {
         // Compared against the bound index rather than the rendered one: with an out-of-range binding the
         // two differ, and clicking the tab that is already on screen has to bring the input back in range.
         if (this.activeFileIndex() !== index) {
+            const previous = this.renderedFileIndex();
+
+            if (previous !== index && this.selectedLines()?.fileIndex === previous) this.selectedLines.set(null);
             this.activeFileIndex.set(index);
             this.activeFileIndexChange.emit(index);
             this.scrollTo({ top: 0, behavior: 'instant' });
         }
     }
 
-    /**
-     * Keeps a press on a line number from selecting the text, and a press with Shift from extending its selection.
-     *
-     * @docs-private
-     */
+    private readonly keyboardLine = linkedSignal<number | null>(() => {
+        this.renderedFileIndex();
+        this.content();
+        this.interactive();
+
+        return null;
+    });
+
+    // Only server-rendered rows need a number. The browser replaces them when highlight.js loads.
+    private readonly hoveredLine = linkedSignal<HTMLElement | number | null>(() => {
+        this.renderedFileIndex();
+        this.content();
+        this.lineLink();
+
+        return null;
+    });
+
+    /** @docs-private */
+    protected readonly actionLine = computed(() => {
+        const line = this.keyboardLine() ?? this.hoveredLine();
+
+        if (typeof line !== 'number') return line;
+
+        this.highlight()?.pending();
+
+        return this.rowAt(line);
+    });
+
+    /** @docs-private */
+    protected readonly copied = linkedSignal(
+        () => {
+            this.actionLine();
+            this.selection();
+            this.lineLink();
+
+            return false;
+        },
+        // Each successful copy restarts the confirmation timer, even on the same row.
+        { equal: (previous, next) => !previous && !next }
+    );
+
+    private readonly lineLocale = computed(() => ({ ...ruRULocaleData.codeBlock, ...this.localeConfiguration() }));
+
+    // Build the index only on demand. Highlighting replaces the rows, even for a change to text marks alone.
+    private readonly rowNumbers = computed(() => {
+        this.highlight()?.pending();
+
+        const numbers = new WeakMap<Element, number>();
+        const rows = this.codeElementRef()?.nativeElement.children;
+
+        if (rows) {
+            for (let i = 0; i < rows.length; i++) numbers.set(rows[i]!, i + 1);
+        }
+
+        return numbers;
+    });
+
+    /** @docs-private */
+    protected readonly linkTooltipText = computed(() =>
+        this.copied() ? this.lineLocale().copiedTooltip.replace(/^✓\s*/, '') : this.lineLocale().copyLineLinkTooltip
+    );
+
+    /** @docs-private */
+    protected readonly navigationHint = computed(() => {
+        if (!this.interactive()) return null;
+
+        const locale = this.lineLocale();
+
+        if (this.keyboardLine() === null) return locale.lineNavigationStartHint;
+
+        return [
+            locale.lineNavigationHint,
+            this.canSelectLines() && locale.lineSelectionHint,
+            this.lineLink() && locale.copyLineLinkHint
+        ]
+            .filter(Boolean)
+            .join('. ');
+    });
+
+    private announceLine(number: number): void {
+        const selection = this.selection();
+        const locale = this.lineLocale();
+        const count = selection ? selection.end - selection.start + 1 : 0;
+        const row = this.rowAt(number);
+        const text = row?.textContent?.trim() ?? '';
+        const mark = row?.getAttribute('role') === 'mark' ? ` ${locale.markedLineLabel}.` : '';
+
+        const range = selection ? (count === 1 ? selection.start : `${selection.start}–${selection.end}`) : null;
+        const selected = range === null ? '0' : `${count} (${range})`;
+
+        this.announce(`${locale.lineLabel} ${number}.${mark} ${text}. ${locale.selectedLineCountLabel} ${selected}`);
+    }
+
+    private announce(message: string): void {
+        void this.liveAnnouncer.announce(message, 'polite', 3000);
+    }
+
+    private rowAt(number: number): HTMLElement | null {
+        return this.codeElementRef()?.nativeElement.children.item(number - 1) as HTMLElement | null;
+    }
+
+    private rowOf(event: MouseEvent): HTMLElement | null {
+        const row = (event.target as Element).closest<HTMLElement>('.kbq-code-block__line');
+
+        return row && row.parentElement === this.codeElementRef()?.nativeElement ? row : null;
+    }
+
+    /** @docs-private */
     protected onCodeMousedown(event: MouseEvent): void {
-        if (this.lineNumberAt(event)) event.preventDefault();
+        if (this.inMargin(event)) event.preventDefault();
     }
 
-    /**
-     * Marks the line whose number is clicked, or the lines from the one clicked before with Shift.
-     *
-     * @docs-private
-     */
+    /** @docs-private */
     protected onCodeClick(event: MouseEvent): void {
-        const line = this.lineNumberAt(event);
+        const row = this.inMargin(event);
 
-        // The second click of a double click would unmark the line the first one has marked.
-        if (!line || event.detail > 1) return;
+        if (!row || event.detail > 1) return;
 
-        const fileIndex = this.renderedFileIndex();
-        const start =
-            event.shiftKey && this.lineSelectionStart?.fileIndex === fileIndex ? this.lineSelectionStart.line : null;
-        let markedLines: KbqCodeBlockLineMark[];
+        const line = this.rowNumbers().get(row);
 
-        if (start === null) {
-            markedLines = this.isOnlyMarkedLine(line) ? [] : [line];
-            this.lineSelectionStart = { fileIndex, line };
-        } else {
-            markedLines = start === line ? [line] : [[Math.min(start, line), Math.max(start, line)]];
-        }
+        if (!line) return;
 
-        const files = this.files().map((file, index) => (index === fileIndex ? { ...file, markedLines } : file));
-
-        this.files.set(files);
-        this.filesChange.emit(files);
+        this.keyboardLine.set(null);
+        this.selectLine(line, event.shiftKey);
     }
 
-    /**
-     * Number of the line whose number the pointer is on, or `null`. The numbers are drawn by the lines themselves, so
-     * the pointer is on one when it is in its line before the start of the text: on the number, the padding before it
-     * or the gap after it.
-     */
-    private lineNumberAt(event: MouseEvent): number | null {
-        const code = this.codeElementRef()?.nativeElement;
+    private inMargin(event: MouseEvent): HTMLElement | null {
+        if (!this.canSelectLines() || event.button !== 0) return null;
+        const row = this.rowOf(event);
 
-        if (
-            !this.canSelectLines() ||
-            !this.lineNumbers() ||
-            event.button !== 0 ||
-            !code?.classList.contains('kbq-code-block__code_line-numbers')
-        ) {
-            return null;
-        }
+        if (!row) return null;
 
-        const line = (event.target as Element).closest('.kbq-code-block__line');
+        const { left, right } = row.getBoundingClientRect();
+        const { direction, paddingLeft, paddingRight } = this.window.getComputedStyle(row);
+        const rtl = direction === 'rtl';
+        const scroll = Math.abs(this.scrollbarViewport().getNativeElement().scrollLeft);
+        const offset = (rtl ? right - event.clientX : event.clientX - left) - scroll;
 
-        if (!line || line.parentElement !== code) return null;
-
-        const { left, right } = line.getBoundingClientRect();
-        const { direction, paddingLeft, paddingRight } = this.window.getComputedStyle(line);
-        const isRtl = direction === 'rtl';
-        const offset = isRtl ? right - event.clientX : event.clientX - left;
-
-        return offset < parseFloat(isRtl ? paddingRight : paddingLeft)
-            ? Array.from(code.children).indexOf(line) + 1
-            : null;
+        return offset >= 0 && offset < parseFloat(rtl ? paddingRight : paddingLeft) ? row : null;
     }
 
-    /** Whether the line is the only one marked, which a click unmarks. */
-    private isOnlyMarkedLine(line: number): boolean {
-        const code = this.codeElementRef()?.nativeElement;
-        const marked = code?.querySelectorAll(':scope > .kbq-code-block__line_marked');
+    private selectLine(line: number, extend: boolean, from = line): void {
+        const current = this.selection();
+        const anchor = extend ? (this.anchor() ?? from) : line;
+        const clear = !extend && current?.start === line && current.end === line;
 
-        return marked?.length === 1 && marked[0] === code?.children[line - 1];
+        this.selectedLines.set(
+            clear
+                ? null
+                : {
+                      fileIndex: this.renderedFileIndex(),
+                      start: Math.min(anchor, line),
+                      end: Math.max(anchor, line)
+                  }
+        );
+        this.anchor.set(clear ? undefined : anchor);
+    }
+
+    private onLineHover(event: PointerEvent): void {
+        // Focus can scroll the page before the render hook has switched the listener to pointermove.
+        if (event.type === 'pointerover' && this.keyboardLine() !== null) return;
+        if (this.lineButton()?.nativeElement.contains(event.target as Node)) return;
+        const row = this.rowOf(event);
+
+        if (row) this.keyboardLine.set(null);
+        this.hoveredLine.set(row && this.highlight()?.pending() ? (this.rowNumbers().get(row) ?? row) : row);
+    }
+
+    /** @docs-private */
+    protected leaveCode(): void {
+        this.hoveredLine.set(null);
+    }
+
+    /** @docs-private */
+    protected onCodeBlur(): void {
+        // CDK Clipboard briefly focuses its textarea, then returns focus before copy() returns.
+        const viewport = this.scrollbarViewport().getNativeElement();
+
+        queueMicrotask(() => {
+            if (this.destroyRef.destroyed) return;
+            const active = this.document.activeElement;
+
+            if (active !== viewport && active !== this.lineButton()?.nativeElement) this.keyboardLine.set(null);
+        });
+    }
+
+    /** @docs-private */
+    protected copyLineLink(): void {
+        const row = this.actionLine();
+        const link = this.lineLink();
+
+        if (!row || !link) return;
+
+        const line = this.keyboardLine() ?? this.rowNumbers().get(row);
+
+        if (!line) return;
+
+        const selection = this.selection();
+        const inside = selection && line >= selection.start && line <= selection.end;
+        const range = inside ? selection : { fileIndex: this.renderedFileIndex(), start: line, end: line };
+
+        if (!inside && this.canSelectLines()) this.selectLine(line, false);
+        this.copied.set(this.clipboard.copy(link(range)));
+
+        if (this.copied()) {
+            this.lineTooltip()?.show(0);
+            this.announce(this.linkTooltipText());
+        }
+    }
+
+    private trackLineAction(): void {
+        // Scrolling a line under a stationary pointer fires pointerover. Only actual movement takes
+        // control back from the keyboard, even when the new line is far down the file.
+        const pointerEvent = computed(() => (this.keyboardLine() === null ? 'pointerover' : 'pointermove'));
+
+        afterRenderEffect((onCleanup) => {
+            if (!this.lineLink()) return;
+
+            const viewport = this.scrollbarViewport().getNativeElement();
+            const subscription = fromEvent<PointerEvent>(viewport, pointerEvent()).subscribe((event) =>
+                this.onLineHover(event)
+            );
+
+            onCleanup(() => subscription.unsubscribe());
+        });
+
+        effect((onCleanup) => {
+            if (!this.copied()) return;
+            const timer = setTimeout(() => this.copied.set(false), 2000);
+
+            onCleanup(() => clearTimeout(timer));
+        });
+
+        afterRenderEffect((onCleanup) => {
+            const row = this.actionLine();
+            const keyboard = this.keyboardLine() !== null;
+
+            if (!row) {
+                this.lineTooltip()?.hideAsInactive();
+
+                return;
+            }
+
+            if (!keyboard) {
+                this.activeFile();
+
+                if (row.parentElement !== this.codeElementRef()?.nativeElement) {
+                    this.leaveCode();
+
+                    return;
+                }
+            }
+
+            const state = keyboard ? 'kbq-code-block__line_active' : 'kbq-code-block__line_hovered';
+
+            row.classList.add(state);
+            if (keyboard) row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+
+            const button = this.lineButton()?.nativeElement;
+
+            if (button) untracked(() => this.positionLineButton(button, row));
+            onCleanup(() => row.classList.remove(state));
+        });
+
+        const hasActionLine = computed(() => !!this.actionLine());
+
+        afterRenderEffect((onCleanup) => {
+            const button = this.lineButton()?.nativeElement;
+            const pre = this.preElementRef()?.nativeElement;
+
+            if (!button || !pre || !hasActionLine()) return;
+
+            const resize = this.sharedResizeObserver.observe(pre).subscribe(() => {
+                untracked(() => {
+                    const row = this.actionLine();
+
+                    if (row) this.positionLineButton(button, row);
+                });
+            });
+
+            onCleanup(() => resize.unsubscribe());
+        });
+    }
+
+    private positionLineButton(button: HTMLButtonElement, row: HTMLElement): void {
+        button.style.top = `${row.offsetTop}px`;
+        const tooltip = this.lineTooltip();
+
+        if (this.keyboardLine() !== null || tooltip?.isOpen) tooltip?.showForElement(button);
+    }
+
+    // The block may grow to its full height inside a scrolling article. A wrapped row may span a page by itself.
+    private pageTarget(current: number, direction: -1 | 1, total: number): number {
+        const viewport = this.scrollbarViewport().getNativeElement();
+        let height = Math.min(viewport.clientHeight, this.window.innerHeight);
+
+        for (let parent = viewport.parentElement; parent; parent = parent.parentElement) {
+            if (
+                parent.clientHeight < height &&
+                /^(auto|scroll|overlay)$/.test(this.window.getComputedStyle(parent).overflowY)
+            ) {
+                height = parent.clientHeight;
+            }
+        }
+
+        const target = this.rowAt(current)!.offsetTop + direction * height;
+        let low = 1;
+        let high = total;
+
+        // Find the logical row containing the target pixel without measuring every row on the way.
+        while (low < high) {
+            const middle = Math.ceil((low + high) / 2);
+
+            if (this.rowAt(middle)!.offsetTop <= target) low = middle;
+            else high = middle - 1;
+        }
+
+        return direction > 0 ? Math.max(current + 1, low) : Math.min(current - 1, low);
+    }
+
+    /** @docs-private */
+    protected onLineKeydown(event: KeyboardEvent): void {
+        const viewport = this.scrollbarViewport().getNativeElement();
+
+        if (event.target !== viewport || !this.interactive() || event.altKey || event.ctrlKey || event.metaKey) return;
+
+        const lines = this.codeElementRef()?.nativeElement.children;
+        const current = this.keyboardLine();
+
+        if (!lines?.length) return;
+
+        if (current === null) {
+            if (event.key !== 'Enter') return;
+
+            event.preventDefault();
+            this.leaveCode();
+            const selection = this.selection();
+            const line = selection?.start ?? 1;
+
+            // Navigation resumes at the first selected row, so Shift moves that end of the range.
+            this.anchor.set(selection?.end);
+
+            if (this.calculatedMaxHeight()) this.toggleViewAll();
+            this.keyboardLine.set(line);
+            this.announceLine(line);
+
+            return;
+        }
+
+        let next: number;
+
+        switch (event.key) {
+            case 'ArrowUp':
+                next = current - 1;
+                break;
+            case 'ArrowDown':
+                next = current + 1;
+                break;
+            case 'Home':
+                next = 1;
+                break;
+            case 'End':
+                next = lines.length;
+                break;
+            case 'PageUp':
+                next = this.pageTarget(current, -1, lines.length);
+                break;
+            case 'PageDown':
+                next = this.pageTarget(current, 1, lines.length);
+                break;
+            case 'Escape':
+                event.preventDefault();
+                this.keyboardLine.set(null);
+
+                return;
+            case ' ':
+                event.preventDefault();
+
+                if (this.canSelectLines()) {
+                    this.selectLine(current, event.shiftKey);
+                    this.announceLine(current);
+                }
+
+                return;
+            case 'Enter':
+                event.preventDefault();
+                this.copyLineLink();
+
+                return;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+        next = Math.max(1, Math.min(next, lines.length));
+        if (this.canSelectLines() && event.shiftKey) this.selectLine(next, true, current);
+        this.keyboardLine.set(next);
+        this.announceLine(next);
     }
 
     /** Tracks hover when tabs are hidden and `alwaysShowActionbar` is disabled. */

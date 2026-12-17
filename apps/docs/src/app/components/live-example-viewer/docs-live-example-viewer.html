@@ -85,7 +85,9 @@
         [files]="files()"
         [filled]="true"
         [lineNumbers]="true"
+        [lineLink]="lineLink"
+        [selectedLines]="selectedLines()"
         [(activeFileIndex)]="activeFileIndex"
-        (filesChange)="shareLines($event)"
+        (selectedLinesChange)="shareLines($event)"
     />
 }

@@ -3,9 +3,17 @@
 exports[`KbqCodeBlock > should provide custom locale configuration 1`] = `
 {
   "copiedTooltip": "*unit_test* ✓ Copied",
+  "copyLineLinkHint": "*unit_test* Press Enter to copy a link",
+  "copyLineLinkTooltip": "*unit_test* Copy link",
   "copyTooltip": "*unit_test* Copy",
   "downloadTooltip": "*unit_test* Download",
+  "lineLabel": "*unit_test* Line",
+  "lineNavigationHint": "*unit_test* Use the arrow keys to navigate lines",
+  "lineNavigationStartHint": "*unit_test* Press Enter to navigate lines",
+  "lineSelectionHint": "*unit_test* Press Space to select a line",
+  "markedLineLabel": "*unit_test* Marked by author",
   "openExternalSystemTooltip": "*unit_test* Open in the external system",
+  "selectedLineCountLabel": "*unit_test* Lines selected",
   "softWrapOffTooltip": "*unit_test* Disable word wrap",
   "softWrapOnTooltip": "*unit_test* Enable word wrap",
   "viewAllText": "*unit_test* Show all",
