@@ -52,7 +52,6 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     commit(): void;
     readonly compareWith: i0.InputSignal<((a: any, b: any) => boolean) | null>;
     readonly disabled: i0.InputSignalWithTransform<boolean, unknown>;
-    // (undocumented)
     readonly displayedValue: Signal<KbqInlineEditValue | undefined>;
     readonly editModeWidth: i0.InputSignalWithTransform<number | undefined, unknown>;
     // (undocumented)
@@ -296,9 +295,9 @@ export class KbqInlineEditTreeSelect implements OnInit {
 export type KbqInlineEditValue = string | number | boolean | object | null;
 
 // @public
-export type KbqInlineEditViewContext = {
+export interface KbqInlineEditViewContext {
     $implicit: KbqInlineEditValue | undefined;
-};
+}
 
 // @public
 export class KbqInlineEditViewMode {

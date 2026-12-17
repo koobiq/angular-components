@@ -192,7 +192,7 @@ export type KbqTimeRangeOptionContext = KbqTimeRangeTypeContext & KbqTimeRangeUn
 // @public
 export type KbqTimeRangeRange = KbqRange & KbqTimeRangeTypeContext;
 
-// @public (undocumented)
+// @public
 export class KbqTimeRangeService<T> {
     constructor();
     // (undocumented)

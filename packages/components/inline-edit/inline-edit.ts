@@ -190,8 +190,11 @@ const defaultCompareWith = (left: unknown, right: unknown): boolean => left === 
 /** Value a preset reads and writes. Kept concrete so the public surface does not grow `unknown`. */
 export type KbqInlineEditValue = string | number | boolean | object | null;
 
-/** Context of a preset View Mode template. `$implicit` is the Displayed Value. */
-export type KbqInlineEditViewContext = { $implicit: KbqInlineEditValue | undefined };
+/** Context of a preset View Mode template. */
+export interface KbqInlineEditViewContext {
+    /** Value View Mode renders. */
+    $implicit: KbqInlineEditValue | undefined;
+}
 
 /** View Mode template. `$implicit` is the value View Mode renders. */
 @Directive({
@@ -484,10 +487,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** Keeps Edit Mode open when a preset value is not ready to save, without touching form validators. */
     private readonly presetIncomplete = signal<(() => boolean) | null>(null);
     private presetToken: object | null = null;
-
-    /** Value View Mode renders. Frozen while Edit Mode is open. */
     private readonly displayedValueState = signal<KbqInlineEditValue | undefined>(undefined);
 
+    /** Value View Mode renders. Frozen while Edit Mode is open. */
     readonly displayedValue: Signal<KbqInlineEditValue | undefined> = this.displayedValueState.asReadonly();
 
     /** View template a preset directive registered. A projected `kbqInlineEditViewMode` template wins over it. */

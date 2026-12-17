@@ -22,6 +22,11 @@ interface KbqTimeRangeBoundsSource<T> {
     max: Signal<T | null | undefined>;
 }
 
+/**
+ * Calculates and formats the value of `KbqTimeRange`.
+ *
+ * @docs-private
+ */
 @Injectable()
 export class KbqTimeRangeService<T> {
     // Optional so the constructor can name the missing provider instead of letting DI throw a bare
