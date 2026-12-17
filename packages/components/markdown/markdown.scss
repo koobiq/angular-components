@@ -82,7 +82,7 @@
     .kbq-markdown__output {
         flex: 1;
 
-        & > :first-child {
+        & > :first-child:where(:not(#{$heading-tags})) {
             margin-top: 0;
         }
 
@@ -166,7 +166,7 @@
 
     .kbq-markdown__blockquote {
         @include squircle.kbq-squircle(
-            var(--kbq-markdown-code-size-border-radius),
+            var(--kbq-markdown-blockquote-size-border-radius),
             border-top-right-radius border-bottom-right-radius
         );
 
@@ -234,6 +234,10 @@
         max-width: 100%;
         margin-top: var(--kbq-markdown-image-size-margin-top);
         margin-bottom: var(--kbq-markdown-image-size-margin-bottom);
+
+        &:where(figure > img:has(+ figcaption)) {
+            margin-bottom: 0;
+        }
 
         + em {
             display: block;

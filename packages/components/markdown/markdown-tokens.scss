@@ -49,7 +49,7 @@
     --kbq-markdown-blockquote-size-margin-bottom: var(--kbq-size-l);
     --kbq-markdown-blockquote-size-padding: var(--kbq-size-s) var(--kbq-size-m);
     --kbq-markdown-blockquote-size-line-width: var(--kbq-size-xxs);
-    --kbq-markdown-blockquote-size-border-radius: 0;
+    --kbq-markdown-blockquote-size-border-radius: var(--kbq-size-border-radius);
     --kbq-markdown-blockquote-size-border-width: 0;
 
     --kbq-markdown-code-size-multiline-margin-top: var(--kbq-size-l);

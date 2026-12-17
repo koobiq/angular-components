@@ -10,6 +10,7 @@ test.describe('KbqMarkdown', () => {
         const scroll = article.locator('.kbq-markdown__table-scroll');
 
         await expect(article.locator('h1')).toHaveCSS('font-size', '24px');
+        await expect(article.locator('h1')).toHaveCSS('margin-top', '24px');
         await expect(article.getByTestId('full-width')).toHaveCSS('width', '320px');
         await scroll.press('ArrowRight');
         await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
@@ -106,6 +107,25 @@ test.describe('KbqMarkdown', () => {
         }
     });
 
+    test('keeps the same gap before Markdown and HTML captions', async ({ page }) => {
+        await page.goto('/E2eMarkdownBlockSpacing');
+
+        for (const size of ['normal', 'big']) {
+            const captions = page.getByTestId(size).getByTestId('code').locator('img + em, img + figcaption');
+
+            await expect(captions).toHaveCount(2);
+            const gaps = await captions.evaluateAll((elements) =>
+                elements.map(
+                    (caption) =>
+                        caption.getBoundingClientRect().top -
+                        caption.previousElementSibling!.getBoundingClientRect().bottom
+                )
+            );
+
+            expect.soft(gaps).toEqual([8, 8]);
+        }
+    });
+
     test('matches the visual paragraph gap between code and images', async ({ page }) => {
         await page.goto('/E2eMarkdownBlockSpacing');
 
@@ -191,6 +211,24 @@ test.describe('KbqMarkdown', () => {
 
     test.describe('E2eMarkdownArticleBlocks', () => {
         test.use({ viewport: { width: 1200, height: 1700 } });
+
+        test('lets articles override the quote radius independently of code', async ({ page }) => {
+            await page.goto('/E2eMarkdownArticleBlocks');
+
+            const article = page.getByTestId('normal');
+            const quote = article.locator('blockquote').first();
+            const code = article.locator('pre.kbq-markdown__pre').first();
+            const radius = await code.evaluate((element) => getComputedStyle(element).borderTopRightRadius);
+
+            expect(radius).not.toBe('0px');
+            await expect(quote).toHaveCSS('border-top-right-radius', radius);
+            await article.evaluate((host) =>
+                host.style.setProperty('--kbq-markdown-blockquote-size-border-radius', '0px')
+            );
+            await expect(quote).toHaveCSS('border-top-right-radius', '0px');
+            await expect(quote).toHaveCSS('border-bottom-right-radius', '0px');
+            await expect(code).toHaveCSS('border-top-right-radius', radius);
+        });
 
         test('keeps table and code overflow local and updates their content', async ({ page }) => {
             await page.goto('/E2eMarkdownArticleBlocks');
@@ -304,6 +342,26 @@ test.describe('KbqMarkdown', () => {
 
     test.describe('E2eMarkdownSizes', () => {
         test.use({ viewport: { width: 1440, height: 900 } });
+
+        test('preserves the first heading gap in Markdown and prepared HTML', async ({ page }) => {
+            await page.goto('/E2eMarkdownSizes');
+
+            for (const [id, gap] of [
+                ['normal', 20],
+                ['big', 24],
+                ['prepared', 24],
+                ['nested', 20]
+            ] as const) {
+                const article = page.getByTestId(id);
+
+                await expect(article.locator('h1')).toBeVisible();
+                const top = await article.evaluate(
+                    (host) => host.querySelector('h1')!.getBoundingClientRect().top - host.getBoundingClientRect().top
+                );
+
+                expect.soft(top).toBe(gap);
+            }
+        });
 
         test('makes Markdown emphasis heavier than its surrounding heading at every level', async ({ page }) => {
             await page.goto('/E2eMarkdownSizes');
