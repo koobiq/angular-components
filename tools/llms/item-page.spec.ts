@@ -1,5 +1,17 @@
 import { docsGetItemById, DocsStructureCategoryId, DocsStructureItemId } from '../../apps/docs/src/app/structure';
-import { findTokensFiles, ownsExample } from './item-page';
+import { type ClassEntry, type DocEntry, EntryType } from '../api-gen/rendering/entities';
+import { findTokensFiles, ownsExample, renderItemPage } from './item-page';
+import type * as sources from './sources';
+import { readApiManifest } from './sources';
+
+vi.mock('./sources', async (importOriginal) => {
+    const actual = await importOriginal<typeof sources>();
+
+    return {
+        ...actual,
+        readApiManifest: vi.fn(actual.readApiManifest)
+    };
+});
 
 const item = (id: DocsStructureItemId, categoryId: DocsStructureCategoryId) => docsGetItemById(id, categoryId)!;
 
@@ -47,5 +59,39 @@ describe(ownsExample.name, () => {
                 'select-locale-configuration'
             )
         ).toBe(false);
+    });
+});
+
+describe(renderItemPage.name, () => {
+    it('disambiguates the API title and includes the fallback NgModule for a core subpackage', () => {
+        vi.mocked(readApiManifest).mockReturnValue([
+            {
+                name: 'DateFormatter',
+                entryType: EntryType.UndecoratedClass,
+                description: 'Formats dates.',
+                rawComment: '',
+                jsdocTags: [],
+                isAbstract: false,
+                isService: false,
+                generics: [],
+                implements: [],
+                members: []
+            } as ClassEntry as DocEntry
+        ]);
+
+        const files = new Map<string, string>();
+        const page = renderItemPage(item(DocsStructureItemId.DateFormatter, DocsStructureCategoryId.Other), {
+            sources: new Map(),
+            files,
+            exampleItems: new Map()
+        });
+
+        expect(page).toContain('- Entry point: `@koobiq/components/core`');
+        expect(page).toContain('- NgModule: `KbqFormattersModule`');
+
+        const apiFile = files.get('api/date-formatter.md');
+
+        expect(apiFile).toContain('# API of `@koobiq/components/core` (date-formatter)');
+        expect(apiFile).toContain('NgModule: `KbqFormattersModule`.');
     });
 });

@@ -147,6 +147,23 @@ describe(getApiEntryPoint.name, () => {
         expect(dateFormatter.primaryExport).toBe('KbqFormattersModule');
     });
 
+    it('prefers the subpackage own declared NgModule over a configured fallback primaryExport', () => {
+        const forms = getApiEntryPoint(
+            [
+                classEntry({ name: 'KbqFormsModule', entryType: EntryType.NgModule }),
+                classEntry({ name: 'KbqForm', entryType: EntryType.Directive, selector: '.kbq-form', exportAs: [] })
+            ],
+            'components',
+            'forms',
+            new Map(),
+            'core',
+            'KbqFormattersModule'
+        );
+
+        expect(forms.path).toBe('@koobiq/components/core');
+        expect(forms.primaryExport).toBe('KbqFormsModule');
+    });
+
     it('documents an entry with the reason it is deprecated, its description and its examples', () => {
         const [constant] = getEntries([
             entry({

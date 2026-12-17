@@ -74,6 +74,12 @@ describe(getApiNgModuleNames.name, () => {
         ]);
     });
 
+    it('prefers declared NgModules over the subpackage fallback primaryExport when both exist', () => {
+        expect(getApiNgModuleNames('date-formatter', [docEntry('KbqDateFormatterModule', EntryType.NgModule)])).toEqual(
+            ['KbqDateFormatterModule']
+        );
+    });
+
     it('falls back to the subpackage primaryExport when the manifest declares no NgModule', () => {
         expect(getApiNgModuleNames('date-formatter', [docEntry('DateFormatter', EntryType.UndecoratedClass)])).toEqual([
             'KbqFormattersModule'
