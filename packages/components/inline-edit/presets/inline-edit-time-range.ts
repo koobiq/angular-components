@@ -1,14 +1,9 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     type Signal,
     signal,
@@ -25,21 +20,18 @@ import {
     type KbqTimeRangeRange,
     KbqTimeRangeService
 } from '@koobiq/components/time-range';
+import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Title formatting for the time-range view template. */
-class KbqInlineEditTimeRangeViewState {
+class KbqInlineEditTimeRangeViewState extends KbqInlineEditViewState {
     private service: KbqTimeRangeService<unknown> | null = null;
     private localeConfiguration: Signal<KbqTimeRangeLocaleConfiguration> | null = null;
-
-    readonly placeholder = signal('');
-    readonly empty = signal('');
 
     attach(service: KbqTimeRangeService<unknown>, localeConfiguration: Signal<KbqTimeRangeLocaleConfiguration>): void {
         this.service = service;
@@ -115,10 +107,11 @@ class KbqInlineEditTimeRangeViewState {
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditTimeRangeViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditTimeRangeView {
-    readonly state = inject(KbqInlineEditTimeRangeViewState);
+    readonly state = inject(KbqInlineEditViewStateToken) as KbqInlineEditTimeRangeViewState;
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 }
@@ -141,41 +134,22 @@ const sameRange = (left: KbqInlineEditValue, right: KbqInlineEditValue): boolean
  * The time range keeps `formControl` / `formControlName`. This directive only registers the view.
  */
 @Directive({
-    selector: 'kbq-time-range[kbqInlineEditTimeRange]'
+    selector: 'kbq-time-range[kbqInlineEditTimeRange]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditTimeRangeView }]
 })
-export class KbqInlineEditTimeRange implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditTimeRange extends KbqInlineEditPresetDirective implements OnInit {
     private readonly timeRange = inject(KbqTimeRange, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
     private readonly timeRangeService = inject(KbqTimeRangeService);
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
     private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
         'timeRange',
         KBQ_TIME_RANGE_LOCALE_CONFIGURATION
     );
 
-    private readonly state = new KbqInlineEditTimeRangeViewState();
-    private viewRef: ComponentRef<KbqInlineEditTimeRangeView> | null = null;
-
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditTimeRangeView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditTimeRangeViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
-        this.state.attach(this.timeRangeService, this.localeConfiguration);
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.localeConfiguration().title.placeholder);
         });
 
@@ -195,20 +169,17 @@ export class KbqInlineEditTimeRange implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.viewRef.changeDetectorRef.detectChanges();
+        (this.state as KbqInlineEditTimeRangeViewState).attach(this.timeRangeService, this.localeConfiguration);
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(value),
             { compare: sameRange, enter: 'modifier' }
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }

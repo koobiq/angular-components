@@ -1,14 +1,9 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     signal,
     type TemplateRef,
@@ -16,22 +11,20 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
-import { KbqDataSizePipe, KbqLocaleOverridesDirective } from '@koobiq/components/core';
+import { KbqDataSizePipe } from '@koobiq/components/core';
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
 import type { KbqFileItem } from '@koobiq/components/file-upload';
 import { KbqSingleFileUploadComponent } from '@koobiq/components/file-upload';
+import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Placeholder, empty label, and size visibility for the file view template. */
-class KbqInlineEditFileViewState {
-    readonly placeholder = signal('');
-    readonly empty = signal('');
+class KbqInlineEditFileViewState extends KbqInlineEditViewState {
     readonly showFileSize = signal(true);
 }
 
@@ -83,10 +76,11 @@ const sameFile = (left: KbqInlineEditValue, right: KbqInlineEditValue): boolean 
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditFileViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditFileView {
-    readonly state = inject(KbqInlineEditFileViewState);
+    readonly state = inject(KbqInlineEditViewStateToken) as KbqInlineEditFileViewState;
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 
@@ -107,56 +101,34 @@ class KbqInlineEditFileView {
  * This directive only registers the view.
  */
 @Directive({
-    selector: 'kbq-single-file-upload[kbqInlineEditFile]'
+    selector: 'kbq-single-file-upload[kbqInlineEditFile]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditFileView }]
 })
-export class KbqInlineEditFile implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditFile extends KbqInlineEditPresetDirective implements OnInit {
     private readonly fileUpload = inject(KbqSingleFileUploadComponent, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { host: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
-
-    private readonly state = new KbqInlineEditFileViewState();
-    private viewRef: ComponentRef<KbqInlineEditFileView> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditFileView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditFileViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
-            this.state.showFileSize.set(this.fileUpload.showFileSize());
+            (this.state as KbqInlineEditFileViewState).showFileSize.set(this.fileUpload.showFileSize());
         });
     }
 
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal<File | KbqFileItem | null>(control.value ?? null);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value ?? null));
-        this.viewRef.changeDetectorRef.detectChanges();
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => (current() ?? null) as KbqInlineEditValue,
             (value) => control.setValue(value == null ? null : (value as File | KbqFileItem)),
             { compare: sameFile }
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }

@@ -1,14 +1,9 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     signal,
     type TemplateRef,
@@ -18,19 +13,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
 import { DateAdapter, KbqAbsoluteLongDateTimePipe, KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqDatetime } from '@koobiq/components/datetime';
+import { KbqInlineEditPlaceholder } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
-
-/** Placeholder and empty label the datetime control view template reads. */
-class KbqInlineEditDatetimeControlViewState {
-    readonly placeholder = signal('');
-    readonly empty = signal('');
-}
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Default View Mode of `kbqInlineEditDatetime` on `kbq-datetime`. Not exported: created only to hold the template. */
 @Component({
@@ -47,11 +36,12 @@ class KbqInlineEditDatetimeControlViewState {
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditDatetimeControlView<D> {
     private readonly adapter = inject<DateAdapter<D>>(DateAdapter);
-    readonly state = inject(KbqInlineEditDatetimeControlViewState);
+    readonly state = inject(KbqInlineEditViewStateToken);
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 
@@ -67,35 +57,17 @@ class KbqInlineEditDatetimeControlView<D> {
  */
 @Directive({
     selector: 'kbq-datetime[kbqInlineEditDatetime]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditDatetimeControlView }],
     hostDirectives: [KbqLocaleOverridesDirective]
 })
-export class KbqInlineEditDatetimeControl implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditDatetimeControl extends KbqInlineEditPresetDirective implements OnInit {
     private readonly datetime = inject(KbqDatetime);
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
-
-    private readonly state = new KbqInlineEditDatetimeControlViewState();
-    private viewRef: ComponentRef<KbqInlineEditDatetimeControlView<unknown>> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditDatetimeControlView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditDatetimeControlViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.datetime.placeholder() ?? '');
         });
     }
@@ -103,19 +75,15 @@ export class KbqInlineEditDatetimeControl implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.viewRef.changeDetectorRef.detectChanges();
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
-            () => current() as KbqInlineEditValue,
+        this.registerView(
+            () => current(),
             (value) => control.setValue(value)
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }

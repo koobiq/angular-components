@@ -7,7 +7,9 @@
 import { AfterContentInit } from '@angular/core';
 import * as _angular_cdk_overlay from '@angular/cdk/overlay';
 import { CdkConnectedOverlay } from '@angular/cdk/overlay';
+import { ComponentRef } from '@angular/core';
 import { ConnectedPosition } from '@angular/cdk/overlay';
+import { DestroyRef } from '@angular/core';
 import { ElementRef } from '@angular/core';
 import * as i0 from '@angular/core';
 import * as i1$1 from '@angular/cdk/a11y';
@@ -83,11 +85,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected readonly overlayWidth: i0.WritableSignal<string | number>;
     protected readonly placements: typeof PopUpPlacements;
     readonly registeredView: i0.WritableSignal<TemplateRef<KbqInlineEditViewContext> | null>;
-    registerPreset(template: TemplateRef<KbqInlineEditViewContext>, read: () => KbqInlineEditValue, write: (value: KbqInlineEditValue) => void, options?: {
-        compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
-        incomplete?: () => boolean;
-        enter?: "save" | "modifier" | "ignore";
-    }): () => void;
+    registerPreset(preset: KbqInlineEditPreset, options?: KbqInlineEditPresetOptions): () => void;
     retrySave(): void;
     rollback(): void;
     protected save($event?: Event): void;
@@ -118,8 +116,10 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqInlineEdit, never>;
 }
 
+// Warning: (ae-forgotten-export) The symbol "KbqInlineEditPresetDirective" needs to be exported by the entry point koobiq-components-inline-edit.d.ts
+//
 // @public
-export class KbqInlineEditDate implements OnInit {
+export class KbqInlineEditDate extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -130,8 +130,7 @@ export class KbqInlineEditDate implements OnInit {
 }
 
 // @public
-export class KbqInlineEditDateTime implements AfterContentInit {
-    constructor();
+export class KbqInlineEditDateTime extends KbqInlineEditPresetDirective implements AfterContentInit {
     // (undocumented)
     ngAfterContentInit(): void;
     // (undocumented)
@@ -141,7 +140,7 @@ export class KbqInlineEditDateTime implements AfterContentInit {
 }
 
 // @public
-export class KbqInlineEditDatetimeControl implements OnInit {
+export class KbqInlineEditDatetimeControl extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -152,7 +151,10 @@ export class KbqInlineEditDatetimeControl implements OnInit {
 }
 
 // @public
-export class KbqInlineEditFile implements OnInit {
+export type KbqInlineEditEnter = 'save' | 'modifier' | 'ignore';
+
+// @public
+export class KbqInlineEditFile extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -195,6 +197,25 @@ export class KbqInlineEditPlaceholder {
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqInlineEditPlaceholder, never>;
 }
 
+// @public (undocumented)
+export interface KbqInlineEditPreset {
+    // (undocumented)
+    read: () => KbqInlineEditValue;
+    // (undocumented)
+    template: TemplateRef<KbqInlineEditViewContext>;
+    // (undocumented)
+    write: (value: KbqInlineEditValue) => void;
+}
+
+// @public (undocumented)
+export interface KbqInlineEditPresetOptions {
+    // (undocumented)
+    compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
+    enter?: KbqInlineEditEnter;
+    // (undocumented)
+    incomplete?: () => boolean;
+}
+
 // @public
 export interface KbqInlineEditSaveErrorContext<E = any> {
     readonly error: E;
@@ -227,7 +248,7 @@ export interface KbqInlineEditSaveRecovery {
 export type KbqInlineEditSaveStatus = 'idle' | 'pending' | 'progress' | 'error';
 
 // @public
-export class KbqInlineEditSelect implements OnInit {
+export class KbqInlineEditSelect extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -238,7 +259,7 @@ export class KbqInlineEditSelect implements OnInit {
 }
 
 // @public
-export class KbqInlineEditTagList implements OnInit {
+export class KbqInlineEditTagList extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -249,7 +270,7 @@ export class KbqInlineEditTagList implements OnInit {
 }
 
 // @public
-export class KbqInlineEditText implements OnInit {
+export class KbqInlineEditText extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -260,7 +281,7 @@ export class KbqInlineEditText implements OnInit {
 }
 
 // @public
-export class KbqInlineEditTextarea implements OnInit {
+export class KbqInlineEditTextarea extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -271,7 +292,7 @@ export class KbqInlineEditTextarea implements OnInit {
 }
 
 // @public
-export class KbqInlineEditTimepicker implements OnInit {
+export class KbqInlineEditTimepicker extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -282,7 +303,7 @@ export class KbqInlineEditTimepicker implements OnInit {
 }
 
 // @public
-export class KbqInlineEditTimeRange implements OnInit {
+export class KbqInlineEditTimeRange extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -293,7 +314,7 @@ export class KbqInlineEditTimeRange implements OnInit {
 }
 
 // @public
-export class KbqInlineEditTimezone implements OnInit {
+export class KbqInlineEditTimezone extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;
@@ -304,7 +325,7 @@ export class KbqInlineEditTimezone implements OnInit {
 }
 
 // @public
-export class KbqInlineEditTreeSelect implements OnInit {
+export class KbqInlineEditTreeSelect extends KbqInlineEditPresetDirective implements OnInit {
     constructor();
     // (undocumented)
     ngOnInit(): void;

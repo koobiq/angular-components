@@ -4,12 +4,8 @@ import {
     afterNextRender,
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
     Injector,
     type OnInit,
@@ -22,22 +18,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
 import { fromEvent } from 'rxjs';
 import { KbqBadge } from '@koobiq/components/badge';
-import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqTreeSelect } from '@koobiq/components/tree-select';
+import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Trigger display for the tree-select view template. */
-class KbqInlineEditTreeSelectViewState {
+class KbqInlineEditTreeSelectViewState extends KbqInlineEditViewState {
     private treeSelect: KbqTreeSelect | null = null;
 
-    readonly placeholder = signal('');
-    readonly empty = signal('');
     readonly multiSelection = signal(false);
 
     attach(treeSelect: KbqTreeSelect): void {
@@ -94,10 +87,11 @@ const sameTreeSelection = (left: KbqInlineEditValue, right: KbqInlineEditValue):
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditTreeSelectViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditTreeSelectView {
-    readonly state = inject(KbqInlineEditTreeSelectViewState);
+    readonly state = inject(KbqInlineEditViewStateToken) as KbqInlineEditTreeSelectViewState;
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 }
@@ -108,23 +102,14 @@ class KbqInlineEditTreeSelectView {
  * This directive only registers the view.
  */
 @Directive({
-    selector: 'kbq-tree-select[kbqInlineEditTreeSelect]'
+    selector: 'kbq-tree-select[kbqInlineEditTreeSelect]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditTreeSelectView }]
 })
-export class KbqInlineEditTreeSelect implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditTreeSelect extends KbqInlineEditPresetDirective implements OnInit {
     private readonly treeSelect = inject(KbqTreeSelect, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
+    private readonly directiveInjector = inject(Injector);
     private readonly document = inject(DOCUMENT);
-
-    private readonly state = new KbqInlineEditTreeSelectViewState();
-    private viewRef: ComponentRef<KbqInlineEditTreeSelectView> | null = null;
 
     /** Escape closes the tree panel only. Committing that close would save the arrow-highlighted node. */
     private panelClosedByEscape = false;
@@ -136,17 +121,9 @@ export class KbqInlineEditTreeSelect implements OnInit {
     private leavingEdit = false;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditTreeSelectView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditTreeSelectViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.treeSelect.placeholder() ?? '');
         });
 
@@ -175,7 +152,7 @@ export class KbqInlineEditTreeSelect implements OnInit {
                         this.treeSelect.open();
                     });
                 },
-                { injector: this.injector }
+                { injector: this.directiveInjector }
             );
 
             onCleanup(() => renderRef.destroy());
@@ -185,13 +162,12 @@ export class KbqInlineEditTreeSelect implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.state.attach(this.treeSelect);
-        this.viewRef.changeDetectorRef.detectChanges();
+        (this.state as KbqInlineEditTreeSelectViewState).attach(this.treeSelect);
 
         // Single select writes the active node on ArrowUp/ArrowDown (`autoSelect`). Committing that
         // `selectionChange` closed edit mode on the first arrow, so the tree never received the next one.
@@ -236,14 +212,11 @@ export class KbqInlineEditTreeSelect implements OnInit {
             }
         });
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(value),
             { compare: sameTreeSelection, enter: 'modifier' }
         );
-
-        this.destroyRef.onDestroy(release);
     }
 
     /** Value to restore when Escape cancels an edit. Arrays are copied so later edits do not alias it. */

@@ -1,14 +1,9 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     signal,
     type TemplateRef,
@@ -17,17 +12,20 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
 import { KbqBadge } from '@koobiq/components/badge';
-import { KbqLocaleOverridesDirective, runCompareWith } from '@koobiq/components/core';
+import { runCompareWith } from '@koobiq/components/core';
 import { KbqSelect } from '@koobiq/components/select';
-import { KbqInlineEdit, KbqInlineEditPlaceholder, type KbqInlineEditViewContext } from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
+import { KbqInlineEditPlaceholder } from '../inline-edit';
+import {
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Placeholder, empty label, and option lookup for the select view template. */
-class KbqInlineEditSelectViewState {
+class KbqInlineEditSelectViewState extends KbqInlineEditViewState {
     private select: KbqSelect | null = null;
 
-    readonly placeholder = signal('');
-    readonly empty = signal('');
     readonly multiple = signal(false);
 
     attach(select: KbqSelect): void {
@@ -85,10 +83,11 @@ class KbqInlineEditSelectViewState {
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditSelectViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditSelectView {
-    readonly state = inject(KbqInlineEditSelectViewState);
+    readonly state = inject(KbqInlineEditViewStateToken) as KbqInlineEditSelectViewState;
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 }
@@ -99,35 +98,17 @@ class KbqInlineEditSelectView {
  * This directive only registers the view.
  */
 @Directive({
-    selector: 'kbq-select[kbqInlineEditSelect]'
+    selector: 'kbq-select[kbqInlineEditSelect]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditSelectView }]
 })
-export class KbqInlineEditSelect implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditSelect extends KbqInlineEditPresetDirective implements OnInit {
     private readonly select = inject(KbqSelect, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
-
-    private readonly state = new KbqInlineEditSelectViewState();
-    private viewRef: ComponentRef<KbqInlineEditSelectView> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditSelectView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditSelectViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.select.placeholder() ?? '');
         });
     }
@@ -135,13 +116,12 @@ export class KbqInlineEditSelect implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.state.attach(this.select);
-        this.viewRef.changeDetectorRef.detectChanges();
+        (this.state as KbqInlineEditSelectViewState).attach(this.select);
 
         const selection = this.select.selectionChange.subscribe(() => {
             if (!this.select.multiple) this.inlineEdit.commit();
@@ -149,15 +129,12 @@ export class KbqInlineEditSelect implements OnInit {
 
         this.destroyRef.onDestroy(() => selection.unsubscribe());
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => current(),
             (value) => control.setValue(value),
             {
                 compare: (left, right) => runCompareWith(this.select.compareWith(), left, right)
             }
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }

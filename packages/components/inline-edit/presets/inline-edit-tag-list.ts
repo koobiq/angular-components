@@ -3,15 +3,10 @@ import { DOCUMENT } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
     ElementRef,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     signal,
     type TemplateRef,
@@ -23,19 +18,13 @@ import { fromEvent } from 'rxjs';
 import { KbqBadge } from '@koobiq/components/badge';
 import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqTagList } from '@koobiq/components/tags';
+import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
-
-/** Placeholder and empty label the tag-list view template reads. */
-class KbqInlineEditTagListViewState {
-    readonly placeholder = signal('');
-    readonly empty = signal('');
-}
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Default View Mode of `kbqInlineEditTagList`. Not a preset: the directive creates it only to hold the template. */
 @Component({
@@ -52,10 +41,11 @@ class KbqInlineEditTagListViewState {
             </div>
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditTagListView {
-    readonly state = inject(KbqInlineEditTagListViewState);
+    readonly state = inject(KbqInlineEditViewStateToken);
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 
@@ -83,37 +73,19 @@ const sameTags = (left: KbqInlineEditValue, right: KbqInlineEditValue): boolean 
  */
 @Directive({
     selector: 'kbq-tag-list[kbqInlineEditTagList]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditTagListView }],
     hostDirectives: [KbqLocaleOverridesDirective]
 })
-export class KbqInlineEditTagList implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditTagList extends KbqInlineEditPresetDirective implements OnInit {
     private readonly tagList = inject(KbqTagList, { self: true });
     private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly document = inject(DOCUMENT);
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
-
-    private readonly state = new KbqInlineEditTagListViewState();
-    private viewRef: ComponentRef<KbqInlineEditTagListView> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditTagListView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditTagListViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.tagList.placeholder() ?? '');
         });
     }
@@ -121,12 +93,11 @@ export class KbqInlineEditTagList implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.viewRef.changeDetectorRef.detectChanges();
 
         // Tag input stops Enter, so the overlay never sees Ctrl/Cmd+Enter. Capture runs first and saves,
         // the same way a textarea does, without turning the shortcut into a tag separator.
@@ -144,13 +115,10 @@ export class KbqInlineEditTagList implements OnInit {
                 this.inlineEdit.commit();
             });
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(Array.isArray(value) ? value : []),
             { compare: sameTags, enter: 'modifier' }
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }

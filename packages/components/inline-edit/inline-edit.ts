@@ -106,7 +106,7 @@ const ENTER_ACTIVATED_SELECTORS =
  * How a preset treats Enter. `save` commits, `modifier` commits only on Ctrl or Cmd+Enter, `ignore` never commits.
  * Textarea keeps the `modifier` rule in the default, because it is not a preset.
  */
-type KbqInlineEditEnter = 'save' | 'modifier' | 'ignore';
+export type KbqInlineEditEnter = 'save' | 'modifier' | 'ignore';
 
 /** Default Enter rule when the consumer did not pass `canSaveOnEnter`. */
 const defaultCanSaveOnEnter = (event: KeyboardEvent): boolean => {
@@ -207,6 +207,19 @@ export type KbqInlineEditValue = string | number | boolean | object | null;
 export interface KbqInlineEditViewContext {
     /** Value View Mode renders. */
     $implicit: KbqInlineEditValue | undefined;
+}
+
+export interface KbqInlineEditPreset {
+    template: TemplateRef<KbqInlineEditViewContext>;
+    read: () => KbqInlineEditValue;
+    write: (value: KbqInlineEditValue) => void;
+}
+
+export interface KbqInlineEditPresetOptions {
+    compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
+    incomplete?: () => boolean;
+    /** `save` commits on Enter, `modifier` only with Ctrl/Cmd, `ignore` never. */
+    enter?: KbqInlineEditEnter;
 }
 
 /** View Mode template. `$implicit` is the value View Mode renders. */
@@ -630,23 +643,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
      *
      * @docs-private
      */
-    registerPreset(
-        template: TemplateRef<KbqInlineEditViewContext>,
-        read: () => KbqInlineEditValue,
-        write: (value: KbqInlineEditValue) => void,
-        options?: {
-            compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
-            incomplete?: () => boolean;
-            /** `save` commits on Enter, `modifier` only with Ctrl/Cmd, `ignore` never. */
-            enter?: KbqInlineEditEnter;
-        }
-    ): () => void {
+    registerPreset(preset: KbqInlineEditPreset, options?: KbqInlineEditPresetOptions): () => void {
         const token = {};
 
         this.presetToken = token;
-        this.registeredView.set(template);
-        this.presetRead.set(read);
-        this.presetWrite.set(write);
+        this.registeredView.set(preset.template);
+        this.presetRead.set(preset.read);
+        this.presetWrite.set(preset.write);
         this.presetCompare.set(
             options?.compare
                 ? (left, right) => options.compare!(left as KbqInlineEditValue, right as KbqInlineEditValue)

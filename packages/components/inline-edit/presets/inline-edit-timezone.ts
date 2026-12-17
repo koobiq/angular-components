@@ -1,14 +1,9 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     signal,
     type TemplateRef,
@@ -16,22 +11,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
-import { KbqLocaleOverridesDirective, runCompareWith } from '@koobiq/components/core';
+import { runCompareWith } from '@koobiq/components/core';
 import { KbqTimezoneSelect } from '@koobiq/components/timezone';
+import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Option lookup for the timezone select view template. */
-class KbqInlineEditTimezoneViewState {
+class KbqInlineEditTimezoneViewState extends KbqInlineEditViewState {
     private select: KbqTimezoneSelect | null = null;
-
-    readonly placeholder = signal('');
-    readonly empty = signal('');
 
     attach(select: KbqTimezoneSelect): void {
         this.select = select;
@@ -63,10 +55,11 @@ class KbqInlineEditTimezoneViewState {
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditTimezoneViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditTimezoneView {
-    readonly state = inject(KbqInlineEditTimezoneViewState);
+    readonly state = inject(KbqInlineEditViewStateToken) as KbqInlineEditTimezoneViewState;
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 }
@@ -77,35 +70,17 @@ class KbqInlineEditTimezoneView {
  * This directive only registers the view.
  */
 @Directive({
-    selector: 'kbq-timezone-select[kbqInlineEditTimezone]'
+    selector: 'kbq-timezone-select[kbqInlineEditTimezone]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditTimezoneView }]
 })
-export class KbqInlineEditTimezone implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditTimezone extends KbqInlineEditPresetDirective implements OnInit {
     private readonly timezoneSelect = inject(KbqTimezoneSelect, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
-
-    private readonly state = new KbqInlineEditTimezoneViewState();
-    private viewRef: ComponentRef<KbqInlineEditTimezoneView> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditTimezoneView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditTimezoneViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.timezoneSelect.placeholder() ?? '');
         });
     }
@@ -113,27 +88,23 @@ export class KbqInlineEditTimezone implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.state.attach(this.timezoneSelect);
-        this.viewRef.changeDetectorRef.detectChanges();
+        (this.state as KbqInlineEditTimezoneViewState).attach(this.timezoneSelect);
 
         const selection = this.timezoneSelect.selectionChange.subscribe(() => this.inlineEdit.commit());
 
         this.destroyRef.onDestroy(() => selection.unsubscribe());
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(value),
             {
                 compare: (left, right) => runCompareWith(this.timezoneSelect.compareWith(), left, right)
             }
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }

@@ -1,14 +1,9 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    type ComponentRef,
-    createComponent,
-    DestroyRef,
     Directive,
     effect,
-    EnvironmentInjector,
     inject,
-    Injector,
     type OnInit,
     signal,
     type TemplateRef,
@@ -16,21 +11,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
-import { DateAdapter, KbqLocaleOverridesDirective } from '@koobiq/components/core';
+import { DateAdapter } from '@koobiq/components/core';
 import { KbqTimepicker } from '@koobiq/components/timepicker';
+import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
-    KbqInlineEdit,
-    KbqInlineEditPlaceholder,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
-import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
-
-/** Placeholder and empty label the timepicker view template reads. */
-class KbqInlineEditTimepickerViewState {
-    readonly placeholder = signal('');
-    readonly empty = signal('');
-}
+    KbqInlineEditPresetDirective,
+    KbqInlineEditViewState,
+    KbqInlineEditViewStateToken,
+    KbqInlineEditViewType
+} from './inline-edit-preset';
 
 /** Default View Mode of `kbqInlineEditTimepicker`. Not a preset: the directive creates it only to hold the template. */
 @Component({
@@ -45,12 +34,13 @@ class KbqInlineEditTimepickerViewState {
             }
         </ng-template>
     `,
+    providers: [{ provide: KbqInlineEditViewStateToken, useClass: KbqInlineEditViewState }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class KbqInlineEditTimepickerView<D> {
     private readonly adapter = inject<DateAdapter<D>>(DateAdapter);
     private readonly timepicker = inject(KbqTimepicker<D>);
-    readonly state = inject(KbqInlineEditTimepickerViewState);
+    readonly state = inject(KbqInlineEditViewStateToken);
 
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 
@@ -69,36 +59,18 @@ class KbqInlineEditTimepickerView<D> {
  * The input keeps `formControlName` and `kbqTimepicker`. This directive only registers the view.
  */
 @Directive({
-    selector: 'input[kbqTimepicker][kbqInlineEditTimepicker]'
+    selector: 'input[kbqTimepicker][kbqInlineEditTimepicker]',
+    providers: [{ provide: KbqInlineEditViewType, useValue: KbqInlineEditTimepickerView }]
 })
-export class KbqInlineEditTimepicker implements OnInit {
-    private readonly inlineEdit = inject(KbqInlineEdit);
+export class KbqInlineEditTimepicker extends KbqInlineEditPresetDirective implements OnInit {
     private readonly timepicker = inject(KbqTimepicker, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
-    private readonly destroyRef = inject(DestroyRef);
-    private readonly environmentInjector = inject(EnvironmentInjector);
-    private readonly injector = inject(Injector);
-    private readonly locale = inject(KbqLocaleOverridesDirective, { self: true }).read(
-        'inlineEdit',
-        KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
-    );
-
-    private readonly state = new KbqInlineEditTimepickerViewState();
-    private viewRef: ComponentRef<KbqInlineEditTimepickerView<unknown>> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditTimepickerView, {
-            environmentInjector: this.environmentInjector,
-            elementInjector: Injector.create({
-                providers: [{ provide: KbqInlineEditTimepickerViewState, useValue: this.state }],
-                parent: this.injector
-            })
-        });
-        this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+        super();
 
         // `placeholderInput` is only the attribute the consumer set. The format mask stays on the editor.
         effect(() => {
-            this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.timepicker.placeholderInput() ?? '');
         });
     }
@@ -106,19 +78,15 @@ export class KbqInlineEditTimepicker implements OnInit {
     ngOnInit(): void {
         const control = this.ngControl?.control;
 
-        if (!control || !this.viewRef) return;
+        if (!control) return;
 
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.viewRef.changeDetectorRef.detectChanges();
 
-        const release = this.inlineEdit.registerPreset(
-            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+        this.registerView(
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(value)
         );
-
-        this.destroyRef.onDestroy(release);
     }
 }
