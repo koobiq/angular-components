@@ -14,7 +14,8 @@ export class ExampleData {
     exampleFiles: string[] = [];
 
     /** Files shared with other examples via relative imports, needed to compile the example
-     *  (e.g. in StackBlitz) but not shown as a tab of its own in the docs source viewer. */
+     *  (e.g. in StackBlitz) but not shown as a tab of its own in the docs source viewer,
+     *  except `l10n.ts`, which the live-example viewer shows as the `l10n` tab. */
     localImportFiles: string[] = [];
 
     /** Selector name of the example component. */

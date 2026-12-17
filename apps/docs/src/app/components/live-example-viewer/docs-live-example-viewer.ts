@@ -15,7 +15,7 @@ import {
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { forkJoin, map, type Observable } from 'rxjs';
+import { catchError, forkJoin, map, type Observable, of } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { type KbqCodeBlockFile, KbqCodeBlockModule } from '@koobiq/components/code-block';
 import { kbqInjectNativeElement, KbqStateSavingService } from '@koobiq/components/core';
@@ -33,8 +33,10 @@ import { DocsDocumentLoader } from '../../services/document-loader';
 import { DocsFullscreenService } from '../../services/fullscreen';
 import { DocsStackblitzButtonComponent } from '../stackblitz/stackblitz-button';
 
-/** Preferred order for files of an example displayed in the viewer. */
-const preferredExampleFileOrder = ['HTML', 'TS', 'CSS'];
+/** Preferred order for source tabs of an example displayed in the viewer. */
+const preferredExampleFileOrder = ['HTML', 'TS', 'l10n', 'CSS'];
+
+const l10nImportFileName = 'l10n.ts';
 
 interface ExampleFileData {
     filename: string;
@@ -218,9 +220,8 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     }
 
     /**
-     * Initiates the fetching of all files listed in exampleData.files, processes them,
-     * and then orders them by specified languages before pushing to the 'files' array.
-     * Utilizes RxJS forkJoin to handle parallel HTTP requests.
+     * Fetches the example files and, when present, `l10n.ts` from local imports,
+     * then orders the tabs by `preferredExampleFileOrder` and assigns them to `files`.
      */
     private generateExampleTabs() {
         const exampleData = this.exampleData();
@@ -229,25 +230,30 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         const docsContentPath = `docs-content/examples-source/${exampleData.packagePath}`;
 
-        const observables = exampleData.files.map((fileName) => {
-            const language = this.determineLanguage(fileName);
-            const importPath = `${docsContentPath}/${fileName}`;
+        const sourceFileNames = [...exampleData.files];
 
-            return this.fetchCode(importPath).pipe(
-                map((content) => ({
-                    filename: language,
-                    content: content,
-                    language
-                }))
-            );
+        if (
+            exampleData.localImportFiles.includes(l10nImportFileName) &&
+            !sourceFileNames.includes(l10nImportFileName)
+        ) {
+            sourceFileNames.push(l10nImportFileName);
+        }
+
+        const observables = sourceFileNames.map((fileName) => {
+            const importPath = `${docsContentPath}/${fileName}`;
+            const file$ = this.fetchCode(importPath).pipe(map((content) => this.toExampleFileData(fileName, content)));
+
+            // A failed l10n fetch must not blank the example's own HTML/TS/CSS tabs.
+            return fileName === l10nImportFileName
+                ? file$.pipe(catchError(() => of(this.toExampleFileData(fileName, ''))))
+                : file$;
         });
 
         forkJoin(observables).subscribe({
             next: (results: ExampleFileData[]) => {
-                // Sorts the files according to the predefined preferredExampleFileOrder by language
                 results.sort(
                     (a, b) =>
-                        preferredExampleFileOrder.indexOf(a.language) - preferredExampleFileOrder.indexOf(b.language)
+                        preferredExampleFileOrder.indexOf(a.filename) - preferredExampleFileOrder.indexOf(b.filename)
                 );
                 // Assign rather than append: showing the source again for the same example would
                 // otherwise duplicate every source tab.
@@ -259,6 +265,16 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
                 console.error('Error fetching the files', error);
             }
         });
+    }
+
+    private toExampleFileData(fileName: string, content: string): ExampleFileData {
+        if (fileName === l10nImportFileName) {
+            return { filename: 'l10n', content, language: 'typescript' };
+        }
+
+        const tabLabel = this.determineLanguage(fileName);
+
+        return { filename: tabLabel, content, language: tabLabel };
     }
 
     /**

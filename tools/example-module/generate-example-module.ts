@@ -20,7 +20,7 @@ interface ExampleMetadata {
     files: string[];
     /** Files shared with other examples via relative imports (e.g. a data file kept as a
      *  single source of truth), needed to compile the example but not shown in the docs
-     *  source viewer. */
+     *  source viewer, except `l10n.ts`, which the live-example viewer shows as the `l10n` tab. */
     localImportFiles: string[];
     /** Path from which to import the example. */
     importPath: string;
@@ -164,7 +164,7 @@ function analyzeExamples(sourceFiles: string[], baseDir: string): AnalyzedExampl
             // Pick up source shared with other examples via relative imports (e.g. a data
             // file kept as a single source of truth), so it's included in the generated
             // StackBlitz project. Kept separate from `files` so it's not shown as a tab of
-            // its own in the docs source viewer.
+            // its own in the docs source viewer, except `l10n.ts`.
             example.localImportFiles.push(...resolveLocalImportFiles(baseDir, packagePath, example.files));
 
             // Ensure referenced files actually exist in the example.
