@@ -1,0 +1,81 @@
+diff --git a/lib/dir.js b/lib/dir.js
+index 04846eb8a6e2210553723480142a81fbe7a78cbf..afcdcbb3f25bc407cefc0029b354f71c1cc10b18 100644
+--- a/lib/dir.js
++++ b/lib/dir.js
+@@ -1,4 +1,5 @@
+ const { resolve } = require('node:path')
++const { Readable } = require('node:stream')
+ const packlist = require('npm-packlist')
+ const runScript = require('@npmcli/run-script')
+ const tar = require('tar')
+@@ -78,8 +79,11 @@ class DirFetcher extends Fetcher {
+         }
+         return packlist(this.tree, { path: this.resolved, prefix, workspaces })
+       })
+-      .then(files => tar.c(tarCreateOptions(this.package), files)
+-        .on('error', er => stream.emit('error', er)).pipe(stream))
++      .then(files => {
++        const source = Readable.fromWeb(tar.c(tarCreateOptions(this.package), files))
++        source.on('error', er => stream.emit('error', er))
++        source.pipe(stream)
++      })
+       .catch(er => stream.emit('error', er))
+     return stream
+   }
+diff --git a/lib/fetcher.js b/lib/fetcher.js
+index 8324f46f1f30783c5740a32e989f12b6d8542f87..6b5d803c351b0da40d10b88c8a8d7fe26b6a5eba 100644
+--- a/lib/fetcher.js
++++ b/lib/fetcher.js
+@@ -381,28 +381,22 @@ class FetcherBase {
+     return this.#toFile(dest)
+   }
+ 
+-  #extract (dest, tarball) {
+-    const extractor = tar.x(this.#tarxOptions({ cwd: dest }))
+-    const p = new Promise((resolve, reject) => {
+-      extractor.on('end', () => {
+-        resolve({
+-          resolved: this.resolved,
+-          integrity: this.integrity && String(this.integrity),
+-          from: this.from,
+-        })
++  async #extract (dest, tarball) {
++    try {
++      await tar.x({
++        ...this.#tarxOptions({ cwd: dest }),
++        input: tarball,
+       })
+-
+-      extractor.on('error', er => {
+-        log.warn('tar', er.message)
+-        log.silly('tar', er)
+-        reject(er)
+-      })
+-
+-      tarball.on('error', er => reject(er))
+-    })
+-
+-    tarball.pipe(extractor)
+-    return p
++    } catch (er) {
++      log.warn('tar', er.message)
++      log.silly('tar', er)
++      throw er
++    }
++    return {
++      resolved: this.resolved,
++      integrity: this.integrity && String(this.integrity),
++      from: this.from,
++    }
+   }
+ 
+   // always ensure that entries are at least as permissive as our configured
+@@ -422,7 +416,7 @@ class FetcherBase {
+     const sawIgnores = new Set()
+     return {
+       cwd,
+-      noChmod: true,
++      chmod: false,
+       noMtime: true,
+       filter: (name, entry) => {
+         if (/Link$/.test(entry.type)) {
