@@ -232,4 +232,41 @@ test.describe('KbqAppSwitcherModule', () => {
             await expect(listItem(page).first()).toBeVisible();
         });
     });
+
+    test.describe('iconless group header', () => {
+        test('keeps the toggle arrow strictly before the group title without overlapping on hover and focus', async ({
+            page
+        }) => {
+            await page.goto('/E2eAppSwitcherIconlessGroup');
+            await page.getByTestId('e2eAppSwitcherIconlessGroup').getByRole('button').click();
+            await expect(overlay(page)).toBeVisible();
+
+            const header = overlay(page).locator('.kbq-app-switcher-list-item[aria-expanded]').first();
+            const toggle = header.locator('.kbq-app-switcher-list-item__toggle');
+            const name = header.locator('.kbq-app-switcher-list-item__name');
+
+            const assertToggleBeforeName = async () => {
+                await expect(toggle).toBeVisible();
+                await expect(name).toBeVisible();
+
+                const toggleBox = await toggle.boundingBox();
+                const nameBox = await name.boundingBox();
+
+                expect(toggleBox).not.toBeNull();
+                expect(nameBox).not.toBeNull();
+                expect(toggleBox!.width).toBeGreaterThan(0);
+                expect(nameBox!.width).toBeGreaterThan(0);
+                expect(toggleBox!.x + toggleBox!.width).toBeLessThanOrEqual(nameBox!.x);
+            };
+
+            await header.hover();
+            await expect.poll(() => header.evaluate((el) => el.matches(':hover'))).toBe(true);
+            await assertToggleBeforeName();
+
+            await page.mouse.move(0, 0);
+            await page.keyboard.press('Home');
+            await expect(header).toHaveClass(/cdk-keyboard-focused/);
+            await assertToggleBeforeName();
+        });
+    });
 });
