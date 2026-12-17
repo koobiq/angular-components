@@ -35,6 +35,16 @@ export class KbqMarkdownService {
                 element.classList.add(`${CLASS_PREFIX}__${name}`);
             }
 
+            // CSS :only-child ignores text nodes around an inline image.
+            if (
+                name === 'img' &&
+                element.parentElement?.localName === 'p' &&
+                element.parentElement.childElementCount === 1 &&
+                element.parentElement.textContent?.trim()
+            ) {
+                element.classList.add(`${CLASS_PREFIX}__img_inline`);
+            }
+
             if (name === 'pre' && !element.hasAttribute('tabindex')) {
                 element.setAttribute('tabindex', '0');
             }

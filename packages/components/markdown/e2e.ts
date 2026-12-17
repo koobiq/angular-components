@@ -291,6 +291,44 @@ https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article
 export class E2eMarkdownPreparedHtml {}
 
 @Component({
+    selector: 'e2e-markdown-block-spacing',
+    imports: [KbqMarkdown],
+    template: `
+        @for (size of sizes; track size) {
+            <div [attr.data-testid]="size">
+                @for (article of articles; track article) {
+                    <kbq-markdown data-testid="edges" [size]="size" [markdownText]="article" />
+                }
+                <kbq-markdown data-testid="code" [size]="size" [markdownText]="codeAndImages" />
+                <kbq-markdown data-testid="group" [size]="size" [markdownText]="group" />
+                <kbq-markdown data-testid="inline" [size]="size" [markdownText]="inline" />
+            </div>
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class E2eMarkdownBlockSpacing {
+    private readonly src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+    private readonly image = `![Example](${this.src})`;
+    private readonly figure = `<img alt="Example" src="${this.src}">`;
+    private readonly code = '~~~text\nCode\n~~~';
+    private readonly images = [
+        this.image,
+        `<figure>${this.figure}</figure>`,
+        `${this.image}\n*Caption*`,
+        `<figure>${this.figure}<figcaption>Caption</figcaption></figure>`
+    ];
+
+    protected readonly sizes = ['normal', 'big'] as const;
+    protected readonly articles = [...this.images, this.code, '> Quote'].map((block) =>
+        [block, 'Before', block, 'After', block].join('\n\n')
+    );
+    protected readonly codeAndImages = [this.code, ...this.images.flatMap((image) => [image, this.code])].join('\n\n');
+    protected readonly group = ['Before', '> Quote', `${this.image}\n*Caption*`, this.code, 'After'].join('\n\n');
+    protected readonly inline = `Before ${this.image} after`;
+}
+
+@Component({
     selector: 'e2e-markdown-nested-articles',
     imports: [KbqMarkdown],
     template: `

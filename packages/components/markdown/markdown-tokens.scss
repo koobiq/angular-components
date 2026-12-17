@@ -77,8 +77,8 @@
 
     --kbq-markdown-heading-pair-gap: 4px;
     --kbq-markdown-internal-h5-pair-gap: var(--kbq-markdown-heading-pair-gap);
-    --kbq-markdown-internal-block-gap: initial;
-    --kbq-markdown-internal-adjacent-image-display: inline;
+    // Between two solid edges, include the whitespace that line boxes add between paragraphs.
+    --kbq-markdown-internal-block-gap: var(--kbq-size-xl);
 
     /* THEME TOKENS */
     --kbq-markdown-bg: transparent;
@@ -120,13 +120,8 @@
     &.kbq-markdown_size_big {
         --kbq-markdown-internal-h5-pair-gap: 6px;
         --kbq-markdown-internal-block-gap: var(--kbq-size-xxl);
-        --kbq-markdown-internal-adjacent-image-display: block;
         --kbq-markdown-p-size-margin-top: var(--kbq-size-m);
         --kbq-markdown-p-size-margin-bottom: var(--kbq-size-m);
-        --kbq-markdown-code-size-multiline-margin-top: var(--kbq-size-xl);
-        --kbq-markdown-code-size-multiline-margin-bottom: var(--kbq-size-xl);
-        --kbq-markdown-blockquote-size-margin-top: var(--kbq-size-xl);
-        --kbq-markdown-blockquote-size-margin-bottom: var(--kbq-size-xl);
         --kbq-markdown-blockquote-size-padding: var(--kbq-size-m) var(--kbq-size-l);
         --kbq-markdown-table-cell-padding-block: var(--kbq-size-s);
         --kbq-markdown-table-header-padding-end: 10px;

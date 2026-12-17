@@ -42,6 +42,103 @@ test.describe('KbqMarkdown', () => {
         }
     });
 
+    test('spaces images, code and quotes consistently next to paragraphs and article edges', async ({ page }) => {
+        await page.goto('/E2eMarkdownBlockSpacing');
+
+        for (const [size, imageGap, captionGap] of [
+            ['normal', 16, 12],
+            ['big', 20, 16]
+        ] as const) {
+            const articles = page.getByTestId(size).getByTestId('edges');
+
+            await expect(articles).toHaveCount(6);
+            await expect(page.getByTestId(size).getByTestId('inline').locator('img')).toHaveCSS('display', 'inline');
+
+            for (const article of await articles.all()) {
+                const hasImage = (await article.locator('img').count()) > 0;
+                const hasCaption = (await article.locator('em, figcaption').count()) > 0;
+                const spacing = await article.evaluate((host) => {
+                    const [first, before, middle, after, last] = host.querySelector('.kbq-markdown__output')!.children;
+                    const top = (block: Element) => (block.querySelector('img') ?? block).getBoundingClientRect().top;
+                    const bottom = (block: Element) =>
+                        (block.querySelector('em, figcaption, img:only-child') ?? block).getBoundingClientRect().bottom;
+
+                    return {
+                        edges: [
+                            top(first) - host.getBoundingClientRect().top,
+                            host.getBoundingClientRect().bottom - bottom(last)
+                        ],
+                        above: [
+                            top(middle) - before.getBoundingClientRect().bottom,
+                            top(last) - after.getBoundingClientRect().bottom
+                        ],
+                        below: [
+                            before.getBoundingClientRect().top - bottom(first),
+                            after.getBoundingClientRect().top - bottom(middle)
+                        ]
+                    };
+                });
+
+                expect.soft(spacing.edges).toEqual([0, 0]);
+                expect.soft(spacing.above).toEqual(hasImage ? [imageGap, imageGap] : [16, 16]);
+                expect.soft(spacing.below).toEqual(hasCaption ? [captionGap, captionGap] : [16, 16]);
+            }
+        }
+    });
+
+    test('spaces a group of blocks between paragraphs', async ({ page }) => {
+        await page.goto('/E2eMarkdownBlockSpacing');
+
+        for (const size of ['normal', 'big']) {
+            const group = page.getByTestId(size).getByTestId('group');
+            const gaps = await group
+                .locator('.kbq-markdown__output > *')
+                .evaluateAll((blocks) =>
+                    blocks
+                        .slice(1)
+                        .map(
+                            (block, index) =>
+                                block.getBoundingClientRect().top - blocks[index].getBoundingClientRect().bottom
+                        )
+                );
+
+            expect(gaps).toEqual(size === 'big' ? [20, 24, 20, 20] : [16, 20, 16, 16]);
+        }
+    });
+
+    test('matches the visual paragraph gap between code and images', async ({ page }) => {
+        await page.goto('/E2eMarkdownBlockSpacing');
+
+        for (const [size, gap, afterCaption] of [
+            ['normal', 20, 16],
+            ['big', 24, 20]
+        ] as const) {
+            const images = page.getByTestId(size).getByTestId('code').locator('img');
+
+            await expect(images).toHaveCount(4);
+
+            for (const image of await images.all()) {
+                const spacing = await image.evaluate((img) => {
+                    const block = img.parentElement!;
+                    const caption = block.querySelector('em, figcaption');
+
+                    return {
+                        above:
+                            img.getBoundingClientRect().top -
+                            block.previousElementSibling!.getBoundingClientRect().bottom,
+                        below:
+                            block.nextElementSibling!.getBoundingClientRect().top -
+                            (caption ?? img).getBoundingClientRect().bottom,
+                        hasCaption: !!caption
+                    };
+                });
+
+                expect.soft(spacing.above).toBe(gap);
+                expect.soft(spacing.below).toBe(spacing.hasCaption ? afterCaption : gap);
+            }
+        }
+    });
+
     test('isolates nested article spacing and visited link states', async ({ page }) => {
         await page.goto('/E2eMarkdownNestedArticles');
         await expect(page.getByTestId('nested-big').locator('a')).toHaveCount(2);
@@ -63,7 +160,7 @@ test.describe('KbqMarkdown', () => {
         });
 
         for (const [id, gap, pair, visited] of [
-            ['nested-normal', '16px', '4px', false],
+            ['nested-normal', '20px', '4px', false],
             ['nested-big', '24px', '6px', true]
         ] as const) {
             const article = page.getByTestId(id);
@@ -141,7 +238,7 @@ test.describe('KbqMarkdown', () => {
             await page.goto('/E2eMarkdownArticleBlocks');
 
             for (const [size, padding, gap, pair, inlineHeight] of [
-                ['normal', '4px', '16px', '4px', '16px'],
+                ['normal', '4px', '20px', '4px', '16px'],
                 ['big', '8px', '24px', '6px', '20px']
             ]) {
                 const article = page.getByTestId(size);
