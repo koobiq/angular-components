@@ -108,7 +108,7 @@
         "conventional-changelog-angular": "^9.4.0",
         "conventional-changelog-writer": "^9.3.0",
         "country-flag-icons": "^1.6.20",
-        "cspell": "^10.5.2",
+        "cspell": "^10.7.0",
         "dotenv": "^16.6.1",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.1.9",
