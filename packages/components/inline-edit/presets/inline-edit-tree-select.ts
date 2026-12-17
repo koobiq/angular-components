@@ -212,11 +212,12 @@ export class KbqInlineEditTreeSelect extends KbqInlineEditPresetDirective implem
             }
         });
 
-        this.registerView(
-            () => current() as KbqInlineEditValue,
-            (value) => control.setValue(value),
-            { compare: sameTreeSelection, enter: 'modifier' }
-        );
+        this.registerView({
+            read: () => current() as KbqInlineEditValue,
+            write: (value) => control.setValue(value),
+            compare: sameTreeSelection,
+            enter: 'modifier'
+        });
     }
 
     /** Value to restore when Escape cancels an edit. Arrays are copied so later edits do not alias it. */

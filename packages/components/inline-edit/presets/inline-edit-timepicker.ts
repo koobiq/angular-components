@@ -84,9 +84,9 @@ export class KbqInlineEditTimepicker extends KbqInlineEditPresetDirective implem
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
 
-        this.registerView(
-            () => current() as KbqInlineEditValue,
-            (value) => control.setValue(value)
-        );
+        this.registerView({
+            read: () => current() as KbqInlineEditValue,
+            write: (value) => control.setValue(value)
+        });
     }
 }

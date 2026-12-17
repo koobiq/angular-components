@@ -13,12 +13,7 @@ import {
     type Type
 } from '@angular/core';
 import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
-import {
-    KbqInlineEdit,
-    type KbqInlineEditPresetOptions,
-    type KbqInlineEditValue,
-    type KbqInlineEditViewContext
-} from '../inline-edit';
+import { KbqInlineEdit, type KbqInlineEditPresetOptions, type KbqInlineEditViewContext } from '../inline-edit';
 import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
 
 /** Placeholder and empty label a preset view template reads. */
@@ -72,19 +67,13 @@ export abstract class KbqInlineEditPresetDirective<TState extends KbqInlineEditV
         });
     }
 
-    protected registerView(
-        read: () => KbqInlineEditValue,
-        write: (value: KbqInlineEditValue) => void,
-        options?: KbqInlineEditPresetOptions
-    ): void {
+    protected registerView(options: KbqInlineEditPresetOptions): void {
         this.viewRef.changeDetectorRef.detectChanges();
 
-        const preset = {
-            template: this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
-            read,
-            write
-        };
-        const release = this.inlineEdit.registerPreset(preset, options);
+        const release = this.inlineEdit.registerPreset(
+            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+            options
+        );
 
         this.destroyRef.onDestroy(release);
     }

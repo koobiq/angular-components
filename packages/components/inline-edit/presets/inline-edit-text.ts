@@ -78,9 +78,9 @@ export class KbqInlineEditText extends KbqInlineEditPresetDirective implements O
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
 
-        this.registerView(
-            () => (typeof current() === 'string' ? current() : ''),
-            (value) => control.setValue(value)
-        );
+        this.registerView({
+            read: () => (typeof current() === 'string' ? current() : ''),
+            write: (value) => control.setValue(value)
+        });
     }
 }

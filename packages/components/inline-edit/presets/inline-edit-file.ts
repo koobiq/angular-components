@@ -125,10 +125,10 @@ export class KbqInlineEditFile extends KbqInlineEditPresetDirective implements O
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value ?? null));
 
-        this.registerView(
-            () => (current() ?? null) as KbqInlineEditValue,
-            (value) => control.setValue(value == null ? null : (value as File | KbqFileItem)),
-            { compare: sameFile }
-        );
+        this.registerView({
+            read: () => (current() ?? null) as KbqInlineEditValue,
+            write: (value) => control.setValue(value == null ? null : (value as File | KbqFileItem)),
+            compare: sameFile
+        });
     }
 }

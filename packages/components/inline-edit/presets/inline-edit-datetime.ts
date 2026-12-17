@@ -91,9 +91,9 @@ export class KbqInlineEditDateTime extends KbqInlineEditPresetDirective implemen
                 rememberIdle();
             });
 
-        this.registerView(
-            () => current() as KbqInlineEditValue,
-            (value) => {
+        this.registerView({
+            read: () => current() as KbqInlineEditValue,
+            write: (value) => {
                 if (value == null) {
                     dateControl.setValue(idle.date);
                     timeControl.setValue(idle.time);
@@ -104,11 +104,9 @@ export class KbqInlineEditDateTime extends KbqInlineEditPresetDirective implemen
                 dateControl.setValue(value);
                 timeControl.setValue(value);
             },
-            {
-                compare: (left, right) => this.sameInstant(left, right),
-                incomplete: () => dateControl.value == null || timeControl.value == null
-            }
-        );
+            compare: (left, right) => this.sameInstant(left, right),
+            incomplete: () => dateControl.value == null || timeControl.value == null
+        });
     }
 
     private sameInstant(left: unknown, right: unknown): boolean {

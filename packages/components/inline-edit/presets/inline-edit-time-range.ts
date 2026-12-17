@@ -176,10 +176,11 @@ export class KbqInlineEditTimeRange extends KbqInlineEditPresetDirective impleme
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
         (this.state as KbqInlineEditTimeRangeViewState).attach(this.timeRangeService, this.localeConfiguration);
 
-        this.registerView(
-            () => current() as KbqInlineEditValue,
-            (value) => control.setValue(value),
-            { compare: sameRange, enter: 'modifier' }
-        );
+        this.registerView({
+            read: () => current() as KbqInlineEditValue,
+            write: (value) => control.setValue(value),
+            compare: sameRange,
+            enter: 'modifier'
+        });
     }
 }

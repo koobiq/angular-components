@@ -115,10 +115,11 @@ export class KbqInlineEditTagList extends KbqInlineEditPresetDirective implement
                 this.inlineEdit.commit();
             });
 
-        this.registerView(
-            () => current() as KbqInlineEditValue,
-            (value) => control.setValue(Array.isArray(value) ? value : []),
-            { compare: sameTags, enter: 'modifier' }
-        );
+        this.registerView({
+            read: () => current() as KbqInlineEditValue,
+            write: (value) => control.setValue(Array.isArray(value) ? value : []),
+            compare: sameTags,
+            enter: 'modifier'
+        });
     }
 }

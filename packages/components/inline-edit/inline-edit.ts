@@ -209,13 +209,9 @@ export interface KbqInlineEditViewContext {
     $implicit: KbqInlineEditValue | undefined;
 }
 
-export interface KbqInlineEditPreset {
-    template: TemplateRef<KbqInlineEditViewContext>;
+export interface KbqInlineEditPresetOptions {
     read: () => KbqInlineEditValue;
     write: (value: KbqInlineEditValue) => void;
-}
-
-export interface KbqInlineEditPresetOptions {
     compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
     incomplete?: () => boolean;
     /** `save` commits on Enter, `modifier` only with Ctrl/Cmd, `ignore` never. */
@@ -643,20 +639,20 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
      *
      * @docs-private
      */
-    registerPreset(preset: KbqInlineEditPreset, options?: KbqInlineEditPresetOptions): () => void {
+    registerPreset(template: TemplateRef<KbqInlineEditViewContext>, options: KbqInlineEditPresetOptions): () => void {
         const token = {};
 
         this.presetToken = token;
-        this.registeredView.set(preset.template);
-        this.presetRead.set(preset.read);
-        this.presetWrite.set(preset.write);
+        this.registeredView.set(template);
+        this.presetRead.set(options.read);
+        this.presetWrite.set(options.write);
         this.presetCompare.set(
-            options?.compare
+            options.compare
                 ? (left, right) => options.compare!(left as KbqInlineEditValue, right as KbqInlineEditValue)
                 : null
         );
-        this.presetIncomplete.set(options?.incomplete ?? null);
-        this.presetEnter.set(options?.enter ?? 'save');
+        this.presetIncomplete.set(options.incomplete ?? null);
+        this.presetEnter.set(options.enter ?? 'save');
 
         return () => {
             if (this.presetToken !== token) return;

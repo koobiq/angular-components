@@ -129,12 +129,10 @@ export class KbqInlineEditSelect extends KbqInlineEditPresetDirective implements
 
         this.destroyRef.onDestroy(() => selection.unsubscribe());
 
-        this.registerView(
-            () => current(),
-            (value) => control.setValue(value),
-            {
-                compare: (left, right) => runCompareWith(this.select.compareWith(), left, right)
-            }
-        );
+        this.registerView({
+            read: () => current(),
+            write: (value) => control.setValue(value),
+            compare: (left, right) => runCompareWith(this.select.compareWith(), left, right)
+        });
     }
 }

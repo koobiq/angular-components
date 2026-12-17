@@ -99,12 +99,10 @@ export class KbqInlineEditTimezone extends KbqInlineEditPresetDirective implemen
 
         this.destroyRef.onDestroy(() => selection.unsubscribe());
 
-        this.registerView(
-            () => current() as KbqInlineEditValue,
-            (value) => control.setValue(value),
-            {
-                compare: (left, right) => runCompareWith(this.timezoneSelect.compareWith(), left, right)
-            }
-        );
+        this.registerView({
+            read: () => current() as KbqInlineEditValue,
+            write: (value) => control.setValue(value),
+            compare: (left, right) => runCompareWith(this.timezoneSelect.compareWith(), left, right)
+        });
     }
 }

@@ -85,7 +85,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected readonly overlayWidth: i0.WritableSignal<string | number>;
     protected readonly placements: typeof PopUpPlacements;
     readonly registeredView: i0.WritableSignal<TemplateRef<KbqInlineEditViewContext> | null>;
-    registerPreset(preset: KbqInlineEditPreset, options?: KbqInlineEditPresetOptions): () => void;
+    registerPreset(template: TemplateRef<KbqInlineEditViewContext>, options: KbqInlineEditPresetOptions): () => void;
     retrySave(): void;
     rollback(): void;
     protected save($event?: Event): void;
@@ -198,22 +198,16 @@ export class KbqInlineEditPlaceholder {
 }
 
 // @public (undocumented)
-export interface KbqInlineEditPreset {
-    // (undocumented)
-    read: () => KbqInlineEditValue;
-    // (undocumented)
-    template: TemplateRef<KbqInlineEditViewContext>;
-    // (undocumented)
-    write: (value: KbqInlineEditValue) => void;
-}
-
-// @public (undocumented)
 export interface KbqInlineEditPresetOptions {
     // (undocumented)
     compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
     enter?: KbqInlineEditEnter;
     // (undocumented)
     incomplete?: () => boolean;
+    // (undocumented)
+    read: () => KbqInlineEditValue;
+    // (undocumented)
+    write: (value: KbqInlineEditValue) => void;
 }
 
 // @public

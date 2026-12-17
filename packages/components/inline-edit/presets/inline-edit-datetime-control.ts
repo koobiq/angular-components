@@ -81,9 +81,9 @@ export class KbqInlineEditDatetimeControl extends KbqInlineEditPresetDirective i
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
 
-        this.registerView(
-            () => current(),
-            (value) => control.setValue(value)
-        );
+        this.registerView({
+            read: () => current(),
+            write: (value) => control.setValue(value)
+        });
     }
 }
