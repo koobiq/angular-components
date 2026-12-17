@@ -163,8 +163,14 @@ If a server or content management system (CMS) returns an article as HTML, it ca
 
 The global stylesheet can override CSS variables and properties of individual elements.
 
+In this example, the first-level heading gets smaller when the article is narrower than 480 px. The `@container` query uses the named container `kbq-markdown` that the component creates with `size="big"`.
+
+```html
+<kbq-markdown class="article" size="big" [markdownText]="article" />
+```
+
 ```css
-.article {
+.article.kbq-markdown {
     --kbq-markdown-h1-font-size: 32px;
     --kbq-markdown-h1-line-height: 40px;
 }

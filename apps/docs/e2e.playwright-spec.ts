@@ -162,6 +162,7 @@ test('prepared Markdown examples switch between Normal and Big', async ({ page }
             'markdown-link',
             'markdown-image',
             'markdown-table',
+            'markdown-table-edge',
             'markdown-hot-keys'
         ],
         examples: ['markdown-headers-combinations', 'markdown-article']
@@ -193,7 +194,7 @@ test('Markdown underlines the text of links in headings and next to inline code'
     await waitForHydration(page);
 
     const example = page.locator('markdown-link-example');
-    const heading = example.getByRole('heading', { name: 'Что такое полный перебор' });
+    const heading = example.getByRole('heading', { name: 'Что такое полный перебор', level: 5 });
     const suffix = heading.getByRole('link', { name: 'полный перебор', exact: true });
     const mixed = example.getByRole('link', { name: 'Атака brute-force', exact: true });
 

@@ -131,7 +131,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
                   ...files.map((file) => ({
                       ...file,
                       content:
-                          translations && typeof translations === 'object'
+                          file.language === 'TS' && translations && typeof translations === 'object'
                               ? docsLocalizeExampleSource(file.content, translations)
                               : file.content
                   }))
@@ -253,40 +253,22 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             });
     }
 
-    /**
-     * Fetches the example files and, when present, `l10n.ts` from local imports,
-     * then orders the tabs by `preferredExampleFileOrder` and assigns them to `files`.
-     */
+    /** Fetches the files for the source tabs in the viewer. */
     private generateExampleTabs() {
         const exampleData = this.exampleData();
 
         if (!exampleData) return;
 
         const docsContentPath = `docs-content/examples-source/${exampleData.packagePath}`;
+        const { localImportFiles } = exampleData;
 
-        const includeLocalFiles = this.showMarkdownSource();
-        const fileNames = includeLocalFiles
-            ? [
-                  ...new Set([
-                      ...exampleData.files,
-                      ...(exampleData.localImportFiles ?? []).filter(
-                          (file) => file !== l10nImportFileName && !file.endsWith('/i18n/index.ts')
-                      )
-                  ])
-              ]
-            : [...exampleData.files];
-
-        if (
-            !includeLocalFiles &&
-            exampleData.localImportFiles.includes(l10nImportFileName) &&
-            !fileNames.includes(l10nImportFileName)
-        ) {
-            fileNames.push(l10nImportFileName);
-        }
-
-        const observables = fileNames.map((fileName) => {
+        // Markdown examples inline the active translation in TS and can show local styles.
+        const tabImports = this.showMarkdownSource()
+            ? localImportFiles.filter((file) => file !== l10nImportFileName && !file.endsWith('/i18n/index.ts'))
+            : localImportFiles.filter((file) => file === l10nImportFileName);
+        const sourceFileNames = new Set([...exampleData.files, ...tabImports]);
+        const observables = Array.from(sourceFileNames, (fileName) => {
             const importPath = docsNormalizePath(`${docsContentPath}/${fileName}`);
-
             const file$ = this.fetchCode(importPath).pipe(map((content) => this.toExampleFileData(fileName, content)));
 
             // A failed l10n fetch must not blank the example's own HTML/TS/CSS tabs.

@@ -324,21 +324,16 @@ export function compilePage(
     const renderExample = (element: MdxJsxFlowElement): string => {
         if (element.children.length > 0) return fail(element, '<Example> does not take content');
 
-        const [attribute, ...rest] = element.attributes;
+        const id = element.attributes.find((item) => item.type === 'mdxJsxAttribute' && item.name === 'id')?.value;
+        const source = element.attributes.find((item) => item.type === 'mdxJsxAttribute' && item.name === 'source');
 
         if (
-            attribute?.type !== 'mdxJsxAttribute' ||
-            attribute.name !== 'id' ||
-            typeof attribute.value !== 'string' ||
-            rest.some(
-                (item) => item.type !== 'mdxJsxAttribute' || item.name !== 'source' || item.value !== 'markdown'
-            ) ||
-            rest.length > 1
+            typeof id !== 'string' ||
+            (source && source.value !== 'markdown') ||
+            element.attributes.length !== (source ? 2 : 1)
         ) {
             return fail(element, '<Example> takes a string id and an optional source="markdown" attribute');
         }
-
-        const id = attribute.value;
 
         const example = Object.hasOwn(examples, id) ? examples[id] : undefined;
 
@@ -348,7 +343,7 @@ export function compilePage(
 
         if (!pageExamples.includes(example)) pageExamples.push(example);
 
-        return `<docs-live-example-viewer example="${escapeText(id)}" [component]="examples.${example.componentName}"${rest.length ? ' [showMarkdownSource]="true"' : ''} />`;
+        return `<docs-live-example-viewer example="${escapeText(id)}" [component]="examples.${example.componentName}"${source ? ' [showMarkdownSource]="true"' : ''} />`;
     };
 
     /** An HTML element written in the page, with the classes of the documentation typography. */

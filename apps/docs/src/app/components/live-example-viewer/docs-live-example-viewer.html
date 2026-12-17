@@ -78,6 +78,6 @@
     </div>
 </div>
 
-@if (isSourceShown() && files.length > 0) {
+@if (isSourceShown() && codeFiles().length > 0) {
     <kbq-code-block [files]="codeFiles()" [filled]="true" [lineNumbers]="true" />
 }

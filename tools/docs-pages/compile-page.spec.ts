@@ -287,20 +287,29 @@ describe(compilePage.name, () => {
         expect(compile('<Example id="alert-overview" source="markdown" />').template).toBe(
             '<docs-live-example-viewer example="alert-overview" [component]="examples.AlertOverviewExample" [showMarkdownSource]="true" />'
         );
+        expect(compile('<Example source="markdown" id="alert-overview" />').template).toBe(
+            compile('<Example id="alert-overview" source="markdown" />').template
+        );
         expect(compile('<Example id="alert-overview" />').template).not.toContain('showMarkdownSource');
     });
 
     it.each([
-        [
-            'an example without an id',
-            '<Example />',
+        '<Example />',
+        '<Example id="alert-overview" id="alert-overview" />',
+        '<Example source="markdown" id="alert-overview" source="markdown" />',
+        '<Example id={value} />',
+        '<Example id="alert-overview" source={value} />',
+        '<Example source="html" id="alert-overview" />',
+        '<Example source="markdown" />',
+        '<Example id="alert-overview" open />',
+        '<Example {...props} id="alert-overview" />'
+    ])('rejects invalid attributes in %s', (source) => {
+        expect(() => compile(source)).toThrow(
             '<Example> takes a string id and an optional source="markdown" attribute'
-        ],
-        [
-            'an example with other attributes',
-            '<Example id="alert-status" open />',
-            '<Example> takes a string id and an optional source="markdown" attribute'
-        ],
+        );
+    });
+
+    it.each([
         [
             'an example with content',
             '<Example id="alert-status">\n  Text\n</Example>',

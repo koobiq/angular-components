@@ -163,8 +163,14 @@ export class Article {
 
 В глобальных стилях приложения можно переопределить CSS-переменные и свойства отдельных элементов.
 
+В этом примере при ширине статьи меньше 480 px уменьшается заголовок первого уровня. Для запроса `@container` используется именованный контейнер `kbq-markdown`, который компонент создаёт при `size="big"`.
+
+```html
+<kbq-markdown class="article" size="big" [markdownText]="article" />
+```
+
 ```css
-.article {
+.article.kbq-markdown {
     --kbq-markdown-h1-font-size: 32px;
     --kbq-markdown-h1-line-height: 40px;
 }

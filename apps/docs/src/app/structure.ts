@@ -816,7 +816,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'markdown',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-12-30')
+                    isUpdated: expiresAt('2027-01-01')
                 },
                 {
                     id: DocsStructureItemId.Modal,

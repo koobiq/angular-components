@@ -66,6 +66,7 @@ import { KbqNativeScrollbar } from '@koobiq/components/scrollbar';
             scroll-margin-top: 16px;
         }
         .dev-scroll-comparison-panel {
+            box-sizing: border-box;
             padding: 24px;
             border: 1px solid var(--kbq-line-contrast-less);
         }
