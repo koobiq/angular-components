@@ -2,6 +2,8 @@ export * from './inline-edit';
 export * from './module';
 export * from './presets/inline-edit-date';
 export * from './presets/inline-edit-datetime';
+export * from './presets/inline-edit-datetime-control';
+export * from './presets/inline-edit-file';
 export * from './presets/inline-edit-locale';
 export * from './presets/inline-edit-select';
 export * from './presets/inline-edit-tag-list';

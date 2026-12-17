@@ -52,7 +52,7 @@ import { TRANSLATIONS } from './l10n';
             </kbq-inline-edit>
         </div>
 
-        <kbq-dl class="example__section" [vertical]="false">
+        <kbq-dl class="example-priority" [vertical]="false">
             <kbq-dt>{{ t().priority }}</kbq-dt>
             <kbq-dd>
                 <kbq-inline-edit #priorityInlineEdit="kbqInlineEdit">
@@ -83,6 +83,15 @@ import { TRANSLATIONS } from './l10n';
     styles: `
         .example__section {
             width: 200px;
+        }
+
+        .example-priority {
+            grid-template-columns: auto 200px;
+            width: max-content;
+        }
+
+        .example-priority > .kbq-dd {
+            grid-column: 2;
         }
 
         .kbq-dt {

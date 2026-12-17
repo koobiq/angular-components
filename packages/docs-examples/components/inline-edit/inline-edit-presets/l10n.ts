@@ -9,12 +9,15 @@ export interface ExampleTranslation {
     multiple: string;
     date: string;
     dateTime: string;
+    dateTimeCombined: string;
     treeSelect: string;
+    treeSelectMultiple: string;
     timezone: string;
     tags: string;
     tagAutocomplete: string;
     time: string;
     timeRange: string;
+    file: string;
     editor: string;
     reader: string;
 }
@@ -28,12 +31,15 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         multiple: 'Несколько значений',
         date: 'Дата',
         dateTime: 'Дата и время',
+        dateTimeCombined: 'Дата и время, единое поле',
         treeSelect: 'Иерархический список',
+        treeSelectMultiple: 'Иерархический список, несколько значений',
         timezone: 'Часовой пояс',
         tags: 'Теги',
         tagAutocomplete: 'Теги с подсказками',
         time: 'Время',
         timeRange: 'Период',
+        file: 'Файл',
         editor: 'Редактор',
         reader: 'Читатель'
     },
@@ -45,12 +51,15 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         multiple: 'Multiple select',
         date: 'Date',
         dateTime: 'Date and time',
+        dateTimeCombined: 'Combined date and time',
         treeSelect: 'Tree select',
+        treeSelectMultiple: 'Tree select, multiple',
         timezone: 'Timezone',
         tags: 'Tags',
         tagAutocomplete: 'Tags with suggestions',
         time: 'Time',
         timeRange: 'Time range',
+        file: 'File',
         editor: 'Editor',
         reader: 'Reader'
     }

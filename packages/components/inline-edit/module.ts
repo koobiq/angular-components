@@ -2,6 +2,8 @@ import { NgModule } from '@angular/core';
 import { KbqInlineEdit, KbqInlineEditMenu, KbqInlineEditPlaceholder, KbqInlineEditViewMode } from './inline-edit';
 import { KbqInlineEditDate } from './presets/inline-edit-date';
 import { KbqInlineEditDateTime } from './presets/inline-edit-datetime';
+import { KbqInlineEditDatetimeControl } from './presets/inline-edit-datetime-control';
+import { KbqInlineEditFile } from './presets/inline-edit-file';
 import { KbqInlineEditSelect } from './presets/inline-edit-select';
 import { KbqInlineEditTagList } from './presets/inline-edit-tag-list';
 import { KbqInlineEditText } from './presets/inline-edit-text';
@@ -21,6 +23,8 @@ const COMPONENTS = [
     KbqInlineEditSelect,
     KbqInlineEditDate,
     KbqInlineEditDateTime,
+    KbqInlineEditDatetimeControl,
+    KbqInlineEditFile,
     KbqInlineEditTagList,
     KbqInlineEditTreeSelect,
     KbqInlineEditTimezone,

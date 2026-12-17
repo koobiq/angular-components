@@ -6,8 +6,10 @@ import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import { KbqAutocompleteModule, type KbqAutocompleteSelectedEvent } from '@koobiq/components/autocomplete';
 import { DateAdapter, DateFormatter, KBQ_DATE_LOCALE, KbqOption } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
+import { KbqDatetime } from '@koobiq/components/datetime';
 import { KbqDd, KbqDl, KbqDt } from '@koobiq/components/dl';
-import { KbqFormField, KbqSuffix } from '@koobiq/components/form-field';
+import { type KbqFileItem, KbqSingleFileUploadComponent } from '@koobiq/components/file-upload';
+import { KbqFieldset, KbqFieldsetItem, KbqFormField, KbqSuffix } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
 import { KbqInput } from '@koobiq/components/input';
@@ -23,6 +25,37 @@ import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
 const TAG_OPTIONS = ['Alpha', 'Beta', 'Gamma'];
+
+const TREE_SELECT_DATA = {
+    docs: 'app',
+    src: {
+        cdk: {
+            a11ly: {
+                'aria describer': {
+                    'aria-describer': 'ts',
+                    'aria-reference': 'ts'
+                },
+                'focus monitor': {
+                    'focus-monitor': 'ts'
+                }
+            }
+        },
+        documentation: {
+            source: '',
+            tools: ''
+        },
+        mosaic: {
+            autocomplete: '',
+            button: '',
+            index: 'ts'
+        }
+    },
+    scripts: {
+        deploy: {
+            'publish-docs': 'sh'
+        }
+    }
+};
 
 const TIMEZONES: KbqTimezoneZone[] = [
     {
@@ -69,7 +102,11 @@ const TIMEZONES: KbqTimezoneZone[] = [
         KbqTagsModule,
         KbqAutocompleteModule,
         KbqIconModule,
-        KbqTimeRangeModule
+        KbqTimeRangeModule,
+        KbqFieldset,
+        KbqFieldsetItem,
+        KbqDatetime,
+        KbqSingleFileUploadComponent
     ],
     template: `
         <form [formGroup]="form">
@@ -85,7 +122,7 @@ const TIMEZONES: KbqTimezoneZone[] = [
 
                 <kbq-dt class="example-presets__textarea-label">{{ t().textarea }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit>
+                    <kbq-inline-edit showActions>
                         <kbq-form-field>
                             <textarea
                                 kbqTextarea
@@ -135,17 +172,31 @@ const TIMEZONES: KbqTimezoneZone[] = [
                 <kbq-dd>
                     <kbq-inline-edit>
                         <ng-container kbqInlineEditDateTime>
-                            <div class="kbq-inline-edit-datetime__fields">
-                                <kbq-form-field class="kbq-inline-edit-datetime__date">
+                            <kbq-fieldset class="example-presets__datetime-fieldset">
+                                <kbq-form-field kbqFieldsetItem class="kbq-inline-edit-datetime__date">
                                     <input [formControl]="form.controls.whenDate" [kbqDatepicker]="whenPicker" />
                                     <kbq-datepicker-toggle-icon kbqSuffix [for]="whenPicker" />
                                     <kbq-datepicker #whenPicker />
                                 </kbq-form-field>
-                                <kbq-form-field class="kbq-inline-edit-datetime__time">
+                                <kbq-form-field kbqFieldsetItem class="kbq-inline-edit-datetime__time">
                                     <input kbqTimepicker [formControl]="form.controls.whenTime" />
                                 </kbq-form-field>
-                            </div>
+                            </kbq-fieldset>
                         </ng-container>
+                    </kbq-inline-edit>
+                </kbq-dd>
+
+                <kbq-dt>{{ t().dateTimeCombined }}</kbq-dt>
+                <kbq-dd>
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <kbq-datetime
+                                #combinedDatetime
+                                kbqInlineEditDatetime
+                                [formControl]="form.controls.dateTimeCombined"
+                            />
+                            <kbq-datepicker-toggle-icon kbqSuffix [for]="combinedDatetime.datepicker()" />
+                        </kbq-form-field>
                     </kbq-inline-edit>
                 </kbq-dd>
 
@@ -156,6 +207,43 @@ const TIMEZONES: KbqTimezoneZone[] = [
                             <kbq-tree-select kbqInlineEditTreeSelect [formControl]="form.controls.treeSelect">
                                 <kbq-tree-selection [dataSource]="treeData" [treeControl]="treeControl">
                                     <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                                        {{ treeControl.getViewValue(node) }}
+                                    </kbq-tree-option>
+
+                                    <kbq-tree-option *kbqTreeNodeDef="let node; when: hasTreeChild" kbqTreeNodePadding>
+                                        <i
+                                            kbq-icon="kbq-chevron-down-s_16"
+                                            kbqTreeNodeToggle
+                                            [style.transform]="treeControl.isExpanded(node) ? '' : 'rotate(-90deg)'"
+                                        ></i>
+                                        {{ treeControl.getViewValue(node) }}
+                                    </kbq-tree-option>
+                                </kbq-tree-selection>
+                            </kbq-tree-select>
+                        </kbq-form-field>
+                    </kbq-inline-edit>
+                </kbq-dd>
+
+                <kbq-dt>{{ t().treeSelectMultiple }}</kbq-dt>
+                <kbq-dd>
+                    <kbq-inline-edit>
+                        <kbq-form-field>
+                            <kbq-tree-select
+                                multiple
+                                kbqInlineEditTreeSelect
+                                [formControl]="form.controls.treeSelectMultiple"
+                            >
+                                <kbq-tree-selection [dataSource]="treeData" [treeControl]="treeControl">
+                                    <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                                        {{ treeControl.getViewValue(node) }}
+                                    </kbq-tree-option>
+
+                                    <kbq-tree-option *kbqTreeNodeDef="let node; when: hasTreeChild" kbqTreeNodePadding>
+                                        <i
+                                            kbq-icon="kbq-chevron-down-s_16"
+                                            kbqTreeNodeToggle
+                                            [style.transform]="treeControl.isExpanded(node) ? '' : 'rotate(-90deg)'"
+                                        ></i>
                                         {{ treeControl.getViewValue(node) }}
                                     </kbq-tree-option>
                                 </kbq-tree-selection>
@@ -265,6 +353,15 @@ const TIMEZONES: KbqTimezoneZone[] = [
                         />
                     </kbq-inline-edit>
                 </kbq-dd>
+
+                <kbq-dt>{{ t().file }}</kbq-dt>
+                <kbq-dd>
+                    <kbq-inline-edit>
+                        <kbq-single-file-upload kbqInlineEditFile [formControl]="form.controls.file">
+                            <i kbq-icon="kbq-file-o_16"></i>
+                        </kbq-single-file-upload>
+                    </kbq-inline-edit>
+                </kbq-dd>
             </kbq-dl>
         </form>
     `,
@@ -283,6 +380,10 @@ const TIMEZONES: KbqTimezoneZone[] = [
         .example-presets__textarea-label {
             padding-top: var(--kbq-size-xs);
             align-items: flex-start;
+        }
+
+        .example-presets__datetime-fieldset {
+            width: 100%;
         }
     `,
     providers: [
@@ -309,24 +410,30 @@ export class InlineEditPresetsExample {
         date: new FormControl<DateTime | null>(null),
         whenDate: new FormControl<DateTime | null>(null),
         whenTime: new FormControl<DateTime | null>(null),
-        treeSelect: new FormControl<string | null>('Alpha'),
+        dateTimeCombined: new FormControl<DateTime | null>(null),
+        treeSelect: new FormControl<string | null>('focus-monitor'),
+        treeSelectMultiple: new FormControl<string[]>(['aria-describer', 'focus-monitor'], { nonNullable: true }),
         timezone: new FormControl('Europe/Moscow'),
         tags: new FormControl<string[]>(['Alpha'], { nonNullable: true }),
         tagAutocomplete: new FormControl<string[]>(['Beta'], { nonNullable: true }),
         time: new FormControl<DateTime | null>(null),
-        timeRange: new FormControl<KbqTimeRangeRange>({ type: 'allTime' }, { nonNullable: true })
+        timeRange: new FormControl<KbqTimeRangeRange>({ type: 'allTime' }, { nonNullable: true }),
+        file: new FormControl<KbqFileItem | null>(null)
     });
 
     constructor() {
         const when = this.adapter.createDateTime(2026, 5, 15, 14, 30, 0, 0);
 
-        this.treeData.data = buildFileTree({ Alpha: 'file', Beta: 'file' }, 0);
+        this.treeData.data = buildFileTree(TREE_SELECT_DATA, 0);
         this.form.controls.textarea.setValue(this.t().textareaValue);
         this.form.controls.date.setValue(this.adapter.createDate(2026, 5, 15));
         this.form.controls.whenDate.setValue(when);
         this.form.controls.whenTime.setValue(when);
+        this.form.controls.dateTimeCombined.setValue(when);
         this.form.controls.time.setValue(when);
     }
+
+    protected readonly hasTreeChild = (_: number, node: FileFlatNode) => node.expandable;
 
     protected addTag(control: FormControl<string[]>, { value, input }: KbqTagInputEvent): void {
         const next = value?.trim();

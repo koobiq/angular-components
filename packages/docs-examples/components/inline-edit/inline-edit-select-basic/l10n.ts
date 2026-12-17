@@ -13,7 +13,7 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         status: 'Статус',
         statuses: ['Открыт', 'В работе', 'Решён', 'Закрыт'],
-        severities: ['Критическая', 'Высокая', 'Средняя', 'Низкая'],
+        severities: ['Критический', 'Высокий', 'Средний', 'Низкий'],
         priority: 'Приоритет',
         notSpecified: 'Не указано'
     },

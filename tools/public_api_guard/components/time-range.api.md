@@ -97,6 +97,7 @@ export class KbqTimeRange<T> implements ControlValueAccessor, OnInit {
     onTouch: () => void;
     // (undocumented)
     onVisibleChange(isVisible: boolean): void;
+    openPopover(): void;
     readonly optionTemplate: _angular_core.InputSignal<TemplateRef<KbqTimeRangeOptionContext> | undefined>;
     protected readonly popoverSize = PopUpSizes.Medium;
     protected readonly popupPlacement = PopUpPlacements.BottomLeft;

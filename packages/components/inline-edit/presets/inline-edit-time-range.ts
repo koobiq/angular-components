@@ -13,6 +13,7 @@ import {
     type Signal,
     signal,
     type TemplateRef,
+    untracked,
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,6 +21,7 @@ import { NgControl } from '@angular/forms';
 import { KbqLocaleOverridesDirective, type KbqTimeRangeLocaleConfiguration } from '@koobiq/components/core';
 import {
     KBQ_TIME_RANGE_LOCALE_CONFIGURATION,
+    KbqTimeRange,
     type KbqTimeRangeRange,
     KbqTimeRangeService
 } from '@koobiq/components/time-range';
@@ -143,6 +145,7 @@ const sameRange = (left: KbqInlineEditValue, right: KbqInlineEditValue): boolean
 })
 export class KbqInlineEditTimeRange implements OnInit {
     private readonly inlineEdit = inject(KbqInlineEdit);
+    private readonly timeRange = inject(KbqTimeRange, { self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
     private readonly timeRangeService = inject(KbqTimeRangeService);
     private readonly destroyRef = inject(DestroyRef);
@@ -175,6 +178,18 @@ export class KbqInlineEditTimeRange implements OnInit {
             this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.localeConfiguration().title.placeholder);
         });
+
+        effect((onCleanup) => {
+            if (this.inlineEdit.mode() !== 'edit') return;
+
+            const openTimer = setTimeout(() => {
+                if (this.destroyRef.destroyed || this.inlineEdit.mode() !== 'edit') return;
+
+                untracked(() => this.timeRange.openPopover());
+            });
+
+            onCleanup(() => clearTimeout(openTimer));
+        });
     }
 
     ngOnInit(): void {
@@ -191,7 +206,7 @@ export class KbqInlineEditTimeRange implements OnInit {
             this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(value),
-            { compare: sameRange }
+            { compare: sameRange, enter: 'modifier' }
         );
 
         this.destroyRef.onDestroy(release);

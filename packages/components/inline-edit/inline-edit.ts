@@ -102,6 +102,19 @@ const VALIDATION_TOOLTIP_SCROLL_TIMEOUT = 800;
 const ENTER_ACTIVATED_SELECTORS =
     'button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]';
 
+/**
+ * How a preset treats Enter. `save` commits, `modifier` commits only on Ctrl or Cmd+Enter, `ignore` never commits.
+ * Textarea keeps the `modifier` rule in the default, because it is not a preset.
+ */
+type KbqInlineEditEnter = 'save' | 'modifier' | 'ignore';
+
+/** Default Enter rule when the consumer did not pass `canSaveOnEnter`. */
+const defaultCanSaveOnEnter = (event: KeyboardEvent): boolean => {
+    if (isElement(event.target) && event.target.closest(ENTER_ACTIVATED_SELECTORS)) return false;
+
+    return hasModifierKey(event, 'ctrlKey', 'metaKey') || !(event.target instanceof HTMLTextAreaElement);
+};
+
 /** Delay before the save progress state appears, so a fast response causes no flicker. */
 export const kbqInlineEditSaveProgressDelay = 100;
 
@@ -333,13 +346,11 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         inject(KBQ_INLINE_EDIT_SAVE_ERROR_HANDLER, { optional: true })
     );
 
-    /** Customizable function that checks if saving on enter available. */
-    readonly canSaveOnEnter = input((event: KeyboardEvent): boolean => {
-        // A control that runs its own action on Enter would otherwise fire it and save at the same time.
-        if (isElement(event.target) && event.target.closest(ENTER_ACTIVATED_SELECTORS)) return false;
-
-        return hasModifierKey(event, 'ctrlKey', 'metaKey') || !(event.target instanceof HTMLTextAreaElement);
-    });
+    /**
+     * Whether Enter saves. The default leaves buttons and a textarea alone, and follows the preset `enter` policy.
+     * Pass a function to replace that decision.
+     */
+    readonly canSaveOnEnter = input(defaultCanSaveOnEnter);
 
     /**
      * CSS selectors for elements in view mode that should handle clicks instead of opening edit mode.
@@ -486,6 +497,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** Keeps Edit Mode open when a preset value is not ready to save, without touching form validators. */
     private readonly presetIncomplete = signal<(() => boolean) | null>(null);
+    private readonly presetEnter = signal<KbqInlineEditEnter>('save');
     private presetToken: object | null = null;
     private readonly displayedValueState = signal<KbqInlineEditValue | undefined>(undefined);
 
@@ -625,6 +637,8 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         options?: {
             compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
             incomplete?: () => boolean;
+            /** `save` commits on Enter, `modifier` only with Ctrl/Cmd, `ignore` never. */
+            enter?: KbqInlineEditEnter;
         }
     ): () => void {
         const token = {};
@@ -639,6 +653,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
                 : null
         );
         this.presetIncomplete.set(options?.incomplete ?? null);
+        this.presetEnter.set(options?.enter ?? 'save');
 
         return () => {
             if (this.presetToken !== token) return;
@@ -649,6 +664,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             this.presetWrite.set(null);
             this.presetCompare.set(null);
             this.presetIncomplete.set(null);
+            this.presetEnter.set('save');
         };
     }
 
@@ -1049,6 +1065,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // overlay layer, such as a modal, has handled them. A key spent in the panel cancels nothing more.
         if (event.defaultPrevented) return;
 
+        // A pending validator has not accepted the draft. Escape would discard it before that result arrives.
+        if (this.isPending() || this.isSaving()) {
+            event.preventDefault();
+
+            return;
+        }
+
         event.preventDefault();
         this.cancel();
     }
@@ -1063,7 +1086,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
                 break;
             }
             case 'Enter': {
-                if (canSaveOnEnter(event)) {
+                // Popovers and panels render in a separate overlay; the control handles Enter there.
+                if (this.isEventInNestedControlOverlay(event.target)) break;
+
+                const saves =
+                    canSaveOnEnter === defaultCanSaveOnEnter ? this.presetAllowsEnter(event) : canSaveOnEnter(event);
+
+                if (saves) {
                     event.preventDefault();
                     this.defer(() => this.save(event));
                 }
@@ -1116,6 +1145,8 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             $event.preventDefault();
             $event.stopPropagation();
         }
+
+        if (this.isEventInNestedControlOverlay($event.target)) return;
 
         this.save($event);
     }
@@ -1263,6 +1294,39 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     private detectInteractiveContent(viewContent: HTMLElement, selectors: string[]): void {
         this.hasInteractiveContent.set(!!selectors.length && !!viewContent.querySelector(selectors.join(',')));
+    }
+
+    /**
+     * Whether the event landed in an overlay opened from a control still inside the edit overlay — autocomplete,
+     * select, tree-select, datepicker, and the like — rather than in a genuine outside click.
+     */
+    private isEventInNestedControlOverlay(eventTarget: EventTarget | null): boolean {
+        if (!isElement(eventTarget) || !this.isEditMode()) return false;
+
+        const editOverlayRef = this.overlayDir()?.overlayRef;
+        const editPane = editOverlayRef?.overlayElement;
+        const pane = eventTarget.closest('.cdk-overlay-pane');
+
+        if (!pane || pane === editPane) return false;
+
+        const host = this.elementRef.nativeElement;
+        const layer = pane.closest('.cdk-overlay-container.kbq-overlay-layer');
+
+        // `overlayLayers.adopt` keeps panels spawned inside the host in a scoped container under it.
+        if (layer && host.contains(layer)) return true;
+
+        return false;
+    }
+
+    /** Default Enter handling: buttons and textarea first, then the policy the preset registered. */
+    private presetAllowsEnter(event: KeyboardEvent): boolean {
+        if (!defaultCanSaveOnEnter(event)) return false;
+
+        if (this.presetEnter() === 'ignore') return false;
+
+        if (this.presetEnter() === 'modifier') return hasModifierKey(event, 'ctrlKey', 'metaKey');
+
+        return true;
     }
 
     private isInteractiveElement(target: EventTarget | null): boolean {

@@ -1,4 +1,7 @@
+import { hasModifierKey } from '@angular/cdk/keycodes';
+import { DOCUMENT } from '@angular/common';
 import {
+    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     type ComponentRef,
@@ -12,10 +15,12 @@ import {
     type OnInit,
     signal,
     type TemplateRef,
+    untracked,
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
+import { fromEvent } from 'rxjs';
 import { KbqBadge } from '@koobiq/components/badge';
 import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqTreeSelect } from '@koobiq/components/tree-select';
@@ -57,6 +62,16 @@ class KbqInlineEditTreeSelectViewState {
         }));
     }
 }
+
+const sameTreeSelection = (left: KbqInlineEditValue, right: KbqInlineEditValue): boolean => {
+    if (Array.isArray(left) || Array.isArray(right)) {
+        if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+
+        return left.every((item, index) => item === right[index]);
+    }
+
+    return Object.is(left, right);
+};
 
 /** Default View Mode of `kbqInlineEditTreeSelect`. Not a preset: the directive creates it only to hold the template. */
 @Component({
@@ -106,9 +121,19 @@ export class KbqInlineEditTreeSelect implements OnInit {
         'inlineEdit',
         KBQ_INLINE_EDIT_LOCALE_CONFIGURATION
     );
+    private readonly document = inject(DOCUMENT);
 
     private readonly state = new KbqInlineEditTreeSelectViewState();
     private viewRef: ComponentRef<KbqInlineEditTreeSelectView> | null = null;
+
+    /** Escape closes the tree panel only. Committing that close would save the arrow-highlighted node. */
+    private panelClosedByEscape = false;
+
+    /** Control value at the moment edit mode opened. Arrows write through `autoSelect` before Escape. */
+    private valueAtEditStart: unknown;
+
+    /** Edit mode ended on its own. The panel close that follows must not commit. */
+    private leavingEdit = false;
 
     constructor() {
         this.viewRef = createComponent(KbqInlineEditTreeSelectView, {
@@ -124,6 +149,37 @@ export class KbqInlineEditTreeSelect implements OnInit {
             this.state.empty.set(this.locale().empty);
             this.state.placeholder.set(this.treeSelect.placeholder() ?? '');
         });
+
+        // Arrow keys are routed to the tree only while the panel is open (`panelKeydownHandler`). Open once per
+        // edit session after the inline-edit overlay has projected the control; inline-edit also calls `open()`, but
+        // that can run before the tree is ready to attach its panel.
+        effect((onCleanup) => {
+            if (this.inlineEdit.mode() !== 'edit') {
+                this.leavingEdit = true;
+
+                if (this.treeSelect.panelOpen) {
+                    this.treeSelect.close();
+                }
+
+                return;
+            }
+
+            this.leavingEdit = false;
+            this.valueAtEditStart = this.openedValue();
+
+            const renderRef = afterNextRender(
+                () => {
+                    untracked(() => {
+                        if (this.inlineEdit.mode() !== 'edit' || this.treeSelect.panelOpen) return;
+
+                        this.treeSelect.open();
+                    });
+                },
+                { injector: this.injector }
+            );
+
+            onCleanup(() => renderRef.destroy());
+        });
     }
 
     ngOnInit(): void {
@@ -137,18 +193,63 @@ export class KbqInlineEditTreeSelect implements OnInit {
         this.state.attach(this.treeSelect);
         this.viewRef.changeDetectorRef.detectChanges();
 
-        const selection = this.treeSelect.selectionChange.subscribe(() => {
-            if (!this.treeSelect.multiSelection) this.inlineEdit.commit();
-        });
+        // Single select writes the active node on ArrowUp/ArrowDown (`autoSelect`). Committing that
+        // `selectionChange` closed edit mode on the first arrow, so the tree never received the next one.
+        // The choice is confirmed when the panel closes (Enter or a click). Escape cancels the edit: the
+        // tree panel swallows the key, so the inline edit would otherwise keep the arrow-written value.
+        fromEvent<KeyboardEvent>(this.document, 'keydown', { capture: true })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event) => {
+                if (this.inlineEdit.mode() !== 'edit') return;
 
-        this.destroyRef.onDestroy(() => selection.unsubscribe());
+                // The tree panel is a nested overlay, so inline edit ignores Enter that lands there.
+                // Ctrl/Cmd+Enter still saves, the same way a textarea does, and does not confirm the highlighted node.
+                if (event.key === 'Enter' && hasModifierKey(event, 'ctrlKey', 'metaKey')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.inlineEdit.commit();
+
+                    return;
+                }
+
+                if (event.key !== 'Escape' || !this.treeSelect.panelOpen) return;
+
+                this.panelClosedByEscape = true;
+                event.preventDefault();
+                event.stopPropagation();
+                control.setValue(this.valueAtEditStart);
+                this.inlineEdit.mode.set('view');
+            });
+
+        this.treeSelect.openedChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((open) => {
+            if (open || this.treeSelect.multiSelection) return;
+
+            if (this.panelClosedByEscape || this.leavingEdit) {
+                this.panelClosedByEscape = false;
+                this.leavingEdit = false;
+
+                return;
+            }
+
+            if (this.inlineEdit.mode() === 'edit') {
+                this.inlineEdit.commit();
+            }
+        });
 
         const release = this.inlineEdit.registerPreset(
             this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
             () => current() as KbqInlineEditValue,
-            (value) => control.setValue(value)
+            (value) => control.setValue(value),
+            { compare: sameTreeSelection, enter: 'modifier' }
         );
 
         this.destroyRef.onDestroy(release);
+    }
+
+    /** Value to restore when Escape cancels an edit. Arrays are copied so later edits do not alias it. */
+    private openedValue(): unknown {
+        const value = this.ngControl?.control?.value;
+
+        return Array.isArray(value) ? [...value] : value;
     }
 }

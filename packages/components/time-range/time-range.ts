@@ -15,6 +15,7 @@ import {
     signal,
     type TemplateRef,
     untracked,
+    viewChild,
     ViewEncapsulation,
     type WritableSignal
 } from '@angular/core';
@@ -31,7 +32,7 @@ import {
     PopUpSizes,
     ruRULocaleData
 } from '@koobiq/components/core';
-import { KbqPopoverModule, type KbqPopoverTrigger } from '@koobiq/components/popover';
+import { KbqPopoverModule, KbqPopoverTrigger } from '@koobiq/components/popover';
 import { KbqTimeRangeService } from './time-range.service';
 import { KbqTimeRangeEditor } from './time-range-editor';
 import { KbqTimeRangeEditorBridge } from './time-range-editor-bridge';
@@ -164,6 +165,9 @@ export class KbqTimeRange<T> implements ControlValueAccessor, OnInit {
     /** Emits the corrected value when the provided one could not be used as is. */
     readonly valueCorrected = output<KbqTimeRangeRange>();
 
+    /** Popover trigger on the title. Inline edit opens the editor through this when edit mode starts. */
+    private readonly popoverTrigger = viewChild(KbqPopoverTrigger);
+
     private readonly disabledState = signal(false);
 
     /**
@@ -227,6 +231,13 @@ export class KbqTimeRange<T> implements ControlValueAccessor, OnInit {
     ngOnInit(): void {
         // call again on init, so input signals values will be correct
         this.writeValue(this.ngControl?.value ?? null);
+    }
+
+    /** Opens the range editor popover without a user gesture. @docs-private */
+    openPopover(): void {
+        if (this.disabled()) return;
+
+        this.popoverTrigger()?.show(0);
     }
 
     /** Implemented as part of ControlValueAccessor */

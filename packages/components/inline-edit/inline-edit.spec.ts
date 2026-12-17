@@ -244,6 +244,81 @@ describe('KbqInlineEdit', () => {
         expect(spyFn).toHaveBeenCalled();
     });
 
+    describe('preset controls in edit mode', () => {
+        it('should leave Enter to a tag input instead of saving', async () => {
+            const fixture = setup(TestWithTagInputInEdit);
+            const { componentInstance } = fixture;
+            const inlineEditDebugElement = getInlineEditDebugElement(fixture.debugElement);
+
+            inlineEditDebugElement.nativeElement.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const tagInput = document.querySelector<HTMLInputElement>('input.kbq-tag-input');
+
+            expect(tagInput).toBeTruthy();
+
+            tagInput!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+            await fixture.whenStable();
+
+            expect(componentInstance.saved).not.toHaveBeenCalled();
+            expect(inlineEditDebugElement.classes['kbq-inline-edit_edit']).toBe(true);
+        });
+
+        it('should save on Cmd+Enter or Ctrl+Enter from a tag input', async () => {
+            const fixture = setup(TestWithTagInputInEdit);
+            const { componentInstance } = fixture;
+            const inlineEditDebugElement = getInlineEditDebugElement(fixture.debugElement);
+
+            inlineEditDebugElement.nativeElement.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const tagInput = document.querySelector<HTMLInputElement>('input.kbq-tag-input');
+
+            expect(tagInput).toBeTruthy();
+
+            tagInput!.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true })
+            );
+            await fixture.whenStable();
+
+            expect(componentInstance.saved).toHaveBeenCalledTimes(1);
+
+            inlineEditDebugElement.nativeElement.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            document
+                .querySelector<HTMLInputElement>('input.kbq-tag-input')!
+                .dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })
+                );
+            await fixture.whenStable();
+
+            expect(componentInstance.saved).toHaveBeenCalledTimes(2);
+        });
+
+        it('should not save when the interaction lands in a nested select panel', async () => {
+            const fixture = setup(TestWithSelect);
+            const { componentInstance, debugElement } = fixture;
+            const inlineEditDebugElement = getInlineEditDebugElement(debugElement);
+            const update = vi.spyOn(componentInstance, 'update');
+
+            inlineEditDebugElement.nativeElement.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const option = document.querySelector<HTMLElement>(`${componentCssClasses.selectPanel} kbq-option`)!;
+
+            option.click();
+            fixture.detectChanges();
+
+            expect(update).not.toHaveBeenCalled();
+            expect(inlineEditDebugElement.classes['kbq-inline-edit_edit']).toBe(true);
+        });
+    });
+
     it('should emit saved event on save button click', () => {
         const fixture = setup(TestComponent);
         const { componentInstance, debugElement } = fixture;
@@ -2698,6 +2773,36 @@ describe('KbqInlineEdit', () => {
             expect(show).toHaveBeenCalled();
         });
 
+        it('should ignore Escape while an async validator is pending', async () => {
+            vi.useFakeTimers();
+
+            const fixture = setup(AsyncValidationHost);
+            const edit = inlineEditOf(fixture);
+
+            await openEditMode(fixture);
+            fixture.componentInstance.set('taken');
+            await commitWithEnter(fixture);
+
+            const input = getOverlayElement()!.querySelector('input')!;
+
+            dispatchKeyboardEvent(input, 'keydown', ESCAPE, input, 'Escape');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('edit');
+            expect(fixture.componentInstance.control.value).toBe('taken');
+
+            await vi.advanceTimersByTimeAsync(1000);
+            fixture.detectChanges();
+
+            dispatchKeyboardEvent(input, 'keydown', ESCAPE, input, 'Escape');
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(edit.mode()).toBe('view');
+            expect(fixture.componentInstance.control.value).toBe('Alpha');
+        });
+
         it('should publish the value once an async validator accepts it', async () => {
             vi.useFakeTimers();
 
@@ -3861,6 +3966,25 @@ export class TestWithPickersInForm {
         time: new FormControl<DateTime | null>(DateTime.local(2024, 5, 17, 10, 30), Validators.required)
     });
     update = vi.fn();
+}
+
+@Component({
+    selector: 'name',
+    imports: [ReactiveFormsModule, KbqFormFieldModule, KbqInlineEditModule, KbqInputModule, KbqTagsModule],
+    template: `
+        <kbq-inline-edit (saved)="saved()">
+            <div kbqInlineEditViewMode>{{ control.value.join(', ') }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <kbq-tag-list #tagList kbqInlineEditTagList [formControl]="control">
+                    <input kbqInput [kbqTagInputFor]="tagList" />
+                </kbq-tag-list>
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+export class TestWithTagInputInEdit {
+    readonly control = new FormControl<string[]>([], { nonNullable: true });
+    readonly saved = vi.fn();
 }
 
 @Component({

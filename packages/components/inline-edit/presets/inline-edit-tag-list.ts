@@ -1,3 +1,5 @@
+import { hasModifierKey } from '@angular/cdk/keycodes';
+import { DOCUMENT } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -6,6 +8,7 @@ import {
     DestroyRef,
     Directive,
     effect,
+    ElementRef,
     EnvironmentInjector,
     inject,
     Injector,
@@ -16,6 +19,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
+import { fromEvent } from 'rxjs';
 import { KbqBadge } from '@koobiq/components/badge';
 import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
 import { KbqTagList } from '@koobiq/components/tags';
@@ -84,6 +88,8 @@ const sameTags = (left: KbqInlineEditValue, right: KbqInlineEditValue): boolean 
 export class KbqInlineEditTagList implements OnInit {
     private readonly inlineEdit = inject(KbqInlineEdit);
     private readonly tagList = inject(KbqTagList, { self: true });
+    private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly document = inject(DOCUMENT);
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
     private readonly destroyRef = inject(DestroyRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
@@ -122,11 +128,27 @@ export class KbqInlineEditTagList implements OnInit {
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
         this.viewRef.changeDetectorRef.detectChanges();
 
+        // Tag input stops Enter, so the overlay never sees Ctrl/Cmd+Enter. Capture runs first and saves,
+        // the same way a textarea does, without turning the shortcut into a tag separator.
+        fromEvent<KeyboardEvent>(this.document, 'keydown', { capture: true })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event) => {
+                if (this.inlineEdit.mode() !== 'edit') return;
+
+                if (event.key !== 'Enter' || !hasModifierKey(event, 'ctrlKey', 'metaKey')) return;
+
+                if (!(event.target instanceof Node) || !this.elementRef.nativeElement.contains(event.target)) return;
+
+                event.preventDefault();
+                event.stopPropagation();
+                this.inlineEdit.commit();
+            });
+
         const release = this.inlineEdit.registerPreset(
             this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
             () => current() as KbqInlineEditValue,
             (value) => control.setValue(Array.isArray(value) ? value : []),
-            { compare: sameTags }
+            { compare: sameTags, enter: 'modifier' }
         );
 
         this.destroyRef.onDestroy(release);

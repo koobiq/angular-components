@@ -86,6 +86,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     registerPreset(template: TemplateRef<KbqInlineEditViewContext>, read: () => KbqInlineEditValue, write: (value: KbqInlineEditValue) => void, options?: {
         compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
         incomplete?: () => boolean;
+        enter?: "save" | "modifier" | "ignore";
     }): () => void;
     retrySave(): void;
     rollback(): void;
@@ -140,6 +141,28 @@ export class KbqInlineEditDateTime implements AfterContentInit {
 }
 
 // @public
+export class KbqInlineEditDatetimeControl implements OnInit {
+    constructor();
+    // (undocumented)
+    ngOnInit(): void;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqInlineEditDatetimeControl, "kbq-datetime[kbqInlineEditDatetime]", never, {}, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqInlineEditDatetimeControl, never>;
+}
+
+// @public
+export class KbqInlineEditFile implements OnInit {
+    constructor();
+    // (undocumented)
+    ngOnInit(): void;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqInlineEditFile, "kbq-single-file-upload[kbqInlineEditFile]", never, {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqInlineEditFile, never>;
+}
+
+// @public
 export const kbqInlineEditLocaleConfigurationProvider: (configuration: KbqDeepPartial<KbqInlineEditLocaleConfiguration>) => Provider;
 
 // @public
@@ -161,7 +184,7 @@ export class KbqInlineEditModule {
     // (undocumented)
     static ɵinj: i0.ɵɵInjectorDeclaration<KbqInlineEditModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqInlineEditModule, never, [typeof KbqInlineEdit, typeof KbqInlineEditPlaceholder, typeof KbqInlineEditMenu, typeof KbqInlineEditViewMode, typeof KbqInlineEditText, typeof KbqInlineEditTextarea, typeof KbqInlineEditSelect, typeof KbqInlineEditDate, typeof KbqInlineEditDateTime, typeof KbqInlineEditTagList, typeof KbqInlineEditTreeSelect, typeof KbqInlineEditTimezone, typeof KbqInlineEditTimepicker, typeof KbqInlineEditTimeRange], [typeof KbqInlineEdit, typeof KbqInlineEditPlaceholder, typeof KbqInlineEditMenu, typeof KbqInlineEditViewMode, typeof KbqInlineEditText, typeof KbqInlineEditTextarea, typeof KbqInlineEditSelect, typeof KbqInlineEditDate, typeof KbqInlineEditDateTime, typeof KbqInlineEditTagList, typeof KbqInlineEditTreeSelect, typeof KbqInlineEditTimezone, typeof KbqInlineEditTimepicker, typeof KbqInlineEditTimeRange]>;
+    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqInlineEditModule, never, [typeof KbqInlineEdit, typeof KbqInlineEditPlaceholder, typeof KbqInlineEditMenu, typeof KbqInlineEditViewMode, typeof KbqInlineEditText, typeof KbqInlineEditTextarea, typeof KbqInlineEditSelect, typeof KbqInlineEditDate, typeof KbqInlineEditDateTime, typeof KbqInlineEditDatetimeControl, typeof KbqInlineEditFile, typeof KbqInlineEditTagList, typeof KbqInlineEditTreeSelect, typeof KbqInlineEditTimezone, typeof KbqInlineEditTimepicker, typeof KbqInlineEditTimeRange], [typeof KbqInlineEdit, typeof KbqInlineEditPlaceholder, typeof KbqInlineEditMenu, typeof KbqInlineEditViewMode, typeof KbqInlineEditText, typeof KbqInlineEditTextarea, typeof KbqInlineEditSelect, typeof KbqInlineEditDate, typeof KbqInlineEditDateTime, typeof KbqInlineEditDatetimeControl, typeof KbqInlineEditFile, typeof KbqInlineEditTagList, typeof KbqInlineEditTreeSelect, typeof KbqInlineEditTimezone, typeof KbqInlineEditTimepicker, typeof KbqInlineEditTimeRange]>;
 }
 
 // @public
