@@ -4,6 +4,7 @@ import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { SelectionModel } from '@angular/cdk/collections';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { Platform, _getEventTarget } from '@angular/cdk/platform';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     AfterContentInit,
@@ -351,6 +352,9 @@ export class KbqTreeSelect
     readonly customMatcher = contentChild(KbqSelectMatcher);
 
     readonly customTagTemplateRef = contentChild('kbqSelectTagContent', { read: TemplateRef });
+
+    /** Reference to the CDK virtual scroll viewport when virtual scrolling is used in the panel. */
+    readonly virtualScrollViewport = contentChild(CdkVirtualScrollViewport);
 
     readonly tree = contentChild(KbqTreeSelection);
 
@@ -830,12 +834,12 @@ export class KbqTreeSelect
                     this.scrollTop = 0;
 
                     setTimeout(() => {
+                        if (!this.panelOpen) return;
+
                         this.highlightCorrectOption();
 
-                        const search = this.search();
-
-                        if (search) {
-                            search.focus();
+                        if (this.shouldShowSearch()) {
+                            this.search()?.focus();
                         }
                     });
 
@@ -1035,7 +1039,7 @@ export class KbqTreeSelect
     open(): void {
         if (this.disabled || !this.options || this._panelOpen) return;
 
-        if (!this.options.length && !this.noOptionsMessage()) return;
+        if (!this.options.length && !this.tree()?.nodesCount && !this.noOptionsMessage()) return;
 
         // add check for form-field bounding rectangles, since it adds extra padding around the trigger
         this.triggerRect = (
@@ -1224,8 +1228,21 @@ export class KbqTreeSelect
         this.overlayDir.positionChange.pipe(take(1)).subscribe(() => {
             this.changeDetectorRef.detectChanges();
             this.setOverlayPosition();
-            // The panel itself is an `overflow: hidden` box; the option list is what scrolls.
-            this.optionsContainer()!.nativeElement.scrollTop = this.scrollTop;
+
+            const virtualViewport = this.virtualScrollViewport();
+
+            if (virtualViewport) {
+                virtualViewport.checkViewportSize();
+
+                if (this.firstSelected !== undefined) {
+                    this.tree()!.scrollToSelected();
+                } else {
+                    virtualViewport.scrollToIndex(0);
+                }
+            } else {
+                // The panel itself is an `overflow: hidden` box; the option list is what scrolls.
+                this.optionsContainer()!.nativeElement.scrollTop = this.scrollTop;
+            }
 
             this.tree()!.updateScrollSize();
             // Deliberately out of this frame — see `reanchorPanel`. A microtask still lands before paint.
@@ -1264,6 +1281,11 @@ export class KbqTreeSelect
         }
 
         return classes.filter(Boolean).join(' ');
+    }
+
+    /** Virtualized panels stay pinned to `--kbq-select-panel-size-max-height` rather than shrinking dynamically. */
+    protected override isListHeightPinnedToCap(): boolean {
+        return !!this.virtualScrollViewport();
     }
 
     focus() {
@@ -1356,7 +1378,11 @@ export class KbqTreeSelect
         // Open the select on ALT + arrow key to match the native <select>
         const tree = this.tree()!;
 
-        if (isOpenKey || ((this.multiSelection || event.altKey) && isArrowKey)) {
+        if (
+            isOpenKey ||
+            ((this.multiSelection || event.altKey) && isArrowKey) ||
+            (this.virtualScrollViewport() && (keyCode === DOWN_ARROW || keyCode === UP_ARROW))
+        ) {
             // prevents the page from scrolling down when pressing space
             event.preventDefault();
 
@@ -1371,6 +1397,12 @@ export class KbqTreeSelect
         const isArrowKey = keyCode === DOWN_ARROW || keyCode === UP_ARROW;
 
         const tree = this.tree()!;
+        const showSearch = this.shouldShowSearch();
+
+        if (tree.isVirtualScroll) {
+            tree.optionShouldHoldFocusOnBlur = showSearch;
+            tree.typeAhead = !showSearch;
+        }
 
         if ((isArrowKey && event.altKey) || keyCode === ESCAPE || keyCode === TAB) {
             // Close the select on ALT + arrow key to match the native <select>
@@ -1388,30 +1420,47 @@ export class KbqTreeSelect
 
             // LEFT_ARROW moves focus to the parent option when the active one is already collapsed,
             // so the search field has to be given the caret back, the same way the other keys do below.
-            const search = this.search();
-
-            if (search && this.shouldShowSearch()) {
-                search.focus();
+            if (showSearch) {
+                this.search()?.focus();
             }
 
             return;
         } else if (keyCode === HOME) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setFirstItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('first', { moveDomFocus: !showSearch });
+            } else {
+                this.tree()!.keyManager.setFirstItemActive();
+            }
         } else if (keyCode === END) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setLastItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('last', { moveDomFocus: !showSearch });
+            } else {
+                this.tree()!.keyManager.setLastItemActive();
+            }
         } else if (keyCode === PAGE_UP) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setPreviousPageItemActive();
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('pageUp', { moveDomFocus: !showSearch });
+            } else {
+                this.tree()!.keyManager.setPreviousPageItemActive();
+            }
         } else if (keyCode === PAGE_DOWN) {
             event.preventDefault();
 
-            this.tree()!.keyManager.setNextPageItemActive();
-        } else if ((keyCode === ENTER || keyCode === SPACE) && tree.keyManager.activeItem) {
+            if (tree.isVirtualScroll) {
+                tree.navigateVirtual('pageDown', { moveDomFocus: !showSearch });
+            } else {
+                this.tree()!.keyManager.setNextPageItemActive();
+            }
+        } else if (
+            (keyCode === ENTER || keyCode === SPACE) &&
+            (tree.keyManager.activeItem || (tree.isVirtualScroll && !this.autoSelect))
+        ) {
             event.preventDefault();
 
             if (!this.autoSelect) {
@@ -1422,6 +1471,23 @@ export class KbqTreeSelect
             }
         } else if (this.multiSelection && isSelectAll(event)) {
             this.selectAllHandler(event, this);
+        } else if (tree.isVirtualScroll && isArrowKey) {
+            event.preventDefault();
+
+            const shiftKey = hasModifierKey(event, 'shiftKey');
+            const ctrlKey = hasModifierKey(event, 'ctrlKey', 'metaKey');
+            const selectOnMove =
+                this.autoSelect || (this.multiSelection && shiftKey) ? { shiftKey, ctrlKey } : undefined;
+
+            tree.navigateVirtual(keyCode === DOWN_ARROW ? 'next' : 'previous', {
+                moveDomFocus: !showSearch,
+                origin: 'keyboard',
+                selectOnMove
+            });
+        } else if (tree.isVirtualScroll) {
+            if (!showSearch) {
+                tree.onKeyDown(event);
+            }
         } else {
             const previouslyFocusedIndex = tree.keyManager.activeItemIndex;
 
@@ -1469,11 +1535,13 @@ export class KbqTreeSelect
         // reading the tree's own authoritative node count instead of subtracting from `options.length`
         // sidesteps that race entirely, rather than risking the two going momentarily out of step.
         const optionsCount = this.tree()?.nodesCount ?? this.options.length;
+        const search = this.search();
 
         return (
-            isUndefined(this.searchMinOptionsThreshold) ||
-            !!this.search()?.value() ||
-            optionsCount >= this.searchMinOptionsThreshold
+            !!search &&
+            (isUndefined(this.searchMinOptionsThreshold) ||
+                !!search.value() ||
+                optionsCount >= this.searchMinOptionsThreshold)
         );
     }
 
@@ -1633,6 +1701,13 @@ export class KbqTreeSelect
         const tree = this.tree()!;
 
         if (!tree.keyManager) {
+            return;
+        }
+
+        if (tree.isVirtualScroll) {
+            tree.optionShouldHoldFocusOnBlur = this.shouldShowSearch();
+            tree.highlightSelectedOption();
+
             return;
         }
 

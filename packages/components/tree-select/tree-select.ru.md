@@ -58,6 +58,14 @@ Tree Select позволяет искать и выбирать одно или 
 
 <!-- example(tree-select-lazyload) -->
 
+### Виртуальный скролл
+
+Оберните `<kbq-tree-selection>` в `<cdk-virtual-scroll-viewport>` с параметром `itemSize`, равным высоте опции (по умолчанию `32`), чтобы включить виртуальный скролл для больших деревьев внутри выпадающей панели.
+
+<!-- example(tree-select-virtual-scroll) -->
+
+При включённом виртуальном скролле высота панели фиксируется по `panelMaxHeight` (`--kbq-select-panel-size-max-height`, по умолчанию 256px), чтобы оверлей не смещался при раскрытии веток и фильтрации.
+
 ### With custom footer
 
 <!-- example(tree-select-footer-overview) -->

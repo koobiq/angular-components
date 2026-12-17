@@ -58,6 +58,14 @@ Inside a non-empty search field the first press selects the text of the field; t
 
 <!-- example(tree-select-lazyload) -->
 
+### Virtual scroll
+
+Wrap `<kbq-tree-selection>` inside `<cdk-virtual-scroll-viewport>` with `itemSize` matching the option height (`32` by default) to virtualize large trees inside the dropdown panel.
+
+<!-- example(tree-select-virtual-scroll) -->
+
+When virtual scroll is enabled, the panel height stays pinned to `panelMaxHeight` (`--kbq-select-panel-size-max-height`, 256px by default) so the overlay does not jump while expanding branches or filtering.
+
 ### With custom footer
 
 <!-- example(tree-select-footer-overview) -->

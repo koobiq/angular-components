@@ -14,6 +14,7 @@ import { TreeSelectSearchSmartExample } from './tree-select-search-smart/tree-se
 import { TreeSelectSelectAllLabelExample } from './tree-select-select-all-label/tree-select-select-all-label-example';
 import { TreeSelectSelectAllExample } from './tree-select-select-all/tree-select-select-all-example';
 import { TreeSelectTwoLineOptionExample } from './tree-select-two-line-option/tree-select-two-line-option-example';
+import { TreeSelectVirtualScrollExample } from './tree-select-virtual-scroll/tree-select-virtual-scroll-example';
 import { TreeSelectWithMultilineMatcherExample } from './tree-select-with-multiline-matcher-overview/tree-select-with-multiline-matcher-example';
 
 export {
@@ -32,6 +33,7 @@ export {
     TreeSelectSelectAllExample,
     TreeSelectSelectAllLabelExample,
     TreeSelectTwoLineOptionExample,
+    TreeSelectVirtualScrollExample,
     TreeSelectWithMultilineMatcherExample
 };
 
@@ -51,7 +53,8 @@ const EXAMPLES = [
     TreeSelectCustomMatcherWithInputExample,
     TreeSelectTwoLineOptionExample,
     TreeSelectDeletedNodesExample,
-    TreeSelectHeightExample
+    TreeSelectHeightExample,
+    TreeSelectVirtualScrollExample
 ];
 
 @NgModule({
