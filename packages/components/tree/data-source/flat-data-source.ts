@@ -191,7 +191,6 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
                 map((value) => ({ type: KbqTreeDataSourceChangeTypes.Expansion, value }))
             ),
             this.treeControl.filterModel.changed.pipe(
-                filter(() => !this.updatingNode),
                 map(() => ({ type: KbqTreeDataSourceChangeTypes.Filter, value: this.treeControl.filterModel.selected }))
             ),
             this.flattenedData.pipe(
@@ -226,6 +225,10 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
      * from the nested tree. The replacement must be a new object reference, otherwise the tree differ
      * and `OnPush` views will not re-render the row.
      *
+     * Structural fields (`level`, `expandable`, children) must remain unchanged: for structural edits,
+     * reassign `data` so the flattener rebuilds the tree. While a filter is active, filter membership is
+     * not re-evaluated — re-apply the filter if the update changes fields used by the filter predicates.
+     *
      * Does not rewire `parent` back-references stored on other flattened nodes (for example, captured from
      * `transformFunction`): use `treeControl.getParents()` instead of walking `node.parent`.
      *
@@ -235,8 +238,15 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
      */
     updateNode(target: F | ((node: F) => boolean), updater: F | ((node: F) => F)): boolean {
         const current = this.flattenedData.value;
-        const index =
+        let index =
             typeof target === 'function' ? current.findIndex(target as (node: F) => boolean) : current.indexOf(target);
+
+        if (index === -1 && typeof target !== 'function' && this.treeControl.trackBy) {
+            const { trackBy } = this.treeControl;
+            const key = trackBy(target as F);
+
+            index = current.findIndex((node) => trackBy(node) === key);
+        }
 
         if (index === -1) {
             return false;
@@ -249,50 +259,29 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
         nextFlattened[index] = nextNode;
         this.treeControl.dataNodes = nextFlattened;
 
-        const previousKey = this.expansionKey(previousNode);
-        const nextKey = this.expansionKey(nextNode);
-
         if (this.treeControl.hasActiveFilter) {
-            // Suppress intermediate emissions from `connect()` so the active filter stays intact.
+            // Suppress `flattenedData` and `expansionModel` emissions so the active filter stays intact;
+            // `replaceNode` emits through `filterModel` once if the matched node is in the filtered set.
             this.updatingNode = true;
 
             try {
-                if (previousKey !== nextKey) {
-                    this.replaceExpansionKey(previousKey, nextKey);
-                    this.replacePreFilterExpansionKey(previousKey, nextKey);
-                }
-
                 this.flattenedData.next(nextFlattened);
+                this.treeControl.replaceNode(previousNode, nextNode);
             } finally {
                 this.updatingNode = false;
-            }
-
-            if (previousNode !== nextNode && this.treeControl.filterModel.isSelected(previousNode)) {
-                const nextFiltered = this.treeControl.filterModel.selected.map((node) =>
-                    node === previousNode ? nextNode : node
-                );
-
-                // `setSelection` preserves existing Set entries and appends new ones, which would move the
-                // replaced node out of depth-first order. Clearing silently first keeps the order intact.
-                this.treeControl.filterModel.clear(false);
-                this.treeControl.filterModel.select(...nextFiltered);
             }
 
             return true;
         }
 
-        if (previousKey !== nextKey) {
-            // Transfer expansion atomically while suppressing `connect()`, then emit once through `flattenedData`
-            // so the branch never flashes collapsed and its child views are kept intact. Also update
-            // `expandedItemsBeforeFiltration` in case `resetFilter()` just queued `restoreExpansionState()`.
-            this.updatingNode = true;
+        // Transfer expansion atomically while suppressing `connect()`, then emit once through `flattenedData`
+        // so the branch never flashes collapsed and its child views are kept intact.
+        this.updatingNode = true;
 
-            try {
-                this.replaceExpansionKey(previousKey, nextKey);
-                this.replacePreFilterExpansionKey(previousKey, nextKey);
-            } finally {
-                this.updatingNode = false;
-            }
+        try {
+            this.treeControl.replaceNode(previousNode, nextNode);
+        } finally {
+            this.updatingNode = false;
         }
 
         this.flattenedData.next(nextFlattened);
@@ -316,31 +305,5 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
 
     disconnect() {
         // no op
-    }
-
-    private expansionKey(node: F): K {
-        return this.treeControl.trackBy ? this.treeControl.trackBy(node) : (node as unknown as K);
-    }
-
-    private replaceExpansionKey(previousKey: K, nextKey: K): void {
-        if (!this.treeControl.expansionModel.isSelected(previousKey)) {
-            return;
-        }
-
-        this.treeControl.expansionModel.setSelection(
-            ...this.treeControl.expansionModel.selected.map((key) => (key === previousKey ? nextKey : key))
-        );
-    }
-
-    private replacePreFilterExpansionKey(previousKey: K, nextKey: K): void {
-        const index = this.treeControl.expandedItemsBeforeFiltration.indexOf(previousKey);
-
-        if (index === -1) {
-            return;
-        }
-
-        this.treeControl.expandedItemsBeforeFiltration = this.treeControl.expandedItemsBeforeFiltration.map((key) =>
-            key === previousKey ? nextKey : key
-        );
     }
 }

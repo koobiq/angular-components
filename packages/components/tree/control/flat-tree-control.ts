@@ -175,6 +175,38 @@ export class FlatTreeControl<T, K = T> extends BaseTreeControl<T, K> {
     }
 
     /**
+     * Transfers expansion, pre-filter expansion and filter state from a replaced node to its replacement.
+     * Leaves `expansionModel` untouched when both nodes resolve to the same `trackBy` key.
+     */
+    replaceNode(previousNode: T, nextNode: T): void {
+        const previousKey = this.expansionKey(previousNode);
+        const nextKey = this.expansionKey(nextNode);
+
+        if (previousKey !== nextKey) {
+            if (this.expansionModel.isSelected(previousKey)) {
+                this.expansionModel.setSelection(
+                    ...this.expansionModel.selected.map((key) => (key === previousKey ? nextKey : key))
+                );
+            }
+
+            if (this.expandedItemsBeforeFiltration.includes(previousKey)) {
+                this.expandedItemsBeforeFiltration = this.expandedItemsBeforeFiltration.map((key) =>
+                    key === previousKey ? nextKey : key
+                );
+            }
+        }
+
+        if (previousNode !== nextNode && this.filterModel.isSelected(previousNode)) {
+            const nextFiltered = this.filterModel.selected.map((node) => (node === previousNode ? nextNode : node));
+
+            // `setSelection` preserves existing Set entries and appends new ones, which would move the
+            // replaced node out of depth-first order. Clearing silently first keeps the order intact.
+            this.filterModel.clear(false);
+            this.filterModel.select(...nextFiltered);
+        }
+    }
+
+    /**
      * Filters nodes by a query and expands the ancestors of every match.
      *
      * @deprecated Use `applyFilter` instead. Will be removed in 22.0.0.

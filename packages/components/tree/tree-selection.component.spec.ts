@@ -7769,4 +7769,419 @@ describe('KbqTreeSelection node updates', () => {
         expect(draftOption.selected).toBe(false);
         expect(docsOption.descendantsPartiallySelected()).toBe(false);
     });
+
+    it.each([
+        { label: 'without trackBy', keyed: false },
+        { label: 'with trackBy', keyed: true }
+    ])('should keep the second value-sharing row selected on updateNode ($label)', async ({ keyed }) => {
+        vi.useFakeTimers();
+
+        const fixture = keyed
+            ? TestBed.createComponent(OnPushKeyedSharedValueTree)
+            : TestBed.createComponent(OnPushSharedValueTree);
+        const component = fixture.componentInstance;
+        const options = (): KbqTreeOption<SharedValueFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<SharedValueFlatNode>);
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const second = component.treeControl.dataNodes[1]!;
+
+        component.tree().selectionModel.select(second);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'b',
+            (node) => ({ ...node, icon: 'file-alert' })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const [firstOption, secondOption] = options();
+
+        expect(component.tree().selectionModel.selected).toEqual([secondOption.data!]);
+        expect(secondOption.data!.id).toBe('b');
+        expect(firstOption.selected).toBe(false);
+        expect(secondOption.selected).toBe(true);
+    });
+
+    it('should keep both value-sharing rows selected when one is updated via updateNode', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushSharedValueTree);
+        const component = fixture.componentInstance;
+
+        component.multiple = 'checkbox';
+
+        const options = (): KbqTreeOption<SharedValueFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<SharedValueFlatNode>);
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const [first, second] = component.treeControl.dataNodes;
+
+        component.tree().selectionModel.select(first!, second!);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'b',
+            (node) => ({ ...node, icon: 'file-alert' })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const [firstOption, secondOption] = options();
+
+        expect(component.tree().selectionModel.selected).toEqual([firstOption.data!, secondOption.data!]);
+        expect(firstOption.selected).toBe(true);
+        expect(secondOption.selected).toBe(true);
+    });
+
+    it.each([
+        { label: 'without trackBy', keyed: false },
+        { label: 'with trackBy', keyed: true }
+    ])('should rebind selectionModel when updateNode changes the selected node value ($label)', async ({ keyed }) => {
+        vi.useFakeTimers();
+
+        const fixture = keyed
+            ? TestBed.createComponent(OnPushKeyedTreeWithDynamicIcon)
+            : TestBed.createComponent(OnPushTreeWithDynamicIcon);
+        const component = fixture.componentInstance;
+        const options = (): KbqTreeOption<DynamicIconFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<DynamicIconFlatNode>);
+
+        // Value is `node.name`, so renaming `name` changes the node's value while keeping `id` stable.
+        component.treeControl.getValue = (node) => node.name;
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const notesNode = component.treeControl.dataNodes.find((node) => node.id === 'notes')!;
+
+        component.tree().selectionModel.select(notesNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'notes',
+            (node) => ({ ...node, name: 'Renamed' })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const renamedOption = options().find((option) => option.data?.id === 'notes')!;
+
+        expect(component.tree().selectionModel.selected).toEqual([renamedOption.data!]);
+        expect(component.tree().getSelectedValues()).toBe('Renamed');
+        expect(renamedOption.selected).toBe(true);
+
+        // Clicking the renamed option toggles it off without duplicating or leaving a stale reference.
+        component.tree().noUnselectLast = false;
+        renamedOption.selectViaInteraction(new MouseEvent('click', { ctrlKey: true }));
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(component.tree().selectionModel.selected).toEqual([]);
+        expect(renamedOption.selected).toBe(false);
+    });
+
+    it('should rebind a filtered-out selected node whose value changed before resetFilter', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushTreeWithDynamicIcon);
+        const component = fixture.componentInstance;
+
+        component.treeControl.getValue = (node) => node.name;
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const notesNode = component.treeControl.dataNodes.find((node) => node.id === 'notes')!;
+
+        component.tree().selectionModel.select(notesNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        component.treeControl.applyFilter('Draft');
+        await Promise.resolve();
+        fixture.detectChanges();
+
+        // Update the filtered-out node while it is excluded from the active filter.
+        component.dataSource.updateNode(notesNode, (node) => ({ ...node, name: 'Renamed' }));
+
+        component.treeControl.resetFilter();
+        await Promise.resolve();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const renamedNode = component.treeControl.dataNodes.find((node) => node.id === 'notes')!;
+
+        expect(component.tree().selectionModel.selected).toEqual([renamedNode]);
+        expect(component.tree().getSelectedValues()).toBe('Renamed');
+    });
+
+    it('should refresh the outlet context level when a reused trackBy row changes level', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushContextLevelTree);
+        const component = fixture.componentInstance;
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const docsNode = component.treeControl.dataNodes.find((node) => node.id === 'docs')!;
+
+        component.treeControl.expand(docsNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const notesLevelText = () => {
+            const levels = fixture.nativeElement.querySelectorAll('.node-level');
+
+            return levels[levels.length - 1]?.textContent?.trim();
+        };
+
+        expect(notesLevelText()).toBe('0');
+
+        component.dataSource.updateNode(
+            (node) => node.id === 'notes',
+            (node) => ({ ...node, level: 1 })
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(notesLevelText()).toBe('1');
+    });
+
+    it('should reconcile selectionModel when a custom DataSource assigns dataNodes after emitting', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushAssignAfterEmitTree);
+        const component = fixture.componentInstance;
+        const options = (): KbqTreeOption<DynamicIconFlatNode>[] =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqTreeOption))
+                .map((debugElement) => debugElement.componentInstance as KbqTreeOption<DynamicIconFlatNode>);
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const draftNode = component.treeControl.dataNodes.find((node) => node.id === 'draft')!;
+
+        component.tree().selectionModel.select(draftNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const rebuilt = component.treeControl.dataNodes.map((node) =>
+            node.id === 'draft' ? { ...node, icon: 'file-alert' } : { ...node }
+        );
+
+        // Emit first, assign `treeControl.dataNodes` afterwards: `renderNodeChanges` still sees the old
+        // `dataNodes`, so the microtask sync inside `scheduleCheckboxSync` must reconcile the selection.
+        component.emitBeforeAssign(rebuilt);
+        await Promise.resolve();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const [docsOption, draftOption] = options();
+        const rebuiltDraft = rebuilt.find((node) => node.id === 'draft')!;
+
+        expect(component.tree().selectionModel.selected).toEqual([rebuiltDraft]);
+        expect(component.tree().selectionModel.isSelected(draftOption.data!)).toBe(true);
+        expect(docsOption.descendantsPartiallySelected()).toBe(true);
+    });
 });
+
+interface SharedValueFlatNode {
+    id: string;
+    value: string;
+    icon: string;
+    level: number;
+    expandable: boolean;
+}
+
+const buildSharedValueData = (): SharedValueFlatNode[] => [
+    { id: 'a', value: 'jpg', icon: 'file', level: 0, expandable: false },
+    { id: 'b', value: 'jpg', icon: 'file', level: 0, expandable: false }
+];
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection [dataSource]="dataSource" [multiple]="multiple" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                <span class="node-icon">{{ node.icon }}</span>
+                <span class="node-id">{{ node.id }}</span>
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class OnPushSharedValueTree {
+    readonly tree = viewChild.required<KbqTreeSelection<SharedValueFlatNode>>(KbqTreeSelection);
+
+    multiple: 'checkbox' | false = false;
+    readonly treeControl = new FlatTreeControl<SharedValueFlatNode>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.value,
+        (node) => node.id
+    );
+    readonly dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<SharedValueFlatNode, SharedValueFlatNode>(
+            (node) => ({ ...node }),
+            (node) => node.level,
+            (node) => node.expandable,
+            () => []
+        ),
+        buildSharedValueData()
+    );
+}
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection [dataSource]="dataSource" [multiple]="multiple" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                <span class="node-icon">{{ node.icon }}</span>
+                <span class="node-id">{{ node.id }}</span>
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class OnPushKeyedSharedValueTree {
+    readonly tree = viewChild.required<KbqTreeSelection<SharedValueFlatNode, string>>(KbqTreeSelection);
+
+    multiple: 'checkbox' | false = false;
+    readonly treeControl = new FlatTreeControl<SharedValueFlatNode, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.value,
+        (node) => node.id,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<SharedValueFlatNode, SharedValueFlatNode>(
+            (node) => ({ ...node }),
+            (node) => node.level,
+            (node) => node.expandable,
+            () => []
+        ),
+        buildSharedValueData()
+    );
+}
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node; let level = level" kbqTreeNodePadding>
+                <span class="node-level">{{ level }}</span>
+                <span class="node-name">{{ node.name }}</span>
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class OnPushContextLevelTree {
+    readonly treeControl = new FlatTreeControl<DynamicIconFlatNode, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<DynamicIconNode, DynamicIconFlatNode>(
+            (node, level) => ({
+                id: node.id,
+                name: node.name,
+                icon: node.icon,
+                level,
+                expandable: !!node.children?.length
+            }),
+            (node) => node.level,
+            (node) => node.expandable,
+            (node) => node.children
+        ),
+        [
+            { id: 'docs', name: 'Documents', icon: 'folder', children: [{ id: 'draft', name: 'Draft', icon: 'file' }] },
+            { id: 'notes', name: 'Notes', icon: 'file' }
+        ]
+    );
+}
+
+@Component({
+    imports: [KbqTreeModule],
+    template: `
+        <kbq-tree-selection multiple="checkbox" [dataSource]="dataSource" [treeControl]="treeControl">
+            <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [checkboxThirdState]="true">
+                {{ node.name }}
+            </kbq-tree-option>
+        </kbq-tree-selection>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class OnPushAssignAfterEmitTree {
+    readonly tree = viewChild.required<KbqTreeSelection<DynamicIconFlatNode, string>>(KbqTreeSelection);
+
+    private readonly stream = new BehaviorSubject<DynamicIconFlatNode[]>([
+        { id: 'docs', name: 'Documents', icon: 'folder', level: 0, expandable: true },
+        { id: 'draft', name: 'Draft', icon: 'file', level: 1, expandable: false },
+        { id: 'report', name: 'Report', icon: 'file', level: 1, expandable: false }
+    ]);
+
+    readonly treeControl = new FlatTreeControl<DynamicIconFlatNode, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly dataSource: DataSource<DynamicIconFlatNode> = {
+        connect: () => this.stream.asObservable(),
+        disconnect: () => {}
+    };
+
+    constructor() {
+        this.treeControl.dataNodes = this.stream.value;
+    }
+
+    emitBeforeAssign(nodes: DynamicIconFlatNode[]): void {
+        this.stream.next(nodes);
+        this.treeControl.dataNodes = nodes;
+    }
+}

@@ -550,5 +550,93 @@ describe('KbqTreeFlatDataSource', () => {
             expect(names(emissions[emissions.length - 1]!)).toEqual(['root', 'documents', 'images', 'other']);
             expect(byName(emissions[emissions.length - 1]!, 'root')).toBe(updatedRoot);
         });
+
+        it('should resolve a stale node reference by trackBy key', () => {
+            const keyedControl = new FlatTreeControl<FlatNode, string>(
+                getLevel,
+                isExpandable,
+                getValue,
+                getValue,
+                undefined,
+                undefined,
+                undefined,
+                { trackBy: getValue }
+            );
+            const keyedDataSource = new KbqTreeFlatDataSource(keyedControl, flattener);
+
+            keyedDataSource.data = buildData();
+            keyedDataSource.connect(collectionViewer).subscribe();
+
+            const staleRoot = byName(keyedControl.dataNodes, 'root');
+
+            keyedDataSource.data = buildData();
+
+            expect(keyedDataSource.updateNode(staleRoot, (node) => ({ ...node, icon: 'folder-open' }))).toBe(true);
+            expect(byName(keyedControl.dataNodes, 'root').icon).toBe('folder-open');
+        });
+
+        it('should transfer expansion when updateNode changes the tracked key', () => {
+            const keyedControl = new FlatTreeControl<FlatNode, string>(
+                getLevel,
+                isExpandable,
+                getValue,
+                getValue,
+                undefined,
+                undefined,
+                undefined,
+                { trackBy: (node) => `${node.name}:${node.icon ?? 'default'}` }
+            );
+            const keyedDataSource = new KbqTreeFlatDataSource(keyedControl, flattener);
+            const emissions: FlatNode[][] = [];
+
+            keyedDataSource.data = buildData();
+            keyedDataSource.connect(collectionViewer).subscribe((nodes) => emissions.push(nodes));
+
+            const root = byName(keyedControl.dataNodes, 'root');
+
+            keyedControl.expand(root);
+
+            const emissionCountBefore = emissions.length;
+            const updatedRoot: FlatNode = { ...root, icon: 'alert' };
+
+            expect(keyedDataSource.updateNode(root, updatedRoot)).toBe(true);
+            expect(emissions.length).toBe(emissionCountBefore + 1);
+            expect(keyedControl.isExpanded(updatedRoot)).toBe(true);
+            expect(names(emissions[emissions.length - 1]!)).toEqual(['root', 'documents', 'images', 'other']);
+        });
+
+        it('should transfer pre-filter expansion when updateNode changes the tracked key under an active filter', async () => {
+            const keyedControl = new FlatTreeControl<FlatNode, string>(
+                getLevel,
+                isExpandable,
+                getValue,
+                getValue,
+                undefined,
+                undefined,
+                undefined,
+                { trackBy: (node) => `${node.name}:${node.icon ?? 'default'}` }
+            );
+            const keyedDataSource = new KbqTreeFlatDataSource(keyedControl, flattener);
+            const emissions: FlatNode[][] = [];
+
+            keyedDataSource.data = buildData();
+            keyedDataSource.connect(collectionViewer).subscribe((nodes) => emissions.push(nodes));
+
+            const root = byName(keyedControl.dataNodes, 'root');
+
+            keyedControl.expand(root);
+            keyedControl.applyFilter('draft');
+            await Promise.resolve();
+
+            const updatedRoot: FlatNode = { ...root, icon: 'alert' };
+
+            expect(keyedDataSource.updateNode(root, updatedRoot)).toBe(true);
+
+            keyedControl.resetFilter();
+            await Promise.resolve();
+
+            expect(keyedControl.isExpanded(updatedRoot)).toBe(true);
+            expect(names(emissions[emissions.length - 1]!)).toEqual(['root', 'documents', 'images', 'other']);
+        });
     });
 });

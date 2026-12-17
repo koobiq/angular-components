@@ -145,6 +145,7 @@ export class FlatTreeControl<T, K = T> extends BaseTreeControl<T, K> {
     isDisabled: (dataNode: T) => boolean;
     // (undocumented)
     isExpandable: (dataNode: T) => boolean;
+    replaceNode(previousNode: T, nextNode: T): void;
     resetFilter(): void;
     // (undocumented)
     setFilters(...filters: FlatTreeControlFilter<T>[]): void;
