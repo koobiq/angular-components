@@ -197,10 +197,13 @@
 /en/components/username/overview
 /en/components/username/api
 /en/other/date-formatter/overview
+/en/other/date-formatter/api
 /en/other/date-formatter/examples
 /en/other/filesize-formatter/overview
 /en/other/forms/overview
+/en/other/forms/api
 /en/other/number-formatter/overview
+/en/other/number-formatter/api
 /en/other/validation/overview
 /en/other/validation/examples
 /en/other/search-smart/overview
@@ -402,10 +405,13 @@
 /ru/components/username/overview
 /ru/components/username/api
 /ru/other/date-formatter/overview
+/ru/other/date-formatter/api
 /ru/other/date-formatter/examples
 /ru/other/filesize-formatter/overview
 /ru/other/forms/overview
+/ru/other/forms/api
 /ru/other/number-formatter/overview
+/ru/other/number-formatter/api
 /ru/other/validation/overview
 /ru/other/validation/examples
 /ru/other/search-smart/overview

@@ -98,6 +98,72 @@ describe(getApiEntryPoint.name, () => {
         expect(core.primaryExport).toBeUndefined();
     });
 
+    it('uses the parent entry point for imports while keeping type links scoped to the subpackage tab', () => {
+        const pages = new Map<string, ApiEntryPage | ExternalApiPage>([
+            ['KbqForm', { entryPoint: '@koobiq/components/forms', page: 'other/forms/api' }],
+            ['KbqFormElement', { entryPoint: '@koobiq/components/forms', page: 'other/forms/api' }],
+            ['KbqLocaleService', { entryPoint: '@koobiq/components/core', page: 'components/core/api' }]
+        ]);
+
+        const forms = getApiEntryPoint(
+            [
+                classEntry({ name: 'KbqFormsModule', entryType: EntryType.NgModule }),
+                classEntry({
+                    name: 'KbqForm',
+                    entryType: EntryType.Directive,
+                    selector: '.kbq-form',
+                    exportAs: [],
+                    members: [
+                        property({ name: 'element', type: 'KbqFormElement', description: 'Child element.' }),
+                        property({ name: 'locale', type: 'KbqLocaleService', description: 'Locale service.' })
+                    ]
+                })
+            ],
+            'components',
+            'forms',
+            pages,
+            'core'
+        );
+
+        expect(forms.path).toBe('@koobiq/components/core');
+        expect(forms.primaryExport).toBe('KbqFormsModule');
+        expect(forms.groups[0].entries[0].members?.map(({ type }) => type)).toEqual([
+            [{ text: 'KbqFormElement', link: {} }],
+            [{ text: 'KbqLocaleService', link: { page: 'components/core/api' } }]
+        ]);
+    });
+
+    it('falls back to the configured primaryExport when a subpackage declares no NgModule of its own', () => {
+        const dateFormatter = getApiEntryPoint(
+            [classEntry({ name: 'DateFormatter', entryType: EntryType.UndecoratedClass })],
+            'components',
+            'date-formatter',
+            new Map(),
+            'core',
+            'KbqFormattersModule'
+        );
+
+        expect(dateFormatter.path).toBe('@koobiq/components/core');
+        expect(dateFormatter.primaryExport).toBe('KbqFormattersModule');
+    });
+
+    it('prefers the subpackage own declared NgModule over a configured fallback primaryExport', () => {
+        const forms = getApiEntryPoint(
+            [
+                classEntry({ name: 'KbqFormsModule', entryType: EntryType.NgModule }),
+                classEntry({ name: 'KbqForm', entryType: EntryType.Directive, selector: '.kbq-form', exportAs: [] })
+            ],
+            'components',
+            'forms',
+            new Map(),
+            'core',
+            'KbqFormattersModule'
+        );
+
+        expect(forms.path).toBe('@koobiq/components/core');
+        expect(forms.primaryExport).toBe('KbqFormsModule');
+    });
+
     it('documents an entry with the reason it is deprecated, its description and its examples', () => {
         const [constant] = getEntries([
             entry({
