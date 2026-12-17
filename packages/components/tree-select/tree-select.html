@@ -125,14 +125,14 @@
             </div>
         }
 
-        <div #optionsContainer kbqScrollbarViewport class="kbq-tree-select__content">
+        <div #optionsContainer kbqScrollbarViewport class="kbq-tree-select__content" [kbqScrollbarMode]="scrollbarMode">
             @if (isEmptySearchResult) {
                 <ng-content select="[kbq-select-search-empty-result]" />
             }
 
             <ng-content select="kbq-select-no-options, [kbq-select-no-options]" />
 
-            <ng-content select="kbq-tree-selection" />
+            <ng-content select="cdk-virtual-scroll-viewport, kbq-tree-selection" />
         </div>
 
         <ng-content select="kbq-select-footer,[kbq-tree-select-footer]" />

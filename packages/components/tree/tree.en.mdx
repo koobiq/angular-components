@@ -151,3 +151,13 @@ its data source take the key type as one more parameter: `KbqTreeSelection<FileF
 The tree's own `trackBy` input, a `TrackByFunction` of the index and the node, overrides the key the rows
 are re-used by; it does not change the expansion. Without a control `trackBy` it is the only way to
 re-use the rows.
+
+### Virtual scroll
+
+Wrap `<kbq-tree>` or `<kbq-tree-selection>` directly in Angular CDK's `<cdk-virtual-scroll-viewport>` to render only the visible slice of a large flat tree. Set `itemSize` to the row height in pixels (`32` by default), give the viewport an explicit height, and add `kbqScrollbarViewport` if you want the Koobiq custom scrollbar.
+
+<Example id="tree-virtual-scroll" />
+
+Pass a `trackBy` option to `FlatTreeControl` (or `[trackBy]` on the tree) when the data source rebuilds node objects on emissions so views, selection, and focus stay stable while scrolling. Virtual scroll applies to flat trees only.
+
+Because off-screen nodes have no `<kbq-tree-option>` instance, express disabled state through `FlatTreeControl.isDisabled` so `selectAll` and `Shift`-range selection skip off-screen disabled nodes; option-level `[disabled]` and `[selectable]` inputs apply only to currently rendered rows.

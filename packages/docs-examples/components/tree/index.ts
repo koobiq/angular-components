@@ -15,6 +15,7 @@ import { TreeSelectionSeparateFromFocusExample } from './tree-selection-separate
 import { TreeStateSavingExample } from './tree-state-saving/tree-state-saving-example';
 import { TreeToggleOnClickExample } from './tree-toggle-on-click/tree-toggle-on-click-example';
 import { TreeTrackByExample } from './tree-track-by/tree-track-by-example';
+import { TreeVirtualScrollExample } from './tree-virtual-scroll/tree-virtual-scroll-example';
 
 export {
     TreeAccessRightsExample,
@@ -32,7 +33,8 @@ export {
     TreeSelectionSeparateFromFocusExample,
     TreeStateSavingExample,
     TreeToggleOnClickExample,
-    TreeTrackByExample
+    TreeTrackByExample,
+    TreeVirtualScrollExample
 };
 
 const EXAMPLES = [
@@ -51,7 +53,8 @@ const EXAMPLES = [
     TreeSelectionSeparateFromFocusExample,
     TreeStateSavingExample,
     TreeToggleOnClickExample,
-    TreeTrackByExample
+    TreeTrackByExample,
+    TreeVirtualScrollExample
 ];
 
 @NgModule({

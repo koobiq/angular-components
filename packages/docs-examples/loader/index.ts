@@ -1343,6 +1343,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectTwoLineOptionExample);
         case 'tree-select-validation':
             return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectValidationExample);
+        case 'tree-select-virtual-scroll':
+            return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectVirtualScrollExample);
         case 'tree-select-with-multiline-matcher':
             return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectWithMultilineMatcherExample);
         case 'tree-access-rights':
@@ -1377,6 +1379,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tree').then((m) => m.TreeToggleOnClickExample);
         case 'tree-track-by':
             return import('@koobiq/docs-examples/components/tree').then((m) => m.TreeTrackByExample);
+        case 'tree-virtual-scroll':
+            return import('@koobiq/docs-examples/components/tree').then((m) => m.TreeVirtualScrollExample);
         case 'username-as-link':
             return import('@koobiq/docs-examples/components/username').then((m) => m.UsernameAsLinkExample);
         case 'username-custom':

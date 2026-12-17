@@ -1,4 +1,4 @@
-import { FocusMonitor } from '@angular/cdk/a11y';
+import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { SelectionModel } from '@angular/cdk/collections';
@@ -51,7 +51,7 @@ import {
 } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { delay, filter, map, merge, type Observable, Subject, type Subscription } from 'rxjs';
+import { debounceTime, delay, filter, map, merge, type Observable, Subject, type Subscription } from 'rxjs';
 // eslint-disable-next-line rxjs-x/no-internal -- the published tree module provides the scheduler under this token
 import { AsyncScheduler } from 'rxjs/internal/scheduler/AsyncScheduler';
 import {
@@ -84,6 +84,13 @@ import { KbqTreeNodePadding } from './padding.directive';
 import { KbqTreeBase } from './tree-base';
 import { getKbqTreeSelectionOwnedMultipleError } from './tree-errors';
 import { KBQ_TREE_OPTION_PARENT_COMPONENT, KbqTreeOption, type KbqTreeOptionEvent } from './tree-option.component';
+import {
+    findAncestorIndex,
+    findFirstChildIndex,
+    findNextEnabledIndex,
+    findNodeIndex,
+    findTypeAheadIndex
+} from './virtual-scroll';
 
 export const KBQ_SELECTION_TREE_VALUE_ACCESSOR: Provider = {
     provide: NG_VALUE_ACCESSOR,
@@ -104,6 +111,33 @@ const isTypeAheadInput = (event: KeyboardEvent): boolean => {
         (event.keyCode >= ZERO && event.keyCode <= NINE)
     );
 };
+
+/**
+ * Direction accepted by `KbqTreeSelection.navigateVirtual`.
+ *
+ * @docs-private
+ */
+export type KbqTreeVirtualNavigationDirection = 'first' | 'last' | 'next' | 'previous' | 'pageUp' | 'pageDown';
+
+/**
+ * Options accepted by `KbqTreeSelection.navigateVirtual`.
+ *
+ * @docs-private
+ */
+export interface KbqTreeVirtualNavigationOptions {
+    moveDomFocus?: boolean;
+    origin?: FocusOrigin;
+    selectOnMove?: { shiftKey: boolean; ctrlKey: boolean };
+}
+
+interface PendingVirtualFocus<T> {
+    readonly node: T | null;
+    readonly isSelectAll: boolean;
+    readonly origin: FocusOrigin;
+    readonly moveDomFocus: boolean;
+    readonly selectOnMove?: { shiftKey: boolean; ctrlKey: boolean };
+    readonly activations: KeyboardEvent[];
+}
 
 export class KbqTreeSelectAllEvent<T, N = any, K = N> {
     constructor(
@@ -154,7 +188,7 @@ export class KbqTreeSelectionChange<T, N = any, K = N> {
     // `kbqTreeNodePadding` on the "select all" row falls back to level 0 when the option has no `data`,
     // which is exactly where the row belongs: aligned with the root nodes below it.
     template: `
-        @if (showSelectAll) {
+        @if (showSelectAll && isSelectAllRendered) {
             <!-- Every read of selectAllState re-filters the rendered nodes against the data set, so the
                  two bindings below share one through @let. The row's own aria-checked host binding walks
                  it a second time: Ivy evaluates that binding after this template, and the option reads
@@ -298,6 +332,14 @@ export class KbqTreeSelection<T = any, K = T>
     private readonly unorderedOptionsList = kbqQueryListFrom(this.unorderedOptionsQuery);
     private sortedNodes: T[] = [];
     private lastSyncedDataNodes: readonly T[] | null = null;
+    private shiftAnchorNode: T | null = null;
+    private activeNode: T | null = null;
+    private activeIsSelectAll = false;
+    private lastVirtualLeadingCount = 0;
+    private pendingFocus: PendingVirtualFocus<T> | null = null;
+    private renderedOptionsByNode = new Map<T, KbqTreeOption<T>>();
+    private virtualTypeAheadBuffer = '';
+    private readonly virtualTypeAheadStream = new Subject<void>();
 
     /**
      * Model backing the selection.
@@ -554,6 +596,16 @@ export class KbqTreeSelection<T = any, K = T>
         return this.selectAll && this.multiple && !this.isEmpty;
     }
 
+    /** In virtual scroll mode, the "select all" row sits at virtual index 0 and only renders when start === 0. */
+    protected get isSelectAllRendered(): boolean {
+        return !this.isVirtualScroll || this.renderedRange.start === 0;
+    }
+
+    /** Counts the leading "select all" row at virtual index 0 when active. */
+    protected override get virtualLeadingItemsCount(): number {
+        return this.showSelectAll ? 1 : 0;
+    }
+
     /** Whether every node "select all" can act on is selected. */
     get allOptionsSelected(): boolean {
         const targets = this.selectAllTargets;
@@ -596,7 +648,9 @@ export class KbqTreeSelection<T = any, K = T>
         );
 
         const candidates = this.treeControl.hasActiveFilter
-            ? this.renderedOptions.map((option) => option.data)
+            ? this.isVirtualScroll
+                ? this.allNodes
+                : this.renderedOptions.map((option) => option.data)
             : (this.treeControl.dataNodes ?? []);
 
         // `isDisabled` belongs to the consumer, so it is asked last: it must never be handed the missing `data` of
@@ -633,7 +687,7 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     get isEmpty(): boolean {
-        return this.sortedNodes.length === 0;
+        return this.isVirtualScroll ? this.allNodes.length === 0 : this.sortedNodes.length === 0;
     }
 
     /**
@@ -642,7 +696,7 @@ export class KbqTreeSelection<T = any, K = T>
      * reactive pass and would otherwise make a consumer's own node count race against that pass.
      */
     get nodesCount(): number {
-        return this.sortedNodes.length;
+        return this.isVirtualScroll ? this.allNodes.length : this.sortedNodes.length;
     }
 
     /**
@@ -718,6 +772,27 @@ export class KbqTreeSelection<T = any, K = T>
                 untracked(() => this.updateRenderedOptions());
             }
         });
+
+        // Re-sync the virtual scroll viewport length and slice whenever dynamic `selectAll` / `multiple` changes
+        // shift the leading virtual row count by ±1.
+        effect(() => {
+            this.selectAllEnabled();
+            this.mode();
+
+            untracked(() => {
+                if (!this.isVirtualScroll) {
+                    return;
+                }
+
+                const leading = this.virtualLeadingItemsCount;
+
+                if (leading !== this.lastVirtualLeadingCount) {
+                    this.lastVirtualLeadingCount = leading;
+                    this.syncVirtualDataStream();
+                    this.renderVirtualSlice();
+                }
+            });
+        });
     }
 
     override ngAfterContentInit(): void {
@@ -759,6 +834,34 @@ export class KbqTreeSelection<T = any, K = T>
         this.bindSelectionModel();
 
         this.listenToOptionsFocus();
+
+        this.virtualTypeAheadStream
+            .pipe(debounceTime(typeAheadDebounce), takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                const query = this.virtualTypeAheadBuffer;
+
+                this.virtualTypeAheadBuffer = '';
+
+                if (!this.isVirtualScroll || !this.typeAhead || !query || this.hasExternalFocus()) {
+                    return;
+                }
+
+                const matchIndex = findTypeAheadIndex(
+                    this.allNodes,
+                    this.getLogicalActiveDataIndex(),
+                    query,
+                    (node) => this.treeControl.getViewValue(node),
+                    (node) => this.isVirtualNodeDisabled(node)
+                );
+
+                if (matchIndex !== -1) {
+                    this.activateLogicalIndex(matchIndex + this.virtualLeadingItemsCount, {
+                        origin: 'keyboard',
+                        moveDomFocus: !this.optionShouldHoldFocusOnBlur,
+                        alignment: 'nearest'
+                    });
+                }
+            });
 
         // A render and the selection changes of one task each notify, each with its own timer: the first to fire sweeps
         // for all of them and the rest are dropped. `auditTime` would tie the later ones to the first one's timer.
@@ -815,6 +918,8 @@ export class KbqTreeSelection<T = any, K = T>
 
         this.optionFocusEvents.complete();
         this.optionBlurEvents.complete();
+        this.virtualTypeAheadStream.complete();
+        this.pendingFocus = null;
 
         this.focusMonitor.stopMonitoring(this.elementRef);
     }
@@ -995,7 +1100,11 @@ export class KbqTreeSelection<T = any, K = T>
     focus(event?: Event | null): void {
         if (this.restoringHostFocus) return;
 
-        if (this.renderedOptions.length === 0 || this.isFocusReceivedFromNestedOption(event)) {
+        if (
+            (!this.isVirtualScroll && this.renderedOptions.length === 0) ||
+            (this.isVirtualScroll && this.allNodes.length === 0 && !this.showSelectAll) ||
+            this.isFocusReceivedFromNestedOption(event)
+        ) {
             return;
         }
 
@@ -1003,6 +1112,8 @@ export class KbqTreeSelection<T = any, K = T>
 
         if (this.selectionModel.selected.length) {
             this.highlightSelectedOption();
+        } else if (this.isVirtualScroll) {
+            this.navigateVirtual('first', { moveDomFocus: !this.optionShouldHoldFocusOnBlur, origin: 'keyboard' });
         } else {
             this.keyManager.setFirstItemActive();
         }
@@ -1010,9 +1121,119 @@ export class KbqTreeSelection<T = any, K = T>
         this.keyManager.setFocusOrigin('program');
     }
 
+    /**
+     * Scrolls the viewport to the first enabled selection in the expanded, filtered tree.
+     * No-op when not virtualized or no eligible node is selected.
+     */
+    scrollToSelected(behavior: ScrollBehavior = 'auto'): void {
+        if (!this.isVirtualScroll) return;
+
+        const node = this.allNodes[this.findFirstEnabledSelectedIndex()];
+
+        if (node !== undefined) {
+            this.scrollToNode(node, behavior);
+        }
+    }
+
+    /**
+     * Navigates the full virtualized tree across off-screen slices.
+     *
+     * @docs-private
+     */
+    navigateVirtual(direction: KbqTreeVirtualNavigationDirection, options?: KbqTreeVirtualNavigationOptions): void {
+        if (!this.isVirtualScroll) {
+            return;
+        }
+
+        const leading = this.virtualLeadingItemsCount;
+        const totalCount = leading + this.allNodes.length;
+
+        if (totalCount === 0) {
+            return;
+        }
+
+        const isDisabled = (node: T) => this.isVirtualNodeDisabled(node);
+        const currentIndex = this.getLogicalActiveIndex();
+        let targetIndex = -1;
+        let alignment: 'nearest' | 'start' = 'nearest';
+
+        switch (direction) {
+            case 'first':
+                targetIndex = findNextEnabledIndex(this.allNodes, 0, 1, isDisabled, leading);
+                alignment = 'start';
+                break;
+            case 'last':
+                targetIndex = findNextEnabledIndex(this.allNodes, totalCount - 1, -1, isDisabled, leading);
+                break;
+            case 'next': {
+                const start = currentIndex < 0 ? 0 : currentIndex + 1;
+
+                targetIndex = findNextEnabledIndex(this.allNodes, start, 1, isDisabled, leading);
+                break;
+            }
+            case 'previous': {
+                const start = currentIndex < 0 ? totalCount - 1 : currentIndex - 1;
+
+                targetIndex = findNextEnabledIndex(this.allNodes, start, -1, isDisabled, leading);
+                break;
+            }
+            case 'pageDown': {
+                const pageSize = this.getVirtualPageSize();
+                const start = Math.min(totalCount - 1, (currentIndex < 0 ? 0 : currentIndex) + pageSize);
+
+                targetIndex = findNextEnabledIndex(this.allNodes, start, 1, isDisabled, leading);
+
+                if (targetIndex === -1) {
+                    targetIndex = findNextEnabledIndex(this.allNodes, totalCount - 1, -1, isDisabled, leading);
+                }
+
+                break;
+            }
+            case 'pageUp': {
+                const pageSize = this.getVirtualPageSize();
+                const start = Math.max(0, (currentIndex < 0 ? totalCount - 1 : currentIndex) - pageSize);
+
+                targetIndex = findNextEnabledIndex(this.allNodes, start, -1, isDisabled, leading);
+
+                if (targetIndex === -1) {
+                    targetIndex = findNextEnabledIndex(this.allNodes, 0, 1, isDisabled, leading);
+                }
+
+                break;
+            }
+        }
+
+        if (targetIndex === -1) {
+            return;
+        }
+
+        this.activateLogicalIndex(targetIndex, {
+            origin: options?.origin ?? 'keyboard',
+            moveDomFocus: options?.moveDomFocus ?? !this.optionShouldHoldFocusOnBlur,
+            alignment,
+            selectOnMove: options?.selectOnMove
+        });
+    }
+
     /** @docs-private */
     highlightSelectedOption(): void {
         untracked(() => {
+            if (this.isVirtualScroll) {
+                const index = this.findFirstEnabledSelectedIndex();
+
+                if (index !== -1) {
+                    this.activateLogicalIndex(index + this.virtualLeadingItemsCount, {
+                        origin: 'keyboard',
+                        moveDomFocus: !this.optionShouldHoldFocusOnBlur,
+                        alignment: 'nearest'
+                    });
+                } else {
+                    this.navigateVirtual('first');
+                }
+
+                return;
+            }
+
             // The selection can hold nodes that are not rendered — collapsed branches, or references left
             // over from a data replacement. Falling back keeps `focus()` from ending with nothing focused
             // at all, since it already took the branch that skips `setFirstItemActive`.
@@ -1030,6 +1251,11 @@ export class KbqTreeSelection<T = any, K = T>
 
     blur() {
         untracked(() => {
+            if (this.hasExternalFocus()) {
+                this.pendingFocus = null;
+                this.virtualTypeAheadBuffer = '';
+            }
+
             if (!this.hasFocusedOption() && this.resetFocusedItemOnBlur) {
                 this.keyManager.setActiveItem(-1);
             }
@@ -1054,6 +1280,10 @@ export class KbqTreeSelection<T = any, K = T>
 
     /** Runs the tree's own keyboard handling, whether or not it owns the keyboard. */
     handleKeydown(event: KeyboardEvent): void {
+        if (this.isVirtualScroll && this.handleVirtualKeydown(event)) {
+            return;
+        }
+
         this.keyManager.setFocusOrigin('keyboard');
         const keyCode = event.keyCode;
 
@@ -1216,6 +1446,11 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     /** @docs-private */
+    isActiveOption(option: KbqTreeOption<T>): boolean {
+        return this.keyManager?.activeItem === option || (this.activeIsSelectAll && option.selectAllRow());
+    }
+
+    /** @docs-private */
     setSelectedOptionsByClick(option: KbqTreeOption<T>, shiftKey: boolean, ctrlKey: boolean): void {
         const { data } = option;
 
@@ -1223,12 +1458,19 @@ export class KbqTreeSelection<T = any, K = T>
             return;
         }
 
+        this.pendingFocus = null;
+
         if (!shiftKey && !ctrlKey) {
             this.keyManager.setActiveItem(option);
+            this.shiftAnchorNode = data;
+            this.activeNode = data;
+            this.activeIsSelectAll = false;
         }
 
         if (shiftKey && this.multiple) {
-            this.selectActiveOptions();
+            this.selectActiveOptions(option);
+            this.activeNode = data;
+            this.activeIsSelectAll = false;
         } else if (ctrlKey) {
             if (!this.canDeselectLast(option)) {
                 return;
@@ -1236,6 +1478,9 @@ export class KbqTreeSelection<T = any, K = T>
 
             this.selectionModel.toggle(data);
             this.keyManager.setActiveItem(option);
+            this.shiftAnchorNode = data;
+            this.activeNode = data;
+            this.activeIsSelectAll = false;
         } else if (this.autoSelect) {
             this.selectionModel.clear();
             this.selectionModel.toggle(data);
@@ -1247,36 +1492,92 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     /** @docs-private */
-    protected selectActiveOptions(): void {
-        const options = this.renderedOptions.toArray();
+    protected selectActiveOptions(targetOption?: KbqTreeOption<T>): void {
+        if (!this.isVirtualScroll) {
+            const options = this.renderedOptions.toArray();
 
-        let fromIndex = this.keyManager.previousActiveItemIndex;
-        let toIndex = (this.keyManager.previousActiveItemIndex = this.keyManager.activeItemIndex);
+            let fromIndex = this.keyManager.previousActiveItemIndex;
+            let toIndex = (this.keyManager.previousActiveItemIndex = this.keyManager.activeItemIndex);
 
-        // Asked of the model: an option's own state lags it until the next sweep.
-        const fromOption = options[fromIndex];
-        const selectedOptionState = fromOption?.data !== undefined && this.selectionModel.isSelected(fromOption.data);
+            // Asked of the model: an option's own state lags it until the next sweep.
+            const fromOption = options[fromIndex];
+            const selectedOptionState =
+                fromOption?.data !== undefined && this.selectionModel.isSelected(fromOption.data);
 
-        if (toIndex === fromIndex || fromIndex === -1) {
-            const toOption = options[toIndex];
+            if (toIndex === fromIndex || fromIndex === -1) {
+                const toOption = options[toIndex];
 
-            if (toOption?.selectable()) {
-                toOption.toggle();
+                if (toOption?.selectable()) {
+                    toOption.toggle();
+                }
+
+                return;
+            }
+
+            if (fromIndex > toIndex) {
+                [fromIndex, toIndex] = [toIndex, fromIndex];
+            }
+
+            const nodes = options
+                .slice(fromIndex, toIndex + 1)
+                .filter((item) => !item.disabled && item.selectable())
+                .map((item) => item.data)
+                .filter((node) => node !== undefined);
+
+            this.applyRangeSelection(nodes, selectedOptionState);
+
+            return;
+        }
+
+        const activeOption = targetOption ?? this.keyManager.activeItem;
+        const targetNode = activeOption?.data ?? this.activeNode;
+
+        if (targetNode === undefined || targetNode === null) {
+            return;
+        }
+
+        const getValue = (node: T) => this.treeControl.getValue(node);
+        const trackBy = this.treeControl.trackBy;
+        const toIndex = findNodeIndex(this.allNodes, targetNode, getValue, trackBy);
+
+        if (toIndex === -1) {
+            return;
+        }
+
+        const anchorCandidate = this.shiftAnchorNode ?? this.activeNode;
+        const anchorIndex =
+            anchorCandidate !== null ? findNodeIndex(this.allNodes, anchorCandidate, getValue, trackBy) : -1;
+
+        const target = this.allNodes[toIndex]!;
+
+        this.shiftAnchorNode = target;
+
+        if (anchorIndex === -1 || anchorIndex === toIndex) {
+            if (!this.isVirtualNodeDisabled(target) && (!activeOption || activeOption.selectable())) {
+                this.applyRangeSelection([target], !this.selectionModel.isSelected(target));
             }
 
             return;
         }
 
-        if (fromIndex > toIndex) {
-            [fromIndex, toIndex] = [toIndex, fromIndex];
-        }
+        const anchorNode = this.allNodes[anchorIndex]!;
+        const selectedOptionState = this.selectionModel.isSelected(anchorNode);
+        const [from, to] = anchorIndex < toIndex ? [anchorIndex, toIndex] : [toIndex, anchorIndex];
 
-        const nodes = options
-            .slice(fromIndex, toIndex + 1)
-            .filter((item) => !item.disabled && item.selectable())
-            .map((item) => item.data)
-            .filter((node) => node !== undefined);
+        const nonSelectableRendered = new Set(
+            this.renderedOptions
+                .filter((option) => option.disabled || !option.selectable())
+                .map((option) => option.data)
+        );
 
+        const nodes = this.allNodes
+            .slice(from, to + 1)
+            .filter((node) => !this.treeControl.isDisabled(node) && !nonSelectableRendered.has(node));
+
+        this.applyRangeSelection(nodes, selectedOptionState);
+    }
+
+    private applyRangeSelection(nodes: T[], selectedOptionState: boolean): void {
         // One write for the range, so the selection changes once rather than once per row.
         if (selectedOptionState) {
             this.selectionModel.select(...nodes);
@@ -1305,9 +1606,9 @@ export class KbqTreeSelection<T = any, K = T>
             return;
         }
 
-        if (!focusedOption?.selectable()) return;
+        if (!focusedOption?.selectable() || focusedOption.disabled) return;
 
-        if (focusedOption?.data !== undefined && (!focusedOption.selected || this.canDeselectLast(focusedOption))) {
+        if (focusedOption.data !== undefined && this.canDeselectLast(focusedOption)) {
             this.selectionModel.toggle(focusedOption.data);
             this.emitChangeEvent(focusedOption);
         }
@@ -1348,12 +1649,23 @@ export class KbqTreeSelection<T = any, K = T>
         const changed = this.applyNodeChanges(data, dataDiffer, viewContainer, parentData);
 
         this.sortedNodes = this.getSortedNodes(viewContainer);
+        this.lastVirtualLeadingCount = this.virtualLeadingItemsCount;
 
         this.changeDetectorRef.detectChanges();
 
-        // The options query lists the options in the order their views were created, not in the order of the rows, so
-        // rows that only moved (reused through `trackBy`) never make it emit.
-        if (changed && this.renderedOptionsOutOfOrder()) this.updateRenderedOptions();
+        if (this.isVirtualScroll) {
+            this.unorderedOptionsList();
+            this.updateRenderedOptions();
+            this.updateTabIndex();
+
+            if (changed) {
+                afterNextRender(() => this.changeDetectorRef.markForCheck(), { injector: this.injector });
+            }
+        } else if (changed && this.renderedOptionsOutOfOrder()) {
+            // The options query lists the options in the order their views were created, not in the order of the rows, so
+            // rows that only moved (reused through `trackBy`) never make it emit.
+            this.updateRenderedOptions();
+        }
 
         this.scheduleCheckboxSync(false);
 
@@ -1507,6 +1819,10 @@ export class KbqTreeSelection<T = any, K = T>
         this.syncSelection(() => (values ? this.setOptionsFromValues(values) : this.selectionModel.clear()));
 
         this.unresolvedValue = values?.some((item) => !this.treeControl.hasValue(item)) ? { value } : null;
+
+        if (this.isVirtualScroll && this.selectionModel.selected.length > 0) {
+            this.scrollToSelected();
+        }
     }
 
     /** Runs a change of the selection made by code, which reports nothing back to the form or to a host. */
@@ -1862,7 +2178,7 @@ export class KbqTreeSelection<T = any, K = T>
         this.restoringHostFocus = true;
 
         try {
-            host.focus();
+            host.focus({ preventScroll: true });
         } finally {
             this.restoringHostFocus = false;
         }
@@ -1908,6 +2224,418 @@ export class KbqTreeSelection<T = any, K = T>
 
     private getHeight(): number {
         return kbqGetElementHeight(this.elementRef.nativeElement);
+    }
+
+    /** @docs-private */
+    protected override onViewportResized(): void {
+        this.updateScrollSize();
+        this.flushPendingScroll();
+    }
+
+    private handleVirtualKeydown(event: KeyboardEvent): boolean {
+        const keyCode = event.keyCode;
+
+        if ([SPACE, LEFT_ARROW, RIGHT_ARROW].includes(keyCode) || isVerticalMovement(event)) {
+            event.preventDefault();
+        }
+
+        if (this.multiple && isSelectAll(event)) {
+            this.selectAllHandler(event, this);
+
+            return true;
+        }
+
+        if (isCopy(event)) {
+            this.copyActiveOption(event);
+
+            return true;
+        }
+
+        if (keyCode === TAB) {
+            this.pendingFocus = null;
+            this.virtualTypeAheadBuffer = '';
+            this.keyManager.tabOut.next();
+
+            return true;
+        }
+
+        if ([SPACE, ENTER].includes(keyCode)) {
+            if (this.pendingFocus) {
+                event.preventDefault();
+                this.pendingFocus.activations.push(event);
+            } else if (!this.activateActiveRowToggle(event)) {
+                this.toggleFocusedOption();
+            }
+
+            return true;
+        }
+
+        const selectOnMove = isVerticalMovement(event)
+            ? {
+                  shiftKey: hasModifierKey(event, 'shiftKey'),
+                  ctrlKey: hasModifierKey(event, 'ctrlKey', 'metaKey')
+              }
+            : undefined;
+
+        switch (keyCode) {
+            case HOME:
+                this.navigateVirtual('first', { selectOnMove });
+
+                return true;
+            case END:
+                this.navigateVirtual('last', { selectOnMove });
+
+                return true;
+            case PAGE_UP:
+                this.navigateVirtual('pageUp', { selectOnMove });
+
+                return true;
+            case PAGE_DOWN:
+                this.navigateVirtual('pageDown', { selectOnMove });
+
+                return true;
+            case DOWN_ARROW:
+                this.navigateVirtual('next', { selectOnMove });
+
+                return true;
+            case UP_ARROW:
+                this.navigateVirtual('previous', { selectOnMove });
+
+                return true;
+            case LEFT_ARROW: {
+                const activeDataIndex = this.getLogicalActiveDataIndex();
+                const activeNode = this.allNodes[activeDataIndex];
+
+                if (
+                    activeNode !== undefined &&
+                    this.isVirtualNodeExpandable(activeNode) &&
+                    this.treeControl.isExpanded(activeNode)
+                ) {
+                    this.treeControl.collapse(activeNode);
+                    this.saveState();
+                } else if (activeDataIndex !== -1) {
+                    const parentIndex = findAncestorIndex(
+                        this.allNodes,
+                        activeDataIndex,
+                        (node) => this.treeControl.getLevel(node),
+                        (node) => this.isVirtualNodeDisabled(node)
+                    );
+
+                    if (parentIndex !== -1) {
+                        this.activateLogicalIndex(parentIndex + this.virtualLeadingItemsCount, {
+                            origin: 'keyboard',
+                            moveDomFocus: !this.optionShouldHoldFocusOnBlur,
+                            alignment: 'nearest'
+                        });
+                    }
+                }
+
+                return true;
+            }
+            case RIGHT_ARROW: {
+                const activeDataIndex = this.getLogicalActiveDataIndex();
+                const activeNode = this.allNodes[activeDataIndex];
+
+                if (activeNode !== undefined && this.isVirtualNodeExpandable(activeNode)) {
+                    if (!this.treeControl.isExpanded(activeNode)) {
+                        this.treeControl.expand(activeNode);
+                        this.saveState();
+                    } else {
+                        const childIndex = findFirstChildIndex(
+                            this.allNodes,
+                            activeDataIndex,
+                            (node) => this.treeControl.getLevel(node),
+                            (node) => this.isVirtualNodeDisabled(node)
+                        );
+
+                        if (childIndex !== -1) {
+                            this.activateLogicalIndex(childIndex + this.virtualLeadingItemsCount, {
+                                origin: 'keyboard',
+                                moveDomFocus: !this.optionShouldHoldFocusOnBlur,
+                                alignment: 'nearest'
+                            });
+                        }
+                    }
+                }
+
+                return true;
+            }
+            default: {
+                if (
+                    this.typeAhead &&
+                    isTypeAheadInput(event) &&
+                    !hasModifierKey(event, 'ctrlKey', 'metaKey', 'altKey')
+                ) {
+                    const char = event.key?.length === 1 ? event.key : String.fromCharCode(keyCode);
+
+                    this.virtualTypeAheadBuffer += char;
+                    this.virtualTypeAheadStream.next();
+                }
+
+                return true;
+            }
+        }
+    }
+
+    private getLogicalActiveDataIndex(): number {
+        if (this.activeIsSelectAll || this.activeNode === null) {
+            return -1;
+        }
+
+        return findNodeIndex(
+            this.allNodes,
+            this.activeNode,
+            (node) => this.treeControl.getValue(node),
+            this.treeControl.trackBy
+        );
+    }
+
+    private getLogicalActiveIndex(): number {
+        if (this.activeIsSelectAll && this.showSelectAll) {
+            return 0;
+        }
+
+        const dataIndex = this.getLogicalActiveDataIndex();
+
+        return dataIndex === -1 ? -1 : dataIndex + this.virtualLeadingItemsCount;
+    }
+
+    private getVirtualItemSize(): number {
+        const renderedCount = this.renderedOptions.length;
+
+        if (renderedCount > 0 && this.virtualScrollViewport && this.platform.isBrowser) {
+            const contentSize = this.virtualScrollViewport.measureRenderedContentSize();
+
+            if (contentSize > 0) {
+                return contentSize / renderedCount;
+            }
+        }
+
+        const renderedHeight = this.renderedOptions.first?.getHeight() ?? 0;
+
+        return renderedHeight > 0 ? renderedHeight : 32;
+    }
+
+    private getVirtualPageSize(): number {
+        const viewportSize = this.virtualScrollViewport?.getViewportSize() ?? 0;
+        const itemSize = this.getVirtualItemSize();
+
+        return Math.max(1, Math.floor(viewportSize / itemSize));
+    }
+
+    private scrollIndexIntoView(
+        virtualIndex: number,
+        alignment: 'nearest' | 'start',
+        renderedOption?: KbqTreeOption<T>
+    ): void {
+        const viewport = this.virtualScrollViewport;
+
+        if (!viewport) {
+            return;
+        }
+
+        if (alignment === 'start' || !renderedOption) {
+            viewport.scrollToIndex(virtualIndex);
+
+            return;
+        }
+
+        if (this.platform.isBrowser) {
+            const optionRect = renderedOption.getHostElement().getBoundingClientRect();
+            const viewportRect = viewport.elementRef.nativeElement.getBoundingClientRect();
+
+            if (optionRect.height > 0 && viewportRect.height > 0) {
+                const contentWrapper = this.elementRef.nativeElement.parentElement;
+                const contentOffset = viewport.getOffsetToRenderedContentStart();
+
+                if (contentWrapper && contentOffset !== null) {
+                    const wrapperRect = contentWrapper.getBoundingClientRect();
+
+                    if (wrapperRect.height > 0) {
+                        // `renderedRangeStream` renders new rows synchronously while `CdkVirtualScrollViewport`
+                        // flushes `.cdk-virtual-scroll-content-wrapper`'s `transform` asynchronously on the next
+                        // change detection pass. Measuring relative to the wrapper cancels out any stale transform
+                        // and anchors the row to CDK's logical content offset instead.
+                        const optionTop = contentOffset + (optionRect.top - wrapperRect.top);
+                        const optionBottom = contentOffset + (optionRect.bottom - wrapperRect.top);
+                        const scrollOffset = viewport.measureScrollOffset();
+                        const viewportSize = viewport.elementRef.nativeElement.clientHeight || viewportRect.height;
+
+                        if (optionTop < scrollOffset) {
+                            viewport.scrollToOffset(Math.max(0, optionTop));
+                        } else if (optionBottom > scrollOffset + viewportSize) {
+                            viewport.scrollToOffset(Math.max(0, optionBottom - viewportSize));
+                        }
+
+                        return;
+                    }
+                }
+
+                if (optionRect.top < viewportRect.top) {
+                    viewport.scrollToOffset(
+                        Math.max(0, viewport.measureScrollOffset() - (viewportRect.top - optionRect.top))
+                    );
+                } else if (optionRect.bottom > viewportRect.bottom) {
+                    viewport.scrollToOffset(viewport.measureScrollOffset() + (optionRect.bottom - viewportRect.bottom));
+                }
+
+                return;
+            }
+        }
+
+        if (virtualIndex < this.renderedRange.start || virtualIndex >= this.renderedRange.end) {
+            viewport.scrollToIndex(virtualIndex);
+        }
+    }
+
+    private isVirtualNodeDisabled(node: T): boolean {
+        return this.renderedOptionsByNode.get(node)?.disabled ?? (this.disabled || this.treeControl.isDisabled(node));
+    }
+
+    private isVirtualNodeExpandable(node: T): boolean {
+        return this.renderedOptionsByNode.get(node)?.isExpandable ?? this.treeControl.isExpandable(node);
+    }
+
+    private findFirstEnabledSelectedIndex(): number {
+        for (const selected of this.selectionModel.selected) {
+            if (this.isVirtualNodeDisabled(selected)) continue;
+
+            const index = this.findVirtualNodeIndex(selected);
+            const node = this.allNodes[index];
+
+            if (node !== undefined && !this.isVirtualNodeDisabled(node)) return index;
+        }
+
+        return -1;
+    }
+
+    private findVirtualNodeIndex(node: T): number {
+        return findNodeIndex(this.allNodes, node, (item) => this.treeControl.getValue(item), this.treeControl.trackBy);
+    }
+
+    private activateLogicalIndex(
+        virtualIndex: number,
+        opts: {
+            origin: FocusOrigin;
+            moveDomFocus: boolean;
+            alignment: 'nearest' | 'start';
+            selectOnMove?: { shiftKey: boolean; ctrlKey: boolean };
+        }
+    ): void {
+        const leading = this.virtualLeadingItemsCount;
+        const totalCount = leading + this.allNodes.length;
+
+        if (virtualIndex < 0 || virtualIndex >= totalCount) {
+            return;
+        }
+
+        const isSelectAll = virtualIndex < leading;
+        const targetNode = isSelectAll ? null : (this.allNodes[virtualIndex - leading] ?? null);
+
+        if (!isSelectAll && targetNode !== null && targetNode !== this.activeNode && this.activeNode !== null) {
+            this.shiftAnchorNode = this.activeNode;
+        }
+
+        this.activeIsSelectAll = isSelectAll;
+        this.activeNode = targetNode;
+
+        const rendered = isSelectAll
+            ? this.selectAllOption()
+            : targetNode !== null
+              ? this.renderedOptionsByNode.get(targetNode)
+              : undefined;
+
+        if (rendered) {
+            this.pendingFocus = null;
+            this.scrollIndexIntoView(virtualIndex, opts.alignment, rendered);
+            this.applyActivatedOption(rendered, opts);
+        } else {
+            this.pendingFocus = {
+                node: targetNode,
+                isSelectAll,
+                origin: opts.origin,
+                moveDomFocus: opts.moveDomFocus,
+                selectOnMove: opts.selectOnMove,
+                activations: []
+            };
+            this.scrollIndexIntoView(virtualIndex, opts.alignment);
+        }
+    }
+
+    private applyActivatedOption(
+        option: KbqTreeOption<T>,
+        opts: {
+            origin: FocusOrigin;
+            moveDomFocus: boolean;
+            selectOnMove?: { shiftKey: boolean; ctrlKey: boolean };
+        }
+    ): void {
+        if (option.disabled) return;
+
+        this.keyManager.setFocusOrigin(opts.origin);
+        this.keyManager.updateActiveItem(option);
+
+        this.renderedOptions.forEach((item) => {
+            if (item !== option && item.hasFocus) {
+                item.hasFocus = false;
+            }
+        });
+
+        option.hasFocus = true;
+        option.markForCheck();
+
+        if (opts.moveDomFocus && this.platform.isBrowser) {
+            this.focusMonitor.focusVia(option.getHostElement(), opts.origin, { preventScroll: true });
+        }
+
+        this.emitNavigationEvent(option);
+        this.changeDetectorRef.markForCheck();
+
+        if (opts.selectOnMove) {
+            this.setSelectedOptionsByKey(option, opts.selectOnMove.shiftKey, opts.selectOnMove.ctrlKey);
+        }
+    }
+
+    private consumePendingFocus(): void {
+        const pending = this.pendingFocus;
+
+        if (!pending) {
+            return;
+        }
+
+        if (pending.isSelectAll && !this.showSelectAll) {
+            this.pendingFocus = null;
+
+            return;
+        }
+
+        const node = pending.node === null ? undefined : this.allNodes[this.findVirtualNodeIndex(pending.node)];
+
+        if (!pending.isSelectAll && node === undefined) {
+            this.pendingFocus = null;
+
+            return;
+        }
+
+        const option = pending.isSelectAll
+            ? this.selectAllOption()
+            : node !== undefined
+              ? this.renderedOptionsByNode.get(node)
+              : undefined;
+
+        if (!option) return;
+
+        this.pendingFocus = null;
+
+        if (option.disabled) return;
+
+        this.applyActivatedOption(option, pending);
+
+        for (const event of pending.activations) {
+            if (!this.activateActiveRowToggle(event)) {
+                this.toggleFocusedOption();
+            }
+        }
     }
 
     /** A tree with nothing rendered leaves the tab order, unless a tab index other than `0` is bound. */
@@ -1962,8 +2690,10 @@ export class KbqTreeSelection<T = any, K = T>
             }
         });
 
+        this.renderedOptionsByNode = optionsByNode;
         this.renderedOptions.reset(orderedOptions);
         this.renderedOptions.notifyOnChanges();
+        this.consumePendingFocus();
         this.rememberActiveOptionIfUnrendered();
 
         // The list above is for the server too: an embedding `KbqTreeSelect` reads it for the tags it renders.
@@ -1987,13 +2717,26 @@ export class KbqTreeSelection<T = any, K = T>
     private listenToOptionsFocus(): void {
         // Both streams complete with the tree.
         this.optionFocusEvents.subscribe((event) => {
-            const index: number = this.renderedOptions.toArray().indexOf(event.option as KbqTreeOption);
+            const option = event.option as KbqTreeOption<T>;
+            const index: number = this.renderedOptions.toArray().indexOf(option);
 
-            this.renderedOptions.filter((option) => option.hasFocus).forEach((option) => (option.hasFocus = false));
+            this.renderedOptions.filter((item) => item.hasFocus).forEach((item) => (item.hasFocus = false));
+
+            if (option.selectAllRow()) {
+                this.activeIsSelectAll = true;
+                this.activeNode = null;
+            } else if (option.data !== undefined) {
+                this.activeIsSelectAll = false;
+
+                if (this.activeNode !== option.data) {
+                    this.shiftAnchorNode = this.activeNode;
+                    this.activeNode = option.data;
+                }
+            }
 
             if (this.isValidIndex(index)) {
                 this.detachedActiveOption = null;
-                this.captureOptionAncestors(event.option as KbqTreeOption<T>);
+                this.captureOptionAncestors(option);
                 this.keyManager.updateActiveItem(index);
             }
         });
@@ -2056,6 +2799,11 @@ export class KbqTreeSelection<T = any, K = T>
         if (this.ownsKeyboard && this.hasExternalFocus()) {
             this.detachedActiveOption = null;
 
+            if (this.isVirtualScroll) {
+                this.activeNode = null;
+                this.activeIsSelectAll = false;
+            }
+
             if (active && this.resetFocusedItemOnBlur) {
                 this.keyManager.updateActiveItem(-1);
                 this.changeDetectorRef.markForCheck();
@@ -2099,7 +2847,12 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     private canDeselectLast(option: KbqTreeOption<T>): boolean {
-        return !(this.noUnselectLast && this.selectionModel.selected.length === 1 && option.selected);
+        return !(
+            this.noUnselectLast &&
+            this.selectionModel.selected.length === 1 &&
+            option.data !== undefined &&
+            this.selectionModel.isSelected(option.data)
+        );
     }
 
     private isFocusReceivedFromNestedOption($event?: Event | null) {

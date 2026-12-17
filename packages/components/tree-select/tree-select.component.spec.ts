@@ -8,13 +8,15 @@ import {
     ESCAPE,
     HOME,
     LEFT_ARROW,
+    PAGE_DOWN,
+    PAGE_UP,
     RIGHT_ARROW,
     SPACE,
     TAB,
     UP_ARROW
 } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
-import { ScrollDispatcher, ViewportRuler } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollDispatcher, ScrollingModule, ViewportRuler } from '@angular/cdk/scrolling';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -7382,4 +7384,439 @@ describe('KbqTreeSelect without options', () => {
         expect(overlayContainerElement.querySelector('.kbq-select-no-options')).not.toBeNull();
         await expect(overlayContainerElement).toHaveNoViolations();
     });
+});
+
+interface VirtualSelectNode {
+    id: string;
+    name: string;
+    children?: VirtualSelectNode[];
+}
+
+interface VirtualSelectFlatNode {
+    id: string;
+    name: string;
+    level: number;
+    expandable: boolean;
+}
+
+const buildVirtualSelectItems = (count: number): VirtualSelectNode[] =>
+    Array.from({ length: count }, (_, i) => ({
+        id: `item-${i}`,
+        name: `Item ${i}`
+    }));
+
+const stubSelectViewportGeometry = (viewportEl: HTMLElement, height = 256): void => {
+    let scrollTopValue = 0;
+
+    Object.defineProperty(viewportEl, 'clientHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.isConnected ? height : 0;
+        }
+    });
+    Object.defineProperty(viewportEl, 'offsetHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.isConnected ? height : 0;
+        }
+    });
+    Object.defineProperty(viewportEl, 'scrollHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            if (!this.isConnected) return 0;
+
+            const spacer = this.querySelector<HTMLElement>('.cdk-virtual-scroll-spacer');
+            const spacerHeight = spacer ? parseFloat(spacer.style.height) || 0 : 0;
+
+            return Math.max(height, spacerHeight);
+        }
+    });
+    Object.defineProperty(viewportEl, 'scrollTop', {
+        configurable: true,
+        get() {
+            return scrollTopValue;
+        },
+        set(value: number) {
+            scrollTopValue = Math.max(0, value);
+        }
+    });
+    viewportEl.scrollTo = ((options?: ScrollToOptions | number, y?: number) => {
+        const previous = scrollTopValue;
+
+        if (typeof options === 'number') {
+            scrollTopValue = Math.max(0, y ?? 0);
+        } else if (options && typeof options.top === 'number') {
+            scrollTopValue = Math.max(0, options.top);
+        }
+
+        if (scrollTopValue !== previous) {
+            viewportEl.dispatchEvent(new Event('scroll'));
+        }
+    }) as typeof viewportEl.scrollTo;
+    viewportEl.getBoundingClientRect = () =>
+        ({
+            width: viewportEl.isConnected ? 320 : 0,
+            height: viewportEl.isConnected ? height : 0,
+            top: 0,
+            left: 0,
+            right: viewportEl.isConnected ? 320 : 0,
+            bottom: viewportEl.isConnected ? height : 0,
+            x: 0,
+            y: 0,
+            toJSON: () => ({})
+        }) as DOMRect;
+};
+
+@Component({
+    imports: [
+        FormsModule,
+        ReactiveFormsModule,
+        ScrollingModule,
+        KbqFormFieldModule,
+        KbqInputModule,
+        KbqTreeModule,
+        KbqTreeSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-label>Virtual tree select</kbq-label>
+            <kbq-tree-select aria-label="Virtual tree select" [multiple]="multiple()" [formControl]="control">
+                <cdk-virtual-scroll-viewport itemSize="32">
+                    <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                        <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                            {{ treeControl.getViewValue(node) }}
+                        </kbq-tree-option>
+                    </kbq-tree-selection>
+                </cdk-virtual-scroll-viewport>
+                <kbq-cleaner #kbqSelectCleaner />
+            </kbq-tree-select>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class VirtualTreeSelectHost {
+    readonly select = viewChild.required<KbqTreeSelect<VirtualSelectFlatNode, string>>(KbqTreeSelect);
+    readonly viewport = viewChild(CdkVirtualScrollViewport);
+
+    readonly multiple = signal(false);
+    control = new FormControl<string | string[] | null>(null);
+    treeControl = new FlatTreeControl<VirtualSelectFlatNode, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<VirtualSelectNode, VirtualSelectFlatNode>(
+            (node, level) => ({
+                id: node.id,
+                name: node.name,
+                level,
+                expandable: !!node.children?.length
+            }),
+            (node) => node.level,
+            (node) => node.expandable,
+            (node) => node.children
+        ),
+        buildVirtualSelectItems(400)
+    );
+}
+
+@Component({
+    imports: [
+        FormsModule,
+        ReactiveFormsModule,
+        ScrollingModule,
+        KbqFormFieldModule,
+        KbqInputModule,
+        KbqTreeModule,
+        KbqTreeSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-label>Virtual tree select with search</kbq-label>
+            <kbq-tree-select
+                aria-label="Virtual tree select with search"
+                [multiple]="multiple()"
+                [formControl]="control"
+                [searchMinOptionsThreshold]="searchThreshold()"
+            >
+                <kbq-form-field kbqFormFieldWithoutBorders kbqSelectSearch>
+                    <input kbqInput type="text" autocomplete="off" aria-label="Search" [formControl]="searchControl" />
+                </kbq-form-field>
+                <div kbq-select-search-empty-result>No results</div>
+                <cdk-virtual-scroll-viewport itemSize="32">
+                    <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                        <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                            {{ treeControl.getViewValue(node) }}
+                        </kbq-tree-option>
+                    </kbq-tree-selection>
+                </cdk-virtual-scroll-viewport>
+                <kbq-cleaner #kbqSelectCleaner />
+            </kbq-tree-select>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class VirtualTreeSelectWithSearchHost extends VirtualTreeSelectHost {
+    readonly searchThreshold = signal(0);
+    searchControl = new FormControl('');
+
+    constructor() {
+        super();
+        this.searchControl.valueChanges.subscribe((value) => {
+            this.treeControl.filterNodes(value ?? '');
+        });
+    }
+}
+
+const flushFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+describe('KbqTreeSelect with virtual scroll', () => {
+    let overlayContainerElement: HTMLElement;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [VirtualTreeSelectHost, VirtualTreeSelectWithSearchHost],
+            providers: [{ provide: Directionality, useFactory: () => ({ value: 'ltr' }) }]
+        });
+        overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
+    });
+
+    const openAndStubViewport = async (fixture: ComponentFixture<VirtualTreeSelectHost>) => {
+        fixture.componentInstance.select().open();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const viewportEl = overlayContainerElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement | null;
+
+        if (viewportEl) {
+            stubSelectViewportGeometry(viewportEl, 256);
+            fixture.componentInstance.select().virtualScrollViewport()?.checkViewportSize();
+        }
+
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        return viewportEl;
+    };
+
+    it('should resolve virtualScrollViewport and tree, set scrollbarMode to native, and pin list height', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectHost);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const select = fixture.componentInstance.select();
+
+        expect(select.virtualScrollViewport()).toBeDefined();
+        expect(select.tree()).toBeDefined();
+        expect((select as unknown as { scrollbarMode: string }).scrollbarMode).toBe('native');
+        expect((select as unknown as { isListHeightPinnedToCap(): boolean }).isListHeightPinnedToCap()).toBe(true);
+    });
+
+    it('should call checkViewportSize and scroll to pre-selected node on panel open', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectHost);
+
+        fixture.componentInstance.control.setValue('item-300');
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const select = fixture.componentInstance.select();
+
+        expect(select.triggerValue).toBe('Item 300');
+
+        const checkSizeSpy = vi.spyOn(select.virtualScrollViewport()!, 'checkViewportSize');
+
+        await openAndStubViewport(fixture);
+
+        expect(checkSizeSpy).toHaveBeenCalled();
+        expect(select.panelOpen).toBe(true);
+        expect(select.tree()!.isVirtualScroll).toBe(true);
+    });
+
+    it('should keep Home/End/PageUp/PageDown focus-only while ArrowDown updates autoSelect value', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectHost);
+
+        fixture.componentInstance.control.setValue('item-0');
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await openAndStubViewport(fixture);
+
+        const select = fixture.componentInstance.select();
+        const panel = overlayContainerElement.querySelector('.kbq-tree-select__panel') as HTMLElement;
+
+        dispatchKeyboardEvent(panel, 'keydown', END);
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(select.tree()!.keyManager.activeItem?.data?.id).toBe('item-399');
+        expect(fixture.componentInstance.control.value).toBe('item-0');
+
+        dispatchKeyboardEvent(panel, 'keydown', HOME);
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(select.tree()!.keyManager.activeItem?.data?.id).toBe('item-0');
+        expect(fixture.componentInstance.control.value).toBe('item-0');
+
+        dispatchKeyboardEvent(panel, 'keydown', PAGE_DOWN);
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.control.value).toBe('item-0');
+
+        dispatchKeyboardEvent(panel, 'keydown', PAGE_UP);
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.control.value).toBe('item-0');
+
+        dispatchKeyboardEvent(panel, 'keydown', DOWN_ARROW);
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.control.value).toBe('item-1');
+    });
+
+    it('should keep DOM focus on search input during virtual keyboard navigation', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectWithSearchHost);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await openAndStubViewport(fixture);
+
+        const searchInput = overlayContainerElement.querySelector('input[kbqInput]') as HTMLInputElement;
+        const panel = overlayContainerElement.querySelector('.kbq-tree-select__panel') as HTMLElement;
+
+        searchInput.focus();
+        expect(document.activeElement).toBe(searchInput);
+
+        dispatchKeyboardEvent(panel, 'keydown', END);
+        await flushFrame();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const select = fixture.componentInstance.select();
+
+        expect(document.activeElement).toBe(searchInput);
+        expect(select.tree()!.keyManager.activeItem?.data?.id).toBe('item-399');
+        expect(select.tree()!.keyManager.activeItem?.hasFocus).toBe(true);
+    });
+
+    it('moves DOM focus to virtual options when the search field is below its threshold', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectWithSearchHost);
+
+        fixture.componentInstance.searchThreshold.set(401);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const trigger = getTreeSelectElement(fixture);
+
+        trigger.focus();
+        await openAndStubViewport(fixture);
+        await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Item 0'));
+        expect(overlayContainerElement.querySelector('input[kbqInput]')).toBeNull();
+
+        dispatchKeyboardEvent(document.activeElement!, 'keydown', END);
+        await flushFrame();
+        await fixture.whenStable();
+
+        expect(document.activeElement?.textContent?.trim()).toBe('Item 399');
+    });
+
+    it.each([false, true])(
+        'finds an off-screen type-ahead match without visible search (projected: %s)',
+        async (projected) => {
+            const fixture = TestBed.createComponent(
+                projected ? VirtualTreeSelectWithSearchHost : VirtualTreeSelectHost
+            );
+            const host = fixture.componentInstance;
+
+            if (host instanceof VirtualTreeSelectWithSearchHost) {
+                host.searchThreshold.set(401);
+            }
+
+            const items = buildVirtualSelectItems(400);
+
+            items[399]!.name = 'Zeta';
+            host.dataSource.data = items;
+            fixture.detectChanges();
+            await fixture.whenStable();
+            getTreeSelectElement(fixture).focus();
+            await openAndStubViewport(fixture);
+            const tree = host.select().tree()!;
+
+            await vi.waitFor(() => expect(tree.keyManager.activeItem?.data?.id).toBe('item-0'));
+            await vi.waitFor(() => expect(document.activeElement).toBe(tree.keyManager.activeItem?.getHostElement()));
+            dispatchEvent(document.activeElement!, createKeyboardEvent('keydown', 90, undefined, 'z'));
+
+            await vi.waitFor(() => expect(tree.keyManager.activeItem?.data?.id).toBe('item-399'));
+        }
+    );
+
+    it('should open panel on ArrowDown / ArrowUp when closed in single-select virtual mode', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectHost);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const selectEl = getTreeSelectElement(fixture);
+
+        dispatchKeyboardEvent(selectEl, 'keydown', DOWN_ARROW);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.select().panelOpen).toBe(true);
+    });
+
+    it('should show empty search result, render tags for off-screen multiple selections, and clear them', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectWithSearchHost);
+
+        fixture.componentInstance.multiple.set(true);
+        fixture.componentInstance.control.setValue(['item-5', 'item-350']);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const select = fixture.componentInstance.select();
+
+        expect(select.triggerValues.map((v) => v.viewValue)).toEqual(['Item 5', 'Item 350']);
+
+        await openAndStubViewport(fixture);
+
+        fixture.componentInstance.searchControl.setValue('no-such-item-xyz');
+        await Promise.resolve();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(select.isEmptySearchResult).toBe(true);
+        expect(overlayContainerElement.querySelector('[kbq-select-search-empty-result]')).not.toBeNull();
+
+        select.clear();
+        fixture.detectChanges();
+
+        expect(select.empty()).toBe(true);
+        expect(select.triggerValues.length).toBe(0);
+    });
+
+    it('should have no accessibility violations with open virtualized panel', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectHost);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await openAndStubViewport(fixture);
+
+        await expect(overlayContainerElement).toHaveNoViolations();
+    }, 15_000);
 });

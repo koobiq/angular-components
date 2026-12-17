@@ -9,6 +9,8 @@ import { AfterContentInit } from '@angular/core';
 import { AfterViewInit } from '@angular/core';
 import * as _angular_core from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { CdkVirtualScrollRepeater } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { ChangeDetectorRef } from '@angular/core';
 import { CollectionViewer } from '@angular/cdk/collections';
 import { ControlValueAccessor } from '@angular/forms';
@@ -34,6 +36,7 @@ import { KbqPseudoCheckboxState } from '@koobiq/components/core';
 import { KbqTitleTextRef } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import * as _koobiq_components_tree from '@koobiq/components/tree';
+import { ListRange } from '@angular/cdk/collections';
 import { MultipleMode } from '@koobiq/components/core';
 import { Observable } from 'rxjs';
 import { OnDestroy } from '@angular/core';
@@ -170,8 +173,9 @@ export class KbqTree extends KbqTreeBase<any> {
 }
 
 // @public
-export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 'trackBy'> = TreeControl<T>> implements AfterContentChecked, AfterContentInit, CollectionViewer, OnDestroy, OnInit {
+export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 'trackBy'> = TreeControl<T>> implements AfterContentChecked, AfterContentInit, CdkVirtualScrollRepeater<T>, CollectionViewer, OnDestroy, OnInit {
     constructor();
+    protected allNodes: readonly T[];
     protected applyNodeChanges(data: T[] | ReadonlyArray<T>, dataDiffer: IterableDiffer<T>, viewContainer: ViewContainerRef, parentData?: T): boolean;
     // (undocumented)
     protected changeDetectorRef: ChangeDetectorRef;
@@ -179,13 +183,19 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
     protected dataDiffer: IterableDiffer<T>;
     get dataSource(): DataSource<T> | Observable<T[]> | T[] | null;
     readonly dataSourceInput: _angular_core.InputSignal<T[] | DataSource<T> | Observable<T[]> | null | undefined>;
+    readonly dataStream: Observable<readonly T[]>;
     // (undocumented)
     protected readonly destroyRef: DestroyRef;
     // (undocumented)
     protected differs: IterableDiffers;
+    protected flushPendingScroll(): void;
+    getNodeAriaPosInSet(data: T): number | null;
+    getNodeAriaSetSize(data: T): number | null;
     getNodeDef(data: T, i: number): KbqTreeNodeDef<T>;
     get hasSavedState(): boolean;
     insertNode(nodeData: T, index: number, viewContainer?: ViewContainerRef, parentData?: T): void;
+    get isVirtualScroll(): boolean;
+    measureRangeSize(range: ListRange, orientation: 'horizontal' | 'vertical'): number;
     // (undocumented)
     ngAfterContentChecked(): void;
     // (undocumented)
@@ -196,9 +206,14 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
     ngOnInit(): void;
     readonly nodeDefs: Signal<readonly KbqTreeNodeDef<T>[]>;
     get nodeOutlet(): KbqTreeNodeOutlet;
+    protected onViewportResized(): void;
     registerNode(node: KbqTreeNode<T>): void;
+    protected renderedRange: ListRange;
     renderNodeChanges(data: T[] | ReadonlyArray<T>, dataDiffer?: IterableDiffer<T>, viewContainer?: ViewContainerRef, parentData?: T): void;
+    protected renderVirtualSlice(): void;
     saveState(): void;
+    scrollToNode(node: T, behavior?: ScrollBehavior): void;
+    protected syncVirtualDataStream(): void;
     readonly trackBy: _angular_core.InputSignal<TrackByFunction<T>>;
     get treeControl(): C;
     readonly treeControlInput: _angular_core.InputSignal<C>;
@@ -206,6 +221,8 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         start: number;
         end: number;
     }>;
+    protected get virtualLeadingItemsCount(): number;
+    protected virtualScrollViewport: CdkVirtualScrollViewport | null;
     // (undocumented)
     static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqTreeBase<any, any>, never, never, { "treeControlInput": { "alias": "treeControl"; "required": false; "isSignal": true; }; "trackBy": { "alias": "trackBy"; "required": false; "isSignal": true; }; "dataSourceInput": { "alias": "dataSource"; "required": false; "isSignal": true; }; }, {}, ["nodeDefs"], never, true, never>;
     // (undocumented)
@@ -232,7 +249,7 @@ export class KbqTreeCopyEvent<T, N = any, K = N> {
 export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     constructor(treeControl: FlatTreeControl<F, K>, treeFlattener: KbqTreeFlattener<T, F>, initialData?: T[]);
     // (undocumented)
-    connect(collectionViewer: CollectionViewer): Observable<F[]>;
+    connect(_collectionViewer: CollectionViewer): Observable<F[]>;
     // (undocumented)
     get data(): T[];
     set data(value: T[]);
@@ -300,6 +317,8 @@ export class KbqTreeNestedDataSource<T> extends DataSource<T> {
 // @public (undocumented)
 export class KbqTreeNode<T> implements IFocusableOption, OnDestroy {
     constructor();
+    protected get ariaPosInSet(): number | null;
+    protected get ariaSetSize(): number | null;
     get data(): T | undefined;
     set data(value: T);
     // (undocumented)
@@ -427,7 +446,9 @@ export class KbqTreeOption<T = any> extends KbqTreeNode<T> implements OnInit, Af
     activateRowToggle(event: Event): void;
     protected get ariaChecked(): string | null;
     protected get ariaExpanded(): boolean | null;
+    protected get ariaPosInSet(): number | null;
     protected get ariaSelected(): boolean | null;
+    protected get ariaSetSize(): number | null;
     // (undocumented)
     blur(): void;
     // (undocumented)
@@ -549,6 +570,7 @@ export interface KbqTreeOptionEvent {
 export interface KbqTreeOptionParent<T = any> {
     disabled: boolean;
     inSelect: boolean;
+    isActiveOption?(option: KbqTreeOption<T>): boolean;
     multiple: boolean;
     optionShouldHoldFocusOnBlur: boolean;
     reportOptionBlur?(event: KbqTreeOptionEvent): void;
@@ -605,14 +627,17 @@ export class KbqTreeSelection<T = any, K = T> extends KbqTreeBase<T, FlatTreeCon
     highlightSelectedOption(): void;
     initializeForEmbedding(selectionModel: SelectionModel<T>): void;
     inSelect: boolean;
+    isActiveOption(option: KbqTreeOption<T>): boolean;
     // (undocumented)
     get isEmpty(): boolean;
+    protected get isSelectAllRendered(): boolean;
     // (undocumented)
     keyManager: FocusKeyManager<KbqTreeOption<T>>;
     get multiple(): boolean;
     readonly multipleInput: _angular_core.InputSignal<KbqMultipleInput>;
     get multipleMode(): MultipleMode | null;
     set multipleMode(value: MultipleMode | null);
+    navigateVirtual(direction: KbqTreeVirtualNavigationDirection, options?: KbqTreeVirtualNavigationOptions): void;
     // (undocumented)
     readonly navigationChange: _angular_core.OutputEmitterRef<KbqTreeNavigationChange<KbqTreeOption<T>, T, K>>;
     // (undocumented)
@@ -635,6 +660,7 @@ export class KbqTreeSelection<T = any, K = T> extends KbqTreeBase<T, FlatTreeCon
     // @deprecated (undocumented)
     readonly onSelectAll: _angular_core.OutputEmitterRef<KbqTreeSelectAllEvent<KbqTreeOption<T>, T, K>>;
     onTouched: () => void;
+    protected onViewportResized(): void;
     get optionBlurChanges(): Observable<KbqTreeOptionEvent>;
     get optionFocusChanges(): Observable<KbqTreeOptionEvent>;
     // (undocumented)
@@ -653,7 +679,8 @@ export class KbqTreeSelection<T = any, K = T> extends KbqTreeBase<T, FlatTreeCon
     resetFocusedItemOnBlur: boolean;
     protected get resolvedAriaLabel(): string | null;
     protected get resolvedAriaLabelledby(): string | null;
-    protected selectActiveOptions(): void;
+    scrollToSelected(behavior?: ScrollBehavior): void;
+    protected selectActiveOptions(targetOption?: KbqTreeOption<T>): void;
     get selectAll(): boolean;
     set selectAll(value: boolean);
     readonly selectAllChange: _angular_core.OutputEmitterRef<KbqTreeSelectAllEvent<KbqTreeOption<T>, T, K>>;
@@ -691,6 +718,7 @@ export class KbqTreeSelection<T = any, K = T> extends KbqTreeBase<T, FlatTreeCon
     updateScrollSize(): void;
     // (undocumented)
     userTabIndex: number | null;
+    protected get virtualLeadingItemsCount(): number;
     // (undocumented)
     writeValue(value: any): void;
     // (undocumented)
@@ -712,6 +740,22 @@ export class KbqTreeSelectionChange<T, N = any, K = N> {
 
 // @public
 export type KbqTreeState = string[];
+
+// @public
+export type KbqTreeVirtualNavigationDirection = 'first' | 'last' | 'next' | 'previous' | 'pageUp' | 'pageDown';
+
+// @public
+export interface KbqTreeVirtualNavigationOptions {
+    // (undocumented)
+    moveDomFocus?: boolean;
+    // (undocumented)
+    origin?: FocusOrigin;
+    // (undocumented)
+    selectOnMove?: {
+        shiftKey: boolean;
+        ctrlKey: boolean;
+    };
+}
 
 // @public
 export class NestedTreeControl<T, K = T> extends BaseTreeControl<T, K> {

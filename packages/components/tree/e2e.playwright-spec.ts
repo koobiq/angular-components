@@ -151,3 +151,88 @@ test.describe('E2eTreeCodeCollapse', () => {
         });
     }
 });
+
+test.describe('E2eTreeVirtualScroll', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/E2eTreeVirtualScroll');
+        await expect(page.getByTestId('node-0')).toBeVisible();
+    });
+
+    test('clears previous selection after scrolling away, scrolling back, and selecting another item (DS-5144)', async ({
+        page
+    }) => {
+        const viewport = page.getByTestId('e2eSingleViewport');
+
+        await page.getByTestId('node-0').click();
+        await expect(page.getByTestId('node-0')).toHaveClass(/kbq-selected/);
+
+        await viewport.evaluate((el) => {
+            el.scrollTop = 32 * 100;
+            el.dispatchEvent(new Event('scroll'));
+        });
+        await expect(page.getByTestId('node-100')).toBeVisible();
+
+        await viewport.evaluate((el) => {
+            el.scrollTop = 0;
+            el.dispatchEvent(new Event('scroll'));
+        });
+        await expect(page.getByTestId('node-1')).toBeVisible();
+
+        await page.getByTestId('node-1').click();
+        await expect(page.getByTestId('node-0')).not.toHaveClass(/kbq-selected/);
+        await expect(page.getByTestId('node-1')).toHaveClass(/kbq-selected/);
+    });
+
+    test('navigates End, Home, and PageDown across virtualized rows with keyboard', async ({ page }) => {
+        const tree = page.getByTestId('e2eSingleTree');
+
+        await expect(tree).toHaveAttribute('tabindex', '0');
+        await page.getByTestId('e2eToggleContainer').focus();
+        await page.keyboard.press('Tab');
+        await expect(page.getByTestId('node-0')).toHaveClass(/kbq-focused/);
+
+        await page.keyboard.press('End');
+        await expect(page.getByTestId('node-499')).toBeVisible();
+        await expect(page.getByTestId('node-499')).toHaveClass(/kbq-focused/);
+
+        await page.keyboard.press('Home');
+        await expect(page.getByTestId('node-0')).toBeVisible();
+        await expect(page.getByTestId('node-0')).toHaveClass(/kbq-focused/);
+
+        await page.keyboard.press('PageDown');
+        await expect(page.getByTestId('node-7')).toHaveClass(/kbq-focused/);
+    });
+
+    test('selects full range with Shift+Click across virtual scroll window', async ({ page }) => {
+        const multiViewport = page.getByTestId('e2eMultiViewport');
+
+        await page.getByTestId('multi-node-2').click();
+        await expect(page.getByTestId('e2eSelectedCount')).toHaveText('1');
+
+        await multiViewport.evaluate((el) => {
+            el.scrollTop = 32 * 80;
+            el.dispatchEvent(new Event('scroll'));
+        });
+        await expect(page.getByTestId('multi-node-80')).toBeVisible();
+
+        await page.getByTestId('multi-node-80').click({ modifiers: ['Shift'] });
+        await expect(page.getByTestId('e2eSelectedCount')).toHaveText('79');
+    });
+
+    test('recovers rendered rows when hidden container becomes visible again (DS-5144)', async ({ page }) => {
+        const viewport = page.getByTestId('e2eSingleViewport');
+
+        await viewport.evaluate((el) => {
+            el.scrollTop = 32 * 50;
+            el.dispatchEvent(new Event('scroll'));
+        });
+        await expect(page.getByTestId('node-50')).toBeVisible();
+
+        await page.getByTestId('e2eToggleContainer').click();
+        await expect(viewport).toBeHidden();
+
+        await page.getByTestId('e2eToggleContainer').click();
+        await expect(viewport).toBeVisible();
+        await expect(page.getByTestId('e2eSingleTree').locator('kbq-tree-option').first()).toBeVisible();
+    });
+});

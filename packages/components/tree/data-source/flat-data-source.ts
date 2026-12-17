@@ -183,9 +183,8 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
         }
     }
 
-    connect(collectionViewer: CollectionViewer): Observable<F[]> {
+    connect(_collectionViewer: CollectionViewer): Observable<F[]> {
         return merge(
-            collectionViewer.viewChange,
             this.treeControl.expansionModel.changed.pipe(
                 map((value) => ({ type: KbqTreeDataSourceChangeTypes.Expansion, value }))
             ),
