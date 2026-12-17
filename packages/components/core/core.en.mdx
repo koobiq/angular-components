@@ -462,7 +462,7 @@ For SCSS builds, use the following mixins:
 
 #### Animation tokens
 
-Components use the animation tokens from `@koobiq/design-tokens`. When present in the package, they are included in the global `web/css-tokens.css` file; no separate import is required. Components and CDK overlays attached directly under `body` inherit these properties in both themes.
+Starting with `@koobiq/design-tokens` 4.3.0, animation tokens are included in the global `web/css-tokens.css` file; no separate import is required. Components and CDK overlays attached directly under `body` inherit these properties in both themes.
 
 For compatibility with package versions without animation tokens, `kbq-core()` provides defaults on `:where(:root)`. The shared tokens and application overrides on `:root` take precedence regardless of stylesheet order.
 
