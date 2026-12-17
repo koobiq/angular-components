@@ -154,8 +154,14 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
     /** Most recently constructed node of this tree, see `registerNode`. */
     private recentNode: KbqTreeNode<T> | null = null;
 
-    /** Node rendered for a given outlet context, so a reused view can be handed its new data. */
-    private readonly nodesByContext = new WeakMap<KbqTreeNodeOutletContext<T>, KbqTreeNode<T>>();
+    /** The template and node bound to each view, for updating or replacing reused views. */
+    private readonly viewsByContext = new WeakMap<
+        KbqTreeNodeOutletContext<T>,
+        { definition: KbqTreeNodeDef<T>; node: KbqTreeNode<T> | null }
+    >();
+
+    /** Data index of the first row in the slice being rendered, excluding any leading rows. */
+    private virtualSliceStart?: number;
 
     /**
      * Values from the persisted state whose node has not appeared in `treeControl.dataNodes` yet —
@@ -518,7 +524,17 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         const sliceEnd = Math.max(sliceStart, Math.min(this.allNodes.length, end - offset));
 
         this.emitViewChange(sliceStart, sliceEnd);
-        this.renderNodeChanges(this.allNodes.slice(sliceStart, sliceEnd));
+
+        // Keep the offset available through overrides of `renderNodeChanges` and `insertNode`.
+        const previousSliceStart = this.virtualSliceStart;
+
+        this.virtualSliceStart = sliceStart;
+
+        try {
+            this.renderNodeChanges(this.allNodes.slice(sliceStart, sliceEnd));
+        } finally {
+            this.virtualSliceStart = previousSliceStart;
+        }
     }
 
     private emitViewChange(start: number, end: number): void {
@@ -651,12 +667,9 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         parentData?: T
     ): boolean {
         const changes = dataDiffer.diff(data);
+        const sliceStart = this.getVirtualSliceStart(viewContainer, parentData);
 
-        if (!changes) {
-            return false;
-        }
-
-        changes.forEachOperation(
+        changes?.forEachOperation(
             (item: IterableChangeRecord<T>, adjustedPreviousIndex: number | null, currentIndex: number | null) => {
                 if (item.previousIndex == null) {
                     this.insertNode(data[currentIndex!]!, currentIndex!, viewContainer, parentData);
@@ -671,25 +684,71 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
             }
         );
 
+        if (sliceStart !== undefined) {
+            return this.refreshVirtualNodes(data, viewContainer, sliceStart) || changes !== null;
+        }
+
         // A node kept its identity but is a different object — what a data source that rebuilds its
         // nodes on every emission produces, a flattener among them. The view is reused, so the object
         // it and its `KbqTreeNode` still hold is gone from `dataNodes`, and every lookup keyed on the
         // node reference (`getDescendants`, `isExpanded`, the selection) would miss it.
-        changes.forEachIdentityChange((record: IterableChangeRecord<T>) => {
-            this.refreshNodeData(viewContainer, record.currentIndex!, record.item);
+        changes?.forEachIdentityChange((record: IterableChangeRecord<T>) => {
+            const view = this.getNodeView(viewContainer, record.currentIndex!);
+
+            if (view) this.refreshNodeData(view.context, record.item);
         });
 
-        return true;
+        return changes !== null;
     }
 
-    private refreshNodeData(viewContainer: ViewContainerRef, index: number, nodeData: T): void {
-        const view = viewContainer.get(index) as EmbeddedViewRef<KbqTreeNodeOutletContext<T>> | null;
+    private getVirtualSliceStart(viewContainer: ViewContainerRef, parentData?: T): number | undefined {
+        return parentData === undefined &&
+            this.virtualSliceStart !== undefined &&
+            viewContainer === this.nodeOutlet.viewContainer
+            ? this.virtualSliceStart
+            : undefined;
+    }
 
-        if (!view) {
-            return;
+    private getNodeView(
+        viewContainer: ViewContainerRef,
+        index: number
+    ): EmbeddedViewRef<KbqTreeNodeOutletContext<T>> | null {
+        return viewContainer.get(index) as EmbeddedViewRef<KbqTreeNodeOutletContext<T>> | null;
+    }
+
+    private refreshVirtualNodes(data: readonly T[], viewContainer: ViewContainerRef, sliceStart: number): boolean {
+        let changed = false;
+
+        // The differ may omit retained rows that shifted when another row was inserted or removed.
+        for (const [index, nodeData] of data.entries()) {
+            const view = this.getNodeView(viewContainer, index);
+
+            if (!view) continue;
+
+            const { context } = view;
+            const logicalIndex = sliceStart + index;
+            const dataChanged = !Object.is(context.$implicit, nodeData);
+
+            if (context.index === logicalIndex && !dataChanged) continue;
+
+            const definition = this.getNodeDef(nodeData, logicalIndex);
+
+            if (definition !== this.viewsByContext.get(context)?.definition) {
+                this.levels.delete(context.$implicit);
+                viewContainer.remove(index);
+                this.createNodeView(nodeData, index, logicalIndex, definition, viewContainer);
+            } else {
+                context.index = logicalIndex;
+                if (dataChanged) this.refreshNodeData(context, nodeData);
+            }
+
+            changed = true;
         }
 
-        const { context } = view;
+        return changed;
+    }
+
+    private refreshNodeData(context: KbqTreeNodeOutletContext<T>, nodeData: T): void {
         const previousData = context.$implicit;
 
         context.$implicit = nodeData;
@@ -697,7 +756,7 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         this.levels.delete(previousData);
         this.levels.set(nodeData, context.level);
 
-        const node = this.nodesByContext.get(context);
+        const node = this.viewsByContext.get(context)?.node;
 
         if (node) {
             node.data = nodeData;
@@ -732,12 +791,24 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
      * within the data node view container.
      */
     insertNode(nodeData: T, index: number, viewContainer?: ViewContainerRef, parentData?: T) {
-        const node = this.getNodeDef(nodeData, index);
+        const container = viewContainer ?? this.nodeOutlet.viewContainer;
+        const logicalIndex = index + (this.getVirtualSliceStart(container, parentData) ?? 0);
+        const definition = this.getNodeDef(nodeData, logicalIndex);
 
-        // Node context that will be provided to created embedded view
+        this.createNodeView(nodeData, index, logicalIndex, definition, container, parentData);
+    }
+
+    private createNodeView(
+        nodeData: T,
+        index: number,
+        logicalIndex: number,
+        definition: KbqTreeNodeDef<T>,
+        container: ViewContainerRef,
+        parentData?: T
+    ): void {
         const context = new KbqTreeNodeOutletContext<T>(nodeData);
 
-        context.index = index;
+        context.index = logicalIndex;
 
         // If the tree is flat tree, then use the `getLevel` function in flat tree control
         // Otherwise, use the level of parent node.
@@ -753,19 +824,16 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
 
         this.levels.set(nodeData, context.level);
 
-        // Use default tree nodeOutlet, or nested node's nodeOutlet
-        const container = viewContainer ? viewContainer : this.nodeOutlet.viewContainer;
-
-        container.createEmbeddedView(node.template, context, index);
+        container.createEmbeddedView(definition.template, context, index);
 
         // The `KbqTreeNode` instantiated by `createEmbeddedView` registers itself here on construction,
         // which is the only handle onto it — the embedded view exposes its context, not its directives.
-        // It is remembered against that context so a later re-render can reach it again.
-        if (this.recentNode) {
-            this.recentNode.data = nodeData;
-            this.nodesByContext.set(context, this.recentNode);
-            this.recentNode = null;
-        }
+        const node = this.recentNode;
+
+        if (node) node.data = nodeData;
+
+        this.viewsByContext.set(context, { definition, node });
+        this.recentNode = null;
     }
 
     /**

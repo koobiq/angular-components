@@ -7544,6 +7544,7 @@ class VirtualTreeSelectHost {
                 aria-label="Virtual tree select with search"
                 [multiple]="multiple()"
                 [formControl]="control"
+                [searchMinOptionsThreshold]="searchThreshold()"
             >
                 <kbq-form-field kbqFormFieldWithoutBorders kbqSelectSearch>
                     <input kbqInput type="text" autocomplete="off" aria-label="Search" [formControl]="searchControl" />
@@ -7563,6 +7564,7 @@ class VirtualTreeSelectHost {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class VirtualTreeSelectWithSearchHost extends VirtualTreeSelectHost {
+    readonly searchThreshold = signal(0);
     searchControl = new FormControl('');
 
     constructor() {
@@ -7712,6 +7714,56 @@ describe('KbqTreeSelect with virtual scroll', () => {
         expect(select.tree()!.keyManager.activeItem?.data?.id).toBe('item-399');
         expect(select.tree()!.keyManager.activeItem?.hasFocus).toBe(true);
     });
+
+    it('moves DOM focus to virtual options when the search field is below its threshold', async () => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectWithSearchHost);
+
+        fixture.componentInstance.searchThreshold.set(401);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const trigger = getTreeSelectElement(fixture);
+
+        trigger.focus();
+        await openAndStubViewport(fixture);
+        await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Item 0'));
+        expect(overlayContainerElement.querySelector('input[kbqInput]')).toBeNull();
+
+        dispatchKeyboardEvent(document.activeElement!, 'keydown', END);
+        await flushFrame();
+        await fixture.whenStable();
+
+        expect(document.activeElement?.textContent?.trim()).toBe('Item 399');
+    });
+
+    it.each([false, true])(
+        'finds an off-screen type-ahead match without visible search (projected: %s)',
+        async (projected) => {
+            const fixture = TestBed.createComponent(
+                projected ? VirtualTreeSelectWithSearchHost : VirtualTreeSelectHost
+            );
+            const host = fixture.componentInstance;
+
+            if (host instanceof VirtualTreeSelectWithSearchHost) {
+                host.searchThreshold.set(401);
+            }
+
+            const items = buildVirtualSelectItems(400);
+
+            items[399]!.name = 'Zeta';
+            host.dataSource.data = items;
+            fixture.detectChanges();
+            await fixture.whenStable();
+            getTreeSelectElement(fixture).focus();
+            await openAndStubViewport(fixture);
+            const tree = host.select().tree()!;
+
+            await vi.waitFor(() => expect(tree.keyManager.activeItem?.data?.id).toBe('item-0'));
+            await vi.waitFor(() => expect(document.activeElement).toBe(tree.keyManager.activeItem?.getHostElement()));
+            dispatchEvent(document.activeElement!, createKeyboardEvent('keydown', 90, undefined, 'z'));
+
+            await vi.waitFor(() => expect(tree.keyManager.activeItem?.data?.id).toBe('item-399'));
+        }
+    );
 
     it('should open panel on ArrowDown / ArrowUp when closed in single-select virtual mode', async () => {
         const fixture = TestBed.createComponent(VirtualTreeSelectHost);

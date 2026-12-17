@@ -1061,12 +1061,12 @@ export class KbqTreeSelect<T = any, K = T>
             .subscribe(() => {
                 if (this.panelOpen) {
                     this.scheduleTimeout(() => {
+                        if (!this.panelOpen) return;
+
                         this.highlightCorrectOption();
 
-                        const search = this.search();
-
-                        if (search) {
-                            search.focus();
+                        if (this.shouldShowSearch()) {
+                            this.search()?.focus();
                         }
                     });
 
@@ -1765,6 +1765,12 @@ export class KbqTreeSelect<T = any, K = T>
         const isArrowKey = keyCode === DOWN_ARROW || keyCode === UP_ARROW;
 
         const tree = this.tree()!;
+        const showSearch = this.shouldShowSearch();
+
+        if (tree.isVirtualScroll) {
+            tree.optionShouldHoldFocusOnBlur = showSearch;
+            tree.typeAhead = !showSearch;
+        }
 
         if ((isArrowKey && event.altKey) || keyCode === ESCAPE) {
             // Close the select on ALT + arrow key to match the native <select>
@@ -1788,10 +1794,8 @@ export class KbqTreeSelect<T = any, K = T>
 
             // LEFT_ARROW moves focus to the parent option when the active one is already collapsed,
             // so the search field has to be given the caret back, the same way the other keys do below.
-            const search = this.search();
-
-            if (search && this.shouldShowSearch()) {
-                search.focus();
+            if (showSearch) {
+                this.search()?.focus();
             }
 
             return;
@@ -1799,7 +1803,7 @@ export class KbqTreeSelect<T = any, K = T>
             event.preventDefault();
 
             if (tree.isVirtualScroll) {
-                tree.navigateVirtual('first', { moveDomFocus: !this.search() });
+                tree.navigateVirtual('first', { moveDomFocus: !showSearch });
             } else {
                 this.tree()!.keyManager.setFirstItemActive();
             }
@@ -1807,7 +1811,7 @@ export class KbqTreeSelect<T = any, K = T>
             event.preventDefault();
 
             if (tree.isVirtualScroll) {
-                tree.navigateVirtual('last', { moveDomFocus: !this.search() });
+                tree.navigateVirtual('last', { moveDomFocus: !showSearch });
             } else {
                 this.tree()!.keyManager.setLastItemActive();
             }
@@ -1815,7 +1819,7 @@ export class KbqTreeSelect<T = any, K = T>
             event.preventDefault();
 
             if (tree.isVirtualScroll) {
-                tree.navigateVirtual('pageUp', { moveDomFocus: !this.search() });
+                tree.navigateVirtual('pageUp', { moveDomFocus: !showSearch });
             } else {
                 this.tree()!.keyManager.setPreviousPageItemActive();
             }
@@ -1823,11 +1827,14 @@ export class KbqTreeSelect<T = any, K = T>
             event.preventDefault();
 
             if (tree.isVirtualScroll) {
-                tree.navigateVirtual('pageDown', { moveDomFocus: !this.search() });
+                tree.navigateVirtual('pageDown', { moveDomFocus: !showSearch });
             } else {
                 this.tree()!.keyManager.setNextPageItemActive();
             }
-        } else if ((keyCode === ENTER || keyCode === SPACE) && tree.keyManager.activeItem) {
+        } else if (
+            (keyCode === ENTER || keyCode === SPACE) &&
+            (tree.keyManager.activeItem || (tree.isVirtualScroll && !this.autoSelect))
+        ) {
             event.preventDefault();
 
             if (!this.autoSelect) {
@@ -1847,10 +1854,14 @@ export class KbqTreeSelect<T = any, K = T>
                 this.autoSelect || (this.multiSelection && shiftKey) ? { shiftKey, ctrlKey } : undefined;
 
             tree.navigateVirtual(keyCode === DOWN_ARROW ? 'next' : 'previous', {
-                moveDomFocus: !this.search(),
+                moveDomFocus: !showSearch,
                 origin: 'keyboard',
                 selectOnMove
             });
+        } else if (tree.isVirtualScroll) {
+            if (!showSearch) {
+                tree.handleKeydown(event);
+            }
         } else {
             const previouslyFocusedIndex = tree.keyManager.activeItemIndex;
 
@@ -1898,8 +1909,9 @@ export class KbqTreeSelect<T = any, K = T>
         // reading the tree's own authoritative node count instead of subtracting from `options.length`
         // sidesteps that race entirely, rather than risking the two going momentarily out of step.
         const count = this.tree()?.nodesCount ?? this.options?.length ?? 0;
+        const search = this.search();
 
-        return this.isSearchVisible(this.searchMinOptionsThreshold(), this.search(), count);
+        return !!search && this.isSearchVisible(this.searchMinOptionsThreshold(), search, count);
     }
 
     /**
@@ -2125,13 +2137,8 @@ export class KbqTreeSelect<T = any, K = T>
         }
 
         if (tree.isVirtualScroll) {
-            const moveDomFocus = !this.search();
-
-            if (this.firstSelected !== undefined) {
-                tree.highlightSelectedOption();
-            } else {
-                tree.navigateVirtual('first', { moveDomFocus, origin: 'keyboard' });
-            }
+            tree.optionShouldHoldFocusOnBlur = this.shouldShowSearch();
+            tree.highlightSelectedOption();
 
             return;
         }

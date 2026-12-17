@@ -1,6 +1,7 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { KbqHighlightModule } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -47,7 +48,8 @@ const buildTreeData = (): TreeNode[] =>
         KbqIconModule,
         KbqScrollbarViewport,
         KbqTreeModule,
-        KbqTreeSelectModule
+        KbqTreeSelectModule,
+        KbqHighlightModule
     ],
     template: `
         <kbq-form-field>
@@ -70,12 +72,20 @@ const buildTreeData = (): TreeNode[] =>
                 <cdk-virtual-scroll-viewport kbqScrollbarViewport itemSize="32">
                     <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
                         <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
-                            {{ treeControl.getViewValue(node) }}
+                            <span
+                                [innerHTML]="
+                                    treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery
+                                "
+                            ></span>
                         </kbq-tree-option>
 
                         <kbq-tree-option *kbqTreeNodeDef="let node; when: hasChild" kbqTreeNodePadding>
                             <kbq-tree-node-toggle [node]="node" />
-                            {{ treeControl.getViewValue(node) }}
+                            <span
+                                [innerHTML]="
+                                    treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery
+                                "
+                            ></span>
                         </kbq-tree-option>
                     </kbq-tree-selection>
                 </cdk-virtual-scroll-viewport>
@@ -130,7 +140,7 @@ export class TreeSelectVirtualScrollExample {
     constructor() {
         this.treeControl.expandAll();
         this.searchControl.valueChanges.subscribe((value) => {
-            this.treeControl.filterNodes(value ?? '');
+            this.treeControl.applyFilter(value ?? '');
         });
     }
 

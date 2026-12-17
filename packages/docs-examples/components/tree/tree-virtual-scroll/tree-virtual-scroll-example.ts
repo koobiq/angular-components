@@ -1,6 +1,7 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { KbqHighlightModule } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -48,7 +49,8 @@ const buildTreeData = (): TreeNode[] =>
         KbqInputModule,
         KbqIconModule,
         KbqScrollbarViewport,
-        KbqTreeModule
+        KbqTreeModule,
+        KbqHighlightModule
     ],
     template: `
         <kbq-form-field class="example-tree-virtual-scroll__search">
@@ -73,12 +75,16 @@ const buildTreeData = (): TreeNode[] =>
                 [(ngModel)]="selected"
             >
                 <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
-                    {{ treeControl.getViewValue(node) }}
+                    <span
+                        [innerHTML]="treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery"
+                    ></span>
                 </kbq-tree-option>
 
                 <kbq-tree-option *kbqTreeNodeDef="let node; when: hasChild" kbqTreeNodePadding>
                     <kbq-tree-node-toggle [node]="node" />
-                    {{ treeControl.getViewValue(node) }}
+                    <span
+                        [innerHTML]="treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery"
+                    ></span>
                 </kbq-tree-option>
             </kbq-tree-selection>
         </cdk-virtual-scroll-viewport>
@@ -136,8 +142,8 @@ export class TreeVirtualScrollExample {
 
     hasChild = (_: number, node: FlatNode): boolean => node.expandable;
 
-    onFilterChange(value: string): void {
-        this.filterValue = value;
-        this.treeControl.filterNodes(value);
+    onFilterChange(value: string | null): void {
+        this.filterValue = value ?? '';
+        this.treeControl.applyFilter(this.filterValue);
     }
 }

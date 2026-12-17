@@ -1,6 +1,17 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { type CollectionViewer, DataSource } from '@angular/cdk/collections';
-import { DOWN_ARROW, END, HOME, LEFT_ARROW, PAGE_DOWN, PAGE_UP, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
+import {
+    DOWN_ARROW,
+    END,
+    HOME,
+    LEFT_ARROW,
+    PAGE_DOWN,
+    PAGE_UP,
+    RIGHT_ARROW,
+    SPACE,
+    TAB,
+    UP_ARROW
+} from '@angular/cdk/keycodes';
 import {
     CdkVirtualScrollViewport,
     ScrollingModule,
@@ -130,6 +141,20 @@ describe('tree virtual scroll helpers', () => {
                     (node) => node.id
                 )
             ).toBe(1);
+        });
+
+        it('should not substitute the same value for a missing trackBy key', () => {
+            const replacement = makeNode('other-key', 'Same label', 0);
+            const removed = makeNode('removed-key', 'Same label', 0);
+
+            expect(
+                findNodeIndex(
+                    [replacement],
+                    removed,
+                    (node) => node.name,
+                    (node) => node.id
+                )
+            ).toBe(-1);
         });
 
         it('should fall back to getValue when no trackBy is provided', () => {
@@ -703,11 +728,15 @@ describe('KbqTreeBase virtual scroll', () => {
                 [selectAll]="selectAll()"
                 [noUnselectLast]="noUnselectLast()"
             >
-                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [disabled]="node.id === disabledOption">
+                    @if (node.expandable) {
+                        <kbq-tree-node-toggle [disabled]="node.id === disabledToggle" />
+                    }
                     {{ treeControl.getViewValue(node) }}
                 </kbq-tree-option>
             </kbq-tree-selection>
         </cdk-virtual-scroll-viewport>
+        <button type="button">After tree</button>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -718,6 +747,8 @@ class VirtualTreeSelectionHost {
     readonly multiple = signal<KbqMultipleInput | undefined>(undefined);
     readonly selectAll = signal(false);
     readonly noUnselectLast = signal<boolean | undefined>(undefined);
+    disabledOption?: string;
+    disabledToggle?: string;
     treeControl = createTreeControl();
     dataSource = new KbqTreeFlatDataSource(this.treeControl, createFlattener());
 }
@@ -1011,6 +1042,156 @@ describe('KbqTreeSelection virtual scroll (DS-5144, selectAll, Shift-range)', ()
 });
 
 const flushAnimationFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+describe('Virtual tree review regressions', () => {
+    const setup = async (configure: (host: VirtualTreeSelectionHost) => void = () => {}) => {
+        const fixture = TestBed.createComponent(VirtualTreeSelectionHost);
+        const host = fixture.componentInstance;
+        const viewportEl = fixture.nativeElement.querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
+
+        stubViewportGeometry(viewportEl, { value: 320 });
+        host.dataSource.data = buildLargeFlatItems(100);
+        configure(host);
+        fixture.detectChanges();
+        host.viewport().checkViewportSize();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        return {
+            fixture,
+            host,
+            tree: host.tree(),
+            treeEl: viewportEl.querySelector('kbq-tree-selection') as HTMLElement
+        };
+    };
+
+    it('skips a rendered option disabled by its template on ArrowDown', async () => {
+        const { tree, treeEl } = await setup((host) => (host.disabledOption = 'node-1'));
+
+        dispatchKeyboardEvent(treeEl, 'keydown', HOME);
+        dispatchKeyboardEvent(treeEl, 'keydown', DOWN_ARROW);
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-2');
+        expect(tree.selectionModel.selected.map((node) => node.id)).toEqual(['node-2']);
+    });
+
+    it('uses the trackBy key rather than a duplicate value when End targets a different node', async () => {
+        const { fixture, tree, treeEl } = await setup((host) => (host.treeControl.getValue = () => 'duplicate'));
+
+        dispatchKeyboardEvent(treeEl, 'keydown', HOME);
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-0');
+
+        dispatchKeyboardEvent(treeEl, 'keydown', END);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-99');
+    });
+
+    it('keeps the only selected node on Shift+Click when noUnselectLast is set', async () => {
+        const { fixture, tree } = await setup((host) => {
+            host.multiple.set('checkbox');
+            host.noUnselectLast.set(true);
+        });
+        const first = tree.renderedOptions.first.getHostElement();
+
+        first.click();
+        await fixture.whenStable();
+        first.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+        expect(tree.selectionModel.selected.map((node) => node.id)).toEqual(['node-0']);
+    });
+
+    it('selects the End target when Space is pressed before it renders', async () => {
+        const { fixture, tree, treeEl } = await setup((host) => host.multiple.set('checkbox'));
+
+        dispatchKeyboardEvent(treeEl, 'keydown', HOME);
+        const first = tree.keyManager.activeItem!.getHostElement();
+
+        dispatchKeyboardEvent(first, 'keydown', END);
+        dispatchKeyboardEvent(first, 'keydown', SPACE);
+        await flushAnimationFrame();
+        await fixture.whenStable();
+
+        expect(tree.selectionModel.selected.map((node) => node.id)).toEqual(['node-99']);
+    });
+
+    it('scrolls to and focuses the first enabled selection', async () => {
+        const { fixture, host, tree } = await setup((host) => {
+            host.multiple.set('checkbox');
+            const items = buildLargeFlatItems(100);
+
+            items[0]!.disabled = true;
+            host.dataSource.data = items;
+        });
+
+        tree.setOptionsFromValues(['node-0', 'node-99']);
+        tree.scrollToSelected();
+        await flushAnimationFrame();
+        await fixture.whenStable();
+
+        expect(host.viewport().getRenderedRange().end).toBe(100);
+
+        tree.focus();
+        await flushAnimationFrame();
+        await fixture.whenStable();
+
+        expect(tree.keyManager.activeItem?.data?.id).toBe('node-99');
+    });
+
+    it.each([false, true])('honors an explicitly disabled toggle (expanded: %s)', async (expanded) => {
+        const { tree, treeEl } = await setup((host) => {
+            host.disabledToggle = 'branch';
+            host.dataSource.data = [
+                { id: 'root', name: 'Root', children: [
+                        { id: 'branch', name: 'Branch', children: [{ id: 'leaf', name: 'Leaf' }] }
+                    ] }
+            ];
+
+            if (expanded) {
+                host.treeControl.expandAll();
+            } else {
+                host.treeControl.expand(host.treeControl.dataNodes[0]!);
+            }
+        });
+        const branch = tree.renderedOptions.find((option) => option.data?.id === 'branch')!;
+
+        branch.getHostElement().focus();
+        dispatchKeyboardEvent(treeEl, 'keydown', expanded ? LEFT_ARROW : RIGHT_ARROW);
+
+        expect(branch.isExpanded).toBe(expanded);
+        expect(tree.keyManager.activeItem?.data?.id).toBe(expanded ? 'root' : 'branch');
+    });
+
+    it('does not steal focus after the user tabs away during the type-ahead debounce', async () => {
+        const { fixture, tree, treeEl } = await setup((host) => {
+            const items = buildLargeFlatItems(100);
+
+            items[99] = { id: 'zeta', name: 'Zeta' };
+            host.dataSource.data = items;
+        });
+        const nextControl = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+
+        treeEl.focus();
+        const activeOption = tree.keyManager.activeItem!.getHostElement();
+
+        vi.useFakeTimers();
+
+        try {
+            dispatchEvent(activeOption, createKeyboardEvent('keydown', 90, undefined, 'z'));
+            dispatchKeyboardEvent(activeOption, 'keydown', TAB);
+            nextControl.focus();
+            await vi.advanceTimersByTimeAsync(250);
+        } finally {
+            vi.useRealTimers();
+        }
+
+        await flushAnimationFrame();
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(nextControl);
+    });
+});
 
 describe('KbqTreeSelection virtual keyboard navigation, focus continuity & scrollToSelected', () => {
     it('should navigate Home and End across a 500-node virtualized tree using FocusMonitor.focusVia', async () => {

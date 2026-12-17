@@ -68,8 +68,7 @@ export const computeSiblingAriaMetadata = <T>(
 };
 
 /**
- * Resolves a node's index in `nodes` by object identity first, falling back to `trackBy` key,
- * and finally to `getValue` (SameValueZero).
+ * Resolves a node by identity first, then by `trackBy` if supplied or by value otherwise.
  */
 export const findNodeIndex = <T>(
     nodes: readonly T[],
@@ -86,11 +85,7 @@ export const findNodeIndex = <T>(
     if (trackBy) {
         const targetKey = trackBy(target);
 
-        for (let i = 0; i < nodes.length; i++) {
-            if (Object.is(trackBy(nodes[i]!), targetKey)) {
-                return i;
-            }
-        }
+        return nodes.findIndex((node) => Object.is(trackBy(node), targetKey));
     }
 
     if (getValue) {
