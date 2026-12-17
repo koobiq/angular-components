@@ -7,6 +7,7 @@ import {
     createComponent,
     DestroyRef,
     Directive,
+    effect,
     EnvironmentInjector,
     inject,
     Injector,
@@ -15,10 +16,15 @@ import {
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgControl, Validators } from '@angular/forms';
+import { NgControl } from '@angular/forms';
 import { merge } from 'rxjs';
 import { DateAdapter, KbqAbsoluteLongDateTimePipe, KbqLocaleOverridesDirective } from '@koobiq/components/core';
-import { KbqInlineEdit, KbqInlineEditPlaceholder } from '../inline-edit';
+import {
+    KbqInlineEdit,
+    KbqInlineEditPlaceholder,
+    type KbqInlineEditValue,
+    type KbqInlineEditViewContext
+} from '../inline-edit';
 import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
 
 /** Placeholder and empty label the datetime view template reads. */
@@ -63,9 +69,9 @@ class KbqInlineEditDateTimeView<D> {
     selector: '[kbqInlineEditDateTime]',
     hostDirectives: [KbqLocaleOverridesDirective]
 })
-export class KbqInlineEditDateTime<D = unknown> implements AfterContentInit {
+export class KbqInlineEditDateTime implements AfterContentInit {
     private readonly inlineEdit = inject(KbqInlineEdit);
-    private readonly adapter = inject<DateAdapter<D>>(DateAdapter);
+    private readonly adapter = inject(DateAdapter);
     private readonly destroyRef = inject(DestroyRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
     private readonly injector = inject(Injector);
@@ -77,10 +83,12 @@ export class KbqInlineEditDateTime<D = unknown> implements AfterContentInit {
     private readonly ngControls = contentChildren(NgControl, { descendants: true });
 
     private readonly state = new KbqInlineEditDateTimeViewState();
-    private viewRef: ComponentRef<KbqInlineEditDateTimeView<D>> | null = null;
+    private viewRef: ComponentRef<KbqInlineEditDateTimeView<unknown>> | null = null;
 
     constructor() {
-        this.viewRef = createComponent(KbqInlineEditDateTimeView<D>, {
+        effect(() => this.state.empty.set(this.locale().empty));
+
+        this.viewRef = createComponent(KbqInlineEditDateTimeView, {
             environmentInjector: this.environmentInjector,
             elementInjector: Injector.create({
                 providers: [{ provide: KbqInlineEditDateTimeViewState, useValue: this.state }],
@@ -100,33 +108,67 @@ export class KbqInlineEditDateTime<D = unknown> implements AfterContentInit {
 
         if (!dateControl || !timeControl || !this.viewRef) return;
 
-        for (const control of [dateControl, timeControl]) {
-            if (!control.hasValidator(Validators.required)) {
-                control.addValidators(Validators.required);
-                control.updateValueAndValidity({ emitEvent: false });
-            }
-        }
-
         const current = signal(this.combine(dateControl.value, timeControl.value));
+        const idle = { date: dateControl.value, time: timeControl.value };
+
+        const rememberIdle = (): void => {
+            if (this.inlineEdit.mode() !== 'view') return;
+
+            idle.date = dateControl.value;
+            idle.time = timeControl.value;
+        };
 
         merge(dateControl.valueChanges, timeControl.valueChanges)
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => current.set(this.combine(dateControl.value, timeControl.value)));
+            .subscribe(() => {
+                current.set(this.combine(dateControl.value, timeControl.value));
+                rememberIdle();
+            });
 
-        this.state.empty.set(this.locale().empty);
         this.viewRef.changeDetectorRef.detectChanges();
 
-        this.inlineEdit.registerPreset(this.viewRef.instance.view(), () => {
-            const date = dateControl.value;
-            const time = timeControl.value;
+        const release = this.inlineEdit.registerPreset(
+            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+            () => current() as KbqInlineEditValue,
+            (value) => {
+                if (value == null) {
+                    dateControl.setValue(idle.date);
+                    timeControl.setValue(idle.time);
 
-            if (date === null || time === null) return null;
+                    return;
+                }
 
-            return this.combine(date, time);
-        });
+                dateControl.setValue(value);
+                timeControl.setValue(value);
+            },
+            {
+                compare: (left, right) => this.sameInstant(left, right),
+                incomplete: () => dateControl.value == null || timeControl.value == null
+            }
+        );
+
+        this.destroyRef.onDestroy(release);
     }
 
-    private combine(date: D | null, time: D | null): D | null {
+    private sameInstant(left: unknown, right: unknown): boolean {
+        if (left == null || right == null) return left == null && right == null;
+
+        if (!this.adapter.isDateInstance(left) || !this.adapter.isDateInstance(right)) return left === right;
+
+        const { adapter } = this;
+
+        return (
+            adapter.getYear(left) === adapter.getYear(right) &&
+            adapter.getMonth(left) === adapter.getMonth(right) &&
+            adapter.getDate(left) === adapter.getDate(right) &&
+            adapter.getHours(left) === adapter.getHours(right) &&
+            adapter.getMinutes(left) === adapter.getMinutes(right) &&
+            adapter.getSeconds(left) === adapter.getSeconds(right) &&
+            adapter.getMilliseconds(left) === adapter.getMilliseconds(right)
+        );
+    }
+
+    private combine(date: unknown, time: unknown): unknown {
         if (date === null || time === null) return null;
 
         const { adapter } = this;

@@ -1,10 +1,12 @@
 import {
+    afterRenderEffect,
     ChangeDetectionStrategy,
     Component,
     type ComponentRef,
     createComponent,
     DestroyRef,
     Directive,
+    effect,
     ElementRef,
     EnvironmentInjector,
     inject,
@@ -17,7 +19,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
 import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
-import { KbqInlineEdit, KbqInlineEditPlaceholder } from '../inline-edit';
+import { KbqInlineEdit, KbqInlineEditPlaceholder, type KbqInlineEditViewContext } from '../inline-edit';
 import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
 
 /** Placeholder and empty label the text view template reads. */
@@ -47,7 +49,11 @@ class KbqInlineEditTextView {
     readonly view = viewChild.required<TemplateRef<unknown>>('view');
 
     protected text(value: unknown): string {
-        return typeof value === 'string' && value.length ? value : '';
+        if (typeof value === 'string') return value.length ? value : '';
+
+        if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+
+        return '';
     }
 }
 
@@ -83,6 +89,9 @@ export class KbqInlineEditText implements OnInit {
             })
         });
         this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+
+        effect(() => this.state.empty.set(this.locale().empty));
+        afterRenderEffect(() => this.state.placeholder.set(this.elementRef.nativeElement.placeholder));
     }
 
     ngOnInit(): void {
@@ -93,9 +102,14 @@ export class KbqInlineEditText implements OnInit {
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.state.placeholder.set(this.elementRef.nativeElement.placeholder);
-        this.state.empty.set(this.locale().empty);
         this.viewRef.changeDetectorRef.detectChanges();
-        this.inlineEdit.registerPreset(this.viewRef.instance.view(), () => current());
+
+        const release = this.inlineEdit.registerPreset(
+            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+            () => (typeof current() === 'string' ? current() : ''),
+            (value) => control.setValue(value)
+        );
+
+        this.destroyRef.onDestroy(release);
     }
 }

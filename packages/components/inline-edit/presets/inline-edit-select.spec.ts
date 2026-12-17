@@ -260,9 +260,9 @@ describe('KbqInlineEditSelect', () => {
 @Component({
     imports: selectImports,
     template: `
-        <kbq-inline-edit #inlineEdit="kbqInlineEdit">
+        <kbq-inline-edit>
             <kbq-form-field>
-                <kbq-select kbqInlineEditSelect [formControl]="control" (selectionChange)="inlineEdit.commit()">
+                <kbq-select kbqInlineEditSelect [formControl]="control">
                     <kbq-option value="Alpha">Alpha</kbq-option>
                     <kbq-option value="Beta">Beta</kbq-option>
                 </kbq-select>
@@ -328,7 +328,7 @@ class MissingHost {
 @Component({
     imports: [...selectImports, KbqCleaner],
     template: `
-        <kbq-inline-edit [getValueHandler]="readValue" [setValueHandler]="restoreValue">
+        <kbq-inline-edit>
             <kbq-form-field>
                 <kbq-select kbqInlineEditSelect multiple [formControl]="control">
                     <kbq-option value="Alpha">Alpha</kbq-option>
@@ -341,18 +341,12 @@ class MissingHost {
 })
 class MultipleHost {
     readonly control = new FormControl<string[]>(['Alpha', 'nope'], { nonNullable: true });
-
-    readonly readValue = (): string[] => this.control.value;
-
-    readonly restoreValue = (value: unknown): void => {
-        this.control.setValue((value ?? []) as string[]);
-    };
 }
 
 @Component({
     imports: [...selectImports, KbqCleaner],
     template: `
-        <kbq-inline-edit [getValueHandler]="readValue" [setValueHandler]="restoreValue">
+        <kbq-inline-edit>
             <kbq-form-field>
                 <kbq-select kbqInlineEditSelect multiple [formControl]="control">
                     <kbq-option value="Alpha">Alpha</kbq-option>
@@ -365,12 +359,6 @@ class MultipleHost {
 })
 class MultipleNullHost {
     readonly control = new FormControl<string[] | null>(null);
-
-    readonly readValue = (): string[] | null => this.control.value;
-
-    readonly restoreValue = (value: unknown): void => {
-        this.control.setValue(value as string[] | null);
-    };
 }
 
 @Component({

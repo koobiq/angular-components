@@ -27,6 +27,7 @@ import { OnInit } from '@angular/core';
 import { PopUpPlacements } from '@koobiq/components/core';
 import { Provider } from '@angular/core';
 import { ScrollStrategy } from '@angular/cdk/overlay';
+import { Signal } from '@angular/core';
 import { TemplateRef } from '@angular/core';
 
 // @public
@@ -38,35 +39,36 @@ export const KBQ_INLINE_EDIT_SAVE_ERROR_HANDLER: InjectionToken<KbqInlineEditSav
 // @public
 export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInlineEditSaveRecovery {
     constructor();
-    protected readonly a11yLocaleConfiguration: _angular_core.Signal<i1.KbqA11yLocaleConfiguration>;
-    protected readonly accessibleName: _angular_core.Signal<string>;
+    protected readonly a11yLocaleConfiguration: Signal<i1.KbqA11yLocaleConfiguration>;
+    protected readonly accessibleName: Signal<string>;
     protected readonly anchorFocused: _angular_core.WritableSignal<boolean>;
     protected readonly animationsDisabled: boolean;
     readonly ariaLabel: _angular_core.InputSignal<string | null>;
     protected cancel(): void;
     readonly canceled: _angular_core.OutputEmitterRef<void>;
     readonly canSaveOnEnter: _angular_core.InputSignal<(event: KeyboardEvent) => boolean>;
-    protected readonly className: _angular_core.Signal<string>;
+    protected readonly className: Signal<string>;
     protected readonly colors: typeof KbqComponentColors;
     commit(): void;
     readonly compareWith: _angular_core.InputSignal<((a: any, b: any) => boolean) | null>;
     readonly disabled: _angular_core.InputSignalWithTransform<boolean, unknown>;
-    readonly displayedValue: _angular_core.WritableSignal<unknown>;
+    // (undocumented)
+    readonly displayedValue: Signal<KbqInlineEditValue | undefined>;
     readonly editModeWidth: _angular_core.InputSignalWithTransform<number | undefined, unknown>;
     // (undocumented)
     protected readonly elementRef: ElementRef<HTMLElement>;
-    protected readonly focusAnchor: _angular_core.Signal<ElementRef<HTMLElement> | undefined>;
-    protected readonly formFieldRef: _angular_core.Signal<KbqFormField | undefined>;
-    protected readonly formFieldRefList: _angular_core.Signal<readonly KbqFormField[]>;
+    protected readonly focusAnchor: Signal<ElementRef<HTMLElement> | undefined>;
+    protected readonly formFieldRef: Signal<KbqFormField | undefined>;
+    protected readonly formFieldRefList: Signal<readonly KbqFormField[]>;
     getConnectedOverlayOrigin(): ElementRef | undefined;
     readonly getValueHandler: _angular_core.InputSignal<(() => unknown) | undefined>;
     protected readonly hasInteractiveContent: _angular_core.WritableSignal<boolean>;
     readonly interactiveSelectors: _angular_core.InputSignal<string[]>;
-    protected readonly isEditMode: _angular_core.Signal<boolean>;
-    protected readonly isSaving: _angular_core.Signal<boolean>;
-    protected readonly isSingleSelect: _angular_core.Signal<boolean>;
-    protected readonly label: _angular_core.Signal<KbqLabel | undefined>;
-    protected readonly menu: _angular_core.Signal<KbqInlineEditMenu | undefined>;
+    protected readonly isEditMode: Signal<boolean>;
+    protected readonly isSaving: Signal<boolean>;
+    protected readonly isSingleSelect: Signal<boolean>;
+    protected readonly label: Signal<KbqLabel | undefined>;
+    protected readonly menu: Signal<KbqInlineEditMenu | undefined>;
     readonly mode: _angular_core.ModelSignal<KbqInlineEditMode>;
     protected onAttach(): void;
     protected onClick(event: Event): void;
@@ -74,15 +76,18 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected onOverlayOutsideClick($event: Event): void;
     protected onPanelEscape(event: Event): void;
     protected onPanelTab(event: Event, panel: HTMLElement, backwards: boolean): void;
-    protected readonly overlayDir: _angular_core.Signal<CdkConnectedOverlay>;
+    protected readonly overlayDir: Signal<CdkConnectedOverlay>;
     protected readonly overlayOffsetY: _angular_core.WritableSignal<number>;
-    protected readonly overlayOrigin: _angular_core.Signal<HTMLElement>;
+    protected readonly overlayOrigin: Signal<HTMLElement>;
     readonly overlayPanelClass: _angular_core.InputSignal<string | string[]>;
     protected readonly overlayPositions: ConnectedPosition[];
     protected readonly overlayWidth: _angular_core.WritableSignal<string | number>;
     protected readonly placements: typeof PopUpPlacements;
-    readonly registeredView: _angular_core.WritableSignal<TemplateRef<unknown> | null>;
-    registerPreset(template: TemplateRef<unknown>, read: () => unknown): void;
+    readonly registeredView: _angular_core.WritableSignal<TemplateRef<KbqInlineEditViewContext> | null>;
+    registerPreset(template: TemplateRef<KbqInlineEditViewContext>, read: () => KbqInlineEditValue, write: (value: KbqInlineEditValue) => void, options?: {
+        compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
+        incomplete?: () => boolean;
+    }): () => void;
     retrySave(): void;
     rollback(): void;
     protected save($event?: Event): void;
@@ -90,23 +95,23 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     readonly saveError: _angular_core.OutputEmitterRef<KbqInlineEditSaveErrorContext<any>>;
     readonly saveErrorHandler: _angular_core.InputSignal<KbqInlineEditSaveErrorHandler | null>;
     readonly saveHandler: _angular_core.InputSignal<KbqInlineEditSaveHandler | undefined>;
-    readonly saveStatus: _angular_core.Signal<KbqInlineEditSaveStatus>;
-    protected readonly saveStatusMessage: _angular_core.Signal<string>;
-    protected readonly scrollStrategy: _angular_core.Signal<_angular_cdk_overlay.RepositionScrollStrategy>;
-    protected readonly selectRef: _angular_core.Signal<KbqSelect | undefined>;
+    readonly saveStatus: Signal<KbqInlineEditSaveStatus>;
+    protected readonly saveStatusMessage: Signal<string>;
+    protected readonly scrollStrategy: Signal<_angular_cdk_overlay.RepositionScrollStrategy>;
+    protected readonly selectRef: Signal<KbqSelect | undefined>;
     readonly setValueHandler: _angular_core.InputSignal<((value: unknown) => void) | undefined>;
     readonly showActions: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly showTooltipOnError: _angular_core.InputSignalWithTransform<boolean, unknown>;
-    protected readonly tabIndex: _angular_core.Signal<0 | -1>;
+    protected readonly tabIndex: Signal<0 | -1>;
     toggleMode(): void;
     readonly tooltipPlacement: _angular_core.InputSignal<PopUpPlacements | undefined>;
-    protected readonly tooltipTrigger: _angular_core.Signal<KbqTooltipTrigger>;
+    protected readonly tooltipTrigger: Signal<KbqTooltipTrigger>;
     readonly validationTooltip: _angular_core.InputSignal<string | TemplateRef<unknown> | undefined>;
     protected readonly validationTooltipScrollStrategy: () => ScrollStrategy;
-    protected readonly viewContainer: _angular_core.Signal<ElementRef<HTMLElement>>;
-    protected readonly viewContent: _angular_core.Signal<ElementRef<HTMLElement>>;
-    protected readonly viewContentRole: _angular_core.Signal<"button" | null>;
-    protected readonly viewTemplate: _angular_core.Signal<KbqInlineEditViewMode | undefined>;
+    protected readonly viewContainer: Signal<ElementRef<HTMLElement>>;
+    protected readonly viewContent: Signal<ElementRef<HTMLElement>>;
+    protected readonly viewContentRole: Signal<"button" | null>;
+    protected readonly viewTemplate: Signal<KbqInlineEditViewMode | undefined>;
     // (undocumented)
     static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqInlineEdit, "kbq-inline-edit", ["kbqInlineEdit"], { "showActions": { "alias": "showActions"; "required": false; "isSignal": true; }; "showTooltipOnError": { "alias": "showTooltipOnError"; "required": false; "isSignal": true; }; "validationTooltip": { "alias": "validationTooltip"; "required": false; "isSignal": true; }; "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "editModeWidth": { "alias": "editModeWidth"; "required": false; "isSignal": true; }; "tooltipPlacement": { "alias": "tooltipPlacement"; "required": false; "isSignal": true; }; "overlayPanelClass": { "alias": "overlayPanelClass"; "required": false; "isSignal": true; }; "getValueHandler": { "alias": "getValueHandler"; "required": false; "isSignal": true; }; "setValueHandler": { "alias": "setValueHandler"; "required": false; "isSignal": true; }; "ariaLabel": { "alias": "aria-label"; "required": false; "isSignal": true; }; "compareWith": { "alias": "compareWith"; "required": false; "isSignal": true; }; "saveHandler": { "alias": "saveHandler"; "required": false; "isSignal": true; }; "saveErrorHandler": { "alias": "saveErrorHandler"; "required": false; "isSignal": true; }; "canSaveOnEnter": { "alias": "canSaveOnEnter"; "required": false; "isSignal": true; }; "interactiveSelectors": { "alias": "interactiveSelectors"; "required": false; "isSignal": true; }; "mode": { "alias": "mode"; "required": false; "isSignal": true; }; }, { "mode": "modeChange"; "saved": "saved"; "canceled": "canceled"; "saveError": "saveError"; }, ["menu", "viewTemplate", "label", "formFieldRefList", "selectRef"], ["kbq-label", "[kbqInlineEditViewMode]", "[kbqInlineEditMenu]", "[kbqInlineEditEditMode]", "*"], true, [{ directive: typeof i1$1.CdkMonitorFocus; inputs: {}; outputs: {}; }, { directive: typeof i1.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
@@ -125,14 +130,14 @@ export class KbqInlineEditDate implements OnInit {
 }
 
 // @public
-export class KbqInlineEditDateTime<D = unknown> implements AfterContentInit {
+export class KbqInlineEditDateTime implements AfterContentInit {
     constructor();
     // (undocumented)
     ngAfterContentInit(): void;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqInlineEditDateTime<any>, "[kbqInlineEditDateTime]", never, {}, {}, ["ngControls"], never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqInlineEditDateTime, "[kbqInlineEditDateTime]", never, {}, {}, ["ngControls"], never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;
     // (undocumented)
-    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqInlineEditDateTime<any>, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqInlineEditDateTime, never>;
 }
 
 // @public
@@ -233,8 +238,16 @@ export class KbqInlineEditTextarea implements OnInit {
 }
 
 // @public
+export type KbqInlineEditValue = string | number | boolean | object | null;
+
+// @public
+export type KbqInlineEditViewContext = {
+    $implicit: KbqInlineEditValue | undefined;
+};
+
+// @public
 export class KbqInlineEditViewMode {
-    readonly template: TemplateRef<any>;
+    readonly template: TemplateRef<object>;
     // (undocumented)
     static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqInlineEditViewMode, "ng-template[kbqInlineEditViewMode]", never, {}, {}, never, never, true, never>;
     // (undocumented)

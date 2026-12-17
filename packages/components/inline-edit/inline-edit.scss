@@ -245,11 +245,15 @@
 }
 
 .kbq-inline-edit-select__badges {
+    display: flex;
     flex-wrap: wrap;
+    gap: var(--kbq-size-xxs);
 }
 
 // The date takes half of the row and the time the rest, in place of the fixed width of each picker's form field.
 .kbq-inline-edit-datetime__fields {
+    display: flex;
+
     .kbq-inline-edit-datetime__date {
         width: 50%;
     }

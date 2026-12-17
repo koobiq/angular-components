@@ -32,13 +32,14 @@ import {
     numberAttribute,
     output,
     PendingTasks,
+    type Signal,
     signal,
     TemplateRef,
     untracked,
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { AbstractControl, type ControlValueAccessor, NgControl } from '@angular/forms';
+import { AbstractControl, type ControlValueAccessor, NgControl, StatusChangeEvent } from '@angular/forms';
 import {
     catchError,
     concat,
@@ -184,13 +185,21 @@ export class KbqInlineEditMenu {
     protected readonly dropdownTrigger = inject(KbqDropdownTrigger, { optional: true });
 }
 
+const defaultCompareWith = (left: unknown, right: unknown): boolean => left === right;
+
+/** Value a preset reads and writes. Kept concrete so the public surface does not grow `unknown`. */
+export type KbqInlineEditValue = string | number | boolean | object | null;
+
+/** Context of a preset View Mode template. `$implicit` is the Displayed Value. */
+export type KbqInlineEditViewContext = { $implicit: KbqInlineEditValue | undefined };
+
 /** View Mode template. `$implicit` is the value View Mode renders. */
 @Directive({
     selector: 'ng-template[kbqInlineEditViewMode]'
 })
 export class KbqInlineEditViewMode {
     /** Template rendered in View Mode. */
-    readonly template = inject(TemplateRef<unknown>);
+    readonly template: TemplateRef<object> = inject(TemplateRef);
 }
 
 /**
@@ -305,7 +314,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
      * The default suits text and numbers; bind your own for arrays and objects, or `null` to send every time.
      * A failed save is always retried, however the values compare.
      */
-    readonly compareWith = input<((a: any, b: any) => boolean) | null>((a, b) => a === b);
+    readonly compareWith = input<((a: any, b: any) => boolean) | null>(defaultCompareWith);
 
     /**
      * Saves a valid value in the background: edit mode closes right away and view mode reports how the request
@@ -464,13 +473,25 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     private chainingToNextInlineEdit = false;
 
     /** Reads the projected control while View Mode is idle. A bound `getValueHandler` wins over it. */
-    private readonly presetRead = signal<(() => unknown) | null>(null);
+    private readonly presetRead = signal<(() => KbqInlineEditValue) | null>(null);
+
+    /** Writes a cancelled or rolled-back value back into the preset's own controls. */
+    private readonly presetWrite = signal<((value: KbqInlineEditValue) => void) | null>(null);
+
+    /** Equality for a preset whose value is a new object on every read. An explicit `compareWith` wins. */
+    private readonly presetCompare = signal<((left: unknown, right: unknown) => boolean) | null>(null);
+
+    /** Keeps Edit Mode open when a preset value is not ready to save, without touching form validators. */
+    private readonly presetIncomplete = signal<(() => boolean) | null>(null);
+    private presetToken: object | null = null;
 
     /** Value View Mode renders. Frozen while Edit Mode is open. */
-    readonly displayedValue = signal<unknown>(undefined);
+    private readonly displayedValueState = signal<KbqInlineEditValue | undefined>(undefined);
+
+    readonly displayedValue: Signal<KbqInlineEditValue | undefined> = this.displayedValueState.asReadonly();
 
     /** View template a preset directive registered. A projected `kbqInlineEditViewMode` template wins over it. */
-    readonly registeredView = signal<TemplateRef<unknown> | null>(null);
+    readonly registeredView = signal<TemplateRef<KbqInlineEditViewContext> | null>(null);
 
     /** @docs-private */
     protected readonly isSaving = computed(() => this.saveStatus() === 'pending' || this.saveStatus() === 'progress');
@@ -552,9 +573,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // and before the overlay is attached — reading it from a template binding would force a layout
         // flush on every tick.
         effect(() => {
-            if (this.mode() !== 'edit') return;
+            if (this.mode() === 'edit') {
+                untracked(() => this.overlayOffsetY.set(-this.overlayOrigin().offsetHeight));
 
-            untracked(() => this.overlayOffsetY.set(-this.overlayOrigin().offsetHeight));
+                return;
+            }
+
+            untracked(() => this.stopValidationWait());
         });
 
         effect((onCleanup) => {
@@ -580,17 +605,49 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
             if (!this.getValueHandler() && !this.presetRead()) return;
 
-            this.displayedValue.set(this.getValue());
+            this.displayedValueState.set(this.getValue() as KbqInlineEditValue);
         });
     }
 
     /**
-     * Accepts the default View Mode of a preset directive and the read of its projected control.
-     * The directive calls this. `KbqInlineEdit` does not know which preset it was.
+     * Accepts the default View Mode of a preset directive and how to read and write its controls.
+     * The directive calls this and releases the registration when it is destroyed.
+     * `KbqInlineEdit` does not know which preset it was.
+     *
+     * @docs-private
      */
-    registerPreset(template: TemplateRef<unknown>, read: () => unknown): void {
+    registerPreset(
+        template: TemplateRef<KbqInlineEditViewContext>,
+        read: () => KbqInlineEditValue,
+        write: (value: KbqInlineEditValue) => void,
+        options?: {
+            compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
+            incomplete?: () => boolean;
+        }
+    ): () => void {
+        const token = {};
+
+        this.presetToken = token;
         this.registeredView.set(template);
         this.presetRead.set(read);
+        this.presetWrite.set(write);
+        this.presetCompare.set(
+            options?.compare
+                ? (left, right) => options.compare!(left as KbqInlineEditValue, right as KbqInlineEditValue)
+                : null
+        );
+        this.presetIncomplete.set(options?.incomplete ?? null);
+
+        return () => {
+            if (this.presetToken !== token) return;
+
+            this.presetToken = null;
+            this.registeredView.set(null);
+            this.presetRead.set(null);
+            this.presetWrite.set(null);
+            this.presetCompare.set(null);
+            this.presetIncomplete.set(null);
+        };
     }
 
     /** Manually switch mode. Does nothing while a `saveHandler` request is in flight. */
@@ -637,7 +694,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             if (this.saveStatus() !== 'error') return;
 
             this.setValue(this.lastSavedValue);
-            this.displayedValue.set(this.lastSavedValue);
+            this.displayedValueState.set(this.lastSavedValue as KbqInlineEditValue);
             this.initialValue = this.lastSavedValue;
             this.saveStatusSource.set('idle');
 
@@ -745,6 +802,12 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
         this.stopValidationWait();
 
+        if (this.presetIncomplete()?.()) {
+            $event?.stopPropagation();
+
+            return;
+        }
+
         if (this.isInvalid()) {
             $event?.stopPropagation();
 
@@ -773,7 +836,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // Client-side validation has passed, so editing is over either way: with a handler the request runs in the
         // background, and view mode reports how it went. Focus goes back with the mode, not with the response,
         // which lands long after the user has moved on.
-        this.displayedValue.set(this.getValue());
+        this.displayedValueState.set(this.getValue() as KbqInlineEditValue);
         this.toggleMode();
         this.restoreFocus();
 
@@ -1030,6 +1093,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // The panel detaches before the browser resolves the key, and Tab from a detached element restarts at the top.
         event.preventDefault();
 
+        // A pending validator has not accepted the draft. Moving focus would open the next editor beside this one.
+        if (this.isPending()) {
+            this.watchPendingValidators();
+
+            return;
+        }
+
         this.saveAndFocusAdjacentTabStop(event, backwards);
     }
 
@@ -1216,6 +1286,8 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             this.chainingToNextInlineEdit = false;
         }
 
+        if (this.isPending() || this.presetIncomplete()?.()) return;
+
         if (this.isInvalid()) {
             this.focusRejectedEditor();
 
@@ -1253,7 +1325,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** Whether saving would send back the value the editor opened with. */
     private isUnchanged(): boolean {
-        const compareWith = this.compareWith();
+        const compareWith = this.resolvedCompare();
 
         // A failed save left the server on a different value, so the same one is still worth sending.
         if (!compareWith || this.saveStatus() === 'error') return false;
@@ -1283,9 +1355,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         return this.formFieldRefList().some((ref) => this.getFormControl(ref)?.pending ?? false);
     }
 
-    /** One watch per save attempt. A later keystroke replaces the value, and that attempt's result does not close. */
+    /**
+     * One watch per save attempt. A later attempt replaces it.
+     * `statusChanges` stays silent when Angular re-runs validators with `emitEvent: false`, which is how a
+     * control that is already `PENDING` at creation settles. `events` still emits `StatusChangeEvent`.
+     */
     private watchPendingValidators(): void {
-        if (this.validationWait) return;
+        this.stopValidationWait();
 
         const submitted = this.getValue();
         const controls = this.formFieldRefList()
@@ -1294,8 +1370,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
         if (!controls.length) return;
 
-        this.validationWait = merge(...controls.map((control) => control.statusChanges))
+        this.validationWait = merge(...controls.map((control) => control.events))
             .pipe(
+                filter((event): event is StatusChangeEvent => event instanceof StatusChangeEvent),
                 filter(() => !this.isPending()),
                 take(1)
             )
@@ -1313,9 +1390,24 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         this.validationWait = null;
     }
 
-    /** Whether two drafts are the one the save attempt started with. `null` compareWith still tells a change apart. */
+    /**
+     * Comparator for "would this save send a new value".
+     * `null` keeps the public contract of sending every time. The default `===` yields to a preset comparator,
+     * because a date-time read builds a new object for the same instant.
+     */
+    private resolvedCompare(): ((left: unknown, right: unknown) => boolean) | null {
+        const explicit = this.compareWith();
+
+        if (explicit === null) return null;
+
+        if (explicit !== defaultCompareWith) return explicit;
+
+        return this.presetCompare() ?? explicit;
+    }
+
+    /** Whether two drafts are the one the save attempt started with. Identity, not the consumer's `compareWith`. */
     private sameValue(left: unknown, right: unknown): boolean {
-        const compareWith = this.compareWith() ?? Object.is;
+        const compareWith = this.presetCompare() ?? Object.is;
 
         if (Array.isArray(left) && Array.isArray(right)) {
             return (
@@ -1360,6 +1452,15 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
         if (setValue) {
             setValue(value);
+
+            return;
+        }
+
+        const write = this.presetWrite();
+
+        // A preset owns its controls. An array value is the select's selection, not one entry per field.
+        if (write) {
+            write(value as KbqInlineEditValue);
 
             return;
         }

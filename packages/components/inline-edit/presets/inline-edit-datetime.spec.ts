@@ -1,4 +1,4 @@
-import { ENTER } from '@angular/cdk/keycodes';
+import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
 import { Component, inject, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -142,6 +142,24 @@ describe('KbqInlineEditDateTime', () => {
         expect(inlineEdit(fixture).mode()).toBe('view');
         expect(viewText(fixture)).toBe(formatter.absoluteLongDateTime(value));
         expect(viewText(fixture)).toBe(`7${NBSP}марта 2015, 14:30`);
+    });
+
+    it('should restore both pickers and the view on escape', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        const fixture = setup(ValueHost);
+
+        await openEditMode(fixture);
+        await typeTime(fixture, '14:30');
+
+        const time = panelInput('time');
+
+        dispatchKeyboardEvent(time, 'keydown', ESCAPE, time, 'Escape');
+        await settle(fixture);
+
+        expect(inlineEdit(fixture).mode()).toBe('view');
+        expect(fixture.componentInstance.form.controls.time.value?.hour).toBe(9);
+        expect(viewText(fixture)).toBe(`7${NBSP}марта 2015, 09:05`);
     });
 });
 

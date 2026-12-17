@@ -5,7 +5,7 @@ import {
     createComponent,
     DestroyRef,
     Directive,
-    ElementRef,
+    effect,
     EnvironmentInjector,
     inject,
     Injector,
@@ -17,7 +17,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
 import { DateAdapter, KbqAbsoluteLongDatePipe, KbqLocaleOverridesDirective } from '@koobiq/components/core';
-import { KbqInlineEdit, KbqInlineEditPlaceholder } from '../inline-edit';
+import { KbqDatepickerInput } from '@koobiq/components/datepicker';
+import { KbqInlineEdit, KbqInlineEditPlaceholder, type KbqInlineEditViewContext } from '../inline-edit';
 import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
 
 /** Placeholder and empty label the date view template reads. */
@@ -64,7 +65,7 @@ class KbqInlineEditDateView<D> {
 })
 export class KbqInlineEditDate implements OnInit {
     private readonly inlineEdit = inject(KbqInlineEdit);
-    private readonly elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
+    private readonly dateInput = inject(KbqDatepickerInput, { optional: true, self: true });
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
     private readonly destroyRef = inject(DestroyRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
@@ -86,6 +87,12 @@ export class KbqInlineEditDate implements OnInit {
             })
         });
         this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+
+        // `placeholderInput` is only the attribute the consumer set. The format mask stays on the editor.
+        effect(() => {
+            this.state.empty.set(this.locale().empty);
+            this.state.placeholder.set(this.dateInput?.placeholderInput() ?? '');
+        });
     }
 
     ngOnInit(): void {
@@ -96,9 +103,14 @@ export class KbqInlineEditDate implements OnInit {
         const current = signal(control.value);
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
-        this.state.placeholder.set(this.elementRef.nativeElement.placeholder);
-        this.state.empty.set(this.locale().empty);
         this.viewRef.changeDetectorRef.detectChanges();
-        this.inlineEdit.registerPreset(this.viewRef.instance.view(), () => current());
+
+        const release = this.inlineEdit.registerPreset(
+            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+            () => current(),
+            (value) => control.setValue(value)
+        );
+
+        this.destroyRef.onDestroy(release);
     }
 }

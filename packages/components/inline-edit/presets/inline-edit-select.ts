@@ -5,6 +5,7 @@ import {
     createComponent,
     DestroyRef,
     Directive,
+    effect,
     EnvironmentInjector,
     inject,
     Injector,
@@ -18,7 +19,7 @@ import { NgControl } from '@angular/forms';
 import { KbqBadge } from '@koobiq/components/badge';
 import { KbqLocaleOverridesDirective, runCompareWith } from '@koobiq/components/core';
 import { KbqSelect } from '@koobiq/components/select';
-import { KbqInlineEdit, KbqInlineEditPlaceholder } from '../inline-edit';
+import { KbqInlineEdit, KbqInlineEditPlaceholder, type KbqInlineEditViewContext } from '../inline-edit';
 import { KBQ_INLINE_EDIT_LOCALE_CONFIGURATION } from './inline-edit-locale';
 
 /** Placeholder, empty label, and option lookup for the select view template. */
@@ -40,10 +41,16 @@ class KbqInlineEditSelectViewState {
         return this.labelOf(value);
     }
 
-    labels(value: unknown): string[] {
+    items(value: unknown): { label: string; track: string }[] {
         if (!Array.isArray(value) || value.length === 0) return [];
 
-        return value.map((item) => this.labelOf(item)).filter((label): label is string => label !== null);
+        return value.flatMap((item, index) => {
+            const label = this.labelOf(item);
+
+            if (label === null) return [];
+
+            return [{ label, track: `${index}:${label}` }];
+        });
     }
 
     private labelOf(value: unknown): string | null {
@@ -64,9 +71,9 @@ class KbqInlineEditSelectViewState {
     template: `
         <ng-template #view let-value>
             @if (state.multiple()) {
-                <div class="kbq-inline-edit-select__badges layout-row layout-gap-xxs">
-                    @for (label of state.labels(value); track label) {
-                        <kbq-badge>{{ label }}</kbq-badge>
+                <div class="kbq-inline-edit-select__badges">
+                    @for (item of state.items(value); track item.track) {
+                        <kbq-badge>{{ item.label }}</kbq-badge>
                     } @empty {
                         <span kbqInlineEditPlaceholder>{{ state.placeholder() || state.empty() }}</span>
                     }
@@ -118,6 +125,11 @@ export class KbqInlineEditSelect implements OnInit {
             })
         });
         this.destroyRef.onDestroy(() => this.viewRef?.destroy());
+
+        effect(() => {
+            this.state.empty.set(this.locale().empty);
+            this.state.placeholder.set(this.select.placeholder() ?? '');
+        });
     }
 
     ngOnInit(): void {
@@ -129,9 +141,23 @@ export class KbqInlineEditSelect implements OnInit {
 
         control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => current.set(value));
         this.state.attach(this.select);
-        this.state.placeholder.set(this.select.placeholder() ?? '');
-        this.state.empty.set(this.locale().empty);
         this.viewRef.changeDetectorRef.detectChanges();
-        this.inlineEdit.registerPreset(this.viewRef.instance.view(), () => current());
+
+        const selection = this.select.selectionChange.subscribe(() => {
+            if (!this.select.multiple) this.inlineEdit.commit();
+        });
+
+        this.destroyRef.onDestroy(() => selection.unsubscribe());
+
+        const release = this.inlineEdit.registerPreset(
+            this.viewRef.instance.view() as TemplateRef<KbqInlineEditViewContext>,
+            () => current(),
+            (value) => control.setValue(value),
+            {
+                compare: (left, right) => runCompareWith(this.select.compareWith(), left, right)
+            }
+        );
+
+        this.destroyRef.onDestroy(release);
     }
 }

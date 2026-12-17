@@ -99,14 +99,16 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-dd>
                     <kbq-inline-edit>
                         <ng-container kbqInlineEditDateTime>
-                            <kbq-form-field>
-                                <input [formControl]="form.controls.whenDate" [kbqDatepicker]="whenPicker" />
-                                <kbq-datepicker-toggle-icon kbqSuffix [for]="whenPicker" />
-                                <kbq-datepicker #whenPicker />
-                            </kbq-form-field>
-                            <kbq-form-field>
-                                <input kbqTimepicker [formControl]="form.controls.whenTime" />
-                            </kbq-form-field>
+                            <div class="kbq-inline-edit-datetime__fields">
+                                <kbq-form-field class="kbq-inline-edit-datetime__date">
+                                    <input [formControl]="form.controls.whenDate" [kbqDatepicker]="whenPicker" />
+                                    <kbq-datepicker-toggle-icon kbqSuffix [for]="whenPicker" />
+                                    <kbq-datepicker #whenPicker />
+                                </kbq-form-field>
+                                <kbq-form-field class="kbq-inline-edit-datetime__time">
+                                    <input kbqTimepicker [formControl]="form.controls.whenTime" />
+                                </kbq-form-field>
+                            </div>
                         </ng-container>
                     </kbq-inline-edit>
                 </kbq-dd>
