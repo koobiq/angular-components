@@ -15,7 +15,7 @@
         </ng-template>
 
         <ng-template #toastContentTemplate let-toast>
-            <kbq-progress-bar class="layout-margin-top-m layout-margin-bottom-m" [value]="50" />
+            <kbq-progress-bar class="kbq-layout-margin-top-m kbq-layout-margin-bottom-m" [value]="50" />
         </ng-template>
 
         <ng-template #toastActionsTemplate let-toast>
@@ -33,7 +33,7 @@
         </ng-template>
 
         <ng-template #toastStickyContentTemplate let-toast>
-            <kbq-progress-bar class="layout-margin-top-m layout-margin-bottom-m" [value]="50" />
+            <kbq-progress-bar class="kbq-layout-margin-top-m kbq-layout-margin-bottom-m" [value]="50" />
         </ng-template>
 
         <ng-template #toastStickyActionsTemplate let-toast>
@@ -61,7 +61,7 @@
         </ng-template>
 
         <ng-template #toastTwoActonActionsTemplate let-toast>
-            <a kbqLink pseudo class="layout-margin-right-m">Посмотреть</a>
+            <a kbqLink pseudo class="kbq-layout-margin-right-m">Посмотреть</a>
             <a kbqLink pseudo (click)="toast.close()">Отклонить</a>
         </ng-template>
 
@@ -214,7 +214,7 @@
             </kbq-modal-body>
         </ng-template>
         <ng-template #modalFooter>
-            <div mcModalFooter class="layout-row flex-grow layout-align-space-between">
+            <div mcModalFooter class="kbq-layout-row kbq-flex-grow kbq-layout-align-space-between">
                 <button
                     kbq-button
                     kbq-modal-main-action
@@ -229,7 +229,7 @@
         <ng-template #sipanelTemplate>
             <kbq-sidepanel-header [closeable]="true">Sidepanel Template Content</kbq-sidepanel-header>
 
-            <kbq-sidepanel-body class="layout-padding">
+            <kbq-sidepanel-body>
                 <div class="kbq-subheading">Sidepanel Template Body</div>
 
                 @for (item of array; track $index) {

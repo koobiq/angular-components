@@ -11,10 +11,10 @@ import { TRANSLATIONS } from './l10n';
     selector: 'list-draggable-connected-example',
     imports: [KbqListModule],
     template: `
-        <div class="layout-row layout-gap-l">
+        <div class="kbq-layout-row kbq-layout-gap-l">
             <kbq-list-selection
                 #available="kbqListSelection"
-                class="flex"
+                class="kbq-flex"
                 dragCursor="grab"
                 [connectedTo]="[selected]"
                 [draggable]="true"
@@ -27,7 +27,7 @@ import { TRANSLATIONS } from './l10n';
 
             <kbq-list-selection
                 #selected="kbqListSelection"
-                class="flex"
+                class="kbq-flex"
                 dragCursor="grab"
                 [connectedTo]="[available]"
                 [draggable]="true"

@@ -43,8 +43,8 @@ type ExampleAction = {
     ],
     template: `
         <kbq-top-bar>
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-l flex-none">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-l kbq-flex-none">
                     <img alt="example icon" ngSrc="https://koobiq.io/assets/example-icon.svg" width="24" height="24" />
                 </div>
                 <div class="kbq-truncate-line" kbqTopBarTitle>{{ t().dashboards }}</div>

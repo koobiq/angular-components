@@ -23,7 +23,7 @@ import { TRANSLATIONS } from './l10n';
         NgOptimizedImage
     ],
     template: `
-        <p class="layout-margin-no-top layout-margin-no-bottom">
+        <p class="kbq-layout-margin-no-top kbq-layout-margin-no-bottom">
             A low Earth orbit (LEO) is an
             <a
                 kbqLink
@@ -69,26 +69,26 @@ import { TRANSLATIONS } from './l10n';
 
         <ng-template #tableContent>
             <div
-                class="layout-row layout-gap-xs layout-padding-top-m layout-padding-bottom-s layout-padding-left-l layout-padding-right-l"
+                class="kbq-layout-row kbq-layout-gap-xs kbq-layout-padding-top-m kbq-layout-padding-bottom-s kbq-layout-padding-left-l kbq-layout-padding-right-l"
             >
                 <span class="kbq-text-normal-strong">{{ t().confidence }}</span>
                 <span class="kbq-mono-normal" style="color: var(--kbq-foreground-warning)">0,0001</span>
             </div>
             <kbq-divider />
-            <table kbq-table class="layout-padding-bottom-l">
+            <table kbq-table class="kbq-layout-padding-bottom-l">
                 <thead>
                     <tr>
-                        <th class="layout-padding-left-l">{{ t().incidentType }}</th>
+                        <th class="kbq-layout-padding-left-l">{{ t().incidentType }}</th>
                         <th>{{ t().detected }}</th>
-                        <th class="layout-padding-right-l">{{ t().updated }}</th>
+                        <th class="kbq-layout-padding-right-l">{{ t().updated }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @for (row of data(); track $index) {
                         <tr>
-                            <td class="layout-padding-left-l">{{ row.type }}</td>
+                            <td class="kbq-layout-padding-left-l">{{ row.type }}</td>
                             <td class="kbq-tabular-normal">{{ row.detected }}</td>
-                            <td class="kbq-tabular-normal layout-padding-right-l">{{ row.updated }}</td>
+                            <td class="kbq-tabular-normal kbq-layout-padding-right-l">{{ row.updated }}</td>
                         </tr>
                     }
                 </tbody>
@@ -129,7 +129,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-start layout-gap-l'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-start kbq-layout-gap-l'
     }
 })
 export class TooltipExtendedExample {

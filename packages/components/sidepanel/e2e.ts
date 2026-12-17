@@ -17,7 +17,7 @@ type SidepanelState = {
     ],
     template: `
         <div data-testid="e2eSidepanelTable">
-            <div style="width: 75px" class="layout-column">
+            <div style="width: 75px" class="kbq-layout-column">
                 <button kbq-button data-testid="e2eSidepanelMedium" (click)="open({ size: sidepanelSize.Medium })">
                     {{ sidepanelSize.Medium }}
                 </button>

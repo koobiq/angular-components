@@ -30,14 +30,14 @@ import { KbqProgressSpinnerModule } from '@koobiq/components/progress-spinner';
         </kbq-dropdown>
 
         <kbq-dropdown #loadingSubmenu="kbqDropdown">
-            <div class="layout-row layout-align-center-center" [style.height.px]="100">
+            <div class="kbq-layout-row kbq-layout-align-center-center" [style.height.px]="100">
                 <kbq-progress-spinner mode="indeterminate" />
             </div>
         </kbq-dropdown>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center',
+        class: 'kbq-layout-column kbq-layout-align-center-center',
         '[style.height.px]': '200'
     }
 })

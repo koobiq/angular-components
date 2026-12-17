@@ -68,6 +68,9 @@
         ".": {
             "sass": "./_index.scss"
         },
+        "./layout-flex": {
+            "sass": "./_layout-flex.scss"
+        },
         "./prebuilt-themes/theme.css": {
             "style": "./prebuilt-themes/theme.css"
         }

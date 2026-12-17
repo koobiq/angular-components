@@ -106,7 +106,7 @@ export class DevApp {
     selectedPlacement: PopUpPlacements = PopUpPlacements.Left;
     selectedTrigger: string = this.TRIGGERS.CLICK;
     selectedSize: KbqPopUpSizeValues = PopUpSizes.Medium;
-    layoutClass: string = 'layout-row layout-align-center-center';
+    layoutClass: string = 'kbq-layout-row kbq-layout-align-center-center';
     stickToWindow?: KbqStickToWindowPlacementValues;
     content: string = 'button text';
     userDefinedPlacementPriority: string[] = ['bottom', 'right'];

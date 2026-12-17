@@ -25,11 +25,11 @@ import { TRANSLATIONS } from './l10n';
         <kbq-toggle [(ngModel)]="loading">{{ t().loading }}</kbq-toggle>
 
         @if (loading()) {
-            <kbq-skeleton-form-field horizontal hint labelClass="flex-30" contentClass="flex-70" />
+            <kbq-skeleton-form-field horizontal hint labelClass="kbq-flex-30" contentClass="kbq-flex-70" />
             <kbq-skeleton-form-field hint />
             <kbq-skeleton-form-field control="textarea" hint />
         } @else {
-            <kbq-form-field horizontal labelClass="flex-30" contentClass="flex-70">
+            <kbq-form-field horizontal labelClass="kbq-flex-30" contentClass="kbq-flex-70">
                 <kbq-label>{{ t().serverAddress }}</kbq-label>
                 <input kbqInput value="productname1.security.com" />
                 <kbq-hint>{{ t().domainHint }}</kbq-hint>

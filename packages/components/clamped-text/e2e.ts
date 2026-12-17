@@ -114,7 +114,7 @@ export class E2eClampedTextStates {
     selector: 'e2e-clamped-list',
     imports: [KbqClampedList, KbqClampedListTrigger, KbqLink],
     template: `
-        <div #clampedList="kbqClampedList" class="layout-column layout-gap-xxs" kbqClampedList [items]="items">
+        <div #clampedList="kbqClampedList" class="kbq-layout-column kbq-layout-gap-xxs" kbqClampedList [items]="items">
             @for (item of clampedList.visibleItems(); track item) {
                 <span>{{ item }}</span>
             }

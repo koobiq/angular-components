@@ -6,7 +6,9 @@
             {{ structureItem.name[locale()] }}
         </h1>
         @if (!structureItem.isGuide) {
-            <div class="docs-component-navbar layout-row layout-align-space-between-center layout-padding-top-s">
+            <div
+                class="docs-component-navbar kbq-layout-row kbq-layout-align-space-between-center kbq-layout-padding-top-s"
+            >
                 <nav kbqTabNavBar [tabNavPanel]="tabNavPanel">
                     <a
                         kbqTabLink

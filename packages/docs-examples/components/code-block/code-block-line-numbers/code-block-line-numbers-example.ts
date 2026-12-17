@@ -20,7 +20,7 @@ import { TRANSLATIONS } from './l10n';
         FormsModule
     ],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="lineNumbers">{{ t().lineNumbers }}</kbq-toggle>
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="lineNumbers">{{ t().lineNumbers }}</kbq-toggle>
         <kbq-code-block canToggleSoftWrap [files]="files" [lineNumbers]="lineNumbers" />
     `,
     providers: [

@@ -240,7 +240,7 @@ import {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column',
         'data-testid': 'e2eAlertStateAndStyle'
     }
 })

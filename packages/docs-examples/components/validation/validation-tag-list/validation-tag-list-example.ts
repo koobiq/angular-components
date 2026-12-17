@@ -49,7 +49,7 @@ const latinValidator = (): ValidatorFn => {
             [formGroup]="reactiveForm"
             (ngSubmit)="onSubmitReactiveForm(reactiveForm)"
         >
-            <kbq-form-field class="layout-margin-bottom-l">
+            <kbq-form-field class="kbq-layout-margin-bottom-l">
                 <kbq-tag-list #inputTagList formControlName="reactiveTypeaheadValue">
                     @for (tag of tags.value; track tag) {
                         <kbq-tag [value]="tag" (removed)="reactiveInputOnRemoveTag(tag)">
@@ -89,7 +89,7 @@ const latinValidator = (): ValidatorFn => {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class ValidationTagListExample implements OnInit {

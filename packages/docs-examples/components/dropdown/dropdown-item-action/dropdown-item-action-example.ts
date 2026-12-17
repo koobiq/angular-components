@@ -80,7 +80,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center',
+        class: 'kbq-layout-column kbq-layout-align-center-center',
         '[style.height.px]': '200'
     }
 })

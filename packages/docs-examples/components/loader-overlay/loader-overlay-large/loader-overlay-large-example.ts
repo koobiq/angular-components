@@ -11,7 +11,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'loader-overlay-large-example',
     imports: [KbqLoaderOverlayModule, KbqProgressSpinnerModule],
     template: `
-        <div class="flex" style="height: 320px">
+        <div class="kbq-flex" style="height: 320px">
             text text text text text text text text text text text text text text text text text text text text text
             text text text text text text text text text text text text text text text text text text text text text
             text text text text text text text text text text text text text text text text text text text text text

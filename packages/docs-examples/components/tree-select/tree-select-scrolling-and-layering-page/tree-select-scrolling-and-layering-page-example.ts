@@ -27,7 +27,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <kbq-top-bar [withShadow]="scroller.overflow().top">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                 <span class="kbq-truncate-line" kbqTopBarTitle>Page Title</span>
             </div>
 
@@ -36,7 +36,7 @@ import { TRANSLATIONS } from './l10n';
 
         <div
             #scroller="kbqOverflowShadowContainer"
-            class="example-text-container layout-padding-left-xxl"
+            class="example-text-container kbq-layout-padding-left-xxl"
             cdk-scrollable
             kbqOverflowShadowContainer
             kbqOverlayLayer

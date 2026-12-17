@@ -13,7 +13,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'icon-button-overview-example',
     imports: [KbqIconButton, KbqCheckbox, FormsModule],
     template: `
-        <div class="layout-margin-bottom-l">
+        <div class="kbq-layout-margin-bottom-l">
             <button
                 type="button"
                 kbq-icon-button="kbq-magnifying-glass_16"

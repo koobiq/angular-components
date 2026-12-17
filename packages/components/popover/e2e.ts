@@ -7,13 +7,13 @@ import { KbqToolTipModule } from '@koobiq/components/tooltip';
     selector: 'e2e-popover-states',
     imports: [KbqPopoverModule, KbqButton],
     template: `
-        <div data-testid="e2eScreenshotTarget" class="layout-padding-l" style="width: 1300px; height: 650px">
+        <div data-testid="e2eScreenshotTarget" class="kbq-layout-padding-l" style="width: 1300px; height: 650px">
             <ng-template #customHeader>customHeaderTemplate</ng-template>
 
             <ng-template #customContent>customContentTemplate</ng-template>
 
             <ng-template #customFooter>
-                <div class="flex-100 layout-row layout-align-space-between-center">
+                <div class="kbq-flex-100 kbq-layout-row kbq-layout-align-space-between-center">
                     <button kbq-button class="step" color="contrast">&larr; Назад</button>
 
                     <button kbq-button class="step" color="contrast">Дальше &rarr;</button>
@@ -26,13 +26,13 @@ import { KbqToolTipModule } from '@koobiq/components/tooltip';
                 so it stays out of the screenshot.
             -->
             <button type="button" kbqPopover hidden></button>
-            <div class="layout-row" style="gap: 16px">
+            <div class="kbq-layout-row" style="gap: 16px">
                 <kbq-popover-component #popoverSmall />
                 <kbq-popover-component #popoverMedium />
                 <kbq-popover-component #popoverLarge />
             </div>
 
-            <div class="layout-row" style="gap: 16px">
+            <div class="kbq-layout-row" style="gap: 16px">
                 <kbq-popover-component #popoverNoArrow />
                 <kbq-popover-component #popoverWithCloseButton />
                 <kbq-popover-component #popoverFooterTemplate />

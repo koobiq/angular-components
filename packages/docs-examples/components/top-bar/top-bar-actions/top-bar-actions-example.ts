@@ -43,7 +43,7 @@ type ExampleAction = {
     ],
     template: `
         <kbq-top-bar>
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                 <span class="kbq-truncate-line" kbqTopBarTitle>{{ t().actions }}</span>
             </div>
 

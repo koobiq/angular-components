@@ -22,7 +22,7 @@ import { DocsRegisterHeaderDirective } from '../register-header/register-header.
             <h1 class="docs-component-name" docsRegisterHeader data-docsearch-lvl1>
                 {{ t('designTokens') }}
             </h1>
-            <div class="docs-component-navbar layout-padding-top-s">
+            <div class="docs-component-navbar kbq-layout-padding-top-s">
                 <nav kbqTabNavBar [tabNavPanel]="tabNavPanel">
                     @for (link of links; track link) {
                         <a kbqTabLink routerLinkActive="kbq-selected" [routerLink]="link.value">

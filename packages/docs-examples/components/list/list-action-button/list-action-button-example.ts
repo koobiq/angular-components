@@ -32,7 +32,7 @@ import { TRANSLATIONS } from './l10n';
             </kbq-list-option>
             @for (item of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track item) {
                 <kbq-list-option [value]="getText(item)">
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         Item {{ item }}
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">
                             {{ t().badge }}

@@ -35,7 +35,7 @@ import { DevThemeToggle } from '../theme-toggle';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class DevDocsExamples {}

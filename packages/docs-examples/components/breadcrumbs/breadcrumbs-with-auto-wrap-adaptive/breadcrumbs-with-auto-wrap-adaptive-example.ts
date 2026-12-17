@@ -53,20 +53,20 @@ export class ExampleBreadcrumbs {
     selector: 'breadcrumbs-with-auto-wrap-adaptive-example',
     imports: [ExampleBreadcrumbs],
     template: `
-        <example-breadcrumbs class="layout-margin-bottom-3xl" />
-        <example-breadcrumbs class="layout-margin-bottom-l" [style.width.px]="480" />
-        <div class="example-description layout-margin-bottom-3xl">
+        <example-breadcrumbs class="kbq-layout-margin-bottom-3xl" />
+        <example-breadcrumbs class="kbq-layout-margin-bottom-l" [style.width.px]="480" />
+        <div class="example-description kbq-layout-margin-bottom-3xl">
             Automatic truncation is used as a basis when middle items are hidden due to lack of free space.
         </div>
 
-        <example-breadcrumbs class="layout-margin-bottom-l" [style.width.px]="320" />
-        <div class="example-description layout-margin-bottom-3xl">
+        <example-breadcrumbs class="kbq-layout-margin-bottom-l" [style.width.px]="320" />
+        <div class="example-description kbq-layout-margin-bottom-3xl">
             If space becomes even smaller, the leftmost breadcrumb level is also hidden, leaving only the rightmost
             level visible.
         </div>
 
-        <example-breadcrumbs class="layout-margin-bottom-l" [style.width.px]="137" />
-        <div class="example-description layout-margin-bottom-3xl">
+        <example-breadcrumbs class="kbq-layout-margin-bottom-l" [style.width.px]="137" />
+        <div class="example-description kbq-layout-margin-bottom-3xl">
             Next, breadcrumbs can only reduce in size when the visible item's name is trimmed to 3 characters.
         </div>
     `,

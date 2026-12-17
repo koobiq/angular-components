@@ -77,9 +77,7 @@ export const DOCS_TEMPLATE_FILES = [
     'src/main.ts',
     'src/docs-header/docs-header.ts',
     'src/docs-header/mount.ts',
-    'src/styles.scss',
-    // Should be removed after next release (#DS-4881)
-    'src/layout.scss'
+    'src/styles.scss'
 ] as const;
 
 /**

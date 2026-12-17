@@ -14,9 +14,12 @@ import { TRANSLATIONS } from './l10n';
     selector: 'radio-validation-example',
     imports: [ReactiveFormsModule, KbqRadioModule, KbqHint, KbqError, KbqButtonModule],
     template: `
-        <form class="example-radio-validation layout-column layout-align-start-start layout-gap-l" [formGroup]="form">
+        <form
+            class="example-radio-validation kbq-layout-column kbq-layout-align-start-start kbq-layout-gap-l"
+            [formGroup]="form"
+        >
             <div>
-                <div id="radio-validation-label" class="layout-margin-bottom-m kbq-form__label">
+                <div id="radio-validation-label" class="kbq-layout-margin-bottom-m kbq-form__label">
                     Second sign-in factor
                 </div>
                 <kbq-radio-group
@@ -43,7 +46,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-padding-l'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-padding-l'
     }
 })
 export class RadioValidationExample {

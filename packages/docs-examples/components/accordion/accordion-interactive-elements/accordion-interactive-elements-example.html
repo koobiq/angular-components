@@ -1,4 +1,4 @@
-<div class="layout-column layout-fill layout-align-center-center docs-example-vertical-margin">
+<div class="kbq-layout-column kbq-layout-fill kbq-layout-align-center-center docs-example-vertical-margin">
     <kbq-accordion style="width: 360px">
         @for (section of sections(); track section.id) {
             <kbq-accordion-item [value]="section.id">
@@ -24,7 +24,7 @@
                 </kbq-accordion-header>
 
                 <kbq-accordion-content>
-                    <div class="layout-column layout-gap-s">
+                    <div class="kbq-layout-column kbq-layout-gap-s">
                         <kbq-checkbox [(ngModel)]="section.enabled">{{ t().enabled }}</kbq-checkbox>
 
                         <kbq-form-field>
@@ -47,7 +47,7 @@
 
 <div
     style="color: var(--kbq-foreground-contrast-secondary)"
-    class="kbq-text-normal layout-margin-top-l layout-margin-bottom-s layout-row layout-align-center"
+    class="kbq-text-normal kbq-layout-margin-top-l kbq-layout-margin-bottom-s kbq-layout-row kbq-layout-align-center"
 >
     {{ t().keyboardHint }}
 </div>

@@ -56,7 +56,7 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option>
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         Normal
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -65,7 +65,7 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-hovered">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         hovered
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -74,13 +74,13 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-hovered">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">hovered</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">hovered</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-active">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         active
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -89,7 +89,7 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-focused">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         focused
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -98,13 +98,13 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-focused">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">focused</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">focused</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-selected">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         selected
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -113,19 +113,19 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-selected kbq-hovered">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">selected + hovered</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">selected + hovered</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-selected kbq-focused">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">selected + focused</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">selected + focused</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-disabled">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         disabled
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -139,7 +139,7 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option>
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         Normal
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -148,7 +148,7 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-hovered">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         hovered
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -157,13 +157,13 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-hovered">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">hovered</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">hovered</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-active">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         active
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -172,7 +172,7 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-focused">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         focused
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -181,13 +181,13 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-focused">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">focused</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">focused</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-selected">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         selected
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>
@@ -196,19 +196,19 @@ import { KbqListModule, type KbqListSelectionDroppedEvent } from '@koobiq/compon
                 <kbq-list-option class="kbq-selected kbq-hovered">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">selected + hovered</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">selected + hovered</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-selected kbq-focused">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">selected + focused</div>
+                    <div class="kbq-layout-row kbq-layout-align-space-between">selected + focused</div>
                     <kbq-option-action />
                 </kbq-list-option>
                 <kbq-list-option class="kbq-disabled">
                     <i kbq-icon="kbq-play_16"></i>
 
-                    <div class="layout-row layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-align-space-between">
                         disabled
                         <kbq-badge style="align-self: center" badgeColor="theme" [compact]="true">badge</kbq-badge>
                     </div>

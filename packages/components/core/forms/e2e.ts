@@ -29,15 +29,15 @@ import { KbqFormsModule } from './forms-module';
     template: `
         <form class="kbq-form-horizontal">
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Input</label>
-                <kbq-form-field class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">Input</label>
+                <kbq-form-field class="kbq-form__control kbq-flex-80">
                     <input kbqInput value="Text" placeholder="Placeholder" />
                 </kbq-form-field>
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Tag input</label>
-                <kbq-form-field class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">Tag input</label>
+                <kbq-form-field class="kbq-form__control kbq-flex-80">
                     <kbq-tag-list #tagList="kbqTagList">
                         <kbq-tag value="1">Tag</kbq-tag>
                         <input kbqInput placeholder="New tag" [kbqTagInputFor]="tagList" />
@@ -46,8 +46,8 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Tag input multiline</label>
-                <kbq-form-field class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">Tag input multiline</label>
+                <kbq-form-field class="kbq-form__control kbq-flex-80">
                     <kbq-tag-list #tagList2="kbqTagList">
                         @for (_ of [0, 1, 2, 3, 4, 5, 6, 7, 8]; track $index) {
                             <kbq-tag [value]="$index">Tag</kbq-tag>
@@ -59,15 +59,15 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Textarea</label>
-                <kbq-form-field class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">Textarea</label>
+                <kbq-form-field class="kbq-form__control kbq-flex-80">
                     <textarea kbqTextarea placeholder="Placeholder" value="Text"></textarea>
                 </kbq-form-field>
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Select</label>
-                <kbq-form-field class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">Select</label>
+                <kbq-form-field class="kbq-form__control kbq-flex-80">
                     <kbq-select placeholder="Placeholder" value="2">
                         <kbq-option value="1">Option 1</kbq-option>
                         <kbq-option value="2">Option 2</kbq-option>
@@ -76,8 +76,8 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Toggle multiline</label>
-                <div class="kbq-form__control flex-80 layout-column">
+                <label class="kbq-form__label kbq-flex-20">Toggle multiline</label>
+                <div class="kbq-form__control kbq-flex-80 kbq-layout-column">
                     <kbq-toggle>Value</kbq-toggle>
                     <kbq-toggle>Value</kbq-toggle>
                     <kbq-toggle>Value</kbq-toggle>
@@ -85,16 +85,16 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Radio</label>
-                <kbq-radio-group class="kbq-form__control flex-80" value="2">
+                <label class="kbq-form__label kbq-flex-20">Radio</label>
+                <kbq-radio-group class="kbq-form__control kbq-flex-80" value="2">
                     <kbq-radio-button value="1">Value</kbq-radio-button>
                     <kbq-radio-button value="2">Value</kbq-radio-button>
                 </kbq-radio-group>
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Checkbox multiline</label>
-                <div class="kbq-form__control flex-80 layout-column">
+                <label class="kbq-form__label kbq-flex-20">Checkbox multiline</label>
+                <div class="kbq-form__control kbq-flex-80 kbq-layout-column">
                     <kbq-checkbox>Value</kbq-checkbox>
                     <kbq-checkbox>Value</kbq-checkbox>
                     <kbq-checkbox>Value</kbq-checkbox>
@@ -102,8 +102,8 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">Button</label>
-                <div class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">Button</label>
+                <div class="kbq-form__control kbq-flex-80">
                     <button kbq-button>
                         <i kbq-icon="kbq-plus_16"></i>
                         Add
@@ -112,8 +112,8 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">File upload multiline</label>
-                <div class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">File upload multiline</label>
+                <div class="kbq-form__control kbq-flex-80">
                     <kbq-single-file-upload>
                         <i kbq-icon="kbq-file-o_16"></i>
                     </kbq-single-file-upload>
@@ -121,8 +121,8 @@ import { KbqFormsModule } from './forms-module';
             </div>
 
             <div class="kbq-form__row">
-                <label class="kbq-form__label flex-20">File upload</label>
-                <div class="kbq-form__control flex-80">
+                <label class="kbq-form__label kbq-flex-20">File upload</label>
+                <div class="kbq-form__control kbq-flex-80">
                     <kbq-multiple-file-upload>
                         <ng-template #kbqFileIcon>
                             <i kbq-icon="kbq-file-text-o_16"></i>

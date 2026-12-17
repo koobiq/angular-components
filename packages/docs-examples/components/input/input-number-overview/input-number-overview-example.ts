@@ -20,10 +20,10 @@ import { TRANSLATIONS } from './l10n';
         <div class="kbq-text-big">
             <div class="kbq-form-horizontal">
                 <div class="kbq-form__row">
-                    <label class="kbq-form__label flex-40" for="number-with-bounds">
+                    <label class="kbq-form__label kbq-flex-40" for="number-with-bounds">
                         {{ t().numberWithBounds }}
                     </label>
-                    <kbq-form-field class="kbq-form__control flex-60">
+                    <kbq-form-field class="kbq-form__control kbq-flex-60">
                         <input
                             id="number-with-bounds"
                             kbqNumberInput
@@ -39,20 +39,20 @@ import { TRANSLATIONS } from './l10n';
                 </div>
 
                 <div class="kbq-form__row">
-                    <label class="kbq-form__label flex-40" for="number-with-separator">
+                    <label class="kbq-form__label kbq-flex-40" for="number-with-separator">
                         {{ t().numberWithSeparator }}
                     </label>
-                    <kbq-form-field class="kbq-form__control flex-60">
+                    <kbq-form-field class="kbq-form__control kbq-flex-60">
                         <input id="number-with-separator" kbqNumberInput kbqNormalizeWhitespace [(ngModel)]="value" />
                         <kbq-stepper />
                     </kbq-form-field>
                 </div>
 
                 <div class="kbq-form__row">
-                    <label class="kbq-form__label flex-40" for="number-without-separator">
+                    <label class="kbq-form__label kbq-flex-40" for="number-without-separator">
                         {{ t().numberWithoutSeparator }}
                     </label>
-                    <kbq-form-field class="kbq-form__control flex-60">
+                    <kbq-form-field class="kbq-form__control kbq-flex-60">
                         <input
                             id="number-without-separator"
                             kbqNumberInput
@@ -65,8 +65,10 @@ import { TRANSLATIONS } from './l10n';
                 </div>
 
                 <div class="kbq-form__row">
-                    <label class="kbq-form__label flex-40" for="number-fraction-digits">{{ t().fractionDigits }}</label>
-                    <kbq-form-field class="kbq-form__control flex-60">
+                    <label class="kbq-form__label kbq-flex-40" for="number-fraction-digits">
+                        {{ t().fractionDigits }}
+                    </label>
+                    <kbq-form-field class="kbq-form__control kbq-flex-60">
                         <input
                             id="number-fraction-digits"
                             kbqNumberInput
@@ -79,8 +81,8 @@ import { TRANSLATIONS } from './l10n';
                 </div>
 
                 <div class="kbq-form__row">
-                    <label class="kbq-form__label flex-40" for="number-integer">{{ t().integer }}</label>
-                    <kbq-form-field class="kbq-form__control flex-60">
+                    <label class="kbq-form__label kbq-flex-40" for="number-integer">{{ t().integer }}</label>
+                    <kbq-form-field class="kbq-form__control kbq-flex-60">
                         <input
                             id="number-integer"
                             kbqNumberInput
@@ -96,7 +98,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class InputNumberOverviewExample {

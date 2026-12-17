@@ -18,7 +18,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <ng-template #toastStickyContentTemplate let-toast>
-            <kbq-progress-bar class="layout-margin-top-m layout-margin-bottom-m" mode="indeterminate" />
+            <kbq-progress-bar class="kbq-layout-margin-top-m kbq-layout-margin-bottom-m" mode="indeterminate" />
         </ng-template>
 
         <ng-template #toastStickyActionsTemplate let-toast>

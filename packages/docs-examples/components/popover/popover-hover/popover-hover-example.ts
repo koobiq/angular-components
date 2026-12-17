@@ -13,14 +13,14 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqPopoverModule, KbqButtonModule, KbqInputModule],
     template: `
         <ng-template #customContent>
-            <div class="layout-margin-bottom-s">{{ t().wonder }}</div>
+            <div class="kbq-layout-margin-bottom-s">{{ t().wonder }}</div>
             <kbq-form-field>
                 <input kbqInput [placeholder]="t().placeholder" />
             </kbq-form-field>
         </ng-template>
 
         <ng-template #customFooter>
-            <div class="layout-row layout-wrap" style="gap: 16px">
+            <div class="kbq-layout-row kbq-layout-wrap" style="gap: 16px">
                 <button kbq-button type="button" color="contrast" (click)="kbqPopover.hide(0)">
                     {{ t().save }}
                 </button>

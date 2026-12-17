@@ -71,13 +71,13 @@
 </ng-template>
 
 <ng-template #customFooter>
-    <div style="gap: 16px" class="layout-row layout-wrap">
+    <div style="gap: 16px" class="kbq-layout-row kbq-layout-wrap">
         <button kbq-button type="button" color="contrast" (click)="activePopover?.hide(0)">{{ t().save }}</button>
         <button kbq-button type="button" (click)="activePopover?.hide(0)">{{ t().cancel }}</button>
     </div>
 </ng-template>
 
-<div style="gap: 16px" class="layout-row layout-wrap">
+<div style="gap: 16px" class="kbq-layout-row kbq-layout-wrap">
     <button
         #kbqNoScrollPopover="kbqPopover"
         kbq-button

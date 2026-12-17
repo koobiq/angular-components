@@ -13,6 +13,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { importsConfig } from './tools/eslint/imports';
 import { publishedJsDocConfig } from './tools/eslint/jsdoc';
+import { noLayoutClassesConfig } from './tools/eslint/no-layout-classes';
 import { perfectionistConfig } from './tools/eslint/perfectionist';
 
 const capitalizeFirst = (str: string): string => str.charAt(0).toUpperCase() + str.slice(1);
@@ -329,6 +330,8 @@ export default defineConfig(
 
     // Order of imports and exports, and cycles between modules
     importsConfig,
+
+    noLayoutClassesConfig,
 
     // Order of class members and the empty lines between them
     perfectionistConfig,

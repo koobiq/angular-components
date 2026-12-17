@@ -38,7 +38,7 @@ import { TRANSLATIONS } from './l10n';
             [kbqConnectedTo]="fileUploadLocal"
         >
             <div kbq-sidebar-opened width="100%" minWidth="350px" maxWidth="350px">
-                <div class="layout-margin-bottom-m">{{ t().dragOnSidepanel }}</div>
+                <div class="kbq-layout-margin-bottom-m">{{ t().dragOnSidepanel }}</div>
 
                 <kbq-file-upload #fileUploadLocal>
                     <i kbq-icon="kbq-file-text-o_16"></i>

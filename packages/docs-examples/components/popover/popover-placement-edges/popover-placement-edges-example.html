@@ -1,17 +1,17 @@
-<kbq-toggle class="layout-margin-bottom-l" [checked]="arrowCentered" (change)="arrowCentered = $event.checked">
+<kbq-toggle class="kbq-layout-margin-bottom-l" [checked]="arrowCentered" (change)="arrowCentered = $event.checked">
     Arrow centered
 </kbq-toggle>
 
 <div class="popover-placement-edges-example">
     <ng-template #customContent>
-        <div class="layout-margin-bottom-s">{{ t().wonder }}</div>
+        <div class="kbq-layout-margin-bottom-s">{{ t().wonder }}</div>
         <kbq-form-field>
             <input kbqInput [placeholder]="t().placeholder" />
         </kbq-form-field>
     </ng-template>
 
     <ng-template #customFooter>
-        <div style="gap: 16px" class="layout-row layout-wrap">
+        <div style="gap: 16px" class="kbq-layout-row kbq-layout-wrap">
             <button kbq-button type="button" color="contrast" (click)="activePopover?.hide(0)">
                 {{ t().save }}
             </button>

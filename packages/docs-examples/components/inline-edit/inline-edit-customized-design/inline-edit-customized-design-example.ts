@@ -122,7 +122,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class InlineEditCustomizedDesignExample {

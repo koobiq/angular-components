@@ -30,8 +30,8 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <kbq-top-bar withShadow>
-            <div class="layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-m flex-none">
+            <div class="kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-m kbq-flex-none">
                     <img alt="example icon" ngSrc="https://koobiq.io/assets/example-icon.svg" width="24" height="24" />
                 </div>
                 <nav kbq-breadcrumbs size="big">
@@ -167,22 +167,22 @@ export class ExampleTopBarBreadcrumbs {
     selector: 'top-bar-breadcrumbs-adaptive-example',
     imports: [ExampleTopBarBreadcrumbs],
     template: `
-        <div class="layout-margin-bottom-l">
+        <div class="kbq-layout-margin-bottom-l">
             {{ t().breadcrumbShortening }}
         </div>
         <example-top-bar-breadcrumbs />
 
-        <div class="layout-margin-top-3xl layout-margin-bottom-l">
+        <div class="kbq-layout-margin-top-3xl kbq-layout-margin-bottom-l">
             {{ t().leftmostHidden }}
         </div>
         <example-top-bar-breadcrumbs [style.width.px]="500" />
 
-        <div class="layout-margin-top-3xl layout-margin-bottom-l">
+        <div class="kbq-layout-margin-top-3xl kbq-layout-margin-bottom-l">
             {{ t().currentItemTruncation }}
         </div>
         <example-top-bar-breadcrumbs [style.width.px]="400" />
 
-        <div class="layout-margin-top-3xl layout-margin-bottom-l">
+        <div class="kbq-layout-margin-top-3xl kbq-layout-margin-bottom-l">
             {{ t().rightSideCompression }}
         </div>
         <example-top-bar-breadcrumbs [style.width.px]="342" />

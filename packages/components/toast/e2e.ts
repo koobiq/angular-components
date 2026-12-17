@@ -40,7 +40,7 @@ import { KbqToastStyle } from './toast.type';
             </ng-template>
 
             <ng-template #toastContentTemplate>
-                <kbq-progress-bar class="layout-margin-top-m layout-margin-bottom-m" [value]="50" />
+                <kbq-progress-bar class="kbq-layout-margin-top-m kbq-layout-margin-bottom-m" [value]="50" />
             </ng-template>
 
             <ng-template #toastActionsTemplate>

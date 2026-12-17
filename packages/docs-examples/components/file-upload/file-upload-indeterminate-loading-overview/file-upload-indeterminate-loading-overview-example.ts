@@ -36,7 +36,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-gap-l'
+        class: 'kbq-layout-column kbq-layout-gap-l'
     }
 })
 export class FileUploadIndeterminateLoadingOverviewExample {

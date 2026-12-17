@@ -50,7 +50,7 @@ import {
         <ng-template #content>
             @if (showFilterSavingError) {
                 <kbq-alert
-                    class="layout-margin-bottom-m"
+                    class="kbq-filters__save-error"
                     role="alert"
                     alertColor="error"
                     alertStyle="colored"
@@ -80,7 +80,7 @@ import {
                 #saveFilterButton
                 kbq-button
                 type="button"
-                class="layout-margin-right-l"
+                class="kbq-filters__save-button"
                 color="contrast"
                 kbqStyle="filled"
                 [class.kbq-progress]="isSaving"

@@ -142,7 +142,7 @@ type IconButtonStates = IconStates & {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column',
         'data-testid': 'e2eIconStateAndStyle'
     }
 })
@@ -223,8 +223,8 @@ export class E2eIconStateAndStyle {
             </tr>
         </table>
 
-        <div class="layout-column layout-gap-xs">
-            <div class="layout-row layout-gap-xs">
+        <div class="kbq-layout-column kbq-layout-gap-xs">
+            <div class="kbq-layout-row kbq-layout-gap-xs">
                 <kbq-tag>
                     <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
                     Tag
@@ -237,7 +237,7 @@ export class E2eIconStateAndStyle {
                 </kbq-tag>
             </div>
 
-            <div class="layout-row layout-gap-xs">
+            <div class="kbq-layout-row kbq-layout-gap-xs">
                 <button kbq-button>
                     <i kbq-icon="kbq-play_16"></i>
                     Button
@@ -248,7 +248,7 @@ export class E2eIconStateAndStyle {
                 </button>
             </div>
 
-            <div class="layout-row layout-gap-xs">
+            <div class="kbq-layout-row kbq-layout-gap-xs">
                 <kbq-split-button>
                     <button kbq-button>
                         <i kbq-icon="kbq-play_16"></i>
@@ -270,7 +270,7 @@ export class E2eIconStateAndStyle {
                 </kbq-split-button>
             </div>
 
-            <div class="layout-row layout-gap-xs">
+            <div class="kbq-layout-row kbq-layout-gap-xs">
                 <kbq-multiple-file-upload>
                     <ng-template #kbqFileIcon>
                         <i kbq-icon="kbq-file-o_16"></i>
@@ -284,7 +284,7 @@ export class E2eIconStateAndStyle {
                 </kbq-multiple-file-upload>
             </div>
 
-            <div class="layout-row layout-gap-xs">
+            <div class="kbq-layout-row kbq-layout-gap-xs">
                 <kbq-file-upload>
                     <i kbq-icon="kbq-file-o_16"></i>
                 </kbq-file-upload>
@@ -293,8 +293,8 @@ export class E2eIconStateAndStyle {
                 </kbq-file-upload>
             </div>
 
-            <div class="layout-row layout-align-start-end">
-                <p class="layout-margin-top-3xs layout-margin-bottom-3xs">
+            <div class="kbq-layout-row kbq-layout-align-start-end">
+                <p class="kbq-layout-margin-top-3xs kbq-layout-margin-bottom-3xs">
                     Text
                     <a kbqLink size="big">
                         <i kbq-icon="kbq-calendar-o_16" kbqLinkPrefix></i>
@@ -304,7 +304,7 @@ export class E2eIconStateAndStyle {
                     text.
                 </p>
 
-                <p class="layout-margin-top-3xs layout-margin-bottom-3xs">
+                <p class="kbq-layout-margin-top-3xs kbq-layout-margin-bottom-3xs">
                     Text
                     <a kbqLink>
                         <i kbq-icon="kbq-calendar-o_16" kbqLinkPrefix></i>
@@ -314,14 +314,14 @@ export class E2eIconStateAndStyle {
                     text.
                 </p>
 
-                <p class="layout-margin-top-3xs layout-margin-bottom-3xs">
+                <p class="kbq-layout-margin-top-3xs kbq-layout-margin-bottom-3xs">
                     Text
                     <a kbqLink external>external with icon</a>
                     text.
                 </p>
             </div>
 
-            <div class="layout-row">
+            <div class="kbq-layout-row">
                 <div>
                     <kbq-form-field style="width: 200px">
                         <input
@@ -385,7 +385,7 @@ export class E2eIconStateAndStyle {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column',
         'data-testid': 'e2eIconSvg'
     }
 })
@@ -428,10 +428,10 @@ export class E2eIconSvg {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        // `layout-column` without a cross-axis alignment stretches the flex-item trigger button to the
+        // `kbq-layout-column` without a cross-axis alignment stretches the flex-item trigger button to the
         // host's full width — and the dropdown matches its trigger's width — which is what blew the
         // `04-*.png` baselines out to the viewport width over two short items.
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column layout-align-start-start',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column kbq-layout-align-start-start',
         'data-testid': 'e2eIconSvgDropdown'
     }
 })
@@ -448,7 +448,7 @@ export class E2eIconSvgDropdown {}
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l',
         'data-testid': 'e2eIconUnresolvedNameHost'
     }
 })

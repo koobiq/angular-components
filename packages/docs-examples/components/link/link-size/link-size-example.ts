@@ -19,7 +19,7 @@ import { TRANSLATIONS } from './l10n';
             <kbq-button-toggle value="big">Big</kbq-button-toggle>
         </kbq-button-toggle-group>
 
-        <div class="example-stage layout-row layout-align-center-center">
+        <div class="example-stage kbq-layout-row kbq-layout-align-center-center">
             <a kbqLink href="https://koobiq.io/en/components/link" target="_blank" [size]="size()">
                 {{ t().scanReport }}
             </a>
@@ -31,7 +31,7 @@ import { TRANSLATIONS } from './l10n';
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: { class: 'layout-column layout-align-center-center' }
+    host: { class: 'kbq-layout-column kbq-layout-align-center-center' }
 })
 export class LinkSizeExample {
     readonly size = model<KbqDefaultSizes>('normal');

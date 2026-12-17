@@ -269,7 +269,7 @@ export class LocalizationStaticLocale {}
     selector: 'localization-runtime-locale',
     imports: [LocalizationDemoBar, KbqSelectModule, FormsModule],
     template: `
-        <div class="layout-column layout-gap-s">
+        <div class="kbq-layout-column kbq-layout-gap-s">
             <kbq-form-field style="max-width: 200px">
                 <kbq-select [ngModel]="localeService.localeId()" (ngModelChange)="localeService.setLocale($event)">
                     @for (item of localeService.locales.items; track item.id) {
@@ -295,18 +295,18 @@ export class LocalizationRuntimeLocale {
     selector: 'filter-bar-localization-example',
     imports: [LocalizationDefaultLocale, LocalizationStaticLocale, LocalizationRuntimeLocale],
     template: `
-        <div class="layout-column layout-gap-3xl">
-            <div class="layout-column layout-gap-s">
+        <div class="kbq-layout-column kbq-layout-gap-3xl">
+            <div class="kbq-layout-column kbq-layout-gap-s">
                 <div class="kbq-text-compact-strong">Default locale — KBQ_DEFAULT_LOCALE_ID (ru-RU)</div>
                 <localization-default-locale />
             </div>
 
-            <div class="layout-column layout-gap-s">
+            <div class="kbq-layout-column kbq-layout-gap-s">
                 <div class="kbq-text-compact-strong">Fixed locale — KBQ_LOCALE_ID ('en-US')</div>
                 <localization-static-locale />
             </div>
 
-            <div class="layout-column layout-gap-s">
+            <div class="kbq-layout-column kbq-layout-gap-s">
                 <div class="kbq-text-compact-strong">Runtime locale — KbqLocaleService.setLocale()</div>
                 <localization-runtime-locale />
             </div>

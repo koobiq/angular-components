@@ -45,7 +45,7 @@ const restSymbolsRegex = /[^0-9]+/g;
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-column'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-column'
     }
 })
 export class ValidationMessageGlobalWithLinksExample {

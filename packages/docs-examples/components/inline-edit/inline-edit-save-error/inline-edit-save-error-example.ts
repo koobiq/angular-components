@@ -46,7 +46,7 @@ class ExampleSaveError extends Error {
         KbqToastModule
     ],
     template: `
-        <p class="example-intro layout-margin-top-none layout-margin-bottom-l">
+        <p class="example-intro kbq-layout-margin-bottom-l">
             {{ t().saveErrorIntro1 }}
             <span class="kbq-text-normal-strong">{{ takenNames }}</span>
             {{ t().saveErrorIntro2 }}
@@ -92,7 +92,9 @@ class ExampleSaveError extends Error {
 
         <!-- The server rejected the value, so the user either fixes it or drops it. -->
         <ng-template #rejectedActions let-toast>
-            <button kbqLink type="button" class="layout-margin-right-m" (click)="edit(toast)">{{ t().edit }}</button>
+            <button kbqLink type="button" class="kbq-layout-margin-right-m" (click)="edit(toast)">
+                {{ t().edit }}
+            </button>
             <button kbqLink type="button" (click)="discard(toast)">{{ t().discardChanges }}</button>
         </ng-template>
 
@@ -132,7 +134,7 @@ class ExampleSaveError extends Error {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class InlineEditSaveErrorExample {

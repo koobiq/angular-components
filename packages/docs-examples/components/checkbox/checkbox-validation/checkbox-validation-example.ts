@@ -13,7 +13,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'checkbox-validation-example',
     imports: [FormsModule, KbqCheckboxModule, KbqHint, KbqError, KbqButtonModule],
     template: `
-        <form class="example-checkbox-validation layout-column layout-align-start-start layout-gap-l">
+        <form class="example-checkbox-validation kbq-layout-column kbq-layout-align-start-start kbq-layout-gap-l">
             <kbq-checkbox name="agreement" required [(ngModel)]="agreement">
                 {{ t().acceptTerms }}
                 <kbq-hint>{{ t().validationHint }}</kbq-hint>
@@ -31,7 +31,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-padding-l'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-padding-l'
     }
 })
 export class CheckboxValidationExample {

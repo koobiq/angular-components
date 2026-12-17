@@ -12,7 +12,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'textarea-readonly-example',
     imports: [KbqTextareaModule, KbqToggleModule, FormsModule],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="readonly">{{ t().readonly }}</kbq-toggle>
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="readonly">{{ t().readonly }}</kbq-toggle>
 
         <kbq-form-field>
             <kbq-label>{{ t().label }}</kbq-label>
@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-xl layout-column'
+        class: 'kbq-layout-margin-xl kbq-layout-column'
     }
 })
 export class TextareaReadonlyExample {

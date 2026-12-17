@@ -48,7 +48,8 @@ $state-transition: 300ms cubic-bezier(0.455, 0.03, 0.515, 0.955);
     animation: kbq-sidepanel-enter $state-transition;
 
     /* stylelint-disable-next-line selector-class-pattern -- a layout utility that consumers put into the sidepanel body */
-    .flex {
+    .flex,
+    .kbq-flex {
         min-height: 0;
     }
 

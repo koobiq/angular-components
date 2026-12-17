@@ -30,7 +30,7 @@ import { TRANSLATIONS } from './l10n';
         >
             <kbq-label>{{ t().label }}</kbq-label>
 
-            <div class="layout-row layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
+            <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
                 @let value = displayValue();
                 @if (value && value.file) {
                     {{ value.file.name }}
@@ -39,7 +39,7 @@ import { TRANSLATIONS } from './l10n';
                 }
             </div>
             <div kbqInlineEditEditMode>
-                <kbq-file-upload class="kbq-form__control flex-80" [formControl]="control">
+                <kbq-file-upload class="kbq-form__control kbq-flex-80" [formControl]="control">
                     <i kbq-icon="kbq-file-o_16"></i>
                 </kbq-file-upload>
             </div>

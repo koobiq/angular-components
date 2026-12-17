@@ -48,7 +48,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row'
+        class: 'kbq-layout-row'
     }
 })
 export class FormFieldsetInvalidExample {

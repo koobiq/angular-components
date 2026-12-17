@@ -9,7 +9,7 @@
     <button kbq-dropdown-item type="button">Point 2</button>
 </kbq-dropdown>
 
-<div style="height: 480px" class="layout-row">
+<div style="height: 480px" class="kbq-layout-row">
     <kbq-vertical-navbar #verticalNavbar>
         <kbq-navbar-container>
             <div
@@ -81,7 +81,7 @@
         <button kbq-navbar-toggle type="button"></button>
     </kbq-vertical-navbar>
 
-    <div style="overflow: auto; padding-left: 20px; padding-right: 20px" class="flex kbq-text-normal">
+    <div style="overflow: auto; padding-left: 20px; padding-right: 20px" class="kbq-flex kbq-text-normal">
         <div>
             @for (paragraph of t().pageText; track $index) {
                 <p>{{ paragraph }}</p>

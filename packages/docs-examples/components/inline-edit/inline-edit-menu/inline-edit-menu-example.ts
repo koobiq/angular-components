@@ -32,10 +32,10 @@ import { TRANSLATIONS } from './l10n';
         NgTemplateOutlet
     ],
     template: `
-        <div role="group" class="layout-flex layout-column flex" aria-label="vertical list">
+        <div role="group" class="kbq-layout-column kbq-flex" aria-label="vertical list">
             <span class="kbq-text-normal-strong">Vertical list</span>
 
-            <div class="layout-flex layout-column example-content__container">
+            <div class="kbq-layout-column example-content__container">
                 <kbq-inline-edit #textareaInlineEditVertical showActions (saved)="update()">
                     <kbq-label>{{ t().style }}</kbq-label>
                     <i
@@ -85,7 +85,7 @@ import { TRANSLATIONS } from './l10n';
             </div>
         </div>
 
-        <div role="group" class="layout-flex layout-column layout-gap-xs" aria-label="horizontal list">
+        <div role="group" class="kbq-layout-column kbq-layout-gap-xs" aria-label="horizontal list">
             <span class="kbq-text-normal-strong">Horizontal list</span>
 
             <kbq-dl [vertical]="false">
@@ -197,7 +197,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column layout-gap-m'
+        class: 'kbq-layout-column kbq-layout-gap-m'
     }
 })
 export class InlineEditMenuExample {

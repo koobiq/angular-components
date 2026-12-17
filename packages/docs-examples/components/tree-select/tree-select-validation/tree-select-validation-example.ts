@@ -17,7 +17,7 @@ const NONE_NODE = 'none';
     selector: 'tree-select-validation-example',
     imports: [FormsModule, ReactiveFormsModule, KbqTreeModule, KbqTreeSelectModule, KbqIconModule],
     template: `
-        <div class="kbq-form-vertical layout-column">
+        <div class="kbq-form-vertical kbq-layout-column">
             <div class="kbq-form__label">{{ t().valid }}</div>
             <kbq-form-field>
                 <kbq-tree-select [placeholder]="t().placeholder" [(ngModel)]="validSelected">
@@ -39,7 +39,7 @@ const NONE_NODE = 'none';
             </kbq-form-field>
         </div>
 
-        <div class="kbq-form-vertical layout-column">
+        <div class="kbq-form-vertical kbq-layout-column">
             <div class="kbq-form__label">{{ t().invalid }}</div>
             <kbq-form-field>
                 <kbq-tree-select [placeholder]="t().placeholder" [formControl]="invalidControl">

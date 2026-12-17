@@ -120,7 +120,7 @@ export const DATA_OBJECT = {
             >
                 {{ select.triggerValue }}
 
-                <i class="layout-padding-left-3xs" kbq-icon="kbq-chevron-down-s_16"></i>
+                <i class="kbq-layout-padding-left-3xs" kbq-icon="kbq-chevron-down-s_16"></i>
             </button>
 
             <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">

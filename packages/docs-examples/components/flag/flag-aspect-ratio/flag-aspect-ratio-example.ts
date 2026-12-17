@@ -35,7 +35,7 @@ type Country = { code: string; name: string; svg: SafeHtml };
             <kbq-flag
                 kbqPrefix
                 decorative
-                class="example-flag-prefix layout-margin-left-s layout-margin-right-s"
+                class="example-flag-prefix kbq-layout-margin-left-s kbq-layout-margin-right-s"
                 [svg]="control.value?.svg"
             />
             <kbq-select
@@ -71,7 +71,7 @@ type Country = { code: string; name: string; svg: SafeHtml };
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-center-center layout-padding-l'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-padding-l'
     }
 })
 export class FlagAspectRatioExample {

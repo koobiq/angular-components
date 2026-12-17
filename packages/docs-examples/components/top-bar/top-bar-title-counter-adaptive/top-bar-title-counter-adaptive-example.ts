@@ -42,12 +42,12 @@ type ExampleAction = {
     ],
     template: `
         <kbq-top-bar withShadow>
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-l flex-none">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-l kbq-flex-none">
                     <img alt="example icon" ngSrc="https://koobiq.io/assets/example-icon.svg" width="24" height="24" />
                 </div>
                 <div class="kbq-truncate-line example-kbq-top-bar__title" kbqTopBarTitle>
-                    <span class="kbq-truncate-line layout-margin-right-xs">{{ t().pageHeader }}</span>
+                    <span class="kbq-truncate-line kbq-layout-margin-right-xs">{{ t().pageHeader }}</span>
 
                     <span class="example-kbq-top-bar__counter">{{ 10 | kbqNumber: '' : 'en-US' }}</span>
                 </div>
@@ -172,17 +172,17 @@ export class ExampleTopBar {
     selector: 'top-bar-title-counter-adaptive-example',
     imports: [ExampleTopBar],
     template: `
-        <div class="example-text layout-margin-bottom-l">
+        <div class="example-text kbq-layout-margin-bottom-l">
             {{ t().fullDisplay }}
         </div>
         <example-top-bar [style.width.px]="680" />
 
-        <div class="example-text layout-margin-bottom-l layout-margin-top-3xl">
+        <div class="example-text kbq-layout-margin-bottom-l kbq-layout-margin-top-3xl">
             {{ t().truncatedTitle }}
         </div>
         <example-top-bar [style.width.px]="437" />
 
-        <div class="example-text layout-margin-bottom-l layout-margin-top-3xl">
+        <div class="example-text kbq-layout-margin-bottom-l kbq-layout-margin-top-3xl">
             {{ t().compressRight }}
         </div>
         <example-top-bar [style.width.px]="314" />

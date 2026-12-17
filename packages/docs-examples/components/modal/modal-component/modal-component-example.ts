@@ -29,7 +29,7 @@ interface CustomModalData {
         <kbq-modal-title>{{ data.title }}</kbq-modal-title>
 
         <kbq-modal-body>
-            <div class="layout-margin-bottom-l">{{ data.subtitle }}</div>
+            <div class="kbq-layout-margin-bottom-l">{{ data.subtitle }}</div>
             <button kbq-button type="button" [kbqDropdownTriggerFor]="appDropdown">
                 dropdown
                 <i kbq-icon="kbq-chevron-down-s_16"></i>

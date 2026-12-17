@@ -25,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
             [hiddenThreshold]="6"
         >
             @for (item of list.items(); track item) {
-                <kbq-badge compact class="layout-margin-right-xxs" [kbqOverflowItem]="$index">
+                <kbq-badge compact class="kbq-layout-margin-right-xxs" [kbqOverflowItem]="$index">
                     {{ t().itemLabel(item) }}
                 </kbq-badge>
             }

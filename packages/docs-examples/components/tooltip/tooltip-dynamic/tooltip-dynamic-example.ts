@@ -16,7 +16,7 @@ import { KbqToolTipModule, KbqTooltipTrigger } from '@koobiq/components/tooltip'
     ],
     template: `
         <div
-            class="layout-column"
+            class="kbq-layout-column"
             style="border: 1px solid var(--kbq-line-contrast-fade); padding: 16px; width: 300px; overflow: hidden; overflow-x: auto"
         >
             <kbq-tag style="min-width: 1000px" (mouseenter)="onMouseenter($event)" (mouseleave)="onMouseleave()">

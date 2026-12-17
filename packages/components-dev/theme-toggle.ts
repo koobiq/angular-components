@@ -11,7 +11,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center',
+        class: 'kbq-layout-align-center-center',
         'data-testid': 'e2eThemeToggle'
     },
     exportAs: 'devThemeToggle'

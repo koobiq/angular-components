@@ -24,7 +24,7 @@ import { KbqTagsModule } from '@koobiq/components/tags';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-5xl layout-margin-bottom-5xl layout-margin-left-m layout-margin-right-m layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-top-5xl kbq-layout-margin-bottom-5xl kbq-layout-margin-left-m kbq-layout-margin-right-m kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class TagLongTextExample {

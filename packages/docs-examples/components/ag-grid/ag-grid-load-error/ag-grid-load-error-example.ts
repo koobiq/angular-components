@@ -59,7 +59,7 @@ const PINNED_RIGHT = ['sourceIp'];
             (gridReady)="api = $event.api"
         />
 
-        <div class="layout-row layout-gap-xl">
+        <div class="kbq-layout-row kbq-layout-gap-xl">
             <kbq-toggle [(ngModel)]="pinnedColumns" (ngModelChange)="applyPinned()">
                 {{ t().pinnedColumns }}
             </kbq-toggle>

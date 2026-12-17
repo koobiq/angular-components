@@ -113,7 +113,7 @@ const localeData: Record<string, ExampleLocaleData> & { 'en-US': ExampleLocaleDa
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-gap-l'
+        class: 'kbq-layout-column kbq-layout-gap-l'
     }
 })
 export class FileUploadCustomTextViaInputExample {

@@ -24,7 +24,7 @@ import { TRANSLATIONS } from './l10n';
         <form [formGroup]="form" (ngSubmit)="onSubmit()">
             <kbq-file-upload
                 #kbqFileUpload
-                class="layout-margin-bottom-s"
+                class="kbq-layout-margin-bottom-s"
                 formControlName="fileUpload"
                 progressMode="indeterminate"
                 [errorStateMatcher]="customErrorStateMatcher"
@@ -41,7 +41,7 @@ import { TRANSLATIONS } from './l10n';
 
                 <kbq-hint>{{ t().filesTxtAllowed }}</kbq-hint>
             </kbq-file-upload>
-            <button class="layout-margin-top-m" kbq-button type="submit">Submit</button>
+            <button class="kbq-layout-margin-top-m" kbq-button type="submit">Submit</button>
         </form>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

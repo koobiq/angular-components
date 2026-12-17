@@ -19,8 +19,8 @@ import { TRANSLATIONS } from './l10n';
         NgOptimizedImage
     ],
     template: `
-        <div class="layout-row layout-wrap">
-            <kbq-empty-state class="flex" size="big" style="min-height: 216px">
+        <div class="kbq-layout-row kbq-layout-wrap">
+            <kbq-empty-state class="kbq-flex" size="big" style="min-height: 216px">
                 <div kbq-empty-state-icon>
                     <img height="192" width="192" [attr.alt]="t().altEmptyState" [ngSrc]="src2x()" />
                 </div>
@@ -34,7 +34,7 @@ import { TRANSLATIONS } from './l10n';
                 </div>
             </kbq-empty-state>
 
-            <kbq-empty-state class="flex" style="min-height: 216px">
+            <kbq-empty-state class="kbq-flex" style="min-height: 216px">
                 <div kbq-empty-state-icon>
                     <img width="80" height="80" [attr.alt]="t().altEmptyState" [ngSrc]="src()" />
                 </div>

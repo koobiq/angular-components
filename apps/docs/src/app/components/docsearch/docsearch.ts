@@ -94,7 +94,7 @@ const TRANSLATIONS: Record<DocsLocale, DocSearchTranslations> = {
 @Directive({
     selector: SELECTOR,
     host: {
-        class: 'layout-align-center-center'
+        class: 'kbq-layout-align-center-center'
     }
 })
 export class DocsDocsearch extends DocsLocaleState {

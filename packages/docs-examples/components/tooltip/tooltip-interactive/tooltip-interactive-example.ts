@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
         KbqIconModule
     ],
     template: `
-        <div class="layout-column" style="gap: 16px; align-items: flex-start">
+        <div class="kbq-layout-column" style="gap: 16px; align-items: flex-start">
             <button kbq-button type="button" [kbqTooltip]="t().tooltip" [hideWithTimeout]="true">
                 {{ t().buttonWithTooltip }}
             </button>

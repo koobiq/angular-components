@@ -18,7 +18,7 @@ import { KbqSelectModule } from '@koobiq/components/select';
             <button kbq-button kbq-select-matcher type="button">
                 {{ select.triggerValue }}
 
-                <i class="layout-padding-left-3xs" kbq-icon="kbq-chevron-down-s_16"></i>
+                <i class="kbq-layout-padding-left-3xs" kbq-icon="kbq-chevron-down-s_16"></i>
             </button>
 
             @for (option of options; track option) {

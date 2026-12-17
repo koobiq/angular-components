@@ -79,7 +79,7 @@ const restSymbolsRegex = /[^0-9.]+/g;
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class InlineEditValidationExample {

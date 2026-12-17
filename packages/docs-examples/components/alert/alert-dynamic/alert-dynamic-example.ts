@@ -25,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
         @if (visible()) {
             <!-- role="alert" makes assistive technology announce the alert when it is inserted. -->
             <kbq-alert
-                class="layout-margin-top-m"
+                class="kbq-layout-margin-top-m"
                 role="alert"
                 alertColor="error"
                 alertStyle="colored"
@@ -46,7 +46,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-start-start'
+        class: 'kbq-layout-column kbq-layout-align-start-start'
     }
 })
 export class AlertDynamicExample {

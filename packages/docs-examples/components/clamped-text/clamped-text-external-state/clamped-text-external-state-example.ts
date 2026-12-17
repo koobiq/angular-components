@@ -12,7 +12,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'clamped-text-external-state-example',
     imports: [FormsModule, KbqClampedText, KbqToggleModule],
     template: `
-        <div class="layout-margin-bottom-l">
+        <div class="kbq-layout-margin-bottom-l">
             <kbq-clamped-text [(isCollapsed)]="collapsed">
                 {{ t().ddosText }}
             </kbq-clamped-text>

@@ -3,7 +3,7 @@
         <kbq-alert
             alertColor="error"
             alertStyle="colored"
-            class="example-alert layout-margin-bottom-l"
+            class="example-alert kbq-layout-margin-bottom-l"
             [class.example-alert_in-progress]="inProgress()"
             [compact]="true"
         >
@@ -19,9 +19,9 @@
         </kbq-alert>
     }
 
-    <div class="kbq-form__fieldset layout-margin-bottom-xxl">
+    <div class="kbq-form__fieldset kbq-layout-margin-bottom-xxl">
         <div class="kbq-form__fieldset kbq-horizontal">
-            <div class="kbq-form__row flex-25">
+            <div class="kbq-form__row kbq-flex-25">
                 <kbq-form-field class="kbq-form__control">
                     <kbq-label>{{ t().series }}</kbq-label>
                     <input
@@ -41,7 +41,7 @@
                 </kbq-form-field>
             </div>
 
-            <div class="kbq-form__row flex-40">
+            <div class="kbq-form__row kbq-flex-40">
                 <kbq-form-field class="kbq-form__control">
                     <kbq-label>{{ t().number }}</kbq-label>
                     <input
@@ -88,7 +88,7 @@
         </div>
     </div>
 
-    <div class="kbq-form__row layout-align-start-start">
+    <div class="kbq-form__row kbq-layout-align-start-start">
         <button color="contrast" kbq-button type="submit" [class.kbq-progress]="inProgress()" [disabled]="inProgress()">
             {{ t().submit }}
         </button>

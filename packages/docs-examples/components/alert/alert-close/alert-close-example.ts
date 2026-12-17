@@ -20,7 +20,7 @@ import { TRANSLATIONS } from './l10n';
         @if (state) {
             <kbq-alert
                 animate.leave="example-alert_leave"
-                class="flex-100"
+                class="kbq-flex-100"
                 [class.kbq-animations-disabled]="animationsDisabled"
                 [compact]="true"
                 (closed)="state = false"

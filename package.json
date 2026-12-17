@@ -59,6 +59,7 @@
         "@angular-devkit/architect-cli": "0.2102.31",
         "@angular-devkit/core": "21.2.31",
         "@angular-devkit/schematics": "21.2.31",
+        "@angular-eslint/bundled-angular-compiler": "^21.4.0",
         "@angular/build": "patch:@angular/build@npm%3A21.2.29#~/.yarn/patches/@angular-build-npm-21.2.29-a5ca6a8c6e.patch",
         "@angular/cli": "21.2.31",
         "@angular/compiler-cli": "21.2.26",

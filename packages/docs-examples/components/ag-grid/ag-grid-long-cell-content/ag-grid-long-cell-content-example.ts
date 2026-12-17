@@ -50,7 +50,7 @@ type ExampleTechnique = {
             [(isCollapsed)]="collapsed"
         >
             @for (host of list.items(); track host) {
-                <kbq-badge compact class="layout-margin-right-xxs" [kbqOverflowItem]="$index">{{ host }}</kbq-badge>
+                <kbq-badge compact class="kbq-layout-margin-right-xxs" [kbqOverflowItem]="$index">{{ host }}</kbq-badge>
             }
             @if (list.hasToggle()) {
                 <button kbqLink type="button" kbqClampedListTrigger kbqOverflowItemsResult>
@@ -117,7 +117,7 @@ export class ExampleOverflowBadgesCellRenderer implements ICellRendererAngularCo
                     [attr.aria-label]="technique.label"
                     [title]="technique.label"
                     [href]="technique.url"
-                    [class.layout-margin-right-s]="!$last"
+                    [class.kbq-layout-margin-right-s]="!$last"
                 >
                     {{ technique.id }}
                 </a>

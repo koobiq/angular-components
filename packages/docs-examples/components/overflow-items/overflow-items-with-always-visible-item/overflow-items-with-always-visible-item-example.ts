@@ -17,7 +17,7 @@ import { TRANSLATIONS } from './l10n';
             @for (item of items; track item.id) {
                 <kbq-badge
                     [kbqOverflowItem]="item.id"
-                    [class.layout-margin-right-xs]="!$last"
+                    [class.kbq-layout-margin-right-xs]="!$last"
                     [alwaysVisible]="item.alwaysVisible"
                     [badgeColor]="item.alwaysVisible ? badgeColor.Theme : badgeColor.FadeContrast"
                 >

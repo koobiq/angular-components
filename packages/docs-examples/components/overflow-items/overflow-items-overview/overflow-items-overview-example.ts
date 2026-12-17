@@ -13,18 +13,18 @@ import { TRANSLATIONS } from './l10n';
     selector: 'overflow-items-overview-example',
     imports: [KbqOverflowItemsModule, KbqBadgeModule, KbqToggleModule, FormsModule],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="reverseOverflowOrder">
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="reverseOverflowOrder">
             Reverse overflow order
         </kbq-toggle>
 
         <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems [reverseOverflowOrder]="reverseOverflowOrder()">
             @if (reverseOverflowOrder()) {
-                <div class="layout-margin-right-xs" kbqOverflowItemsResult>
+                <div class="kbq-layout-margin-right-xs" kbqOverflowItemsResult>
                     {{ t().andMore(kbqOverflowItems.hiddenItemIDs().size) }}
                 </div>
             }
             @for (item of items; track item) {
-                <kbq-badge [kbqOverflowItem]="item" [class.layout-margin-right-xs]="!$last">
+                <kbq-badge [kbqOverflowItem]="item" [class.kbq-layout-margin-right-xs]="!$last">
                     {{ item }}
                 </kbq-badge>
             }

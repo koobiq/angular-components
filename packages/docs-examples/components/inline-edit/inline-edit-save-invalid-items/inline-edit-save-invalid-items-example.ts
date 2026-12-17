@@ -49,7 +49,7 @@ class ExampleRolesError extends Error {
         KbqToastModule
     ],
     template: `
-        <p class="example-intro layout-margin-top-none layout-margin-bottom-l">
+        <p class="example-intro kbq-layout-margin-bottom-l">
             {{ t().invalidItemsIntro1 }}
             <span class="kbq-text-normal-strong">{{ forbiddenRoles }}</span>
             {{ t().invalidItemsIntro2 }}
@@ -64,7 +64,7 @@ class ExampleRolesError extends Error {
         >
             <kbq-label>{{ t().roles }}</kbq-label>
 
-            <div class="layout-row layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
+            <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
                 @for (role of control.value; track role) {
                     <!-- The server reports which values it refused, so only those badges turn into the error state. -->
                     <kbq-badge
@@ -114,7 +114,9 @@ class ExampleRolesError extends Error {
         </ng-template>
 
         <ng-template #actions let-toast>
-            <button kbqLink type="button" class="layout-margin-right-m" (click)="edit(toast)">{{ t().edit }}</button>
+            <button kbqLink type="button" class="kbq-layout-margin-right-m" (click)="edit(toast)">
+                {{ t().edit }}
+            </button>
             <button kbqLink type="button" (click)="discard(toast)">{{ t().discardChanges }}</button>
         </ng-template>
 
@@ -137,7 +139,7 @@ class ExampleRolesError extends Error {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column'
+        class: 'kbq-layout-column'
     }
 })
 export class InlineEditSaveInvalidItemsExample {

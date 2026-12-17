@@ -10,15 +10,15 @@ import { KbqFlag } from '@koobiq/components/flag';
     selector: 'flag-custom-ratio-example',
     imports: [KbqFlag],
     template: `
-        <div class="layout-column layout-align-center-center layout-gap-s">
+        <div class="kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-s">
             <kbq-flag decorative [svg]="flag" />
             <span class="kbq-text-compact">3:2 — default</span>
         </div>
-        <div class="layout-column layout-align-center-center layout-gap-s">
+        <div class="kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-s">
             <kbq-flag decorative aspectRatio="4 / 3" [svg]="flag" />
             <span class="kbq-text-compact">4:3</span>
         </div>
-        <div class="layout-column layout-align-center-center layout-gap-s">
+        <div class="kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-s">
             <kbq-flag decorative aspectRatio="1 / 1" [svg]="flag" />
             <span class="kbq-text-compact">1:1</span>
         </div>
@@ -30,7 +30,7 @@ import { KbqFlag } from '@koobiq/components/flag';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-center-center layout-gap-xxl layout-padding-l'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-xxl kbq-layout-padding-l'
     }
 })
 export class FlagCustomRatioExample {

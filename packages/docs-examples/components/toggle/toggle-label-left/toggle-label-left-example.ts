@@ -10,7 +10,9 @@ import { TRANSLATIONS } from './l10n';
     selector: 'toggle-label-left-example',
     imports: [KbqToggleModule],
     template: `
-        <div class="example-toggle-label-left__container layout-align-center-start layout-column layout-gap-s">
+        <div
+            class="example-toggle-label-left__container kbq-layout-align-center-start kbq-layout-column kbq-layout-gap-s"
+        >
             <kbq-toggle labelPosition="left" [checked]="true">{{ t().tapToWake }}</kbq-toggle>
             <kbq-toggle labelPosition="left">{{ t().shakeToUndo }}</kbq-toggle>
             <kbq-toggle labelPosition="left">{{ t().vibration }}</kbq-toggle>
@@ -23,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-gap-s layout-margin-top-xxl'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-gap-s kbq-layout-margin-top-xxl'
     }
 })
 export class ToggleLabelLeftExample {

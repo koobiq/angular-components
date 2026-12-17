@@ -14,13 +14,7 @@
         }
     </div>
 } @else {
-    <div
-        #kbqOverflowItems="kbqOverflowItems"
-        kbqOverflowItems
-        reverseOverflowOrder
-        role="list"
-        class="layout-align-start-center"
-    >
+    <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems reverseOverflowOrder role="list">
         <div class="kbq-breadcrumb-item__container" role="listitem" [kbqOverflowItem]="0" [order]="allItems.length">
             <ng-container
                 [ngTemplateOutlet]="breadcrumbTemplate"
