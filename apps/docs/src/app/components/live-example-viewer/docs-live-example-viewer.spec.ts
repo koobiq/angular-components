@@ -220,6 +220,22 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             fixture.detectChanges();
         };
 
+        const replaceExample = (overrides: Partial<(typeof EXAMPLE_COMPONENTS)[string]>): void => {
+            EXAMPLE_COMPONENTS[EXAMPLE_ID] = {
+                ...EXAMPLE_COMPONENTS[EXAMPLE_ID],
+                ...overrides
+            };
+
+            fixture.componentRef.setInput('example', 'temp');
+            fixture.componentRef.setInput('example', EXAMPLE_ID);
+            fixture.detectChanges();
+        };
+
+        const withCssAndLocalImports = (localImportFiles: string[]) => ({
+            files: [...EXAMPLE_COMPONENTS[EXAMPLE_ID].files, 'basic-select-example.css'],
+            localImportFiles
+        });
+
         const renderedExample = (): HTMLElement | null =>
             fixture.nativeElement.querySelector('.docs-live-example__example docs-basic-select-example');
 
@@ -235,32 +251,57 @@ describe(DocsLiveExampleViewerComponent.name, () => {
         });
 
         it('shows the l10n source tab when l10n.ts is a local import', () => {
-            EXAMPLE_COMPONENTS[EXAMPLE_ID] = {
-                title: 'Basic Select',
-                componentName: 'BasicSelectExample',
-                selector: 'basic-select-example',
-                primaryFile: 'basic-select-example.ts',
-                files: ['basic-select-example.ts', 'basic-select-example.html', 'basic-select-example.css'],
-                localImportFiles: ['l10n.ts'],
-                packagePath: 'select',
-                importPath: 'select'
-            };
+            replaceExample(withCssAndLocalImports(['l10n.ts']));
 
-            fixture.componentRef.setInput('example', 'temp');
-            fixture.componentRef.setInput('example', EXAMPLE_ID);
-            fixture.detectChanges();
-
-            toggle().click();
-            fixture.detectChanges();
-
-            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
-            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p></p>');
+            showSource();
             httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.css`).flush('.x {}');
             httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
             fixture.detectChanges();
 
             expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
             expect(fixture.componentInstance.files[2]).toMatchObject({ filename: 'l10n', language: 'typescript' });
+        });
+
+        it('shows a single l10n tab when l10n.ts is listed in both files and local imports', () => {
+            replaceExample({
+                files: ['basic-select-example.ts', 'l10n.ts'],
+                localImportFiles: ['l10n.ts']
+            });
+
+            toggle().click();
+            fixture.detectChanges();
+
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['TS', 'l10n']);
+        });
+
+        it('does not show shared local imports other than l10n.ts as tabs', () => {
+            replaceExample(withCssAndLocalImports(['../../../i18n/index.ts', 'l10n.ts']));
+
+            showSource();
+            httpMock.expectNone(`${EXAMPLE_SOURCE_PATH}/../../../i18n/index.ts`);
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.css`).flush('.x {}');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
+        });
+
+        it('keeps the example source tabs when the l10n file fails to load', () => {
+            replaceExample(withCssAndLocalImports(['l10n.ts']));
+
+            showSource();
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.css`).flush('.x {}');
+            httpMock
+                .expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`)
+                .flush('Not found', { status: 404, statusText: 'Not Found' });
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'CSS']);
+            expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
         });
 
         it('renders the example class the page passes', () => {

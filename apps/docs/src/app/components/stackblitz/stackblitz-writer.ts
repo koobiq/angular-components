@@ -219,8 +219,8 @@ export class DocsStackblitzWriter {
         }
 
         // `localImportFiles` covers source shared with other examples via relative imports
-        // (e.g. a data file kept as a single source of truth). It's not shown as a tab of
-        // its own in the docs source viewer, but StackBlitz still needs it to compile.
+        // (e.g. a data file kept as a single source of truth). Other than `l10n.ts`, these
+        // files are not shown as a tab in the docs source viewer; StackBlitz still needs them.
         for (const relativeFilePath of [...data.exampleFiles, ...data.localImportFiles]) {
             // Note: Since we join with paths from the example data, we normalize
             // the final target path. This is necessary because StackBlitz does

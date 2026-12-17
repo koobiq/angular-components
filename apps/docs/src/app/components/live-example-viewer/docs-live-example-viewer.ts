@@ -15,7 +15,7 @@ import {
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { forkJoin, map, type Observable } from 'rxjs';
+import { catchError, forkJoin, map, type Observable, of } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { type KbqCodeBlockFile, KbqCodeBlockModule } from '@koobiq/components/code-block';
 import { kbqInjectNativeElement, KbqStateSavingService } from '@koobiq/components/core';
@@ -220,9 +220,8 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     }
 
     /**
-     * Initiates the fetching of all files listed in exampleData.files, processes them,
-     * and then orders them by specified languages before pushing to the 'files' array.
-     * Utilizes RxJS forkJoin to handle parallel HTTP requests.
+     * Fetches the example files and, when present, `l10n.ts` from local imports,
+     * then orders the tabs by `preferredExampleFileOrder` and assigns them to `files`.
      */
     private generateExampleTabs() {
         const exampleData = this.exampleData();
@@ -242,8 +241,12 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
         const observables = sourceFileNames.map((fileName) => {
             const importPath = `${docsContentPath}/${fileName}`;
+            const file$ = this.fetchCode(importPath).pipe(map((content) => this.toExampleFileData(fileName, content)));
 
-            return this.fetchCode(importPath).pipe(map((content) => this.toExampleFileData(fileName, content)));
+            // A failed l10n fetch must not blank the example's own HTML/TS/CSS tabs.
+            return fileName === l10nImportFileName
+                ? file$.pipe(catchError(() => of(this.toExampleFileData(fileName, ''))))
+                : file$;
         });
 
         forkJoin(observables).subscribe({
