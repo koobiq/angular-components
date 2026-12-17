@@ -52,7 +52,7 @@ export const kbqVisualProvider = (config: KbqVisualConfig): Provider => ({
 })
 export class KbqVisualFallback {
     /** Template projected when the Visual file is missing or fails to load. */
-    readonly templateRef = inject<TemplateRef<unknown>>(TemplateRef);
+    readonly templateRef = inject<TemplateRef<void>>(TemplateRef);
 }
 
 const isCatalogName = (name: string): name is KbqVisualName => Object.hasOwn(kbqVisualSizeByName, name);

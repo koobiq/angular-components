@@ -45,7 +45,7 @@ export type KbqVisualConfig = {
 
 // @public
 export class KbqVisualFallback {
-    readonly templateRef: TemplateRef<unknown>;
+    readonly templateRef: TemplateRef<void>;
     // (undocumented)
     static ɵdir: i0.ɵɵDirectiveDeclaration<KbqVisualFallback, "ng-template[kbqVisualFallback]", never, {}, {}, never, never, true, never>;
     // (undocumented)
