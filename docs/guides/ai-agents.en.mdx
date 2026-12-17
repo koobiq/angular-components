@@ -18,7 +18,7 @@ A skill is a folder of instructions in the open [Agent Skills](https://agentskil
 
 `koobiq-angular-setup` and `koobiq-angular` use the documentation site for your project's Angular or Koobiq version. They use `koobiq.io` for the latest major version and `v<major>.koobiq.io` for an older one. The agent downloads the files with `curl` when it can run commands, because a fetch tool that summarizes pages may rewrite the code in them. When the site cannot be reached, `koobiq-angular` works from the typings in `node_modules`.
 
-`koobiq-angular-upgrade` checks versions and peer dependencies through npm. The agent runs the migrations shipped with `@koobiq/components` via `ng update`, reviews warnings and runs the project's build and tests for the affected code. The agent reports unresolved warnings and changes that need manual review. Use the [upgrade guide](/en/main/migration/overview) to review changes in appearance and behavior.
+`koobiq-angular-upgrade` checks versions and peer dependencies through npm. The agent runs the migrations shipped with `@koobiq/components` via `ng update`, reviews warnings and runs the project's build and tests for the affected code. For manual steps and standalone schematics, provide a local copy of the upgrade guide from the target release. The agent reports any steps it could not verify. Use the [upgrade guide](/en/main/migration/overview) to review changes in appearance and behavior.
 
 #### Installing
 
@@ -43,7 +43,7 @@ The skills may require access to external resources.
 - `koobiq-angular-setup` and `koobiq-angular` use the documentation at `koobiq.io` and `v<major>.koobiq.io`.
 - `koobiq-angular-upgrade` uses the package registry configured for your project.
 
-If your AI agent's environment restricts network access, add the required addresses to its allowlist.
+Some cloud environments block internet access by default. Allow access to the package registry and the documentation sites you need. For example, to set up Koobiq 21 when a newer major is current, allow both `koobiq.io` and `v21.koobiq.io`. Check that the sandbox also allows `curl` to reach these domains.
 
 #### Using the skills
 
@@ -100,7 +100,7 @@ Give an agent the address of `llms.txt` and let it open the files it needs. The 
 
 ### Instructions for the project
 
-Add Koobiq guidelines to your project instructions so the AI agent can follow them even when a request does not explicitly mention the library. If your agent supports `AGENTS.md`, place the file in the project root.
+Add Koobiq guidelines to your project instructions so the AI agent can follow them even when a request does not explicitly mention the library. If your agent reads `AGENTS.md`, add the guidelines there in the project root. An agent's own instruction file may take precedence. In that case, import `AGENTS.md` from that file (for example, with `@AGENTS.md` if supported) or add the guidelines directly to it.
 
 ```markdown
 ## UI
