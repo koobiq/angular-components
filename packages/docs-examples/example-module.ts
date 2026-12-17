@@ -10508,6 +10508,66 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "selector": "validation-tag-list-example",
     "primaryFile": "validation-tag-list-example.ts",
     "importPath": "components/validation"
+  },
+  "visual-fallback": {
+    "packagePath": "components/visual/visual-fallback",
+    "title": "Visual fallback",
+    "componentName": "VisualFallbackExample",
+    "files": [
+      "visual-fallback-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-fallback-example",
+    "primaryFile": "visual-fallback-example.ts",
+    "importPath": "components/visual"
+  },
+  "visual-overview": {
+    "packagePath": "components/visual/visual-overview",
+    "title": "Visual overview",
+    "componentName": "VisualOverviewExample",
+    "files": [
+      "visual-overview-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-overview-example",
+    "primaryFile": "visual-overview-example.ts",
+    "importPath": "components/visual"
+  },
+  "visual-sizes": {
+    "packagePath": "components/visual/visual-sizes",
+    "title": "Visual sizes",
+    "componentName": "VisualSizesExample",
+    "files": [
+      "visual-sizes-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-sizes-example",
+    "primaryFile": "visual-sizes-example.ts",
+    "importPath": "components/visual"
+  },
+  "visual-static-theme": {
+    "packagePath": "components/visual/visual-static-theme",
+    "title": "Visual static theme",
+    "componentName": "VisualStaticThemeExample",
+    "files": [
+      "visual-static-theme-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-static-theme-example",
+    "primaryFile": "visual-static-theme-example.ts",
+    "importPath": "components/visual"
   }
 };
 
@@ -11222,4 +11282,8 @@ export type LiveExampleId =
   | 'validation-on-type'
   | 'validation-optional-label'
   | 'validation-required-label'
-  | 'validation-tag-list';
+  | 'validation-tag-list'
+  | 'visual-fallback'
+  | 'visual-overview'
+  | 'visual-sizes'
+  | 'visual-static-theme';

@@ -3751,10 +3751,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@koobiq/visuals@npm:^12.5.0":
-  version: 12.5.0
-  resolution: "@koobiq/visuals@npm:12.5.0"
-  checksum: 10c0/2faacd32d34496df4bdce574e6b65972dd004d0d593f5eda4d703be8d000d3d5eba3060c3e60fc0abec5d9984a7b0196cbe77dfae870badc111f409fd074de7d
+"@koobiq/visuals@npm:^12.7.0":
+  version: 12.7.0
+  resolution: "@koobiq/visuals@npm:12.7.0"
+  checksum: 10c0/2dccf91051914f3356ec157b2bdd64b59d4ac6047d6f59aebcad49d470f9c2f8d888806056f9c7c7f4ef4d1593070779615f9dbf8edf6baa7470f8b05ba1c406
   languageName: node
   linkType: hard
 
@@ -11064,7 +11064,7 @@ __metadata:
     "@koobiq/icons": "npm:^12.5.0"
     "@koobiq/luxon-date-adapter": "npm:^3.7.0"
     "@koobiq/moment-date-adapter": "npm:^3.7.0"
-    "@koobiq/visuals": "npm:^12.5.0"
+    "@koobiq/visuals": "npm:^12.7.0"
     "@maskito/angular": "npm:^5.1.0"
     "@maskito/core": "npm:^5.1.0"
     "@maskito/kit": "npm:^5.6.0"

@@ -92,6 +92,7 @@ export enum DocsStructureItemId {
     Tree = 'tree',
     TreeSelect = 'tree-select',
     Username = 'username',
+    Visual = 'visual',
     // Other
     DateFormatter = 'date-formatter',
     FilesizeFormatter = 'filesize-formatter',
@@ -1248,6 +1249,18 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'username',
                     hasExamples: false
+                },
+                {
+                    id: DocsStructureItemId.Visual,
+                    name: {
+                        ru: 'Visual',
+                        en: 'Visual'
+                    },
+                    path: 'packages/components/visual',
+                    hasApi: true,
+                    apiId: 'visual',
+                    hasExamples: false,
+                    isNew: expiresAt('2027-02-16')
                 }
             ].sort((a, b) => a.name.en.localeCompare(b.name.en))
         }

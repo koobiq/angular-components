@@ -66,3 +66,4 @@ export * from '../components/top-bar/e2e';
 export * from '../components/tree/e2e';
 export * from '../components/tree-select/e2e';
 export * from '../components/username/e2e';
+export * from '../components/visual/e2e';

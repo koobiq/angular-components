@@ -366,5 +366,9 @@ export const DOCS_SEO_DESCRIPTIONS = {
     "versioning": {
         "en": "Our releases follow the versioning described in the Semver spec.",
         "ru": "Для наших релизов мы придерживаемся версионирования основанного на Semver spec."
+    },
+    "visual": {
+        "en": "kbq-visual shows a library picture for the current theme.",
+        "ru": "kbq-visual показывает картинку из библиотеки под текущую тему."
     }
 } as const;

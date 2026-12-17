@@ -31,6 +31,9 @@ export const DOCS_STACKBLITZ_OPTIONAL_DEPENDENCIES: Record<string, Record<string
     '@koobiq/components/markdown': {
         marked: '^17'
     },
+    '@koobiq/components/visual': {
+        '@koobiq/visuals': '^12.7.0'
+    },
     '@koobiq/components/input': {
         '@maskito/angular': '^5',
         '@maskito/kit': '^5'
