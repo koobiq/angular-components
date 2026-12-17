@@ -411,11 +411,22 @@ export class E2eAppSwitcherWithSitesStates {
 
 @Component({
     selector: 'e2e-app-switcher-iconless-group',
-    imports: [KbqAppSwitcherModule, KbqButtonModule, KbqIconModule],
+    imports: [KbqAppSwitcherModule, KbqButtonModule, KbqIconModule, KbqAppSwitcherComponent],
     template: `
-        <button kbq-button aria-label="Apps" kbqAppSwitcher [sites]="sites" [(selectedApp)]="selected">
-            <i kbq-icon="kbq-bento-menu_16"></i>
-        </button>
+        <div data-testid="e2eScreenshotTarget" style="width: 336px; height: 280px; padding: 8px">
+            <button
+                #trigger="kbqAppSwitcher"
+                kbq-button
+                aria-label="Apps"
+                kbqAppSwitcher
+                [sites]="sites"
+                [(selectedApp)]="selected"
+            >
+                <i kbq-icon="kbq-bento-menu_16"></i>
+            </button>
+
+            <kbq-app-switcher [trigger]="trigger" />
+        </div>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {

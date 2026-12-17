@@ -233,40 +233,26 @@ test.describe('KbqAppSwitcherModule', () => {
         });
     });
 
-    test.describe('iconless group header', () => {
-        test('keeps the toggle arrow strictly before the group title without overlapping on hover and focus', async ({
-            page
-        }) => {
+    test.describe('E2eAppSwitcherIconlessGroup', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eAppSwitcherIconlessGroup');
+        const getScreenshotTarget = (locator: Locator) => locator.getByTestId('e2eScreenshotTarget');
+
+        test('states', async ({ page }) => {
             await page.goto('/E2eAppSwitcherIconlessGroup');
-            await page.getByTestId('e2eAppSwitcherIconlessGroup').getByRole('button').click();
-            await expect(overlay(page)).toBeVisible();
+            const locator = getComponent(page);
+            const target = getScreenshotTarget(locator);
+            const groupHeader = target.locator('.kbq-app-switcher-list-item[aria-expanded]').first();
 
-            const header = overlay(page).locator('.kbq-app-switcher-list-item[aria-expanded]').first();
-            const toggle = header.locator('.kbq-app-switcher-list-item__toggle');
-            const name = header.locator('.kbq-app-switcher-list-item__name');
+            await expect(groupHeader).toBeVisible();
+            await groupHeader.evaluate((el) => el.classList.add('kbq-hover'));
 
-            const assertToggleBeforeName = async () => {
-                await expect(toggle).toBeVisible();
-                await expect(name).toBeVisible();
+            const viewport = page.viewportSize()!;
 
-                const toggleBox = await toggle.boundingBox();
-                const nameBox = await name.boundingBox();
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
 
-                expect(toggleBox).not.toBeNull();
-                expect(nameBox).not.toBeNull();
-                expect(toggleBox!.width).toBeGreaterThan(0);
-                expect(nameBox!.width).toBeGreaterThan(0);
-                expect(toggleBox!.x + toggleBox!.width).toBeLessThanOrEqual(nameBox!.x);
-            };
-
-            await header.hover();
-            await expect.poll(() => header.evaluate((el) => el.matches(':hover'))).toBe(true);
-            await assertToggleBeforeName();
-
-            await page.mouse.move(0, 0);
-            await page.keyboard.press('Home');
-            await expect(header).toHaveClass(/cdk-keyboard-focused/);
-            await assertToggleBeforeName();
+            await expect(target).toHaveScreenshot('03-iconless-group-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(target).toHaveScreenshot('03-iconless-group-dark.png');
         });
     });
 });

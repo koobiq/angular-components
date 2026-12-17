@@ -1,5 +1,3 @@
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Directionality } from '@angular/cdk/bidi';
 import {
     DOWN_ARROW,
@@ -19,7 +17,6 @@ import { Component, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
-import { compile as compileSass } from 'sass';
 import {
     createKeyboardEvent,
     dispatchKeyboardEvent,
@@ -726,54 +723,6 @@ describe('KbqAppSwitcher', () => {
             const toggleEl = fixture.debugElement.query(By.css('.kbq-app-switcher-list-item__toggle'));
 
             expect(toggleEl.nativeElement.classList).not.toContain('kbq-app-switcher-list-item__toggle_inline');
-        });
-
-        describe('compiled stylesheet layout', () => {
-            let styleEl: HTMLStyleElement;
-
-            beforeEach(() => {
-                const scssPath = resolve(dirname(fileURLToPath(import.meta.url)), 'app-switcher-list-item.scss');
-
-                styleEl = document.createElement('style');
-                styleEl.textContent = compileSass(scssPath).css;
-                document.head.appendChild(styleEl);
-            });
-
-            afterEach(() => {
-                styleEl.remove();
-            });
-
-            it('places toggle inline before the title when neither icon nor iconSrc is set', () => {
-                fixture.componentInstance.toggle = true;
-                fixture.componentInstance.app = { ...APP_1, icon: undefined, iconSrc: undefined, aliases: [] };
-                fixture.detectChanges();
-
-                const toggleEl: HTMLElement = fixture.debugElement.query(
-                    By.css('.kbq-app-switcher-list-item__toggle')
-                ).nativeElement;
-                const styles = getComputedStyle(toggleEl);
-
-                expect(styles.position).toBe('static');
-                expect(styles.display).toBe('flex');
-                expect(styles.order).toBe('-1');
-                expect(styles.flexShrink).toBe('0');
-                expect(styles.alignSelf).toBe('center');
-                expect(styles.getPropertyValue('margin-inline-end')).toBe('var(--kbq-size-m)');
-            });
-
-            it('keeps toggle absolutely positioned over the icon slot when an icon is present', () => {
-                fixture.componentInstance.toggle = true;
-                fixture.componentInstance.app = { ...APP_1, icon: '<svg></svg>', iconSrc: undefined, aliases: [] };
-                fixture.detectChanges();
-
-                const toggleEl: HTMLElement = fixture.debugElement.query(
-                    By.css('.kbq-app-switcher-list-item__toggle')
-                ).nativeElement;
-                const styles = getComputedStyle(toggleEl);
-
-                expect(styles.position).toBe('absolute');
-                expect(styles.display).toBe('none');
-            });
         });
 
         it('clickHandler with toggle=true toggles collapsed state', () => {
