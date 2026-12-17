@@ -167,8 +167,19 @@ export class E2eMarkdownListContent {
 export class E2eMarkdownSizes {
     protected readonly widths = [320, 479, 480, 481, 650];
     protected readonly width = signal(650);
-    protected readonly article =
-        '# Heading one\n\n## Heading two\n\n### Heading three\n\n#### Heading four\n\n##### Heading five\n\n###### Heading six\n\nArticle paragraph.';
+    protected readonly article = `# Heading **one**
+
+## Heading **two**
+
+### Heading **three**
+
+#### Heading **four**
+
+##### Heading **five**
+
+###### Heading **six**
+
+Article **paragraph**.`;
 }
 
 @Component({
@@ -261,6 +272,19 @@ https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article
                 </table>
             </div>
         </div>
+        @for (size of ['normal', 'big']; track size) {
+            <div class="kbq-markdown" [class.kbq-markdown_size_big]="size === 'big'" [attr.data-testid]="size">
+                <ol class="kbq-markdown__ol" reversed start="10000">
+                    <li>First</li>
+                    <li>Second</li>
+                </ol>
+                <ol class="kbq-markdown__ol">
+                    <li>First</li>
+                    <li value="123456">Custom number</li>
+                    <li value="2">Last</li>
+                </ol>
+            </div>
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })

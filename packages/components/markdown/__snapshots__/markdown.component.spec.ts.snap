@@ -475,7 +475,7 @@ npm install jquery
         tabindex="0"
       >
         <code
-          class="kbq-markdown__code"
+          class="language-bash kbq-markdown__code"
         >
           npm install jquery
 
@@ -888,7 +888,7 @@ Second line
         tabindex="0"
       >
         <code
-          class="kbq-markdown__code"
+          class="language-bash kbq-markdown__code"
         >
           npm install jquery
 

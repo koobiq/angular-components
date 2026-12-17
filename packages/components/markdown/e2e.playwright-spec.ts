@@ -16,6 +16,32 @@ test.describe('KbqMarkdown', () => {
         await expect.poll(() => article.evaluate((element) => element.scrollWidth)).toBe(320);
     });
 
+    test('keeps reversed and explicitly numbered list markers inside the article', async ({ page }) => {
+        await page.goto('/E2eMarkdownPreparedHtml');
+        await page.evaluate(() => document.fonts.ready);
+
+        for (const size of ['normal', 'big']) {
+            const article = page.getByTestId(size);
+            const list = article.locator('ol[reversed]');
+            const space = await list.evaluate((ol) => {
+                // Native markers have no DOM rect. Measure their text in the same font as the list.
+                const marker = document.createElement('span');
+
+                marker.style.cssText = 'position: absolute; white-space: pre; font-variant-numeric: tabular-nums';
+                marker.textContent = ol.getAttribute('start') + '. ';
+                ol.appendChild(marker);
+                const width = marker.getBoundingClientRect().width;
+
+                marker.remove();
+
+                return ol.querySelector('li')!.getBoundingClientRect().left - ol.getBoundingClientRect().left - width;
+            });
+
+            expect(space).toBeGreaterThanOrEqual(0);
+            await expect(article.locator('li[value="123456"]')).toHaveCSS('list-style-position', 'inside');
+        }
+    });
+
     test('isolates nested article spacing and visited link states', async ({ page }) => {
         await page.goto('/E2eMarkdownNestedArticles');
         await expect(page.getByTestId('nested-big').locator('a')).toHaveCount(2);
@@ -181,6 +207,29 @@ test.describe('KbqMarkdown', () => {
 
     test.describe('E2eMarkdownSizes', () => {
         test.use({ viewport: { width: 1440, height: 900 } });
+
+        test('makes Markdown emphasis heavier than its surrounding heading at every level', async ({ page }) => {
+            await page.goto('/E2eMarkdownSizes');
+
+            for (const size of ['normal', 'big']) {
+                const article = page.getByTestId(size);
+                const emphasis = article.locator(':is(h1, h2, h3, h4, h5, h6) strong');
+
+                await expect(emphasis).toHaveCount(6);
+                const weights = await emphasis.evaluateAll((elements) =>
+                    elements.map((element) => ({
+                        heading: Number(getComputedStyle(element.parentElement!).fontWeight),
+                        strong: Number(getComputedStyle(element).fontWeight)
+                    }))
+                );
+
+                for (const { heading, strong } of weights) {
+                    expect(strong).toBeGreaterThan(heading);
+                }
+
+                await expect(article.locator('p strong')).toHaveCSS('font-weight', '600');
+            }
+        });
 
         test('adapts big headings to the article container independently of the viewport', async ({ page }) => {
             await page.goto('/E2eMarkdownSizes');

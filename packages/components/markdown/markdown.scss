@@ -116,7 +116,9 @@
         padding: 0;
         list-style: decimal outside;
 
-        // Size the column from the native counter, including its trailing space.
+        // A decreasing sequence can have its widest marker at the beginning.
+        &[reversed]::before,
+        &[start^='-']::before,
         &::after {
             content: counter(list-item) '. ';
 
@@ -133,6 +135,13 @@
         > li {
             grid-column: 2;
             padding-inline-start: var(--kbq-markdown-list-size-ol-number-padding-right);
+        }
+
+        // Explicit values can make any item the widest. Keep the native markers in the content box.
+        &:has(> li[value]) > li {
+            grid-column: 1 / -1;
+            padding-inline-start: 0;
+            list-style-position: inside;
         }
     }
 

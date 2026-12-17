@@ -10,7 +10,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'markdown-table-edge-example',
     imports: [FormsModule, KbqButtonToggleModule, KbqMarkdown],
     template: `
-        <kbq-button-toggle-group class="layout-margin-bottom-l" [aria-label]="t().sizeLabel" [(ngModel)]="size">
+        <kbq-button-toggle-group class="kbq-layout-margin-bottom-l" [aria-label]="t().sizeLabel" [(ngModel)]="size">
             <kbq-button-toggle value="normal">Normal</kbq-button-toggle>
             <kbq-button-toggle value="big">Big</kbq-button-toggle>
         </kbq-button-toggle-group>

@@ -23,7 +23,7 @@ export const MARKDOWN_TAGS_TO_CLASS_ALIAS = [
 ];
 
 /**
- * separating `th` and `p` to prevent its conflict with `thead` and `pre`
+ * Only add the default article class to these tags when they have no authored attributes.
  *
  * @internal
  */

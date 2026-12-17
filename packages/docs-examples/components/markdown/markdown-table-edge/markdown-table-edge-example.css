@@ -3,6 +3,7 @@
 
     padding: var(--example-article-padding);
     background-color: var(--kbq-background-contrast-less);
+    border-radius: var(--kbq-size-border-radius);
 }
 
 .example-markdown-table-edge > .kbq-markdown {

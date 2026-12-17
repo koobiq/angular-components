@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { marked, type MarkedOptions } from 'marked';
 import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS } from './markdown.values';
 
@@ -9,6 +9,8 @@ import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLAS
  */
 @Injectable({ providedIn: 'root' })
 export class KbqMarkdownService {
+    private readonly document = inject(DOCUMENT);
+
     /**
      * Converts a given Markdown string into HTML.
      * NOTE! Method does not sanitize the output HTML string.
@@ -18,43 +20,35 @@ export class KbqMarkdownService {
      * @returns The transformed HTML string.
      */
     parseToHtml(markdown: string, options?: MarkedOptions): string {
-        return this.transform(<string>marked.parse(markdown, options));
-    }
+        // Parse the complete fragment inertly so Markdown and raw HTML follow the same HTML nesting rules.
+        const template = this.document.createElement('template');
 
-    private transform(htmlContent: string): string {
-        // Match complete HTML tokens so a quoted attribute cannot be mistaken for a table boundary.
-        return htmlContent.replace(
-            /<!--[\s\S]*?-->|<(script|style)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi,
-            (token: string) => {
-                const tag = /^<(\/?)([\w:-]+)/.exec(token);
+        template.innerHTML = marked.parse(markdown, options) as string;
 
-                if (!tag || /^(script|style)$/i.test(tag[2]!)) {
-                    return token;
-                }
+        for (const element of template.content.querySelectorAll('*')) {
+            const name = element.localName;
 
-                const name = tag[2]!.toLowerCase();
-
-                if (tag[1]) {
-                    return name === 'table' ? `${token}</div>` : token;
-                }
-
-                const attributes = token
-                    .slice(tag[0].length)
-                    .matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g);
-                const hasTabindex = [...attributes].some((attribute) => attribute[1]!.toLowerCase() === 'tabindex');
-                const wholeAlias = MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS.includes(name) && /^<\w+\s*>$/.test(token);
-                let result = wholeAlias
-                    ? `<${name} class="${CLASS_PREFIX}__${name}">`
-                    : MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(name)
-                      ? token.replace(/^<[\w:-]+/, `$& class="${CLASS_PREFIX}__${name}"`)
-                      : token;
-
-                if (name === 'pre' && !hasTabindex) {
-                    result = result.replace(/>$/, ' tabindex="0">');
-                }
-
-                return name === 'table' ? `<div class="${CLASS_PREFIX}__table-scroll" tabindex="0">${result}` : result;
+            if (
+                MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(name) ||
+                (MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS.includes(name) && !element.hasAttributes())
+            ) {
+                element.classList.add(`${CLASS_PREFIX}__${name}`);
             }
-        );
+
+            if (name === 'pre' && !element.hasAttribute('tabindex')) {
+                element.setAttribute('tabindex', '0');
+            }
+
+            if (name === 'table' && !element.parentElement?.classList.contains('kbq-markdown__table-scroll')) {
+                const wrapper = element.ownerDocument.createElement('div');
+
+                wrapper.className = 'kbq-markdown__table-scroll';
+                wrapper.tabIndex = 0;
+                element.replaceWith(wrapper);
+                wrapper.appendChild(element);
+            }
+        }
+
+        return template.innerHTML;
     }
 }

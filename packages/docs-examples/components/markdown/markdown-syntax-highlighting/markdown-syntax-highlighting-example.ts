@@ -13,7 +13,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'markdown-syntax-highlighting-example',
     imports: [KbqMarkdown, KbqCodeBlock],
     template: `
-        <kbq-markdown class="layout-margin-bottom-l" [markdownText]="t().description" />
+        <kbq-markdown class="kbq-layout-margin-bottom-l" [markdownText]="t().description" />
         <kbq-code-block [files]="files" />
     `,
     providers: [
