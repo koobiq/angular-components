@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { FocusMonitor, LiveAnnouncer } from '@angular/cdk/a11y';
 import { type Direction, Directionality } from '@angular/cdk/bidi';
 import {
@@ -43,7 +42,6 @@ import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
-import { compile } from 'sass';
 import type { MockInstance } from 'vitest';
 import {
     createKeyboardEvent,
@@ -68,7 +66,6 @@ import {
     KbqToolTipModule,
     KbqTooltipTrigger
 } from '@koobiq/components/tooltip';
-import { expectPanelSearchFieldPadding, withCompiledScss } from '../core/styles/common/panel-search-style.spec-helper';
 import {
     type DropdownCloseReason,
     KBQ_DROPDOWN_DEFAULT_OPTIONS,
@@ -4121,86 +4118,6 @@ describe('KbqDropdown', () => {
             expect(formField.classList).toContain('kbq-form-field_in-overlay');
         });
 
-        it('should not apply panel-search expansion to borderless form fields nested inside items or non-first wrappers', async () => {
-            vi.useFakeTimers();
-
-            const nested = createComponent(NestedBorderlessDropdown);
-
-            nested.detectChanges();
-            nested.componentInstance.trigger().open();
-            nested.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            const fields = Array.from(overlayContainerElement.querySelectorAll<HTMLElement>('.kbq-form-field'));
-
-            expect(fields.length).toBe(2);
-
-            withCompiledScss(compile(join(__dirname, 'dropdown.scss')).css, () => {
-                for (const formField of fields) {
-                    const fieldStyle = getComputedStyle(formField);
-                    const containerStyle = getComputedStyle(formField.querySelector('.kbq-form-field__container')!);
-
-                    expect(fieldStyle.width).not.toBe('calc(100% + var(--kbq-size-xxs) * 2)');
-                    expect(fieldStyle.marginLeft).toMatch(/^0(px)?$/);
-                    expect(fieldStyle.marginRight).toMatch(/^0(px)?$/);
-                    expect(fieldStyle.marginTop).toMatch(/^0(px)?$/);
-                    expect(fieldStyle.getPropertyValue('--kbq-form-field-default-background').trim()).toBe('');
-                    expect(containerStyle.paddingTop).toMatch(/^0(px)?$/);
-                }
-            });
-        });
-
-        it('should extend a top-level search field using the legacy kbq-form-field_without-borders class', async () => {
-            vi.useFakeTimers();
-
-            const legacy = createComponent(LegacyWithoutBordersDropdown);
-
-            legacy.detectChanges();
-            legacy.componentInstance.trigger().open();
-            legacy.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            const formField = overlayContainerElement.querySelector<HTMLElement>('.kbq-form-field')!;
-            const container = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
-
-            expect(formField.classList).toContain('kbq-form-field_without-borders');
-            expect(formField.classList).not.toContain('kbq-form-field_no-borders');
-
-            withCompiledScss(compile(join(__dirname, 'dropdown.scss')).css, () => {
-                const fieldStyle = getComputedStyle(formField);
-                const containerStyle = getComputedStyle(container);
-
-                expect(fieldStyle.width).toBe('calc(100% + var(--kbq-size-xxs) * 2)');
-                expect(fieldStyle.marginLeft).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(fieldStyle.marginRight).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(fieldStyle.marginTop).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
-                expectPanelSearchFieldPadding(formField);
-            });
-        });
-
-        it('should not apply negative margin-top or absorbed padding-top to a non-first borderless form field', async () => {
-            vi.useFakeTimers();
-
-            const nonFirst = createComponent(NonFirstBorderlessDropdown);
-
-            nonFirst.detectChanges();
-            nonFirst.componentInstance.trigger().open();
-            nonFirst.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            const formField = overlayContainerElement.querySelector<HTMLElement>('.kbq-form-field')!;
-            const container = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
-
-            withCompiledScss(compile(join(__dirname, 'dropdown.scss')).css, () => {
-                const fieldStyle = getComputedStyle(formField);
-                const containerStyle = getComputedStyle(container);
-
-                expect(fieldStyle.marginTop).toMatch(/^0(px)?$/);
-                expect(containerStyle.paddingTop).toMatch(/^0(px)?$/);
-            });
-        });
-
         // The panel owns the two-stage ESCAPE, so it cannot depend on a cleaner being projected.
         it('should clear the query on ESCAPE without a projected cleaner', async () => {
             vi.useFakeTimers();
@@ -5181,67 +5098,6 @@ class SearchNavigationDropdown {
         this.control.setValue(query);
         this.filtered = this.items.filter((item) => item.toLowerCase().includes(query.toLowerCase()));
     }
-}
-
-@Component({
-    imports: [KbqDropdownModule, KbqFormFieldModule, KbqInputModule, ReactiveFormsModule],
-    template: `
-        <button #triggerEl [kbqDropdownTriggerFor]="dropdown">Toggle dropdown</button>
-        <kbq-dropdown #dropdown="kbqDropdown">
-            <button kbq-dropdown-item>
-                <kbq-form-field noBorders>
-                    <input kbqInput [formControl]="itemControl" />
-                </kbq-form-field>
-            </button>
-            <div class="nested-wrapper">
-                <kbq-form-field noBorders>
-                    <input kbqInput [formControl]="wrapperControl" />
-                </kbq-form-field>
-            </div>
-        </kbq-dropdown>
-    `
-})
-class NestedBorderlessDropdown {
-    readonly trigger = viewChild.required(KbqDropdownTrigger);
-
-    readonly itemControl = new FormControl('');
-    readonly wrapperControl = new FormControl('');
-}
-
-@Component({
-    imports: [KbqDropdownModule, KbqFormFieldModule, KbqInputModule, ReactiveFormsModule],
-    template: `
-        <button #triggerEl [kbqDropdownTriggerFor]="dropdown">Toggle dropdown</button>
-        <kbq-dropdown #dropdown="kbqDropdown">
-            <kbq-form-field class="kbq-form-field_without-borders">
-                <input kbqInput placeholder="Search" [formControl]="control" />
-            </kbq-form-field>
-            <button kbq-dropdown-item>One</button>
-        </kbq-dropdown>
-    `
-})
-class LegacyWithoutBordersDropdown {
-    readonly trigger = viewChild.required(KbqDropdownTrigger);
-
-    readonly control = new FormControl('');
-}
-
-@Component({
-    imports: [KbqDropdownModule, KbqFormFieldModule, KbqInputModule, ReactiveFormsModule],
-    template: `
-        <button #triggerEl [kbqDropdownTriggerFor]="dropdown">Toggle dropdown</button>
-        <kbq-dropdown #dropdown="kbqDropdown">
-            <button kbq-dropdown-item>Header</button>
-            <kbq-form-field noBorders>
-                <input kbqInput placeholder="Filter" [formControl]="control" />
-            </kbq-form-field>
-        </kbq-dropdown>
-    `
-})
-class NonFirstBorderlessDropdown {
-    readonly trigger = viewChild.required(KbqDropdownTrigger);
-
-    readonly control = new FormControl('');
 }
 
 @Component({

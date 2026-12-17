@@ -1,5 +1,4 @@
-﻿import { join } from 'node:path';
-import { FocusMonitor, InputModalityDetector } from '@angular/cdk/a11y';
+﻿import { FocusMonitor, InputModalityDetector } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
 import {
     A,
@@ -52,7 +51,6 @@ import {
 } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { map, merge, type Observable, of, Subject, type Subscription, take, timer } from 'rxjs';
-import { compile } from 'sass';
 import type { MockInstance } from 'vitest';
 import {
     createKeyboardEvent,
@@ -88,11 +86,6 @@ import { KbqCleaner, KbqFormField, KbqFormFieldModule } from '@koobiq/components
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqTagsModule } from '@koobiq/components/tags';
-import {
-    expectContainerClickFocusesInput,
-    expectPanelSearchFieldPadding,
-    withCompiledScss
-} from '../core/styles/common/panel-search-style.spec-helper';
 import { KbqSelectHiddenItemsMeasurer } from './hidden-items-measurer';
 import { delayBeforeDisplayingResultWithoutOptions, KbqSelect, kbqSelectOptionsProvider } from './select.component';
 import { KbqSelectModule } from './select.module';
@@ -2853,32 +2846,6 @@ class SelectWithFooter {
     `
 })
 class SelectWithSearchAndFooter {
-    readonly select = viewChild.required(KbqSelect);
-
-    readonly searchControl = new UntypedFormControl();
-}
-
-@Component({
-    selector: 'select-with-search-and-hint',
-    imports: [
-        KbqFormFieldModule,
-        KbqSelectModule,
-        KbqInputModule,
-        ReactiveFormsModule
-    ],
-    template: `
-        <kbq-form-field>
-            <kbq-select>
-                <kbq-form-field noBorders kbqSelectSearch>
-                    <input kbqInput aria-label="Search" [formControl]="searchControl" />
-                    <kbq-hint>Type to filter</kbq-hint>
-                </kbq-form-field>
-                <kbq-option value="steak">Steak</kbq-option>
-            </kbq-select>
-        </kbq-form-field>
-    `
-})
-class SelectWithSearchAndHint {
     readonly select = viewChild.required(KbqSelect);
 
     readonly searchControl = new UntypedFormControl();
@@ -11751,61 +11718,6 @@ describe('KbqSelect', () => {
             vi.spyOn(footer!, 'getBoundingClientRect').mockImplementation(whenConnected(box(32)));
             expect(measured.measurePanelChrome()).toBe(true);
             expect(measured.panelChromeHeight - withoutSiblings).toBe(72);
-        });
-
-        it('should move search container padding into the clickable form-field container without corner artifacts', async () => {
-            TestBed.configureTestingModule({ imports: [SelectWithSearchAndFooter] });
-
-            const fixture = TestBed.createComponent(SelectWithSearchAndFooter);
-
-            fixture.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            fixture.componentInstance.select().open();
-            fixture.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            const searchContainer = document.querySelector<HTMLElement>('.kbq-select__search-container')!;
-            const formField = searchContainer.querySelector<HTMLElement>('.kbq-form-field')!;
-            const formFieldContainer = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
-            const input = formField.querySelector<HTMLInputElement>('input.kbq-input')!;
-
-            withCompiledScss(compile(join(__dirname, 'select.scss')).css, () => {
-                const wrapperStyle = getComputedStyle(searchContainer);
-                const containerStyle = getComputedStyle(formFieldContainer);
-
-                expect(wrapperStyle.paddingTop).toMatch(/^0(px)?$/);
-                expect(wrapperStyle.paddingRight).toMatch(/^0(px)?$/);
-                expect(wrapperStyle.paddingBottom).toMatch(/^0(px)?$/);
-                expect(wrapperStyle.paddingLeft).toMatch(/^0(px)?$/);
-                expectPanelSearchFieldPadding(formField);
-                expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
-                expect(containerStyle.paddingBottom).toBe('var(--kbq-size-xxs)');
-            });
-
-            expectContainerClickFocusesInput(formFieldContainer, input, () => fixture.detectChanges());
-        });
-
-        it('should preserve horizontal inset on a hint projected inside kbqSelectSearch', async () => {
-            TestBed.configureTestingModule({ imports: [SelectWithSearchAndHint] });
-
-            const fixture = TestBed.createComponent(SelectWithSearchAndHint);
-
-            fixture.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            fixture.componentInstance.select().open();
-            fixture.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-
-            const hint = document.querySelector<HTMLElement>('.kbq-select__search-container .kbq-form-field__hint')!;
-
-            withCompiledScss(compile(join(__dirname, 'select.scss')).css, () => {
-                const hintStyle = getComputedStyle(hint);
-
-                expect(hintStyle.paddingLeft).toBe('var(--kbq-size-xxs)');
-                expect(hintStyle.paddingRight).toBe('var(--kbq-size-xxs)');
-            });
         });
 
         it('should refit a single-line panel when the window is resized', async () => {

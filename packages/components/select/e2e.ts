@@ -258,6 +258,34 @@ export class E2eSelectSelectionState {
 })
 export class E2eSelectWithSearchAndFooter {}
 
+@Component({
+    selector: 'e2e-select-search-with-hint',
+    imports: [KbqSelectModule, KbqInputModule, FormsModule],
+    template: `
+        <kbq-form-field style="width: 240px">
+            <kbq-select data-testid="e2eSelectSearchHint" value="one">
+                <kbq-form-field noBorders kbqSelectSearch>
+                    <input kbqInput type="text" ngModel="" />
+                    <kbq-hint>Type to filter</kbq-hint>
+                </kbq-form-field>
+                <kbq-option value="one">One</kbq-option>
+                <kbq-option value="two">Two</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            padding: var(--kbq-size-s);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eSelectSearchWithHint'
+    }
+})
+export class E2eSelectSearchWithHint {}
+
 /* -------------------------------------------------------------------------- */
 /*  E2E fixtures for layout-dependent select tests previously kept as xit.    */
 /*  Each fixture exposes data-testid hooks so Playwright can drive it without */

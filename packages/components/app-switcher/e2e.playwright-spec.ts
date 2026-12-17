@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
+import { e2eEnableDarkTheme, e2eExpectPanelSearchSurface } from '../../e2e/utils';
 
 test.describe('KbqAppSwitcherModule', () => {
     // The e2e host always renders one <kbq-app-switcher> inline (used by the screenshot tests);
@@ -221,6 +221,30 @@ test.describe('KbqAppSwitcherModule', () => {
             await openWithSites(page);
 
             await expect(overlay(page).locator('input[kbqinput]')).toHaveAttribute('aria-label', /.+/);
+        });
+
+        test('panel search click area covers top inset and divider gap without corner artifacts', async ({ page }) => {
+            await openWithSites(page);
+
+            const searchContainer = overlay(page).locator('.kbq-app-switcher__search-container');
+            const formField = searchContainer.locator('.kbq-form-field');
+            const container = formField.locator('.kbq-form-field__container');
+            const input = formField.locator('input.kbq-input');
+
+            await expect(searchContainer).toHaveCSS('padding-top', '0px');
+            await expect(searchContainer).toHaveCSS('margin-bottom', '-4px');
+            await e2eExpectPanelSearchSurface(formField);
+            await expect(container).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+            await expect(container).toHaveCSS('padding-top', '4px');
+            await expect(container).toHaveCSS('padding-bottom', '4px');
+
+            // Move focus into the menu list (blurring to body closes the switcher), then click the top edge.
+            await page.keyboard.press('ArrowDown');
+            await expect(input).not.toBeFocused();
+            await container.click({ position: { x: 2, y: 1 } });
+
+            await expect(overlay(page)).toBeVisible();
+            await expect(input).toBeFocused();
         });
     });
 

@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { Directionality } from '@angular/cdk/bidi';
 import {
     DOWN_ARROW,
@@ -18,7 +17,6 @@ import { Component, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
-import { compile } from 'sass';
 import {
     createKeyboardEvent,
     dispatchKeyboardEvent,
@@ -29,11 +27,6 @@ import {
 import { NESTED_HOVER_SWITCH_DELAY } from '@koobiq/components/dropdown';
 import { defaultOffsetYWithArrow } from '@koobiq/components/popover';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
-import {
-    expectContainerClickFocusesInput,
-    expectPanelSearchFieldSurface,
-    withCompiledScss
-} from '../core/styles/common/panel-search-style.spec-helper';
 import {
     defaultGroupBy,
     KBQ_MIN_NUMBER_OF_APPS_TO_ENABLE_GROUPING,
@@ -969,34 +962,6 @@ describe('KbqAppSwitcher', () => {
 
             expect(formField?.classList.contains('kbq-form-field_in-overlay')).toBe(true);
             expect(formField?.classList.contains('kbq-form-field_no-borders')).toBe(true);
-        });
-
-        it('moves search container vertical spacing into the clickable form-field container and focuses input on click', async () => {
-            trigger.show();
-            await vi.advanceTimersByTimeAsync(0);
-            fixture.detectChanges();
-
-            const searchContainer = overlayContainerElement.querySelector<HTMLElement>(
-                '.kbq-app-switcher__search-container'
-            )!;
-            const formField = searchContainer.querySelector<HTMLElement>('.kbq-form-field')!;
-            const formFieldContainer = searchContainer.querySelector<HTMLElement>('.kbq-form-field__container')!;
-            const input = searchContainer.querySelector<HTMLInputElement>('input.kbq-input')!;
-
-            withCompiledScss(compile(join(__dirname, 'app-switcher.scss')).css, () => {
-                const wrapperStyle = getComputedStyle(searchContainer);
-                const containerStyle = getComputedStyle(formFieldContainer);
-
-                // The former dead-zone padding-top on `.kbq-app-switcher__search-container` is removed
-                // and moved into `.kbq-form-field__container`, along with the gap above `<kbq-divider>`.
-                expect(wrapperStyle.paddingTop).toMatch(/^0(px)?$/);
-                expect(wrapperStyle.marginBottom).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expectPanelSearchFieldSurface(formField);
-                expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
-                expect(containerStyle.paddingBottom).toBe('var(--kbq-size-xxs)');
-            });
-
-            expectContainerClickFocusesInput(formFieldContainer, input, () => fixture.detectChanges());
         });
 
         it('shows empty state message when no apps match the search query', async () => {

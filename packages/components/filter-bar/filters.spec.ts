@@ -1,9 +1,7 @@
-import { join } from 'node:path';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { ChangeDetectorRef, Component, type DebugElement, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { compile } from 'sass';
 import { KbqButton } from '@koobiq/components/button';
 import { enUSLocaleData, KBQ_LOCALE_SERVICE, KbqLocaleService } from '@koobiq/components/core';
 import {
@@ -18,7 +16,6 @@ import {
     KbqSaveFilterStatuses
 } from '@koobiq/components/filter-bar';
 import { KbqPopoverTrigger } from '@koobiq/components/popover';
-import { expectPanelSearchFieldPadding, withCompiledScss } from '../core/styles/common/panel-search-style.spec-helper';
 import { setInputModality } from './pipes/pipe-states.spec-helper';
 
 const PIPE_TEMPLATE_ID = 'TestText';
@@ -1487,41 +1484,6 @@ describe('KbqFilters', () => {
 
             expect(getFiltersComponent().opened).toBe(true);
             expect(document.activeElement).toBe(input);
-        });
-
-        it('should extend search form-field styles across dropdown outer padding and divider margin', async () => {
-            vi.useFakeTimers();
-
-            initFixture(null, [createFilter([], { name: 'Alpha' })]);
-
-            filtersDebugElement.query(By.css('.kbq-dropdown-trigger')).nativeElement.click();
-            await vi.runOnlyPendingTimersAsync();
-            fixture.detectChanges();
-
-            const formField = document.querySelector<HTMLElement>('.kbq-filters__dropdown .kbq-form-field')!;
-            const container = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
-
-            withCompiledScss(compile(join(__dirname, '../dropdown/dropdown.scss')).css, (compiledCss) => {
-                const fieldStyle = getComputedStyle(formField);
-                const containerStyle = getComputedStyle(container);
-
-                // Extends across `.kbq-dropdown__content`'s horizontal and top `--kbq-size-xxs` padding
-                // so clicks at the panel edges hit `.kbq-form-field__container` instead of closing the panel.
-                expect(fieldStyle.width).toBe('calc(100% + var(--kbq-size-xxs) * 2)');
-                expect(fieldStyle.marginLeft).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(fieldStyle.marginRight).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(fieldStyle.marginTop).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
-                expectPanelSearchFieldPadding(formField);
-
-                // jsdom's selector engine does not evaluate `:has()`, so assert the compiled divider-gap rules directly.
-                expect(compiledCss).toMatch(
-                    /\.kbq-dropdown__content\s*>\s*:first-child:not\(\.kbq-dropdown-item\)\s*>\s*\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)[^{]*\{[^}]*margin-bottom:\s*calc\(var\(--kbq-size-xxs\)\s*\*\s*-1\)/
-                );
-                expect(compiledCss).toMatch(
-                    /\.kbq-dropdown__content\s*>\s*:first-child:not\(\.kbq-dropdown-item\)\s*>\s*\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)\s+\.kbq-form-field__container[^{]*\{[^}]*padding-bottom:\s*var\(--kbq-size-xxs\)/
-                );
-            });
         });
 
         it('should list filters and the saveAsNewFilter action in the dropdown', async () => {

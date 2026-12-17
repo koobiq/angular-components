@@ -3,6 +3,7 @@ import {
     e2eDisableResizeObserver,
     e2eEnableDarkTheme,
     e2eExpectNoScrollbarAfterFlash,
+    e2eExpectPanelSearchSurface,
     e2eWaitForSettledScrollbars
 } from '../../e2e/utils';
 
@@ -497,6 +498,51 @@ test.describe('KbqSelectModule', () => {
             await expect(getComponent(page)).toHaveScreenshot('04-light.png');
             await e2eEnableDarkTheme(page);
             await expect(getComponent(page)).toHaveScreenshot('04-dark.png');
+        });
+
+        test('panel search spans edge-to-edge without corner artifacts and edge click focuses input', async ({
+            page
+        }) => {
+            await page.goto('/E2eSelectWithSearchAndFooter');
+            await getSelect(getComponent(page)).click();
+
+            const panel = page.locator('.kbq-select__panel');
+            const searchContainer = panel.locator('.kbq-select__search-container');
+            const formField = searchContainer.locator('.kbq-form-field');
+            const container = formField.locator('.kbq-form-field__container');
+            const input = formField.locator('input.kbq-input');
+
+            await expect(panel).toBeVisible();
+            await expect(searchContainer).toHaveCSS('padding-top', '0px');
+            await expect(searchContainer).toHaveCSS('padding-right', '0px');
+            await expect(searchContainer).toHaveCSS('padding-bottom', '0px');
+            await expect(searchContainer).toHaveCSS('padding-left', '0px');
+            await e2eExpectPanelSearchSurface(formField);
+            await expect(container).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+            await expect(container).toHaveCSS('padding-left', '9px');
+            await expect(container).toHaveCSS('padding-right', '9px');
+            await expect(container).toHaveCSS('padding-top', '4px');
+            await expect(container).toHaveCSS('padding-bottom', '4px');
+
+            await input.blur();
+            await expect(input).not.toBeFocused();
+            await container.click({ position: { x: 1, y: 1 } });
+
+            await expect(panel).toBeVisible();
+            await expect(input).toBeFocused();
+        });
+    });
+
+    test.describe('E2eSelectSearchWithHint', () => {
+        test('panel search preserves horizontal hint inset', async ({ page }) => {
+            await page.goto('/E2eSelectSearchWithHint');
+            await page.getByTestId('e2eSelectSearchHint').click();
+
+            const hint = page.locator('.kbq-select__search-container .kbq-form-field__hint');
+
+            await expect(hint).toBeVisible();
+            await expect(hint).toHaveCSS('padding-left', '4px');
+            await expect(hint).toHaveCSS('padding-right', '4px');
         });
     });
 
