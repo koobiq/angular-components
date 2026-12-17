@@ -177,9 +177,9 @@ export class E2eMarkdownSizes {
 
 ##### Heading **five**
 
-###### Heading **six**
+Article **paragraph**.
 
-Article **paragraph**.`;
+###### Heading **six**`;
 }
 
 @Component({
@@ -274,6 +274,7 @@ https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article
         </div>
         @for (size of ['normal', 'big']; track size) {
             <div class="kbq-markdown" [class.kbq-markdown_size_big]="size === 'big'" [attr.data-testid]="size">
+                <h1 class="kbq-markdown__h1">Prepared article</h1>
                 <ol class="kbq-markdown__ol" reversed start="10000">
                     <li>First</li>
                     <li>Second</li>
@@ -283,6 +284,7 @@ https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article
                     <li value="123456">Custom number</li>
                     <li value="2">Last</li>
                 </ol>
+                <h6 class="kbq-markdown__h6">Closing heading</h6>
             </div>
         }
     `,

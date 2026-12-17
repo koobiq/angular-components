@@ -55,6 +55,7 @@
         display: block;
     }
 
+    > #{$heading-tags}:first-child,
     :is(#{$headings}) + :is(#{$headings}) {
         margin-top: 0;
     }
@@ -82,7 +83,7 @@
     .kbq-markdown__output {
         flex: 1;
 
-        & > :first-child:where(:not(#{$heading-tags})) {
+        & > :first-child {
             margin-top: 0;
         }
 

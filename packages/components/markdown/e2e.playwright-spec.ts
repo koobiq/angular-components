@@ -1,8 +1,16 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import axe, { type AxeResults, type RunOptions } from 'axe-core';
 import { e2eEnableDarkTheme } from '../../e2e/utils';
 
 test.describe('KbqMarkdown', () => {
+    const headingGap = (heading: Locator) =>
+        heading.evaluate((element) => {
+            const previous = element.previousElementSibling?.getBoundingClientRect();
+            const article = element.closest('.kbq-markdown')!.getBoundingClientRect();
+
+            return element.getBoundingClientRect().top - (previous?.bottom ?? article.top);
+        });
+
     test('styles prepared HTML with the theme alone', async ({ page }) => {
         await page.goto('/E2eMarkdownPreparedHtml');
 
@@ -10,11 +18,25 @@ test.describe('KbqMarkdown', () => {
         const scroll = article.locator('.kbq-markdown__table-scroll');
 
         await expect(article.locator('h1')).toHaveCSS('font-size', '24px');
-        await expect(article.locator('h1')).toHaveCSS('margin-top', '24px');
+        await expect(article.locator('h1')).toHaveCSS('margin-top', '0px');
         await expect(article.getByTestId('full-width')).toHaveCSS('width', '320px');
         await scroll.press('ArrowRight');
         await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
         await expect.poll(() => article.evaluate((element) => element.scrollWidth)).toBe(320);
+    });
+
+    test('removes the first heading gap in prepared HTML and keeps it after content', async ({ page }) => {
+        await page.goto('/E2eMarkdownPreparedHtml');
+
+        for (const [size, gap] of [
+            ['normal', 20],
+            ['big', 24]
+        ] as const) {
+            const article = page.getByTestId(size);
+
+            await expect.poll(() => headingGap(article.locator('h1'))).toBe(0);
+            await expect.poll(() => headingGap(article.locator('ol + h6'))).toBe(gap);
+        }
     });
 
     test('keeps reversed and explicitly numbered list markers inside the article', async ({ page }) => {
@@ -186,6 +208,7 @@ test.describe('KbqMarkdown', () => {
             const article = page.getByTestId(id);
 
             await expect(article.locator('pre + pre')).toHaveCSS('margin-top', gap);
+            await expect.poll(() => headingGap(article.locator('h5'))).toBe(0);
             await expect(article.locator('h5')).toHaveCSS('margin-bottom', pair);
             await expect(article.locator('figure > img')).toHaveCSS('display', 'block');
 
@@ -343,23 +366,18 @@ test.describe('KbqMarkdown', () => {
     test.describe('E2eMarkdownSizes', () => {
         test.use({ viewport: { width: 1440, height: 900 } });
 
-        test('preserves the first heading gap in Markdown and prepared HTML', async ({ page }) => {
+        test('removes the first heading gap in Markdown and keeps it after content', async ({ page }) => {
             await page.goto('/E2eMarkdownSizes');
 
             for (const [id, gap] of [
                 ['normal', 20],
                 ['big', 24],
-                ['prepared', 24],
                 ['nested', 20]
             ] as const) {
                 const article = page.getByTestId(id);
 
-                await expect(article.locator('h1')).toBeVisible();
-                const top = await article.evaluate(
-                    (host) => host.querySelector('h1')!.getBoundingClientRect().top - host.getBoundingClientRect().top
-                );
-
-                expect.soft(top).toBe(gap);
+                await expect.poll(() => headingGap(article.locator('h1'))).toBe(0);
+                await expect.poll(() => headingGap(article.locator('p + h6'))).toBe(gap);
             }
         });
 
