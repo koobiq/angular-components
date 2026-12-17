@@ -3723,7 +3723,7 @@ export class KbqOptgroupLabel {
 // @public
 export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDestroy, KbqTitleTextRef {
     get active(): boolean;
-    protected readonly ariaDisabled: i0.Signal<boolean>;
+    protected readonly ariaDisabled: Signal<boolean>;
     // (undocumented)
     deselect(emitEvent?: boolean): void;
     get disabled(): boolean;
@@ -3851,6 +3851,8 @@ export class KbqOptionModule {
 
 // @public
 export interface KbqOptionParentComponent {
+    // (undocumented)
+    compareWith?: Signal<(<T>(o1: T, o2: T) => boolean)>;
     // (undocumented)
     keyManager?: ActiveDescendantKeyManager<KbqOption>;
     // (undocumented)

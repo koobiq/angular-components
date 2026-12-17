@@ -1,6 +1,6 @@
 import { CdkMonitorFocus, FocusMonitor, InputModalityDetector, InteractivityChecker } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
-import { SelectionModel } from '@angular/cdk/collections';
+import { type ListRange, SelectionModel } from '@angular/cdk/collections';
 import {
     BACKSPACE,
     DELETE,
@@ -1500,6 +1500,7 @@ export class KbqSelect
         this.contentReady = true;
         this.withVirtualScroll = !!this.cdkVirtualForOf();
         this.initKeyManager();
+        this.initVirtualScrollActiveSync();
 
         // Created in `ngOnInit`, which runs first.
         this.selectionModel?.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
@@ -1532,13 +1533,6 @@ export class KbqSelect
     ngAfterContentChecked(): void {
         // Syncs the list here so `changes` emits after the projected items are bound and before the host bindings.
         this.optionsList();
-
-        // With an index-based `trackBy` on `*cdkVirtualFor`, views update in place without emitting
-        // `options.changes`: `KbqOption.active` resets via its `valueInput`, so drop the recycled
-        // option from the key manager here as well.
-        if (this.withVirtualScroll && this.keyManager.activeItem && !this.keyManager.activeItem.active) {
-            this.keyManager.updateActiveItem(-1);
-        }
     }
 
     ngAfterViewChecked(): void {
@@ -2703,8 +2697,7 @@ export class KbqSelect
             // key manager so keyboard actions and `aria-activedescendant` do not target an offscreen or
             // recycled option.
             if (this.keyManager.isActiveItemStale() || !activeItem.active) {
-                activeItem.setInactiveStyles();
-                this.keyManager.updateActiveItem(-1);
+                this.clearActiveItem(activeItem);
             }
         }
 
@@ -2873,6 +2866,68 @@ export class KbqSelect
         // A value that no longer matches the copy means the view was recycled for another item. A
         // comparator that throws reads as "no match" here too, falling back to the value actually selected.
         return runCompareWith(this.compareWith(), option.value, copy.value) ? option : copy;
+    }
+
+    /** Clears the active highlight on `option` and drops it from `keyManager` without emitting `change`. */
+    private clearActiveItem(option: KbqOption): void {
+        option.setInactiveStyles();
+        this.keyManager.updateActiveItem(-1);
+    }
+
+    /**
+     * Clears the active option before change detection when `cdk-virtual-scroll` scrolls it out of the
+     * rendered window or replaces its data slot with a different item. Covers in-place rewrites with
+     * `Object.is`-equal values (duplicate primitive values or options without `[value]`) where
+     * `KbqOption.valueInput` alone does not change, while preserving equal-value immutable refreshes.
+     */
+    private initVirtualScrollActiveSync(): void {
+        const cdkVirtualForOf = this.cdkVirtualForOf();
+        const viewport = this.virtualScrollViewport();
+
+        if (!cdkVirtualForOf || !viewport) return;
+
+        let renderedData: readonly unknown[] = [];
+        let renderedRange: ListRange = { start: 0, end: 0 };
+
+        cdkVirtualForOf.dataStream.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((nextData) => {
+            const activeItem = this.keyManager.activeItem;
+
+            if (activeItem) {
+                const optionIndex = this.options.toArray().indexOf(activeItem);
+
+                if (optionIndex > -1) {
+                    const absoluteIndex = renderedRange.start + optionIndex;
+                    const prevItem = renderedData[absoluteIndex];
+                    const nextItem = nextData[absoluteIndex];
+                    const isSameItem =
+                        absoluteIndex < nextData.length && runCompareWith(this.compareWith(), prevItem, nextItem);
+
+                    if (!isSameItem) {
+                        this.clearActiveItem(activeItem);
+                    }
+                }
+            }
+
+            renderedData = nextData;
+        });
+
+        viewport.renderedRangeStream.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((nextRange) => {
+            const activeItem = this.keyManager.activeItem;
+
+            if (activeItem) {
+                const optionIndex = this.options.toArray().indexOf(activeItem);
+
+                if (optionIndex > -1) {
+                    const absoluteIndex = renderedRange.start + optionIndex;
+
+                    if (absoluteIndex < nextRange.start || absoluteIndex >= nextRange.end) {
+                        this.clearActiveItem(activeItem);
+                    }
+                }
+            }
+
+            renderedRange = nextRange;
+        });
     }
 
     /** Sets up a key manager to listen to keyboard events on the overlay panel. */
