@@ -27,12 +27,15 @@
 
 .kbq-native-scrollbar::-webkit-scrollbar-track,
 .kbq-native-scrollbar::-webkit-scrollbar-corner,
-.kbq-native-scrollbar::-webkit-resizer,
 .kbq-native-scrollbar_descendants ::-webkit-scrollbar-track,
-.kbq-native-scrollbar_descendants ::-webkit-scrollbar-corner,
-.kbq-native-scrollbar_descendants ::-webkit-resizer {
+.kbq-native-scrollbar_descendants ::-webkit-scrollbar-corner {
     background-color: var(--kbq-scrollbar-track-background);
     cursor: default;
+}
+
+.kbq-native-scrollbar::-webkit-resizer,
+.kbq-native-scrollbar_descendants ::-webkit-resizer {
+    background-color: var(--kbq-scrollbar-track-background);
 }
 
 .kbq-native-scrollbar::-webkit-scrollbar-thumb,
