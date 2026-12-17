@@ -10512,6 +10512,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "validation-tag-list-example.ts",
     "importPath": "components/validation"
   },
+  "visual-fallback": {
+    "packagePath": "components/visual/visual-fallback",
+    "title": "Visual fallback",
+    "componentName": "VisualFallbackExample",
+    "files": [
+      "visual-fallback-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-fallback-example",
+    "primaryFile": "visual-fallback-example.ts",
+    "importPath": "components/visual"
+  },
   "visual-overview": {
     "packagePath": "components/visual/visual-overview",
     "title": "Visual overview",
@@ -11272,6 +11287,7 @@ export type LiveExampleId =
   | 'validation-optional-label'
   | 'validation-required-label'
   | 'validation-tag-list'
+  | 'visual-fallback'
   | 'visual-overview'
   | 'visual-sizes'
   | 'visual-static-theme';

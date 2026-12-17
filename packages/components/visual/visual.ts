@@ -1,7 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    contentChild,
+    Directive,
     effect,
     inject,
     InjectionToken,
@@ -10,6 +13,8 @@ import {
     type InputSignal,
     isDevMode,
     type Provider,
+    signal,
+    TemplateRef,
     ViewEncapsulation
 } from '@angular/core';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
@@ -30,6 +35,25 @@ export const kbqVisualProvider = (config: KbqVisualConfig): Provider => ({
     provide: KBQ_VISUAL_BASE_PATH,
     useValue: config.basePath
 });
+
+/**
+ * Template shown when the Visual file is missing or fails to load.
+ *
+ * ```html
+ * <kbq-visual name="empty_192" alt="No groups">
+ *   <ng-template kbqVisualFallback>
+ *     Custom placeholder
+ *   </ng-template>
+ * </kbq-visual>
+ * ```
+ */
+@Directive({
+    selector: 'ng-template[kbqVisualFallback]'
+})
+export class KbqVisualFallback {
+    /** Template projected when the Visual file is missing or fails to load. */
+    readonly templateRef = inject<TemplateRef<unknown>>(TemplateRef);
+}
 
 const isCatalogName = (name: string): name is KbqVisualName => Object.hasOwn(kbqVisualSizeByName, name);
 
@@ -65,7 +89,8 @@ const visualFile = (
  * A library picture from `@koobiq/visuals` for the current color scheme.
  *
  * `name` is a Visual Name from `@koobiq/visuals/types`, such as `empty_192`.
- * A name the catalog does not list renders nothing.
+ * A name the catalog does not list, a missing base path, or a file that fails
+ * to load projects `kbqVisualFallback` when the consumer provides one.
  *
  * There is no default base path. Set `kbqVisualProvider({ basePath })` or the
  * `basePath` input. `basePath` is a trusted URL prefix of the served `light/`
@@ -84,20 +109,28 @@ const visualFile = (
  */
 @Component({
     selector: 'kbq-visual',
+    imports: [NgTemplateOutlet],
     template: `
         @if (source(); as picture) {
-            <!-- eslint-disable @angular-eslint/template/prefer-ngsrc -- src/srcset built from @koobiq/visuals catalog; NgOptimizedImage would need a loader -->
-            <img
-                decoding="async"
-                loading="lazy"
-                [alt]="alt()"
-                [height]="picture.size"
-                [sizes]="picture.sizes"
-                [src]="picture.src"
-                [srcset]="picture.srcset"
-                [width]="picture.size"
-            />
-            <!-- eslint-enable @angular-eslint/template/prefer-ngsrc -->
+            @if (failedSrc() === picture.src) {
+                <ng-container [ngTemplateOutlet]="fallback()?.templateRef ?? null" />
+            } @else {
+                <!-- eslint-disable @angular-eslint/template/prefer-ngsrc -- src/srcset built from @koobiq/visuals catalog; NgOptimizedImage would need a loader -->
+                <img
+                    decoding="async"
+                    loading="lazy"
+                    [alt]="alt()"
+                    [height]="picture.size"
+                    [sizes]="picture.sizes"
+                    [src]="picture.src"
+                    [srcset]="picture.srcset"
+                    [width]="picture.size"
+                    (error)="onImageError(picture.src)"
+                />
+                <!-- eslint-enable @angular-eslint/template/prefer-ngsrc -->
+            }
+        } @else {
+            <ng-container [ngTemplateOutlet]="fallback()?.templateRef ?? null" />
         }
     `,
     styleUrl: './visual.scss',
@@ -136,6 +169,12 @@ export class KbqVisual {
      * An empty or whitespace value falls back to the provider.
      */
     readonly basePath = input<string | undefined>(undefined);
+
+    /** @docs-private */
+    protected readonly fallback = contentChild(KbqVisualFallback);
+
+    /** @docs-private */
+    protected readonly failedSrc = signal<string | null>(null);
 
     /** @docs-private */
     protected readonly source = computed(() => {
@@ -182,5 +221,10 @@ export class KbqVisual {
             // eslint-disable-next-line no-console
             console.warn(`KbqVisual: "${name}" is not in the catalog.`);
         });
+    }
+
+    /** @docs-private */
+    protected onImageError(src: string): void {
+        this.failedSrc.set(src);
     }
 }

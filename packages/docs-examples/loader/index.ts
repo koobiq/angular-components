@@ -1431,6 +1431,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/validation').then((m) => m.ValidationRequiredLabelExample);
         case 'validation-tag-list':
             return import('@koobiq/docs-examples/components/validation').then((m) => m.ValidationTagListExample);
+        case 'visual-fallback':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualFallbackExample);
         case 'visual-overview':
             return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualOverviewExample);
         case 'visual-sizes':

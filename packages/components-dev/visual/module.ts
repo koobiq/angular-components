@@ -10,6 +10,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <hr />
         <visual-sizes-example />
         <hr />
+        <visual-fallback-example />
+        <hr />
         <visual-static-theme-example />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

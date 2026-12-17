@@ -1,9 +1,11 @@
 import { NgModule } from '@angular/core';
-import { KbqVisual } from './visual';
+import { KbqVisual, KbqVisualFallback } from './visual';
+
+const COMPONENTS = [KbqVisual, KbqVisualFallback];
 
 /** Re-exports standalone `KbqVisual`. Prefer importing `KbqVisual`. */
 @NgModule({
-    imports: [KbqVisual],
-    exports: [KbqVisual]
+    imports: COMPONENTS,
+    exports: COMPONENTS
 })
 export class KbqVisualModule {}

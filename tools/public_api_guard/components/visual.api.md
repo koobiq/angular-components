@@ -10,6 +10,7 @@ import { InputSignal } from '@angular/core';
 import { KbqThemeColorScheme } from '@koobiq/components/core';
 import { KbqVisualName } from '@koobiq/visuals/types';
 import { Provider } from '@angular/core';
+import { TemplateRef } from '@angular/core';
 
 // @public
 export const KBQ_VISUAL_BASE_PATH: InjectionToken<string>;
@@ -20,7 +21,10 @@ export class KbqVisual {
     readonly alt: InputSignal<string>;
     readonly basePath: InputSignal<string | undefined>;
     readonly colorScheme: InputSignal<KbqThemeColorScheme | undefined>;
+    protected readonly failedSrc: i0.WritableSignal<string | null>;
+    protected readonly fallback: i0.Signal<KbqVisualFallback | undefined>;
     readonly name: InputSignal<KbqVisualName>;
+    protected onImageError(src: string): void;
     readonly sizes: InputSignal<string | undefined>;
     protected readonly source: i0.Signal<{
         src: string;
@@ -29,7 +33,7 @@ export class KbqVisual {
         sizes: string;
     } | null>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqVisual, "kbq-visual", ["kbqVisual"], { "name": { "alias": "name"; "required": true; "isSignal": true; }; "alt": { "alias": "alt"; "required": true; "isSignal": true; }; "colorScheme": { "alias": "colorScheme"; "required": false; "isSignal": true; }; "sizes": { "alias": "sizes"; "required": false; "isSignal": true; }; "basePath": { "alias": "basePath"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqVisual, "kbq-visual", ["kbqVisual"], { "name": { "alias": "name"; "required": true; "isSignal": true; }; "alt": { "alias": "alt"; "required": true; "isSignal": true; }; "colorScheme": { "alias": "colorScheme"; "required": false; "isSignal": true; }; "sizes": { "alias": "sizes"; "required": false; "isSignal": true; }; "basePath": { "alias": "basePath"; "required": false; "isSignal": true; }; }, {}, ["fallback"], never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqVisual, never>;
 }
@@ -40,13 +44,22 @@ export type KbqVisualConfig = {
 };
 
 // @public
+export class KbqVisualFallback {
+    readonly templateRef: TemplateRef<unknown>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqVisualFallback, "ng-template[kbqVisualFallback]", never, {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqVisualFallback, never>;
+}
+
+// @public
 export class KbqVisualModule {
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqVisualModule, never>;
     // (undocumented)
     static ɵinj: i0.ɵɵInjectorDeclaration<KbqVisualModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqVisualModule, never, [typeof KbqVisual], [typeof KbqVisual]>;
+    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqVisualModule, never, [typeof KbqVisual, typeof KbqVisualFallback], [typeof KbqVisual, typeof KbqVisualFallback]>;
 }
 
 // @public

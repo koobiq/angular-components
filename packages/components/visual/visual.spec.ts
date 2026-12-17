@@ -2,14 +2,8 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type KbqThemeColorScheme, KbqThemeService } from '@koobiq/components/core';
 import type { KbqVisualName } from '@koobiq/visuals/types';
-import { KbqVisual, kbqVisualProvider } from './visual';
+import { KbqVisual, KbqVisualFallback, kbqVisualProvider } from './visual';
 import { kbqVisualWarnings } from './visual-warnings';
-
-const resetKbqVisualWarnings = (): void => {
-    kbqVisualWarnings.names.clear();
-    kbqVisualWarnings.missingBasePath = false;
-    kbqVisualWarnings.invalidColorSchemes.clear();
-};
 
 @Component({
     selector: 'visual-test-host',
@@ -27,6 +21,25 @@ class VisualTestHost {
     readonly sizes = signal<string | undefined>(undefined);
 }
 
+@Component({
+    selector: 'visual-fallback-host',
+    imports: [KbqVisual, KbqVisualFallback],
+    template: `
+        <kbq-visual [alt]="alt()" [basePath]="basePath()" [colorScheme]="scheme()" [name]="name()">
+            <ng-template kbqVisualFallback>
+                <span class="custom-fallback">missing</span>
+            </ng-template>
+        </kbq-visual>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class VisualFallbackHost {
+    readonly name = signal<KbqVisualName>('empty_192');
+    readonly alt = signal('No groups');
+    readonly scheme = signal<KbqThemeColorScheme | undefined>(undefined);
+    readonly basePath = signal<string | undefined>(undefined);
+}
+
 describe('KbqVisual', () => {
     const create = (patch?: (host: VisualTestHost) => void): ComponentFixture<VisualTestHost> => {
         const fixture = TestBed.createComponent(VisualTestHost);
@@ -37,12 +50,24 @@ describe('KbqVisual', () => {
         return fixture;
     };
 
-    const image = (fixture: ComponentFixture<VisualTestHost>): HTMLImageElement | null =>
+    const createWithFallback = (patch?: (host: VisualFallbackHost) => void): ComponentFixture<VisualFallbackHost> => {
+        const fixture = TestBed.createComponent(VisualFallbackHost);
+
+        patch?.(fixture.componentInstance);
+        fixture.detectChanges();
+
+        return fixture;
+    };
+
+    const image = (fixture: ComponentFixture<VisualTestHost | VisualFallbackHost>): HTMLImageElement | null =>
         fixture.nativeElement.querySelector('img');
+
+    const fallback = (fixture: ComponentFixture<VisualFallbackHost>): HTMLElement | null =>
+        fixture.nativeElement.querySelector('.custom-fallback');
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            imports: [VisualTestHost],
+            imports: [VisualTestHost, VisualFallbackHost],
             providers: [kbqVisualProvider({ basePath: 'assets/images' })]
         });
     });
@@ -51,7 +76,7 @@ describe('KbqVisual', () => {
         TestBed.resetTestingModule();
         localStorage.clear();
         document.body.className = '';
-        resetKbqVisualWarnings();
+        kbqVisualWarnings.reset();
     });
 
     it('points the image at the light file of the current color scheme', () => {
@@ -137,7 +162,7 @@ describe('KbqVisual', () => {
         expect(image(fixture)?.getAttribute('src')).toBe('assets/images/light/empty_192.webp');
     });
 
-    it('renders nothing and warns when the name is not in the catalog', () => {
+    it('warns and renders nothing when the name is not in the catalog', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const fixture = create();
 
@@ -156,7 +181,7 @@ describe('KbqVisual', () => {
         warn.mockRestore();
     });
 
-    it('renders nothing and warns when the base path is missing', () => {
+    it('warns and renders nothing when the base path is missing', () => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({ imports: [VisualTestHost] });
 
@@ -177,13 +202,45 @@ describe('KbqVisual', () => {
         expect(image(fixture)?.getAttribute('src')).toBe('https://cdn.example.com/assets/images/light/empty_192.webp');
     });
 
-    it('renders nothing and warns when colorScheme is not light or dark', () => {
+    it('warns and renders nothing when colorScheme is not light or dark', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const fixture = create((host) => host.scheme.set('sepia' as KbqThemeColorScheme));
 
         expect(image(fixture)).toBeNull();
         expect(warn).toHaveBeenCalledWith('KbqVisual: colorScheme must be "light" or "dark".');
         warn.mockRestore();
+    });
+
+    it('hides the image when it fails to load', () => {
+        const fixture = create();
+        const img = image(fixture);
+
+        img?.dispatchEvent(new Event('error'));
+        fixture.detectChanges();
+
+        expect(image(fixture)).toBeNull();
+    });
+
+    it('projects kbqVisualFallback when the name is not in the catalog', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const fixture = createWithFallback((host) => host.name.set('empty_128' as KbqVisualName));
+
+        expect(image(fixture)).toBeNull();
+        expect(fallback(fixture)?.textContent).toBe('missing');
+        warn.mockRestore();
+    });
+
+    it('projects kbqVisualFallback when the image fails to load', () => {
+        const fixture = createWithFallback();
+        const img = image(fixture);
+
+        expect(fallback(fixture)).toBeNull();
+
+        img?.dispatchEvent(new Event('error'));
+        fixture.detectChanges();
+
+        expect(image(fixture)).toBeNull();
+        expect(fallback(fixture)?.textContent).toBe('missing');
     });
 
     it('has no accessibility violations', async () => {
