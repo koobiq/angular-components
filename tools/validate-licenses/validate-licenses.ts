@@ -27,6 +27,10 @@ const licensesWhitelist: License[] = [
     'CC-BY-3.0',
     'CC-BY-4.0',
 
+    // Share-alike attribution license. Reaches the tree only through `@cspell/dict-en-common-misspellings`,
+    // a data-only dictionary of `cspell` (a devDependency), so it is never bundled into the published packages.
+    'CC-BY-SA-4.0',
+
     'GPL-3.0',
     'LGPL-3.0-only',
     'Python-2.0',
@@ -70,12 +74,7 @@ const ignoredPackages: PackageID[] = [
     'make-plural@7.3.0',
 
     // https://github.com/soldair/node-gitconfiglocal?tab=BSD-3-Clause-1-ov-file
-    'gitconfiglocal@1.0.0',
-
-    // CC BY-SA 4.0, declared as a non-SPDX string, so the expression cannot be parsed.
-    // Data-only dictionary pulled in by `cspell`, a devDependency, so it is never bundled into the published packages.
-    // https://github.com/streetsidesoftware/cspell-dicts/blob/main/dictionaries/en-common-misspellings/LICENSE
-    '@cspell/dict-en-common-misspellings@2.2.5'
+    'gitconfiglocal@1.0.0'
 ];
 
 // Normalizes the license string to a standard SPDX identifier, handling possible asterisks from guessed licenses.
