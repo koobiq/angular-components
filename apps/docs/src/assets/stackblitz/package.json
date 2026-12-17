@@ -39,10 +39,18 @@
         "typescript": "~5.9.2"
     },
     "overrides": {
+        "@angular/build": {
+            "semver": "^7.8.6"
+        },
+        "@angular/cli": {
+            "semver": "^7.8.6"
+        },
         "@koobiq/ag-grid-angular-theme@^34": {
             "@koobiq/design-tokens": "$@koobiq/design-tokens"
         },
+        "css-what": "^8.1.0",
         "glob": "^14.0.2",
-        "minimatch": "^11.0.1"
+        "minimatch": "^11.0.1",
+        "tar": "^8.1.9"
     }
 }
