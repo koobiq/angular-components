@@ -43,6 +43,7 @@ import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
+import { compile } from 'sass';
 import type { MockInstance } from 'vitest';
 import {
     createKeyboardEvent,
@@ -4134,7 +4135,7 @@ describe('KbqDropdown', () => {
 
             expect(fields.length).toBe(2);
 
-            withCompiledScss(join(__dirname, 'dropdown.scss'), () => {
+            withCompiledScss(compile(join(__dirname, 'dropdown.scss')).css, () => {
                 for (const formField of fields) {
                     const fieldStyle = getComputedStyle(formField);
                     const containerStyle = getComputedStyle(formField.querySelector('.kbq-form-field__container')!);
@@ -4165,7 +4166,7 @@ describe('KbqDropdown', () => {
             expect(formField.classList).toContain('kbq-form-field_without-borders');
             expect(formField.classList).not.toContain('kbq-form-field_no-borders');
 
-            withCompiledScss(join(__dirname, 'dropdown.scss'), () => {
+            withCompiledScss(compile(join(__dirname, 'dropdown.scss')).css, () => {
                 const fieldStyle = getComputedStyle(formField);
                 const containerStyle = getComputedStyle(container);
 
@@ -4191,7 +4192,7 @@ describe('KbqDropdown', () => {
             const formField = overlayContainerElement.querySelector<HTMLElement>('.kbq-form-field')!;
             const container = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
 
-            withCompiledScss(join(__dirname, 'dropdown.scss'), () => {
+            withCompiledScss(compile(join(__dirname, 'dropdown.scss')).css, () => {
                 const fieldStyle = getComputedStyle(formField);
                 const containerStyle = getComputedStyle(container);
 

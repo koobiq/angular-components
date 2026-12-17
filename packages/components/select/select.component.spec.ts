@@ -52,6 +52,7 @@ import {
 } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { map, merge, type Observable, of, Subject, type Subscription, take, timer } from 'rxjs';
+import { compile } from 'sass';
 import type { MockInstance } from 'vitest';
 import {
     createKeyboardEvent,
@@ -11769,7 +11770,7 @@ describe('KbqSelect', () => {
             const formFieldContainer = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
             const input = formField.querySelector<HTMLInputElement>('input.kbq-input')!;
 
-            withCompiledScss(join(__dirname, 'select.scss'), () => {
+            withCompiledScss(compile(join(__dirname, 'select.scss')).css, () => {
                 const wrapperStyle = getComputedStyle(searchContainer);
                 const containerStyle = getComputedStyle(formFieldContainer);
 
@@ -11799,7 +11800,7 @@ describe('KbqSelect', () => {
 
             const hint = document.querySelector<HTMLElement>('.kbq-select__search-container .kbq-form-field__hint')!;
 
-            withCompiledScss(join(__dirname, 'select.scss'), () => {
+            withCompiledScss(compile(join(__dirname, 'select.scss')).css, () => {
                 const hintStyle = getComputedStyle(hint);
 
                 expect(hintStyle.paddingLeft).toBe('var(--kbq-size-xxs)');

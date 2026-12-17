@@ -3,6 +3,7 @@ import { FocusMonitor } from '@angular/cdk/a11y';
 import { ChangeDetectorRef, Component, type DebugElement, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { compile } from 'sass';
 import { KbqButton } from '@koobiq/components/button';
 import { enUSLocaleData, KBQ_LOCALE_SERVICE, KbqLocaleService } from '@koobiq/components/core';
 import {
@@ -1500,7 +1501,7 @@ describe('KbqFilters', () => {
             const formField = document.querySelector<HTMLElement>('.kbq-filters__dropdown .kbq-form-field')!;
             const container = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
 
-            withCompiledScss(join(__dirname, '../dropdown/dropdown.scss'), (compiledCss) => {
+            withCompiledScss(compile(join(__dirname, '../dropdown/dropdown.scss')).css, (compiledCss) => {
                 const fieldStyle = getComputedStyle(formField);
                 const containerStyle = getComputedStyle(container);
 

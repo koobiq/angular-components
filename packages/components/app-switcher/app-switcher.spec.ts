@@ -18,6 +18,7 @@ import { Component, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
+import { compile } from 'sass';
 import {
     createKeyboardEvent,
     dispatchKeyboardEvent,
@@ -982,7 +983,7 @@ describe('KbqAppSwitcher', () => {
             const formFieldContainer = searchContainer.querySelector<HTMLElement>('.kbq-form-field__container')!;
             const input = searchContainer.querySelector<HTMLInputElement>('input.kbq-input')!;
 
-            withCompiledScss(join(__dirname, 'app-switcher.scss'), () => {
+            withCompiledScss(compile(join(__dirname, 'app-switcher.scss')).css, () => {
                 const wrapperStyle = getComputedStyle(searchContainer);
                 const containerStyle = getComputedStyle(formFieldContainer);
 
