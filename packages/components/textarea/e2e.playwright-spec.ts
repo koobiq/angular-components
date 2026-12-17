@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
+import { e2eDefaultScrollbarPartCursors, e2eEnableDarkTheme, e2eReadScrollbarPartCursors } from '../../e2e/utils';
 
 const getHeight = async (locator: Locator): Promise<number> => {
     await expect(locator).toBeVisible();
@@ -116,21 +116,22 @@ test.describe('KbqTextareaModule', () => {
                 )
                 .toEqual({ overflowsY: true, overflowY: 'auto', scrollbarWidth: '14px' });
 
-            const readCursors = () =>
-                textarea.evaluate((el) => ({
-                    host: getComputedStyle(el).cursor,
-                    scrollbar: getComputedStyle(el, '::-webkit-scrollbar').cursor,
-                    track: getComputedStyle(el, '::-webkit-scrollbar-track').cursor,
-                    thumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').cursor,
-                    corner: getComputedStyle(el, '::-webkit-scrollbar-corner').cursor
-                }));
+            const readCursors = async () => {
+                const [parts, own] = await Promise.all([
+                    e2eReadScrollbarPartCursors(textarea),
+                    textarea.evaluate((el) => ({
+                        host: getComputedStyle(el).cursor,
+                        resizer: getComputedStyle(el, '::-webkit-resizer').cursor
+                    }))
+                ]);
+
+                return { ...own, ...parts };
+            };
 
             const expected = {
                 host: 'text',
-                scrollbar: 'default',
-                track: 'default',
-                thumb: 'default',
-                corner: 'default'
+                resizer: 'text',
+                ...e2eDefaultScrollbarPartCursors
             };
 
             const box = (await textarea.boundingBox())!;

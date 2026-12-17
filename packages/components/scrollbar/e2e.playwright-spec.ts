@@ -1,5 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme, e2eExpectNoScrollbarAfterFlash } from 'packages/e2e/utils';
+import {
+    e2eDefaultScrollbarPartCursors,
+    e2eEnableDarkTheme,
+    e2eExpectNoScrollbarAfterFlash,
+    e2eReadScrollbarPartCursors
+} from 'packages/e2e/utils';
 
 test.describe('KbqScrollbar', () => {
     test.describe('E2eScrollbarStateAndStyle', () => {
@@ -663,32 +668,19 @@ test.describe('KbqScrollbar', () => {
         test('keeps the default cursor on styled scrollbar parts even when the host uses a text cursor', async ({
             page
         }) => {
-            const readScrollbarCursors = (locator: Locator) =>
-                locator.evaluate((el) => {
+            const readWithTextCursor = async (locator: Locator) => {
+                await locator.evaluate((el) => {
                     el.style.cursor = 'text';
-
-                    return {
-                        scrollbar: getComputedStyle(el, '::-webkit-scrollbar').cursor,
-                        track: getComputedStyle(el, '::-webkit-scrollbar-track').cursor,
-                        thumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').cursor,
-                        corner: getComputedStyle(el, '::-webkit-scrollbar-corner').cursor
-                    };
                 });
 
-            const expected = {
-                scrollbar: 'default',
-                track: 'default',
-                thumb: 'default',
-                corner: 'default'
+                return e2eReadScrollbarPartCursors(locator);
             };
 
-            const hostCursors = await readScrollbarCursors(page.getByTestId('e2eNativeScrollbarSelf'));
-            const descendantCursors = await readScrollbarCursors(
-                page.getByTestId('e2eNativeScrollbarDescendantsNested')
-            );
+            const hostCursors = await readWithTextCursor(page.getByTestId('e2eNativeScrollbarSelf'));
+            const descendantCursors = await readWithTextCursor(page.getByTestId('e2eNativeScrollbarDescendantsNested'));
 
-            expect(hostCursors).toEqual(expected);
-            expect(descendantCursors).toEqual(expected);
+            expect(hostCursors).toEqual(e2eDefaultScrollbarPartCursors);
+            expect(descendantCursors).toEqual(e2eDefaultScrollbarPartCursors);
         });
     });
 

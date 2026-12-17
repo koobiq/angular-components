@@ -15,8 +15,9 @@
 }
 
 // Each styled WebKit scrollbar part inherits `cursor` from its host element rather than from
-// `::-webkit-scrollbar`, so every part sets `cursor: default` to keep hosts such as `<textarea>`
-// (`cursor: text`) from leaking their cursor onto the scrollbar.
+// `::-webkit-scrollbar`, so every part except `::-webkit-resizer` sets `cursor: default` to keep
+// hosts such as `<textarea>` (`cursor: text`) from leaking their cursor onto the scrollbar.
+// The resizer keeps the UA cursor so the native resize-handle affordance is preserved.
 .kbq-native-scrollbar::-webkit-scrollbar,
 .kbq-native-scrollbar_descendants ::-webkit-scrollbar {
     width: var(--kbq-scrollbar-track-size);
@@ -30,6 +31,11 @@
 .kbq-native-scrollbar_descendants ::-webkit-scrollbar-track,
 .kbq-native-scrollbar_descendants ::-webkit-scrollbar-corner {
     background-color: var(--kbq-scrollbar-track-background);
+    cursor: default;
+}
+
+.kbq-native-scrollbar::-webkit-scrollbar-track-piece,
+.kbq-native-scrollbar_descendants ::-webkit-scrollbar-track-piece {
     cursor: default;
 }
 
