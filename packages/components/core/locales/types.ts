@@ -402,6 +402,12 @@ export interface KbqBaseFileUploadLocaleConfiguration {
     browseLink: string;
     browseLinkFolder: string;
     browseLinkFolderMixed?: string;
+
+    /**
+     * Tooltip on the delete icon. The accessible name comes from {@link KbqA11yLocaleConfiguration.remove}
+     * (and the file name for the multiple uploader), not from this string.
+     */
+    remove: string;
 }
 
 export interface KbqMultipleFileUploadLocaleConfiguration extends KbqBaseFileUploadLocaleConfiguration {

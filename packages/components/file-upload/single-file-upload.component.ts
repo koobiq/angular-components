@@ -37,6 +37,7 @@ import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
 import { KBQ_FORM_FIELD_DEFAULT_OPTIONS, KbqError, KbqHint, KbqLabel } from '@koobiq/components/form-field';
 import { KbqIcon, KbqIconButton } from '@koobiq/components/icon';
 import { KbqProgressSpinner, type ProgressSpinnerMode } from '@koobiq/components/progress-spinner';
+import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { type KbqDropzoneData, KbqFullScreenDropzoneService } from './dropzone';
 import {
     type KbqFile,
@@ -62,6 +63,7 @@ export const KBQ_SINGLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqFileUploadLocaleCo
         KbqFileDropDirective,
         KbqIcon,
         KbqIconButton,
+        KbqTooltipTrigger,
         KbqProgressSpinner,
         KbqEllipsisCenterDirective,
         KbqDataSizePipe,

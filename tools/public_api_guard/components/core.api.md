@@ -474,6 +474,7 @@ export const enUSLocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -485,6 +486,7 @@ export const enUSLocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: {
@@ -768,6 +770,7 @@ export const esLALocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -779,6 +782,7 @@ export const esLALocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: {
@@ -1309,6 +1313,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -1320,6 +1325,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: {
@@ -1578,6 +1584,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -1589,6 +1596,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: {
@@ -1843,6 +1851,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -1854,6 +1863,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: {
@@ -2114,6 +2124,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -2125,6 +2136,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: {
@@ -2381,6 +2393,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -2392,6 +2405,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: {
@@ -2895,6 +2909,7 @@ export interface KbqBaseFileUploadLocaleConfiguration {
     captionTextOnlyFolder: string;
     // (undocumented)
     captionTextWithFolder: string;
+    remove: string;
 }
 
 // @public
@@ -5377,6 +5392,7 @@ export const ptBRLocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -5388,6 +5404,7 @@ export const ptBRLocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: {
@@ -5858,6 +5875,7 @@ export const ruRULocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -5869,6 +5887,7 @@ export const ruRULocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: {
@@ -6214,6 +6233,7 @@ export const tkTMLocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -6225,6 +6245,7 @@ export const tkTMLocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: {

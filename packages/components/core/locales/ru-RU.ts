@@ -55,7 +55,8 @@ export const ruRULocaleData = {
             captionTextWithFolder: 'Перетащите сюда или {{ browseLink }} или {{ browseLinkFolderMixed }}',
             browseLink: 'выберите файл',
             browseLinkFolder: 'выберите папку',
-            browseLinkFolderMixed: 'папку'
+            browseLinkFolderMixed: 'папку',
+            remove: 'Удалить'
         },
         multiple: {
             captionText: 'или {{ browseLink }}',
@@ -66,7 +67,8 @@ export const ruRULocaleData = {
             browseLink: 'выберите файлы',
             browseLinkFolder: 'выберите папку',
             browseLinkFolderMixed: 'папку',
-            title: 'Перетащите сюда'
+            title: 'Перетащите сюда',
+            remove: 'Удалить'
         }
     },
     codeBlock: {
