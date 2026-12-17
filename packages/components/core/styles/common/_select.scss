@@ -181,6 +181,13 @@
     --kbq-form-field-size-container-right-padding: calc(
         var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs)
     );
+
+    // Keep projected `kbq-hint` / `kbq-error` rows aligned with the panel's outer inset
+    // now that the wrapper's horizontal padding is absorbed by the form field.
+    .kbq-form-field__hint {
+        padding-right: var(--kbq-size-xxs);
+        padding-left: var(--kbq-size-xxs);
+    }
 }
 
 %kbq-select-panel {

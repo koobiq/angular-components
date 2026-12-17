@@ -3,7 +3,6 @@ import { FocusMonitor } from '@angular/cdk/a11y';
 import { ChangeDetectorRef, Component, type DebugElement, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { compile } from 'sass';
 import { KbqButton } from '@koobiq/components/button';
 import { enUSLocaleData, KBQ_LOCALE_SERVICE, KbqLocaleService } from '@koobiq/components/core';
 import {
@@ -18,6 +17,7 @@ import {
     KbqSaveFilterStatuses
 } from '@koobiq/components/filter-bar';
 import { KbqPopoverTrigger } from '@koobiq/components/popover';
+import { expectPanelSearchFieldPadding, withCompiledScss } from '../core/styles/common/panel-search-style.spec-helper';
 import { setInputModality } from './pipes/pipe-states.spec-helper';
 
 const PIPE_TEMPLATE_ID = 'TestText';
@@ -1468,6 +1468,8 @@ describe('KbqFilters', () => {
             expect(formField.classList.contains('kbq-form-field_no-borders')).toBe(true);
             expect(formField.parentElement?.firstElementChild).toBe(formField);
             expect(formField.nextElementSibling?.classList.contains('kbq-divider')).toBe(true);
+            expect(formField.nextElementSibling?.classList.contains('kbq-divider_horizontal')).toBe(true);
+            expect(formField.nextElementSibling?.classList.contains('kbq-divider_paddings')).toBe(true);
 
             input.blur();
             container.click();
@@ -1498,13 +1500,7 @@ describe('KbqFilters', () => {
             const formField = document.querySelector<HTMLElement>('.kbq-filters__dropdown .kbq-form-field')!;
             const container = formField.querySelector<HTMLElement>('.kbq-form-field__container')!;
 
-            const compiledCss = compile(join(__dirname, '../dropdown/dropdown.scss')).css;
-            const style = document.createElement('style');
-
-            style.textContent = compiledCss;
-            document.head.appendChild(style);
-
-            try {
+            withCompiledScss(join(__dirname, '../dropdown/dropdown.scss'), (compiledCss) => {
                 const fieldStyle = getComputedStyle(formField);
                 const containerStyle = getComputedStyle(container);
 
@@ -1515,28 +1511,16 @@ describe('KbqFilters', () => {
                 expect(fieldStyle.marginRight).toBe('calc(var(--kbq-size-xxs) * -1)');
                 expect(fieldStyle.marginTop).toBe('calc(var(--kbq-size-xxs) * -1)');
                 expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-border-radius').trim()).toBe('0');
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-default-background').trim()).toBe('transparent');
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-states-focused-background').trim()).toBe(
-                    'transparent'
-                );
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-container-left-padding').trim()).toBe(
-                    'calc(var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs))'
-                );
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-container-right-padding').trim()).toBe(
-                    'calc(var(--kbq-size-xs) - var(--kbq-size-border-width) + var(--kbq-size-xxs))'
-                );
-            } finally {
-                style.remove();
-            }
+                expectPanelSearchFieldPadding(formField);
 
-            // jsdom's selector engine does not evaluate `:has()`, so assert the compiled divider-gap rules directly.
-            expect(compiledCss).toMatch(
-                /\.kbq-dropdown__content\s+\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)[^{]*\{[^}]*margin-bottom:\s*calc\(var\(--kbq-size-xxs\)\s*\*\s*-1\)/
-            );
-            expect(compiledCss).toMatch(
-                /\.kbq-dropdown__content\s+\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)\s+\.kbq-form-field__container[^{]*\{[^}]*padding-bottom:\s*var\(--kbq-size-xxs\)/
-            );
+                // jsdom's selector engine does not evaluate `:has()`, so assert the compiled divider-gap rules directly.
+                expect(compiledCss).toMatch(
+                    /\.kbq-dropdown__content\s*>\s*:first-child:not\(\.kbq-dropdown-item\)\s*>\s*\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)[^{]*\{[^}]*margin-bottom:\s*calc\(var\(--kbq-size-xxs\)\s*\*\s*-1\)/
+                );
+                expect(compiledCss).toMatch(
+                    /\.kbq-dropdown__content\s*>\s*:first-child:not\(\.kbq-dropdown-item\)\s*>\s*\.kbq-form-field\.kbq-form-field_no-borders:has\(\+\s*\.kbq-divider_horizontal\.kbq-divider_paddings\)\s+\.kbq-form-field__container[^{]*\{[^}]*padding-bottom:\s*var\(--kbq-size-xxs\)/
+                );
+            });
         });
 
         it('should list filters and the saveAsNewFilter action in the dropdown', async () => {

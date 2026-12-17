@@ -85,10 +85,15 @@
     flex-direction: column;
     padding: var(--kbq-size-xxs);
 
-    // Extend borderless search fields into `.kbq-dropdown__content`'s outer padding so clicks at
-    // the panel edges focus the input instead of hitting `.kbq-dropdown__content` and closing the panel.
-    .kbq-form-field.kbq-form-field_no-borders,
-    .kbq-form-field.kbq-form-field_without-borders {
+    // Extend top-level borderless search fields into `.kbq-dropdown__content`'s outer padding so
+    // clicks at the panel edges focus the input instead of hitting `.kbq-dropdown__content` and
+    // closing the panel. Scoped to top-level positions (direct children and the first-child wrapper
+    // used by `kbq-filters`, excluding menu items) so borderless fields nested inside items or inner
+    // wrappers keep their own geometry.
+    > .kbq-form-field.kbq-form-field_no-borders,
+    > .kbq-form-field.kbq-form-field_without-borders,
+    > :first-child:not(.kbq-dropdown-item) > .kbq-form-field.kbq-form-field_no-borders,
+    > :first-child:not(.kbq-dropdown-item) > .kbq-form-field.kbq-form-field_without-borders {
         @include select.kbq-panel-search-field-padding();
 
         width: calc(100% + var(--kbq-size-xxs) * 2);
@@ -108,8 +113,8 @@
     // (either a direct first child or the first child of a top-level wrapper, as in `kbq-filters`).
     > .kbq-form-field.kbq-form-field_no-borders:first-child,
     > .kbq-form-field.kbq-form-field_without-borders:first-child,
-    > :first-child > .kbq-form-field.kbq-form-field_no-borders:first-child,
-    > :first-child > .kbq-form-field.kbq-form-field_without-borders:first-child {
+    > :first-child:not(.kbq-dropdown-item) > .kbq-form-field.kbq-form-field_no-borders:first-child,
+    > :first-child:not(.kbq-dropdown-item) > .kbq-form-field.kbq-form-field_without-borders:first-child {
         margin-top: calc(var(--kbq-size-xxs) * -1);
 
         .kbq-form-field__container {

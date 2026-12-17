@@ -18,7 +18,6 @@ import { Component, type Provider, type Type } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
-import { compile } from 'sass';
 import {
     createKeyboardEvent,
     dispatchKeyboardEvent,
@@ -29,6 +28,11 @@ import {
 import { NESTED_HOVER_SWITCH_DELAY } from '@koobiq/components/dropdown';
 import { defaultOffsetYWithArrow } from '@koobiq/components/popover';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
+import {
+    expectContainerClickFocusesInput,
+    expectPanelSearchFieldSurface,
+    withCompiledScss
+} from '../core/styles/common/panel-search-style.spec-helper';
 import {
     defaultGroupBy,
     KBQ_MIN_NUMBER_OF_APPS_TO_ENABLE_GROUPING,
@@ -978,36 +982,20 @@ describe('KbqAppSwitcher', () => {
             const formFieldContainer = searchContainer.querySelector<HTMLElement>('.kbq-form-field__container')!;
             const input = searchContainer.querySelector<HTMLInputElement>('input.kbq-input')!;
 
-            const style = document.createElement('style');
-
-            style.textContent = compile(join(__dirname, 'app-switcher.scss')).css;
-            document.head.appendChild(style);
-
-            try {
+            withCompiledScss(join(__dirname, 'app-switcher.scss'), () => {
                 const wrapperStyle = getComputedStyle(searchContainer);
-                const fieldStyle = getComputedStyle(formField);
                 const containerStyle = getComputedStyle(formFieldContainer);
 
                 // The former dead-zone padding-top on `.kbq-app-switcher__search-container` is removed
                 // and moved into `.kbq-form-field__container`, along with the gap above `<kbq-divider>`.
                 expect(wrapperStyle.paddingTop).toMatch(/^0(px)?$/);
                 expect(wrapperStyle.marginBottom).toBe('calc(var(--kbq-size-xxs) * -1)');
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-size-border-radius').trim()).toBe('0');
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-default-background').trim()).toBe('transparent');
-                expect(fieldStyle.getPropertyValue('--kbq-form-field-states-focused-background').trim()).toBe(
-                    'transparent'
-                );
+                expectPanelSearchFieldSurface(formField);
                 expect(containerStyle.paddingTop).toBe('var(--kbq-size-xxs)');
                 expect(containerStyle.paddingBottom).toBe('var(--kbq-size-xxs)');
-            } finally {
-                style.remove();
-            }
+            });
 
-            input.blur();
-            formFieldContainer.click();
-            fixture.detectChanges();
-
-            expect(document.activeElement).toBe(input);
+            expectContainerClickFocusesInput(formFieldContainer, input, () => fixture.detectChanges());
         });
 
         it('shows empty state message when no apps match the search query', async () => {
