@@ -290,7 +290,7 @@ export class KbqCodeBlockHighlight {
 
             this.updateSelection(previous, next, false);
             this.updateSelection(next, previous, true);
-            previous = next && { ...next };
+            previous = next && { fileIndex: next.fileIndex, start: next.start, end: next.end };
         });
     }
 
@@ -551,8 +551,13 @@ export class KbqCodeBlockHighlight {
 
         const ranges: [first: number, last: number][] = [];
 
+        const addRange = (first: number, last: number) => {
+            if (first === last) marked.add(first - 1);
+            else ranges.push([first, last]);
+        };
+
         for (const mark of file.markedLines) {
-            const previousLength = ranges.length;
+            let matched = false;
 
             if (typeof mark === 'number' || Array.isArray(mark)) {
                 const [start, end] = typeof mark === 'number' ? [mark, mark] : mark;
@@ -561,7 +566,10 @@ export class KbqCodeBlockHighlight {
                     const first = Math.max(start, 1);
                     const last = Math.min(end, lines?.length ?? this.lineCount());
 
-                    if (first <= last) ranges.push([first, last]);
+                    if (first <= last) {
+                        addRange(first, last);
+                        matched = true;
+                    }
                 }
             } else {
                 lines ??= this.indexLines(file.content);
@@ -572,14 +580,17 @@ export class KbqCodeBlockHighlight {
                     // A zero-width match between CR and LF or after a final line break has no visible row.
                     if (from === to && from > lines[first]![1]) continue;
 
-                    ranges.push([first + 1, from === to ? first + 1 : this.lineAt(lines, to - 1) + 1]);
+                    addRange(first + 1, from === to ? first + 1 : this.lineAt(lines, to - 1) + 1);
+                    matched = true;
                 }
             }
 
-            if (ranges.length === previousLength) {
+            if (!matched) {
                 this.warn('[KbqCodeBlock] Line mark does not mark any line of the file.', mark, file);
             }
         }
+
+        if (!ranges.length) return marked;
 
         for (const [first, last] of this.mergeRanges(ranges)) {
             for (let line = first; line <= last; line++) marked.add(line - 1);

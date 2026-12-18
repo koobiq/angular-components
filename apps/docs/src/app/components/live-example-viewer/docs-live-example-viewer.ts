@@ -20,7 +20,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, map, type Observable } from 'rxjs';
+import { forkJoin, map, type Observable, type Subscription } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     type KbqCodeBlockFile,
@@ -124,6 +124,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
     /** The source files of the example, once they have loaded. */
     private readonly sourceFiles = signal<KbqCodeBlockFile[]>([]);
+    private sourceRequest?: Subscription;
     private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
 
     /** The file, by its extension, and the lines of the source that the address names, when it names this example. */
@@ -259,11 +260,12 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             }
         });
 
-        // Start over whenever the key changes (replaces a side-effecting `@Input` setter).
-        effect(() => {
+        // A late response for the previous example must not replace or hide the current source.
+        effect((onCleanup) => {
             this.example();
 
             untracked(() => this.resetExample());
+            onCleanup(() => this.sourceRequest?.unsubscribe());
         });
     }
 
@@ -433,7 +435,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     private generateExampleTabs() {
         const exampleData = this.exampleData();
 
-        if (!exampleData) return;
+        if (!exampleData || (this.sourceRequest && !this.sourceRequest.closed)) return;
 
         const docsContentPath = `docs-content/examples-source/${exampleData.packagePath}`;
 
@@ -450,7 +452,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             );
         });
 
-        forkJoin(observables).subscribe({
+        this.sourceRequest = forkJoin(observables).subscribe({
             next: (results: ExampleFileData[]) => {
                 // Sorts the files according to the predefined preferredExampleFileOrder by language
                 results.sort(
@@ -462,6 +464,8 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
                 this.sourceFiles.set(this.prepareCodeFiles(results));
             },
             error: (error: unknown) => {
+                // Leave the line URL intact so opening the source again can retry the failed request.
+                this.isSourceShown.set(false);
                 console.error('Error fetching the files', error);
             }
         });

@@ -125,6 +125,7 @@
                     [kbqTooltip]="linkTooltipText()"
                     [attr.aria-label]="linkTooltipText()"
                     [hidden]="!actionLine()"
+                    (mousedown)="onCodeMousedown($event)"
                     (click)="copyLineLink()"
                 >
                     <i [kbq-icon]="copied() ? 'kbq-check_16' : 'kbq-link_16'"></i>

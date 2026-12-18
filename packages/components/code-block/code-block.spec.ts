@@ -15,10 +15,17 @@ import { By } from '@angular/platform-browser';
 import type { HLJSApi } from 'highlight.js';
 import { type Observable, Subject } from 'rxjs';
 import type { Mock } from 'vitest';
+import {
+    enUSLocaleData,
+    KBQ_DEFAULT_LOCALE_DATA_FACTORY,
+    type KbqCodeBlockLocaleConfiguration,
+    ruRULocaleData
+} from '@koobiq/components/core';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTabNavBar } from '@koobiq/components/tabs';
 import {
     KBQ_CODE_BLOCK_FALLBACK_FILE_NAME,
+    KBQ_CODE_BLOCK_LOCALE_CONFIGURATION,
     KbqCodeBlock,
     kbqCodeBlockDefaultOptionsProvider,
     kbqCodeBlockLocaleConfigurationProvider
@@ -1840,6 +1847,88 @@ describe(KbqCodeBlock.name, () => {
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 1 });
         });
 
+        it('uses the default link label when an optional translation is undefined', async () => {
+            const locale: KbqCodeBlockLocaleConfiguration = {
+                ...enUSLocaleData.codeBlock,
+                copyLineLinkTooltip: undefined
+            };
+            const locales = KBQ_DEFAULT_LOCALE_DATA_FACTORY();
+
+            locales['en-US'].codeBlock = locale;
+            const fixture = createComponent(LineSelectionCodeBlock, [
+                { provide: KBQ_CODE_BLOCK_LOCALE_CONFIGURATION, useValue: locales['en-US'].codeBlock }
+            ]);
+
+            fixture.componentInstance.lineLink = ({ start }) => '#L' + start;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const button: HTMLButtonElement = fixture.nativeElement.querySelector('.kbq-code-block__line-link');
+
+            expect(button.getAttribute('aria-label')).toBe('Скопировать ссылку');
+            expect(getScrollbarViewport(fixture).getNativeElement().getAttribute('aria-description')).toBe(
+                enUSLocaleData.codeBlock.lineNavigationStartHint
+            );
+        });
+
+        it('keeps the link label when a shared locale section loses an optional translation', async () => {
+            const locale = ruRULocaleData.codeBlock;
+            const label = locale.copyLineLinkTooltip;
+
+            try {
+                delete locale.copyLineLinkTooltip;
+                const fixture = createComponent(LineSelectionCodeBlock, [
+                    { provide: KBQ_CODE_BLOCK_LOCALE_CONFIGURATION, useValue: locale }
+                ]);
+
+                fixture.componentInstance.lineLink = ({ start }) => '#L' + start;
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                const button: HTMLButtonElement = fixture.nativeElement.querySelector('.kbq-code-block__line-link');
+
+                expect(button.getAttribute('aria-label')).toBe('Скопировать ссылку');
+            } finally {
+                locale.copyLineLinkTooltip = label;
+            }
+        });
+
+        it('accepts a selection with values exposed by getters', async () => {
+            const { fixture, host, code } = await setUp();
+
+            class Selection {
+                fileIndex = 0;
+                start = 2;
+
+                get end() {
+                    return 3;
+                }
+            }
+
+            host.selectedLines = new Selection();
+            fixture.detectChanges();
+            expect(getSelectedLines(code)).toEqual([false, true, true, false]);
+        });
+
+        it('restores the link on movement within the same row after Escape', async () => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const row = code.children[1];
+
+            host.lineLink = ({ start }) => '#L' + start;
+            fixture.detectChanges();
+            row.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+            fixture.detectChanges();
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+            fixture.detectChanges();
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            fixture.detectChanges();
+            expect(row.classList).not.toContain('kbq-code-block__line_hovered');
+            row.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+            fixture.detectChanges();
+            expect(row.classList).toContain('kbq-code-block__line_hovered');
+        });
+
         it('updates the rendered range when the parent edits a selection before copying it', async () => {
             const { fixture, host, code } = await setUp();
             const range = { fileIndex: 0, start: 1, end: 3 };
@@ -2021,6 +2110,23 @@ describe(KbqCodeBlock.name, () => {
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 2, end: 3 });
         });
 
+        it('anchors Shift at the value a parent synchronously writes back during selectedLinesChange', async () => {
+            const { fixture, host, code } = await setUp();
+            const block = geCodeBlockDebugElement(fixture.debugElement).componentInstance as KbqCodeBlock;
+            const subscription = block.selectedLines.subscribe((range) => {
+                if (!range) return;
+                range.start = range.end = 2;
+                host.selectedLines = { ...range };
+            });
+
+            pressLine(code, 4);
+            subscription.unsubscribe();
+            fixture.detectChanges();
+            pressLine(code, 3, { shiftKey: true });
+
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 2, end: 3 });
+        });
+
         it('should keep the anchor when the application passes the same selection back', async () => {
             const { fixture, host, code } = await setUp();
 
@@ -2049,6 +2155,100 @@ describe(KbqCodeBlock.name, () => {
             expect(announce.mock.calls.at(-1)?.[0]).toContain('3 (2–4)');
             press('ArrowUp', true);
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 4 });
+        });
+
+        it('keeps the opposite boundary when the parent extends the range during navigation', async () => {
+            const { fixture, host } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+
+            host.selectedLines = { fileIndex: 0, start: 1, end: 3 };
+            fixture.detectChanges();
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+            host.selectedLines = { fileIndex: 0, start: 1, end: 4 };
+            fixture.detectChanges();
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true }));
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 2, end: 4 });
+        });
+
+        it.each([false, true])(
+            'keeps the replacement anchor on Shift-click with line links enabled: %s',
+            async (links) => {
+                const { fixture, host, code } = await setUp();
+                const viewport = getScrollbarViewport(fixture).getNativeElement();
+
+                if (links) host.lineLink = ({ start }) => '#L' + start;
+                host.selectedLines = { fileIndex: 0, start: 1, end: 3 };
+                fixture.detectChanges();
+                viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+                host.selectedLines = { fileIndex: 0, start: 1, end: 4 };
+                fixture.detectChanges();
+                code.children[1].dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+                fixture.detectChanges();
+                expect(code.querySelector('.kbq-code-block__line_hovered')).toBe(links ? code.children[1] : null);
+                expect(code.querySelector('.kbq-code-block__line_active')).toBe(links ? null : code.children[0]);
+                pressLine(code, 2, { shiftKey: true });
+
+                expect(host.selectedLines).toEqual({ fileIndex: 0, start: 2, end: 4 });
+            }
+        );
+
+        it('keeps the replacement anchor when appending text resets keyboard navigation', async () => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+
+            host.selectedLines = { fileIndex: 0, start: 1, end: 3 };
+            fixture.detectChanges();
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+            host.selectedLines = { fileIndex: 0, start: 1, end: 4 };
+            fixture.detectChanges();
+            host.files = [{ ...host.files[0], content: host.files[0].content + '\nconst e = 5;' }];
+            fixture.detectChanges();
+            await fixture.whenStable();
+            layOutLines(code);
+            pressLine(code, 2, { shiftKey: true });
+
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 2, end: 4 });
+        });
+
+        it('keeps the anchor of a replacement range when moving before Shift+Space', async () => {
+            const { fixture, host } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const press = (key: string, shiftKey = false) =>
+                viewport.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey }));
+
+            press('Enter');
+            press(' ');
+            press('End');
+            host.selectedLines = { fileIndex: 0, start: 1, end: 4 };
+            fixture.detectChanges();
+            press('Home');
+            press(' ', true);
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 1 });
+        });
+
+        it('repeats movement without repeating copy, selection or unchanged ranges at the boundary', async () => {
+            const { fixture, host } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
+            const press = (key: string, repeat = false, shiftKey = false) =>
+                viewport.dispatchEvent(new KeyboardEvent('keydown', { key, repeat, shiftKey, cancelable: true }));
+
+            host.lineLink = ({ start }) => '#L' + start;
+            fixture.detectChanges();
+            press('Enter');
+            expect(press('Enter', true)).toBe(false);
+            expect(copy).not.toHaveBeenCalled();
+            expect(host.selectedLines).toBeNull();
+            press(' ');
+            expect(press(' ', true)).toBe(false);
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 1 });
+            press('ArrowDown', true, true);
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 2 });
+            press('End', false, true);
+            const selection = host.selectedLines;
+
+            press('ArrowDown', true, true);
+            expect(host.selectedLines).toBe(selection);
         });
 
         it('pages by the visible height of the scrolling article across wrapped rows', async () => {

@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
@@ -241,6 +242,54 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
         });
 
+        it('ignores a failed source request after the viewer is destroyed', () => {
+            toggle().click();
+            fixture.detectChanges();
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+            const pending = httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`);
+
+            fixture.destroy();
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            try {
+                // The document loader keeps shared requests alive after the last viewer unsubscribes.
+                pending.flush('', { status: 503, statusText: 'Unavailable' });
+                expect(error).not.toHaveBeenCalled();
+            } finally {
+                error.mockRestore();
+            }
+        });
+
+        it('keeps the new source open when a previous example fails to load', () => {
+            const otherId = 'other-select-example';
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            EXAMPLE_COMPONENTS[otherId] = { ...EXAMPLE_COMPONENTS[EXAMPLE_ID], files: ['other.ts'] };
+
+            try {
+                toggle().click();
+                fixture.detectChanges();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+                const pending = httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`);
+
+                fixture.componentRef.setInput('example', otherId);
+                fixture.detectChanges();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/other.ts`).flush('export class Other {}');
+                fixture.detectChanges();
+                pending.flush('', { status: 503, statusText: 'Unavailable' });
+                fixture.detectChanges();
+
+                expect(toggle().getAttribute('aria-expanded')).toBe('true');
+                expect(fixture.nativeElement.querySelector('kbq-code-block code')?.textContent).toBe(
+                    'export class Other {}'
+                );
+                expect(error).not.toHaveBeenCalled();
+            } finally {
+                error.mockRestore();
+                Reflect.deleteProperty(EXAMPLE_COMPONENTS, otherId);
+            }
+        });
+
         it('renders the example class the page passes', () => {
             expect(renderedExample()?.textContent).toBe('Basic select');
         });
@@ -321,16 +370,63 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             it('opens and copies SCSS line links by file extension', async () => {
                 TestBed.resetTestingModule();
                 EXAMPLE_COMPONENTS[EXAMPLE_ID].files.push('basic-select-example.scss');
-                await createFixture('/en/components/select/overview?example=' + EXAMPLE_ID + '&file=scss&lines=2');
+                await createFixture(
+                    '/en/components/select/overview?examples-lang=ru-RU&example=' + EXAMPLE_ID + '&file=scss&lines=2'
+                );
                 httpMock.expectOne(EXAMPLE_SOURCE_PATH + '/basic-select-example.scss').flush('p {\n    color: red;\n}');
                 flushSource();
                 await fixture.whenStable();
 
                 expect(selectedLines()).toEqual(['color: red;']);
-                const block: KbqCodeBlock = fixture.debugElement.query(By.directive(KbqCodeBlock)).componentInstance;
-                const link = new URL(block.lineLink()!({ fileIndex: 2, start: 2, end: 2 }));
+                const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
+                const source: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block');
+
+                source
+                    .querySelector('.kbq-code-block__line')!
+                    .dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+                fixture.detectChanges();
+                source.querySelector<HTMLButtonElement>('.kbq-code-block__line-link')!.click();
+                await fixture.whenStable();
+                const link = new URL(copy.mock.calls[0][0]);
 
                 expect(link.searchParams.get('file')).toBe('scss');
+                expect(link.searchParams.get('lines')).toBe('1');
+                expect(link.searchParams.get('examples-lang')).toBe('ru-RU');
+                expect(TestBed.inject(Router).url).toBe(link.pathname + link.search);
+                toggle().click();
+                await fixture.whenStable();
+                expect(TestBed.inject(Router).url).toBe('/en/components/select/overview?examples-lang=ru-RU');
+            });
+
+            it('retries a failed source request when returning to a link on the same page', async () => {
+                TestBed.resetTestingModule();
+                const url = `/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2`;
+
+                await createFixture(url);
+                const router = TestBed.inject(Router);
+                const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+                try {
+                    httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+                    httpMock
+                        .expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`)
+                        .flush('', { status: 503, statusText: 'Unavailable' });
+                    expect(error).toHaveBeenCalledTimes(1);
+                } finally {
+                    error.mockRestore();
+                }
+
+                await fixture.whenStable();
+                expect(router.url).toBe(url);
+                expect(toggle().getAttribute('aria-expanded')).toBe('false');
+                await router.navigateByUrl('/en/components/select/overview#heading');
+                await fixture.whenStable();
+                await router.navigateByUrl(url);
+                await fixture.whenStable();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p>\nOne\n</p>');
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['One']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
             });
 
             it('opens the linked tab even when another tab has author marks', async () => {

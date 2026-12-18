@@ -37,9 +37,11 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { debounceTime, filter, fromEvent, map, merge, type Observable, take } from 'rxjs';
 import { KbqButtonModule, KbqButtonStyles } from '@koobiq/components/button';
 import {
+    KBQ_CODE_BLOCK_DEFAULT_LOCALE,
     KBQ_WINDOW,
     type KbqCodeBlockLocaleConfiguration,
     KbqComponentColors,
+    kbqDeepMerge,
     type KbqDeepPartial,
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
@@ -391,26 +393,39 @@ export class KbqCodeBlock implements AfterViewInit {
     private readonly content = computed(() => this.activeFile()?.content ?? '');
     private readonly lineCount = computed(() => countLines(this.content()));
 
-    /**
-     * Keep a snapshot in case the parent edits the emitted range before passing a copy back.
-     * An equal range from a URL round trip must preserve the Shift anchor and copy feedback.
-     *
-     * @docs-private
-     */
-    protected readonly selection = computed<KbqCodeBlockLineSelection | null>(
+    // Snapshot the range and its fixed boundary together, before navigation moves or the content changes.
+    private readonly selectionState = computed(
         () => {
             const selection = this.selectedLines();
 
-            return selection?.fileIndex === this.renderedFileIndex() && isValidSelection(selection, this.lineCount())
-                ? { ...selection }
-                : null;
+            if (
+                !selection ||
+                selection.fileIndex !== this.renderedFileIndex() ||
+                !isValidSelection(selection, this.lineCount())
+            )
+                return null;
+
+            const { fileIndex, start, end } = selection;
+
+            return {
+                range: { fileIndex, start, end },
+                anchor: untracked(this.keyboardLine) === start ? end : start
+            };
         },
         {
-            equal: (a, b) => a?.fileIndex === b?.fileIndex && a?.start === b?.start && a?.end === b?.end
+            // An equal range from a URL round trip must preserve the Shift anchor and copy feedback.
+            equal: (a, b) =>
+                a?.range.fileIndex === b?.range.fileIndex &&
+                a?.range.start === b?.range.start &&
+                a?.range.end === b?.range.end
         }
     );
 
-    private readonly anchor = linkedSignal(() => this.selection()?.start);
+    /** @docs-private */
+    protected readonly selection = computed<KbqCodeBlockLineSelection | null>(
+        () => this.selectionState()?.range ?? null
+    );
+    private readonly anchor = linkedSignal(() => this.selectionState()?.anchor);
 
     /**
      * A lone file with no filename has nothing to label a tab with, so the bar is hidden whatever was
@@ -599,7 +614,9 @@ export class KbqCodeBlock implements AfterViewInit {
         { equal: (previous, next) => !previous && !next }
     );
 
-    private readonly lineLocale = computed(() => ({ ...ruRULocaleData.codeBlock, ...this.localeConfiguration() }));
+    private readonly lineLocale = computed(() =>
+        kbqDeepMerge(KBQ_CODE_BLOCK_DEFAULT_LOCALE, this.localeConfiguration())
+    );
 
     // Build the index only on demand. Highlighting replaces the rows, even for a change to text marks alone.
     private readonly rowNumbers = computed(() => {
@@ -667,7 +684,12 @@ export class KbqCodeBlock implements AfterViewInit {
 
     /** @docs-private */
     protected onCodeMousedown(event: MouseEvent): void {
-        if (this.inMargin(event)) event.preventDefault();
+        // A link hidden on pointerleave must not take focus away from the viewport.
+        const keepFocus =
+            event.currentTarget === this.lineButton()?.nativeElement &&
+            this.document.activeElement === this.scrollbarViewport().getNativeElement();
+
+        if (keepFocus || this.inMargin(event)) event.preventDefault();
     }
 
     /** @docs-private */
@@ -704,16 +726,23 @@ export class KbqCodeBlock implements AfterViewInit {
         const anchor = extend ? (this.anchor() ?? from) : line;
         const clear = !extend && current?.start === line && current.end === line;
 
-        this.selectedLines.set(
-            clear
-                ? null
-                : {
-                      fileIndex: this.renderedFileIndex(),
-                      start: Math.min(anchor, line),
-                      end: Math.max(anchor, line)
-                  }
-        );
-        this.anchor.set(clear ? undefined : anchor);
+        const start = Math.min(anchor, line);
+        const end = Math.max(anchor, line);
+
+        if (clear) {
+            this.selectedLines.set(null);
+
+            return;
+        }
+
+        if (current?.start !== start || current.end !== end) {
+            this.selectedLines.set({ fileIndex: this.renderedFileIndex(), start, end });
+        }
+
+        // A synchronous selectedLinesChange handler can replace the emitted boundaries.
+        const accepted = this.selection();
+
+        if (accepted?.start === start && accepted.end === end) this.anchor.set(anchor);
     }
 
     private onLineHover(event: PointerEvent): void {
@@ -771,15 +800,18 @@ export class KbqCodeBlock implements AfterViewInit {
     private trackLineAction(): void {
         // Scrolling a line under a stationary pointer fires pointerover. Only actual movement takes
         // control back from the keyboard, even when the new line is far down the file.
-        const pointerEvent = computed(() => (this.keyboardLine() === null ? 'pointerover' : 'pointermove'));
+        const navigating = computed(() => this.keyboardLine() !== null);
 
         afterRenderEffect((onCleanup) => {
             if (!this.lineLink()) return;
 
             const viewport = this.scrollbarViewport().getNativeElement();
-            const subscription = fromEvent<PointerEvent>(viewport, pointerEvent()).subscribe((event) =>
-                this.onLineHover(event)
-            );
+            const movement = fromEvent<PointerEvent>(viewport, 'pointermove');
+            // A tap has no pointermove. After Escape the pointer can move within a row without a new pointerover.
+            const events = navigating()
+                ? merge(movement, fromEvent<PointerEvent>(viewport, 'pointerdown'))
+                : merge(fromEvent<PointerEvent>(viewport, 'pointerover'), movement.pipe(take(1)));
+            const subscription = events.subscribe((event) => this.onLineHover(event));
 
             onCleanup(() => subscription.unsubscribe());
         });
@@ -888,6 +920,12 @@ export class KbqCodeBlock implements AfterViewInit {
         const current = this.keyboardLine();
 
         if (!lines?.length) return;
+
+        if (event.repeat && (event.key === 'Enter' || (current !== null && event.key === ' '))) {
+            event.preventDefault();
+
+            return;
+        }
 
         if (current === null) {
             if (event.key !== 'Enter') return;

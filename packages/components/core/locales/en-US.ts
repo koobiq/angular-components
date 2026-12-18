@@ -1,4 +1,4 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
 
 export const enUSLocaleData = {
     a11y: {
@@ -83,7 +83,7 @@ export const enUSLocaleData = {
         markedLineLabel: 'Marked by author',
         selectedLineCountLabel: 'Lines selected',
         openExternalSystemTooltip: 'Open in the external system'
-    },
+    } satisfies Required<KbqCodeBlockLocaleConfiguration> as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'City or time zone',
         otherCountriesLabel: 'Other countries'

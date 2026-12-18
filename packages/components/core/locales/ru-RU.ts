@@ -1,4 +1,24 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
+
+/** @docs-private */
+export const KBQ_CODE_BLOCK_DEFAULT_LOCALE: Readonly<Required<KbqCodeBlockLocaleConfiguration>> = Object.freeze({
+    softWrapOnTooltip: 'Включить перенос по словам',
+    softWrapOffTooltip: 'Выключить перенос по словам',
+    downloadTooltip: 'Скачать',
+    copiedTooltip: '✓ Скопировано',
+    copyTooltip: 'Скопировать',
+    viewAllText: 'Показать все',
+    viewLessText: 'Свернуть',
+    copyLineLinkTooltip: 'Скопировать ссылку',
+    lineNavigationStartHint: 'Enter - перейти к строкам',
+    lineNavigationHint: 'Стрелки - перейти к строке, Esc - выйти',
+    lineSelectionHint: 'Пробел - выбрать строку, Shift со стрелками - выбрать диапазон',
+    copyLineLinkHint: 'Enter - скопировать ссылку',
+    lineLabel: 'Строка',
+    markedLineLabel: 'Отмечено автором',
+    selectedLineCountLabel: 'Выбрано строк',
+    openExternalSystemTooltip: 'Открыть во внешней системе'
+});
 
 export const ruRULocaleData = {
     a11y: {
@@ -66,24 +86,7 @@ export const ruRULocaleData = {
             title: 'Перетащите сюда'
         }
     },
-    codeBlock: {
-        softWrapOnTooltip: 'Включить перенос по словам',
-        softWrapOffTooltip: 'Выключить перенос по словам',
-        downloadTooltip: 'Скачать',
-        copiedTooltip: '✓ Скопировано',
-        copyTooltip: 'Скопировать',
-        viewAllText: 'Показать все',
-        viewLessText: 'Свернуть',
-        copyLineLinkTooltip: 'Скопировать ссылку',
-        lineNavigationStartHint: 'Enter - перейти к строкам',
-        lineNavigationHint: 'Стрелки - перейти к строке, Esc - выйти',
-        lineSelectionHint: 'Пробел - выбрать строку, Shift со стрелками - выбрать диапазон',
-        copyLineLinkHint: 'Enter - скопировать ссылку',
-        lineLabel: 'Строка',
-        markedLineLabel: 'Отмечено автором',
-        selectedLineCountLabel: 'Выбрано строк',
-        openExternalSystemTooltip: 'Открыть во внешней системе'
-    },
+    codeBlock: { ...KBQ_CODE_BLOCK_DEFAULT_LOCALE } as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'Город или часовой пояс',
         otherCountriesLabel: 'Другие страны'

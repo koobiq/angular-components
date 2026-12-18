@@ -126,10 +126,66 @@ test.describe('KbqCodeBlockModule', () => {
                 await block.locator('.kbq-code-block__line').nth(1).tap();
                 await expect(link).toBeVisible();
                 await expect(block.locator('.kbq-code-block__line_selected')).toHaveCount(0);
+                await expect.poll(() => page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(true);
                 await link.tap();
                 await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L2-L2');
                 await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
             });
+
+            test('copies the keyboard line when tapping the link directly', async ({ page, context }) => {
+                await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+                await page.goto('/E2eCodeBlockLineSelection');
+                const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+                const viewport = block.locator('.kbq-code-block__main');
+
+                await expectHighlighted(block, 1);
+                await viewport.press('Enter');
+                await viewport.press('ArrowDown');
+                await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/id: 1/);
+                await block.locator('.kbq-code-block__line-link').tap();
+                await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
+                await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L2-L2');
+                await expect(viewport).toBeFocused();
+                await page.keyboard.press('ArrowDown');
+                await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/John/);
+            });
+
+            test('copies the tapped line after keyboard navigation', async ({ page, context }) => {
+                await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+                await page.goto('/E2eCodeBlockLineSelection');
+                const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+
+                await expectHighlighted(block, 1);
+                await block.locator('.kbq-code-block__main').press('Enter');
+                const lines = block.locator('.kbq-code-block__line');
+
+                await expect(lines.first()).toHaveClass(/kbq-code-block__line_active/);
+                await lines.nth(1).tap();
+                await expect(lines.nth(1)).toHaveClass(/kbq-code-block__line_hovered/);
+                await expect(block.locator('.kbq-code-block__line_active, .kbq-code-block__line_selected')).toHaveCount(
+                    0
+                );
+                await block.locator('.kbq-code-block__line-link').tap();
+                await expect(lines.nth(1)).toHaveClass(/kbq-code-block__line_selected/);
+                await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L2-L2');
+            });
+        });
+
+        test('resumes keyboard navigation after clicking a hovered line link', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const viewport = block.locator('.kbq-code-block__main');
+
+            await expectHighlighted(block, 1);
+            await viewport.press('Enter');
+            await block.locator('.kbq-code-block__line').nth(1).hover();
+            await block.locator('.kbq-code-block__line-link').click();
+            await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
+            await page.mouse.move(0, 0);
+            await expect(viewport).toBeFocused();
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('ArrowDown');
+            await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/John/);
         });
 
         test('keeps the scrolled line in view when copying after a button above the code had focus', async ({

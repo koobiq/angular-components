@@ -38,6 +38,7 @@ import { InjectionToken } from '@angular/core';
 import { InjectOptions } from '@angular/core';
 import { Injector } from '@angular/core';
 import { InputSignal } from '@angular/core';
+import * as _koobiq_components_core from '@koobiq/components/core';
 import { ModelSignal } from '@angular/core';
 import { MonoTypeOperatorFunction } from 'rxjs';
 import { NgControl } from '@angular/forms';
@@ -484,24 +485,7 @@ export const enUSLocaleData: {
             title: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        copyLineLinkTooltip: string;
-        lineNavigationStartHint: string;
-        lineNavigationHint: string;
-        lineSelectionHint: string;
-        copyLineLinkHint: string;
-        lineLabel: string;
-        markedLineLabel: string;
-        selectedLineCountLabel: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -783,24 +767,7 @@ export const esLALocaleData: {
             title: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        copyLineLinkTooltip: string;
-        lineNavigationStartHint: string;
-        lineNavigationHint: string;
-        lineSelectionHint: string;
-        copyLineLinkHint: string;
-        lineLabel: string;
-        markedLineLabel: string;
-        selectedLineCountLabel: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -1190,6 +1157,9 @@ export const KBQ_ANIMATIONS_CONFIG: InjectionToken<KbqAnimationsConfig>;
 export const KBQ_CHECKABLE_CLICK_ACTION: InjectionToken<KbqCheckableClickAction>;
 
 // @public
+export const KBQ_CODE_BLOCK_DEFAULT_LOCALE: Readonly<Required<KbqCodeBlockLocaleConfiguration>>;
+
+// @public
 export const KBQ_CONNECTED_OVERLAY_ABOVE_CLASS = "kbq-connected-overlay_above";
 
 // @public
@@ -1329,24 +1299,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 title: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            copyLineLinkTooltip: string;
-            lineNavigationStartHint: string;
-            lineNavigationHint: string;
-            lineSelectionHint: string;
-            copyLineLinkHint: string;
-            lineLabel: string;
-            markedLineLabel: string;
-            selectedLineCountLabel: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -1603,24 +1556,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 title: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            copyLineLinkTooltip: string;
-            lineNavigationStartHint: string;
-            lineNavigationHint: string;
-            lineSelectionHint: string;
-            copyLineLinkHint: string;
-            lineLabel: string;
-            markedLineLabel: string;
-            selectedLineCountLabel: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -1873,24 +1809,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 title: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            copyLineLinkTooltip: string;
-            lineNavigationStartHint: string;
-            lineNavigationHint: string;
-            lineSelectionHint: string;
-            copyLineLinkHint: string;
-            lineLabel: string;
-            markedLineLabel: string;
-            selectedLineCountLabel: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -2149,24 +2068,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 title: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            copyLineLinkTooltip: string;
-            lineNavigationStartHint: string;
-            lineNavigationHint: string;
-            lineSelectionHint: string;
-            copyLineLinkHint: string;
-            lineLabel: string;
-            markedLineLabel: string;
-            selectedLineCountLabel: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -2421,24 +2323,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 title: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            copyLineLinkTooltip: string;
-            lineNavigationStartHint: string;
-            lineNavigationHint: string;
-            lineSelectionHint: string;
-            copyLineLinkHint: string;
-            lineLabel: string;
-            markedLineLabel: string;
-            selectedLineCountLabel: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -5388,24 +5273,7 @@ export const ptBRLocaleData: {
             title: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        copyLineLinkTooltip: string;
-        lineNavigationStartHint: string;
-        lineNavigationHint: string;
-        lineSelectionHint: string;
-        copyLineLinkHint: string;
-        lineLabel: string;
-        markedLineLabel: string;
-        selectedLineCountLabel: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -5874,24 +5742,7 @@ export const ruRULocaleData: {
             title: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        copyLineLinkTooltip: string;
-        lineNavigationStartHint: string;
-        lineNavigationHint: string;
-        lineSelectionHint: string;
-        copyLineLinkHint: string;
-        lineLabel: string;
-        markedLineLabel: string;
-        selectedLineCountLabel: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -6235,24 +6086,7 @@ export const tkTMLocaleData: {
             title: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        copyLineLinkTooltip: string;
-        lineNavigationStartHint: string;
-        lineNavigationHint: string;
-        lineSelectionHint: string;
-        copyLineLinkHint: string;
-        lineLabel: string;
-        markedLineLabel: string;
-        selectedLineCountLabel: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;

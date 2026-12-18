@@ -866,16 +866,31 @@ describe(KbqCodeBlockHighlight.name, () => {
             const highlight = getHighlight(fixture);
             const indexLines = vi.spyOn(highlight as never, 'indexLines');
             const mergeRanges = vi.spyOn(highlight as never, 'mergeRanges');
-            const range: [number, number] = [1, 3];
+            const markedLines: KbqCodeBlockFile['markedLines'] = [[3, 10], [1, 3], 2];
 
-            fixture.componentInstance.file.set({ ...file, markedLines: [[3, 10], range, 2] });
+            fixture.componentInstance.file.set({ ...file, markedLines });
             await settle(fixture);
 
             expect(indexLines).not.toHaveBeenCalled();
             expect(mergeRanges).toHaveBeenCalledTimes(1);
             expect(mergeRanges).toHaveReturnedWith([[1, 5]]);
-            expect(range).toEqual([1, 3]);
+            expect(markedLines).toEqual([[3, 10], [1, 3], 2]);
             expect(getMarkedLines(code)).toEqual([true, true, true, true, true]);
+        });
+
+        it('deduplicates single-row matches without sorting one range per match', async () => {
+            const { fixture, code } = createSingleBlock();
+            const content = 'one two three\n'.repeat(100);
+
+            fixture.componentInstance.file.set({ content });
+            await settle(fixture);
+            const merge = vi.spyOn(getHighlight(fixture) as never, 'mergeRanges');
+
+            fixture.componentInstance.file.set({ content, markedLines: [1, [2, 2], 'one', 'two', /three/] });
+            await settle(fixture);
+
+            expect(merge).not.toHaveBeenCalled();
+            expect(getMarkedLines(code)).toEqual(Array(100).fill(true));
         });
 
         it('skips indexing unchanged marks and notices a range edited before copying the file', async () => {

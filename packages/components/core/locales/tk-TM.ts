@@ -1,4 +1,4 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
 
 export const tkTMLocaleData = {
     a11y: {
@@ -86,7 +86,7 @@ export const tkTMLocaleData = {
         markedLineLabel: 'Awtor tarapyndan bellendi',
         selectedLineCountLabel: 'Saýlanan setirleriň sany',
         openExternalSystemTooltip: 'Daşarky ulgamda açmak'
-    },
+    } satisfies Required<KbqCodeBlockLocaleConfiguration> as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'Şäher ýa-da sagat guşagy',
         otherCountriesLabel: 'Beýleki ýurtlar'

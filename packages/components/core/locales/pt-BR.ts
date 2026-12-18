@@ -1,4 +1,4 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
 
 export const ptBRLocaleData = {
     a11y: {
@@ -85,7 +85,7 @@ export const ptBRLocaleData = {
         markedLineLabel: 'Marcada pelo autor',
         selectedLineCountLabel: 'Linhas selecionadas',
         openExternalSystemTooltip: 'Abrir em sistema externo'
-    },
+    } satisfies Required<KbqCodeBlockLocaleConfiguration> as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'Cidade ou fuso horário',
         otherCountriesLabel: 'Outros países'
