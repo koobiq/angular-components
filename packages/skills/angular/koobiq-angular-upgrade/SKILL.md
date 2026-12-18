@@ -1,29 +1,38 @@
 ---
 name: koobiq-angular-upgrade
-description: Upgrades an Angular project to a newer version of the Koobiq design system (@koobiq/components) with ng update - runs its migrations, then works through the warnings and the manual steps they leave. Use when the user asks to update, upgrade or migrate Koobiq or @koobiq/components, to fix what broke after such an update, or to move code off a deprecated or removed Koobiq API.
+description: Upgrades an Angular project to a newer version of the Koobiq design system (@koobiq/components) with ng update and resolves migration warnings, build errors and test failures. Use when the user asks to update, upgrade or migrate Koobiq or @koobiq/components, to fix what broke after such an update, or to move code off a deprecated or removed Koobiq API.
 license: MIT
-compatibility: Upgrades projects to @koobiq/components 21 or later; needs the Angular CLI and network access to koobiq.io and its version subdomains.
+compatibility: Upgrades to @koobiq/components 21 or later. Requires the Angular CLI, npm and access to the project's package registry for updates.
 ---
 
 # Upgrading Koobiq
 
-The upgrade guide of the target version is on its site as Markdown, a file per step. This skill says how to find it and work through it.
+## Choose the target
 
-## Find the target and its site
+1. Check `git status` and the installed versions of `@koobiq/components` and `@angular/core` in `node_modules` or the lockfile. The ranges in `package.json` may cover several releases.
+2. For an API replacement alone, skip to **Review and verify**. To finish a previous upgrade, use the installed version as the target, recover the original version from the lockfile diff or migration output and go to **Check manual steps**.
+3. Use the version the user requested, or resolve the latest release with `npm view @koobiq/components@latest version`. For a major or minor version, use `npm view "@koobiq/components@<version>" version --json` and pick the highest matching stable version. Keep the exact version as the final target.
+4. This skill targets Koobiq 21 and later. Stop if the target is older than 21, would downgrade the project or cannot be resolved. If it is already installed, skip to **Review and verify**.
 
-1. Read the versions of `@koobiq/components` and `@angular/core` in `package.json`, and check that the working tree is clean (`git status`): the migrations rewrite files, and their diff is how you review them.
-2. The target is the version the user names, or else the latest: the paragraph under the quote at the top of [llms.txt](https://koobiq.io/llms.txt) names the major version koobiq.io documents. Below 21, this skill does not apply.
-3. The site of the target: `https://koobiq.io` for the latest major version, `https://v<major>.koobiq.io` for an older one. Below, `<site>` stands for it.
-4. Download a file with `curl -fsSL <url>` when you can run commands, rather than with a fetch tool that summarizes pages and may rewrite the code in them; `-f` makes a missing file an error instead of an HTML page.
+## Check manual steps
 
-## Workflow
+Use only a local copy of the target release's upgrade guide (`docs/guides/migration.en.mdx` or `docs/guides/migration.ru.mdx` in the release source). List the manual changes and standalone schematics that `ng update` skips, in version order, from the original version (exclusive) to the target (inclusive).
 
-1. **Read the guide**: `<site>/en/main/migration.md`, such as [the latest one](https://koobiq.io/en/main/migration.md), lists the steps of the upgrade, each a file of its own, by the version it belongs to. Take the steps between the installed version and the target, in order.
-2. **Upgrade Angular first** when the target needs a newer one, a major version at a time, as the steps on upgrading to Angular say.
-3. **Run the Koobiq migrations**: `ng update @koobiq/components@<target>`. They rewrite the imports, selectors and inputs that changed, and print a warning for every place they cannot fix.
-4. **Work through the warnings** one by one. The list of migrations, `<site>/en/main/migration/ng-update-migrations.md`, says what each one rewrites and what it only warns about; the step of its version has the manual changes.
-5. **Review the diff.** The migrations work on the source text: they miss aliased imports, local variables and re-exports.
-6. **Build and test**: `ng build` and the project's tests; where the build cannot run, as in some sandboxes, compile the templates with `npx ngc -p tsconfig.app.json --noEmit`. Fix what they report with the same steps and the full lists of breaking changes the guide links.
-7. **Report** what the migrations changed, what you changed by hand, and what is left for the user to decide.
+If the original version or guide is missing, ask the user for it and mark the range as unverified. Compare the installed `@koobiq/components` package's `schematics/collection.json` with `schematics/migrations.json` to identify standalone schematics. Only apply steps that match the project and version range.
 
-To build UI with the upgraded components, use the `koobiq-angular` skill.
+For a previous upgrade, check the diff for steps already applied, complete the remaining steps and skip to **Review and verify**.
+
+## Run the migrations
+
+Start with a clean working tree so you can review the migration diff. Use the project's Angular CLI and package manager. Before leaving the original major, handle any remaining steps for that major. Upgrade one major at a time. For each intermediate major, resolve its latest stable release as above. Use the exact version for the current step as `<target>`.
+
+1. Check `npm view "@koobiq/components@<target>" peerDependencies --json` for the Angular and CDK versions each step requires. Use npm metadata only to resolve versions and compatibility.
+2. Run `ng update @koobiq/components@<target>`. To avoid peer conflicts, include each installed date adapter in the same command at the matching version (`@koobiq/angular-luxon-adapter@<target>` or `@koobiq/angular-moment-adapter@<target>`). If Angular needs an upgrade too, include `@angular/core@<major> @angular/cli@<major> @angular/cdk@<major>` in the same command.
+3. Keep the migration output. If an update fails, inspect the installed versions and diff before retrying. Resolve dependency conflicts without `--force`. Apply the manual changes and standalone schematics for this step, then review and verify before moving to the next major.
+
+## Review and verify
+
+1. Resolve migration warnings and check any outstanding manual steps, even if the build passes. Review changes to styles, tokens and imports redirected to deprecated entry points.
+2. For deprecated or removed APIs, find the replacement in the installed typings, including `@deprecated` notes, and check the surrounding code. Rewrite confirmed usages, including aliased imports, local variables and re-exports, even when no migration ran. Flag ambiguous replacements.
+3. Run the project's existing build and tests for the affected code. If the environment blocks the build, check templates with the project's own command or use the local Angular compiler with `-p <project-tsconfig> --noEmit`. Fix regressions introduced by the upgrade.
+4. Report unresolved warnings, skipped checks and manual work that remains. Do not report the upgrade as complete while steps are outstanding or unverified.

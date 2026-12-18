@@ -12,13 +12,15 @@ Gives you access to a broad range of UI patterns, UI components, design tools,
 resources and content guidelines to accelerate collaboration between designers, developers and writers,
 helping to build efficient and consistent products.
 
-The team maintains several npm packages.
+The team maintains the following npm packages and Agent Skills.
 
 | Package                                                                         | Description                             |
 | ------------------------------------------------------------------------------- | --------------------------------------- |
 | [`@koobiq/components`](/packages/components/README.md)                          | UI components for Angular applications  |
 | [`@koobiq/angular-luxon-adapter` ](/packages/angular-luxon-adapter/README.md)   | Luxon adapter for `@koobiq/components`  |
 | [`@angular/angular-moment-adapter`](/packages/angular-moment-adapter/README.md) | Moment adapter for `@koobiq/components` |
+| [`@koobiq/mcp`](/packages/mcp/README.md)                                        | MCP server for Koobiq APIs and examples |
+| [Agent Skills](/packages/skills/README.md)                                      | Setup, UI development and upgrades      |
 
 ## Community
 
