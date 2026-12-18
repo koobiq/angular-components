@@ -152,6 +152,24 @@ The tree's own `trackBy` input, a `TrackByFunction` of the index and the node, o
 are re-used by; it does not change the expansion. Without a control `trackBy` it is the only way to
 re-use the rows.
 
+#### Updating a single node
+
+To refresh a single flattened node — such as its label or icon — without rebuilding the whole tree or
+collapsing its branch, call `dataSource.updateNode(target, updater)` on `KbqTreeFlatDataSource`. It
+replaces the matched node in place and preserves expansion and selection even without `trackBy`:
+
+```ts
+dataSource.updateNode(
+    (node) => node.id === targetId,
+    (node) => ({ ...node, icon: 'kbq-folder-open_16' })
+);
+```
+
+The replacement must be a new object reference so `OnPush` views re-render the row. Passing a stale node
+reference as `target` only resolves when `trackBy` is configured; otherwise pass the current reference or
+a predicate. `updateNode` does not patch the nested `data` array and is meant for non-structural updates —
+reassign `data` when `level`, `expandable` or children change.
+
 ### Virtual scroll
 
 Wrap `<kbq-tree>` or `<kbq-tree-selection>` directly in Angular CDK's `<cdk-virtual-scroll-viewport>` to render only the visible slice of a large flat tree. Set `itemSize` to the row height in pixels (`32` by default), give the viewport an explicit height, and add `kbqScrollbarViewport` if you want the Koobiq custom scrollbar.

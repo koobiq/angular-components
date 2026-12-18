@@ -177,6 +177,8 @@ export class FlatTreeControl<T, K = T> extends BaseTreeControl<T, K> {
     /**
      * Transfers expansion, pre-filter expansion and filter state from a replaced node to its replacement.
      * Leaves `expansionModel` untouched when both nodes resolve to the same `trackBy` key.
+     *
+     * @docs-private
      */
     replaceNode(previousNode: T, nextNode: T): void {
         const previousKey = this.expansionKey(previousNode);

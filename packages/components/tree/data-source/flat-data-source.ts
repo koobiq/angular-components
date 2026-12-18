@@ -232,7 +232,8 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
      * Does not rewire `parent` back-references stored on other flattened nodes (for example, captured from
      * `transformFunction`): use `treeControl.getParents()` instead of walking `node.parent`.
      *
-     * @param target The flattened node to replace, or a predicate that matches it.
+     * @param target The flattened node to replace, or a predicate that matches it. A stale node reference only resolves
+     * when `trackBy` is configured on the tree control; without `trackBy`, pass the current reference or a predicate.
      * @param updater The replacement node, or a function that derives a new node object from the matched node.
      * @returns `true` when the node was found and updated, `false` otherwise.
      */

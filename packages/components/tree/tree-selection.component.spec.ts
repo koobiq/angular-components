@@ -8010,6 +8010,36 @@ describe('KbqTreeSelection node updates', () => {
         expect(component.tree().selectionModel.isSelected(draftOption.data!)).toBe(true);
         expect(docsOption.descendantsPartiallySelected()).toBe(true);
     });
+
+    it('should match selection by value when data is replaced with same-length reordered nodes without trackBy', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(OnPushTreeWithDynamicIcon);
+        const component = fixture.componentInstance;
+
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const notesNode = component.treeControl.dataNodes.find((node) => node.id === 'notes')!;
+
+        component.tree().selectionModel.select(notesNode);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        // Replace with same-length reordered data: [notes, docs, draft, report] instead of [docs, draft, report, notes].
+        const [docs, notes] = buildDynamicIconData();
+
+        component.dataSource.data = [notes!, docs!];
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        const newNotesNode = component.treeControl.dataNodes.find((node) => node.id === 'notes')!;
+
+        expect(component.tree().selectionModel.selected).toEqual([newNotesNode]);
+        expect(component.tree().getSelectedValues()).toBe('notes');
+    });
 });
 
 interface SharedValueFlatNode {

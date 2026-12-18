@@ -1941,8 +1941,20 @@ export class KbqTreeSelection<T = any, K = T>
         }
 
         const { trackBy } = this.treeControl;
-        const sameLength = previousNodes !== null && previousNodes.length === currentNodes.length;
-        const previousNodesSet = sameLength ? new Set<T>(previousNodes) : null;
+        let replacedIndex = -1;
+
+        if (previousNodes !== null && previousNodes.length === currentNodes.length) {
+            for (let i = 0; i < currentNodes.length; i++) {
+                if (previousNodes[i] !== currentNodes[i]) {
+                    if (replacedIndex !== -1) {
+                        replacedIndex = -1;
+                        break;
+                    }
+
+                    replacedIndex = i;
+                }
+            }
+        }
 
         const reconciled = selected.map((node) => {
             if (currentNodesSet.has(node)) return node;
@@ -1958,18 +1970,14 @@ export class KbqTreeSelection<T = any, K = T>
                 }
             }
 
-            if (sameLength && previousNodes) {
-                const previousIndex = previousNodes.indexOf(node);
+            if (replacedIndex !== -1 && previousNodes![replacedIndex] === node) {
+                const positional = currentNodes[replacedIndex]!;
 
-                if (previousIndex !== -1) {
-                    const positional = currentNodes[previousIndex]!;
+                // Reject surviving nodes from `previousNodes` so a removed row cannot bind to a shifted neighbor.
+                if (!claimed.has(positional) && !previousNodes!.includes(positional)) {
+                    claimed.add(positional);
 
-                    // Reject surviving nodes from `previousNodes` so a removed row cannot bind to a shifted neighbor.
-                    if (!claimed.has(positional) && !previousNodesSet!.has(positional)) {
-                        claimed.add(positional);
-
-                        return positional;
-                    }
+                    return positional;
                 }
             }
 
