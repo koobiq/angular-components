@@ -90,7 +90,7 @@ export function emitPage(page: CompiledPage, source: DocsPageSource): EmittedPag
         `    templateUrl: './${fileName}.html',`,
         '    changeDetection: ChangeDetectionStrategy.OnPush,',
         '    encapsulation: ViewEncapsulation.None,',
-        `    host: { class: 'docs-page kbq-markdown' }`,
+        `    host: { class: 'docs-page kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited' }`,
         '})',
         `export default class ${className} {`,
         ...members.map((member) => `    ${member}`),

@@ -19,7 +19,7 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <ng-template #customContent>
             <div [style.width.px]="400">
-                <div class="layout-margin-bottom-s">{{ t().wonder }}</div>
+                <div class="kbq-layout-margin-bottom-s">{{ t().wonder }}</div>
                 <kbq-form-field>
                     <input kbqInput placeholder="Interesting thought" />
                 </kbq-form-field>
@@ -27,7 +27,7 @@ import { TRANSLATIONS } from './l10n';
         </ng-template>
 
         <ng-template #customFooter>
-            <div class="layout-row layout-wrap layout-gap-l">
+            <div class="kbq-layout-row kbq-layout-wrap kbq-layout-gap-l">
                 <button color="contrast" kbq-button type="button" (click)="kbqPopover.hide(0)">{{ t().save }}</button>
                 <button kbq-button type="button" (click)="kbqPopover.hide(0)">{{ t().cancel }}</button>
             </div>
@@ -48,7 +48,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class PopoverArrowlessExample {

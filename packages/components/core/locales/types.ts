@@ -61,6 +61,12 @@ export type KbqA11yLocaleConfiguration = {
     optionActions: string;
     /** Progress bar that carries neither an `aria-label` nor a projected `[kbq-progress-bar-text]`. */
     progressBar: string;
+    /** Slider with a single value. */
+    slider?: string;
+    /** Lower bound of a range slider. */
+    sliderStart?: string;
+    /** Upper bound of a range slider. */
+    sliderEnd?: string;
     /** Date part of a date and time field. */
     date: string;
     /** Time part of a date and time field. */
@@ -413,6 +419,12 @@ export interface KbqBaseFileUploadLocaleConfiguration {
     browseLink: string;
     browseLinkFolder: string;
     browseLinkFolderMixed?: string;
+
+    /**
+     * Tooltip on the delete icon. The accessible name comes from {@link KbqA11yLocaleConfiguration.remove}
+     * (and the file name for the multiple uploader), not from this string.
+     */
+    remove: string;
 }
 
 export interface KbqMultipleFileUploadLocaleConfiguration extends KbqBaseFileUploadLocaleConfiguration {

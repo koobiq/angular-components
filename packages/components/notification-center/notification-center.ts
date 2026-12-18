@@ -575,6 +575,7 @@ export class KbqNotificationCenterComponent extends KbqPopUp implements AfterVie
     selector: '[kbqNotificationCenterTrigger]',
     providers: [kbqSiblingPopupProvider(KbqNotificationCenterTrigger)],
     host: {
+        class: 'kbq-notification-center-trigger',
         '[class.kbq-notification-center_open]': 'isOpen',
         '[class.kbq-active]': 'hasClickTrigger && isOpen',
         '[attr.aria-expanded]': 'isOpen',

@@ -116,7 +116,7 @@ export class DevApp {
     selectedColor: KbqComponentColors = KbqComponentColors.Contrast;
     selectedPlacement: PopUpPlacements = PopUpPlacements.Top;
     selectedTrigger: string = 'hover';
-    layoutClass: string = 'layout-row layout-align-center-center';
+    layoutClass: string = 'kbq-layout-row kbq-layout-align-center-center';
     content: string = 'button text';
     userDefinedPlacementPriority: string[] = ['bottom', 'right'];
     multipleSelected: string[] = [];

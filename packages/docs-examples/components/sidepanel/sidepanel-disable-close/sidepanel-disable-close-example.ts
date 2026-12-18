@@ -9,10 +9,7 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqSidepanelModule, KbqButtonModule],
     template: `
         <kbq-sidepanel-header [closeable]="true">{{ t().sidepanel }}</kbq-sidepanel-header>
-        <kbq-sidepanel-body>
-            Clicking the backdrop or pressing Escape won't close this sidepanel. Use the button below or the close icon
-            in the header instead.
-        </kbq-sidepanel-body>
+        <kbq-sidepanel-body>{{ t().body }}</kbq-sidepanel-body>
         <kbq-sidepanel-footer>
             <kbq-sidepanel-actions>
                 <button kbq-button color="contrast" kbq-sidepanel-close type="button">

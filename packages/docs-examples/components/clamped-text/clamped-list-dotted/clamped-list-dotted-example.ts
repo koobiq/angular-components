@@ -11,11 +11,11 @@ import { TRANSLATIONS } from './l10n';
     selector: 'clamped-list-dotted-example',
     imports: [KbqClampedList, KbqClampedListTrigger, KbqLink],
     template: `
-        <div class="layout-margin-bottom-l layout-margin-top-l">
+        <div class="kbq-layout-margin-bottom-l kbq-layout-margin-top-l">
             <div
                 #clampedList="kbqClampedList"
                 kbqClampedList
-                class="layout-row layout-wrap"
+                class="kbq-layout-row kbq-layout-wrap"
                 [items]="countries()"
                 [(isCollapsed)]="collapsed"
             >
@@ -25,7 +25,7 @@ import { TRANSLATIONS } from './l10n';
                             <span>{{ item }}</span>
                             @if (clampedList.hasToggle()) {
                                 <span
-                                    class="example-list-item__divider layout-align-center-center layout-margin-left-xxs layout-margin-right-xxs"
+                                    class="example-list-item__divider kbq-layout-align-center-center kbq-layout-margin-left-xxs kbq-layout-margin-right-xxs"
                                 >
                                     <svg
                                         width="2"

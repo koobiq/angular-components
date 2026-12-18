@@ -25,6 +25,9 @@ export const esLALocaleData = {
         toastRegion: 'Notificaciones',
         optionActions: 'Acciones',
         progressBar: 'Progreso',
+        slider: 'Valor',
+        sliderStart: 'Límite inferior',
+        sliderEnd: 'Límite superior',
         date: 'Fecha',
         time: 'Hora',
         search: 'Búsqueda'
@@ -54,7 +57,8 @@ export const esLALocaleData = {
             captionTextWithFolder: 'Arrastre el archivo aquí o {{ browseLink }} o {{ browseLinkFolderMixed }}',
             browseLink: 'elija',
             browseLinkFolder: 'carpeta',
-            browseLinkFolderMixed: 'carpeta'
+            browseLinkFolderMixed: 'carpeta',
+            remove: 'Eliminar'
         },
         multiple: {
             captionText: 'Arrastre aquí o {{ browseLink }}',
@@ -65,7 +69,8 @@ export const esLALocaleData = {
             browseLink: 'elija',
             browseLinkFolder: 'carpeta',
             browseLinkFolderMixed: 'carpeta',
-            title: 'Cargue los archivos'
+            title: 'Cargue los archivos',
+            remove: 'Eliminar'
         }
     },
     codeBlock: {

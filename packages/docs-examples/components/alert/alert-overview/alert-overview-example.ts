@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { KbqAlert, KbqAlertControl, KbqAlertTitle } from '@koobiq/components/alert';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import { KbqIcon, KbqIconItem } from '@koobiq/components/icon';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -15,7 +15,6 @@ import { TRANSLATIONS } from './l10n';
         KbqAlertTitle,
         KbqAlertControl,
         KbqButton,
-        KbqButtonCssStyler,
         KbqIcon,
         KbqIconItem
     ],

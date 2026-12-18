@@ -337,6 +337,7 @@ export class KbqTagRemove {
     focus(event: FocusEvent): void;
     handleClick(event: Event): void;
     protected handleKeydown(event: KeyboardEvent): void;
+    protected readonly isNativeButton: boolean;
     // (undocumented)
     protected parentTag: KbqTag;
     readonly tabIndex: _angular_core.InputSignalWithTransform<number, unknown>;

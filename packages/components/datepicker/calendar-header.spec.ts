@@ -83,9 +83,16 @@ describe('KbqCalendarHeader', () => {
 
         it('should name the month and year lists', () => {
             const [month, year] = Array.from(getHeader().querySelectorAll('kbq-select'));
+            const monthButton = month.querySelector('[kbq-select-matcher]')!;
+            const yearButton = year.querySelector('[kbq-select-matcher]')!;
 
-            expect(month.getAttribute('aria-label')).toBe(ruRULocaleData.a11y.month);
-            expect(year.getAttribute('aria-label')).toBe(ruRULocaleData.a11y.year);
+            // `[tabIndex]="-1"` moves the combobox, and its name, onto the matcher button.
+            expect(month.getAttribute('aria-label')).toBeNull();
+            expect(year.getAttribute('aria-label')).toBeNull();
+            expect(monthButton.getAttribute('role')).toBe('combobox');
+            expect(yearButton.getAttribute('role')).toBe('combobox');
+            expect(monthButton.getAttribute('aria-label')).toBe(ruRULocaleData.a11y.month);
+            expect(yearButton.getAttribute('aria-label')).toBe(ruRULocaleData.a11y.year);
         });
 
         it('should have no axe violations', async () => {

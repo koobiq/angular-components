@@ -1,6 +1,18 @@
 import { InjectionToken } from '@angular/core';
 
 /**
+ * Default value of the `kbqTooltipHideOnSiblingPopup` input. Provide `false` at the application level to
+ * globally allow tooltips to show while a pop-up on the same element (such as a popover or dropdown) is open.
+ */
+export const KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT = new InjectionToken<boolean>(
+    'KbqTooltipHideOnSiblingPopupDefault',
+    {
+        providedIn: 'root',
+        factory: () => true
+    }
+);
+
+/**
  * Default options inherited by every tooltip in the token's scope. A bound input still wins: `kbqTooltipOffset`
  * overrides `offset`, and a binding that changes to `undefined` restores the inherited value.
  */

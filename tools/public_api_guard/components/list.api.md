@@ -66,14 +66,19 @@ export type KbqListDragPreview = 'text' | 'full';
 
 // @public
 export class KbqListItem {
+    constructor();
+    protected readonly ariaDisabledAttribute: _angular_core.Signal<true | null>;
+    readonly disabled: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     // (undocumented)
     getHostElement(): HTMLElement;
     // (undocumented)
     protected handleBlur(): void;
     // (undocumented)
     protected handleFocus(): void;
+    protected readonly hostTabIndex: _angular_core.Signal<string | -1 | null>;
+    protected readonly nativeDisabledAttribute: _angular_core.Signal<true | null>;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqListItem, "kbq-list-item, a[kbq-list-item]", never, {}, {}, never, ["[kbq-list-icon]", "[kbq-line]", "*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqListItem, "kbq-list-item, a[kbq-list-item], button[kbq-list-item]", never, { "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; }, {}, never, ["[kbq-list-icon]", "[kbq-line]", "*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqListItem, never>;
 }

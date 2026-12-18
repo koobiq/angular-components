@@ -44,7 +44,7 @@ import { KbqTimeRange, type KbqTimeRangeType } from '@koobiq/components/time-ran
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-row layout-align-center-center layout-gap-3xl'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-3xl'
     }
 })
 export class TimeRangeEmptyTypeListExample {

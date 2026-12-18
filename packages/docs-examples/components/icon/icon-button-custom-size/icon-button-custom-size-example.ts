@@ -12,26 +12,30 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqIconButton],
     template: `
         <div>
-            <div class="kbq-text-compact layout-margin-bottom-m icon-button-style-example__style-label">Normal</div>
+            <div class="kbq-text-compact kbq-layout-margin-bottom-m icon-button-style-example__style-label">Normal</div>
 
-            <i
+            <button
+                type="button"
                 kbq-icon-button="kbq-magnifying-glass_24"
                 class="custom-icon-button_normal"
                 [attr.aria-label]="t().search"
                 [color]="colors.Theme"
-            ></i>
+            ></button>
         </div>
 
         <div>
-            <div class="kbq-text-compact layout-margin-bottom-m icon-button-style-example__style-label">Compact</div>
+            <div class="kbq-text-compact kbq-layout-margin-bottom-m icon-button-style-example__style-label">
+                Compact
+            </div>
 
-            <i
+            <button
+                type="button"
                 kbq-icon-button="kbq-magnifying-glass_16"
                 class="custom-icon-button_compact"
                 size="compact"
                 [attr.aria-label]="t().search"
                 [color]="colors.Theme"
-            ></i>
+            ></button>
         </div>
     `,
     styles: `
@@ -51,7 +55,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-left-center layout-gap-3xl'
+        class: 'kbq-layout-row kbq-layout-gap-3xl'
     }
 })
 export class IconButtonCustomSizeExample {

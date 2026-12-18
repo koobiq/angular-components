@@ -73,7 +73,7 @@ class ExamplePasswordRules implements Validator {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class InputPasswordTemplateDrivenExample {

@@ -42,7 +42,7 @@
                 },
                 {
                     // Every item of the main category but the icons and the design tokens, which have no overview.
-                    "regex": "^/(?P<lang>en|ru)/main/(?P<id>installation|ai-agents|versioning|theming|localization|typography|schematics|migration)/?$",
+                    "regex": "^/(?P<lang>en|ru)/main/(?P<id>installation|ai-agents|code-style|versioning|theming|localization|typography|schematics|migration)/?$",
                     "destination": "/:lang/main/:id/overview",
                     "type": 301
                 },
@@ -240,7 +240,7 @@
                 },
                 {
                     // Every item of the main category but the icons and the design tokens, which have no overview.
-                    "regex": "^/(?P<lang>en|ru)/main/(?P<id>installation|ai-agents|versioning|theming|localization|typography|schematics|migration)/?$",
+                    "regex": "^/(?P<lang>en|ru)/main/(?P<id>installation|ai-agents|code-style|versioning|theming|localization|typography|schematics|migration)/?$",
                     "destination": "/:lang/main/:id/overview",
                     "type": 301
                 },

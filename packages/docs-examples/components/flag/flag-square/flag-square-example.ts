@@ -21,7 +21,7 @@ import { KbqFlag } from '@koobiq/components/flag';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-center-center layout-gap-l'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-l'
     }
 })
 export class FlagSquareExample {

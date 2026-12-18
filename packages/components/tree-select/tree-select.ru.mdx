@@ -80,7 +80,9 @@ class Example {
     <kbq-tag [selectable]="false" [disabled]="option.disabled || select.disabled()">
         {{ option.viewValue }}
         @if (!option.disabled && !select.disabled()) {
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove [tabIndex]="0" [aria-label]="removeItem(option.viewValue)" (click)="select.onRemoveSelectedOption(option, $event)"></i>
+            <button type="button" kbqTagRemove [tabIndex]="0" [aria-label]="removeItem(option.viewValue)" (click)="select.onRemoveSelectedOption(option, $event)">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         }
     </kbq-tag>
 </ng-template>
@@ -149,6 +151,14 @@ import { kbqTreeSelectOptionsProvider } from '@koobiq/components/tree-select';
 #### Ленивая загрузка
 
 <Example id="tree-select-lazyload" />
+
+#### Виртуальный скролл
+
+Оберните `<kbq-tree-selection>` в `<cdk-virtual-scroll-viewport>` с параметром `itemSize`, равным высоте опции (по умолчанию `32`), чтобы включить виртуальный скролл для больших деревьев внутри выпадающей панели. Добавьте `kbqScrollbarViewport` на viewport, чтобы сохранить кастомный скроллбар Koobiq.
+
+<Example id="tree-select-virtual-scroll" />
+
+При включённом виртуальном скролле высота панели фиксируется по `panelMaxHeight` (`--kbq-select-panel-size-max-height`, по умолчанию 256px), чтобы оверлей не смещался при раскрытии веток и фильтрации.
 
 #### Нижний колонтитул
 

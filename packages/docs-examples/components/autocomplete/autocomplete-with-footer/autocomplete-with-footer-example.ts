@@ -38,7 +38,7 @@ import { TRANSLATIONS } from './l10n';
                     </kbq-option>
                 }
                 <kbq-autocomplete-footer>
-                    <a kbqLink external (click)="trigger.closePanel()">{{ t().link }}</a>
+                    <button kbqLink type="button" (click)="trigger.closePanel()">{{ t().link }}</button>
                 </kbq-autocomplete-footer>
             </kbq-autocomplete>
             <kbq-cleaner />

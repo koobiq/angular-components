@@ -1,8 +1,10 @@
-import { type AfterViewInit, ChangeDetectionStrategy, Component } from '@angular/core';
+import { type CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
+import { type AfterViewInit, ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KbqOptionActionComponent, PopUpPlacements } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import {
     defaultCompareValues,
@@ -525,4 +527,125 @@ export class E2eTreeTwoLineNode implements AfterViewInit {
     protected isDisabled = (node: FileFlatNode): boolean => {
         return node.name === 'Disabled';
     };
+}
+
+interface VirtualItem {
+    id: string;
+    name: string;
+}
+
+interface VirtualFlatItem {
+    id: string;
+    name: string;
+    level: number;
+    expandable: boolean;
+}
+
+const buildVirtualTreeItems = (count: number): VirtualItem[] =>
+    Array.from({ length: count }, (_, i) => ({ id: `node-${i}`, name: `Node ${i}` }));
+
+@Component({
+    selector: 'e2e-tree-virtual-scroll',
+    imports: [FormsModule, ScrollingModule, KbqScrollbarViewport, KbqTreeModule],
+    template: `
+        <button data-testid="e2eToggleContainer" type="button" (click)="hidden.set(!hidden())">Toggle</button>
+        <div data-testid="e2eSelectedCount">{{ multiSelected().length }}</div>
+
+        <div [style.display]="hidden() ? 'none' : 'block'">
+            <cdk-virtual-scroll-viewport
+                #singleViewport
+                data-testid="e2eSingleViewport"
+                kbqScrollbarViewport
+                itemSize="32"
+                style="height: 224px; width: 320px"
+            >
+                <kbq-tree-selection
+                    data-testid="e2eSingleTree"
+                    aria-label="Single virtual tree"
+                    [dataSource]="singleDataSource"
+                    [treeControl]="singleTreeControl"
+                    [(ngModel)]="singleSelected"
+                >
+                    <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid]="node.id">
+                        {{ singleTreeControl.getViewValue(node) }}
+                    </kbq-tree-option>
+                </kbq-tree-selection>
+            </cdk-virtual-scroll-viewport>
+        </div>
+
+        <cdk-virtual-scroll-viewport
+            #multiViewport
+            data-testid="e2eMultiViewport"
+            kbqScrollbarViewport
+            itemSize="32"
+            style="height: 224px; width: 320px; margin-top: 16px"
+        >
+            <kbq-tree-selection
+                data-testid="e2eMultiTree"
+                aria-label="Multiple virtual tree"
+                multiple="checkbox"
+                [selectAll]="true"
+                [dataSource]="multiDataSource"
+                [treeControl]="multiTreeControl"
+                [ngModel]="multiSelected()"
+                (ngModelChange)="multiSelected.set($event)"
+            >
+                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid]="'multi-' + node.id">
+                    {{ multiTreeControl.getViewValue(node) }}
+                </kbq-tree-option>
+            </kbq-tree-selection>
+        </cdk-virtual-scroll-viewport>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTreeVirtualScroll'
+    }
+})
+export class E2eTreeVirtualScroll {
+    readonly singleViewport = viewChild.required<CdkVirtualScrollViewport>('singleViewport');
+    readonly multiViewport = viewChild.required<CdkVirtualScrollViewport>('multiViewport');
+
+    readonly hidden = signal(false);
+    readonly multiSelected = signal<string[]>([]);
+    singleSelected = '';
+    readonly singleTreeControl = new FlatTreeControl<VirtualFlatItem, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly singleDataSource = new KbqTreeFlatDataSource(
+        this.singleTreeControl,
+        new KbqTreeFlattener<VirtualItem, VirtualFlatItem>(
+            (node, level) => ({ id: node.id, name: node.name, level, expandable: false }),
+            (node) => node.level,
+            (node) => node.expandable,
+            () => null
+        ),
+        buildVirtualTreeItems(500)
+    );
+    readonly multiTreeControl = new FlatTreeControl<VirtualFlatItem, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly multiDataSource = new KbqTreeFlatDataSource(
+        this.multiTreeControl,
+        new KbqTreeFlattener<VirtualItem, VirtualFlatItem>(
+            (node, level) => ({ id: node.id, name: node.name, level, expandable: false }),
+            (node) => node.level,
+            (node) => node.expandable,
+            () => null
+        ),
+        buildVirtualTreeItems(500)
+    );
 }

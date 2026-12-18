@@ -130,5 +130,19 @@ test.describe('KbqContentPanelModule', () => {
             await expect.poll(() => e2eHasOverflowShadow(page.locator('.kbq-content-panel-header'))).toBeTruthy();
             await expect.poll(() => e2eHasOverflowShadow(page.locator('.kbq-content-panel-footer'))).toBeTruthy();
         });
+
+        test('should stack header and footer above the isolated scrolling body', async ({ page }) => {
+            await page.goto('/E2eContentPanelScrollOverflow');
+
+            await expect(page.locator('.kbq-content-panel-header')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-content-panel-header')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-content-panel-footer')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-content-panel-footer')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-content-panel-body .kbq-scrollbar-viewport')).toHaveCSS(
+                'isolation',
+                'isolate'
+            );
+            await expect(page.locator('.kbq-content-panel-body .kbq-scrollbar-viewport')).toHaveCSS('z-index', 'auto');
+        });
     });
 });

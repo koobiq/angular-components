@@ -381,6 +381,26 @@ test.describe('KbqModalModule', () => {
             await expect.poll(() => e2eHasOverflowShadow(page.locator('.kbq-modal-header'))).toBeTruthy();
             await expect.poll(() => e2eHasOverflowShadow(page.locator('.kbq-modal-footer'))).toBeTruthy();
         });
+
+        test('should stack header and footer above the isolated scrolling body', async ({ page }) => {
+            await openModal(page, '/E2eModalStates');
+
+            await expect(page.locator('.kbq-modal-header')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-modal-header')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-modal-footer')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-modal-footer')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-modal-body')).toHaveCSS('isolation', 'isolate');
+            await expect(page.locator('.kbq-modal-body')).toHaveCSS('z-index', 'auto');
+        });
+
+        test('should stack confirm footer above the isolated scrolling body', async ({ page }) => {
+            await openModal(page, '/E2eModalDynamicContent', 'e2eOpenConfirmModal');
+
+            await expect(page.locator('.kbq-confirm-footer')).toHaveCSS('position', 'relative');
+            await expect(page.locator('.kbq-confirm-footer')).toHaveCSS('z-index', '1');
+            await expect(page.locator('.kbq-modal-body')).toHaveCSS('isolation', 'isolate');
+            await expect(page.locator('.kbq-modal-body')).toHaveCSS('z-index', 'auto');
+        });
     });
 
     test.describe('overflow shadow (full custom content)', () => {

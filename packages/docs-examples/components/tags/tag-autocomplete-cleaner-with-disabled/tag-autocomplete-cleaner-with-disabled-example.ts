@@ -36,7 +36,9 @@ const lockedTags = ['DDoS'];
                 @for (tag of tags(); track tag) {
                     <kbq-tag [value]="tag" [disabled]="isLocked(tag)" (removed)="removed($event)">
                         {{ tag }}
-                        <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+                        <button type="button" kbqTagRemove>
+                            <i kbq-icon="kbq-xmark-s_16"></i>
+                        </button>
                     </kbq-tag>
                 }
 

@@ -10,6 +10,9 @@
 		<loc>https://koobiq.io/en/main/ai-agents/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/main/code-style/overview</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/main/versioning/overview</loc>
 	</url>
 	<url>
@@ -191,6 +194,9 @@
 	</url>
 	<url>
 		<loc>https://koobiq.io/en/components/dropdown/api</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/components/dropdown/examples</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/en/components/dynamic-translation/overview</loc>
@@ -433,6 +439,15 @@
 		<loc>https://koobiq.io/en/components/skeleton/api</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/components/slider/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/components/slider/api</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/components/slider/examples</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/components/split-button/overview</loc>
 	</url>
 	<url>
@@ -577,7 +592,16 @@
 		<loc>https://koobiq.io/en/components/username/api</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/components/visual/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/components/visual/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/other/date-formatter/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/other/date-formatter/api</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/en/other/date-formatter/examples</loc>
@@ -589,7 +613,13 @@
 		<loc>https://koobiq.io/en/other/forms/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/en/other/forms/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/en/other/number-formatter/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/en/other/number-formatter/api</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/en/other/validation/overview</loc>
@@ -608,6 +638,9 @@
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/main/ai-agents/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/main/code-style/overview</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/main/versioning/overview</loc>
@@ -791,6 +824,9 @@
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/components/dropdown/api</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/components/dropdown/examples</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/components/dynamic-translation/overview</loc>
@@ -1033,6 +1069,15 @@
 		<loc>https://koobiq.io/ru/components/skeleton/api</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/ru/components/slider/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/components/slider/api</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/components/slider/examples</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/ru/components/split-button/overview</loc>
 	</url>
 	<url>
@@ -1177,7 +1222,16 @@
 		<loc>https://koobiq.io/ru/components/username/api</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/ru/components/visual/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/components/visual/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/ru/other/date-formatter/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/other/date-formatter/api</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/other/date-formatter/examples</loc>
@@ -1189,7 +1243,13 @@
 		<loc>https://koobiq.io/ru/other/forms/overview</loc>
 	</url>
 	<url>
+		<loc>https://koobiq.io/ru/other/forms/api</loc>
+	</url>
+	<url>
 		<loc>https://koobiq.io/ru/other/number-formatter/overview</loc>
+	</url>
+	<url>
+		<loc>https://koobiq.io/ru/other/number-formatter/api</loc>
 	</url>
 	<url>
 		<loc>https://koobiq.io/ru/other/validation/overview</loc>

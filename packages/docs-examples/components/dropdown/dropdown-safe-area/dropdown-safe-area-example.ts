@@ -41,7 +41,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center layout-gap-s'
+        class: 'kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-s'
     }
 })
 export class DropdownSafeAreaExample {

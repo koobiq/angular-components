@@ -18,6 +18,8 @@ import {
 } from '../../apps/docs/src/app/structure';
 import { EXAMPLE_COMPONENTS } from '../../packages/docs-examples/example-module';
 import type { DocEntry } from '../api-gen/rendering/entities';
+import { getNgModuleNames } from '../api-gen/rendering/markdown';
+import { getEntryPointPackage, getSubpackagePrimaryExport } from '../api-gen/subpackages';
 import { DOCS_PAGE_SOURCES, parsePageSource } from '../docs-pages/sources';
 import { DOCS_SITE_ORIGIN, KOOBIQ_SITE_ORIGIN } from '../docs-site-origin';
 import type { LlmsExample, LlmsExampleFile } from './page-markdown';
@@ -31,6 +33,20 @@ export const getExamplePath = (id: string): string => `examples/${id}.md`;
 /** The API of an entry point, which every item of the entry point links: `api/button.md`, or a group of it. */
 export const getApiPath = (apiId: string, group?: string): string =>
     group ? `api/${apiId}/${group}.md` : docsGetApiMarkdownPath(apiId).slice(1);
+
+/** Real import path of the entry point whose API `apiId` documents (`@koobiq/components/core` for its subpackages). */
+export const getEntryPoint = (apiId: string): string => `@koobiq/components/${getEntryPointPackage(apiId)}`;
+
+/** NgModules of an API tab: those declared in its manifest, or the subpackage's configured fallback (e.g. `KbqFormattersModule`). */
+export const getApiNgModuleNames = (apiId: string, entries: DocEntry[]): string[] => {
+    const declared = getNgModuleNames(entries);
+
+    if (declared.length) return declared;
+
+    const primaryExport = getSubpackagePrimaryExport(apiId);
+
+    return primaryExport ? [primaryExport] : [];
+};
 
 /** The variables of a component, from its tokens file: `tokens/button.md`. */
 export const getTokensPath = (id: string): string => `tokens/${id}.md`;

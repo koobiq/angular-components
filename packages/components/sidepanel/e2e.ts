@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, type OnDestroy, type TemplateRef, viewChild } from '@angular/core';
-import { KbqButton, KbqButtonCssStyler } from '@koobiq/components/button';
+import { KbqButton } from '@koobiq/components/button';
 import { KbqSidepanelModule } from './sidepanel.module';
 import { KbqSidepanelService } from './sidepanel.service';
 import { KbqSidepanelPosition, KbqSidepanelSize } from './sidepanel-config';
@@ -13,12 +13,11 @@ type SidepanelState = {
     selector: 'e2e-sidepanel-state-and-style',
     imports: [
         KbqButton,
-        KbqButtonCssStyler,
         KbqSidepanelModule
     ],
     template: `
         <div data-testid="e2eSidepanelTable">
-            <div style="width: 75px" class="layout-column">
+            <div style="width: 75px" class="kbq-layout-column">
                 <button kbq-button data-testid="e2eSidepanelMedium" (click)="open({ size: sidepanelSize.Medium })">
                     {{ sidepanelSize.Medium }}
                 </button>
@@ -113,7 +112,7 @@ export class E2eSidepanelStateAndStyle implements OnDestroy {
 
 @Component({
     selector: 'e2e-sidepanel-component-portal-content',
-    imports: [KbqSidepanelModule, KbqButton, KbqButtonCssStyler],
+    imports: [KbqSidepanelModule, KbqButton],
     template: `
         <kbq-sidepanel-header [closeable]="true">Sidepanel Component Content</kbq-sidepanel-header>
         <kbq-sidepanel-body>
@@ -142,7 +141,7 @@ class SidepanelComponentPortalContent {
  */
 @Component({
     selector: 'e2e-sidepanel-component-portal',
-    imports: [KbqButton, KbqButtonCssStyler],
+    imports: [KbqButton],
     template: `
         <button kbq-button data-testid="e2eOpenComponentSidepanel" (click)="open()">Open sidepanel</button>
     `,
@@ -165,7 +164,7 @@ export class E2eSidepanelComponentPortal implements OnDestroy {
 
 @Component({
     selector: 'e2e-sidepanel-scrollbar-no-overflow',
-    imports: [KbqButton, KbqButtonCssStyler, KbqSidepanelModule],
+    imports: [KbqButton, KbqSidepanelModule],
     template: `
         <button kbq-button data-testid="e2eOpenSidepanel" (click)="open()">Open sidepanel</button>
 

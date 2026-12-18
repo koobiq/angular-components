@@ -99,6 +99,11 @@
             "factory": "./migrations/mandatory-peer-dependencies/index",
             "schema": "./migrations/mandatory-peer-dependencies/schema.json"
         },
+        "button-badge-stylers": {
+            "description": "Removes redundant KbqButtonCssStyler and KbqBadgeCssStyler imports when the corresponding component is already present in the same Angular imports array. Preserves public re-exports and reports remaining uses for review before 22.0.0.",
+            "factory": "./migrations/button-badge-stylers/index",
+            "schema": "./migrations/button-badge-stylers/schema.json"
+        },
         "button-toggle-signals-and-aria": {
             "description": "Migrates consumers of the v21.0.0 button-toggle review. Rewrites programmatic reads of the now-signal group inputs (vertical, multiple) to calls on receivers typed KbqButtonToggleGroup, including reads through a #ref=\"kbqButtonToggleGroup\" template reference variable (external and inline templates). Reports — without rewriting — assignments to those inputs (an input() has no .set(), so the binding has to take over), the members that were removed or narrowed (mcButton, icons, the now-protected buttonToggleGroup, the read-only type/iconType, the typed selected), and every icon-only <kbq-button-toggle> left without an accessible name, which now also logs a dev-mode warning. Notes the changes no call site can point at: role=\"radiogroup\"/\"radio\"+aria-checked in single selection and role=\"group\"+aria-pressed with multiple, one tab stop instead of N, arrow keys moving focus and selection together, and disabled on a standalone toggle finally returning a boolean.",
             "factory": "./migrations/button-toggle-signals-and-aria/index",
@@ -158,6 +163,11 @@
             "description": "Moves the keycode constants off @koobiq/components/core onto @angular/cdk/keycodes. The 119 constants (ENTER, SPACE, TAB, the arrows, the numpad and function keys, and the rest) are deprecated in core — the library imports them from the CDK from 21.2.0 on — and will be removed in 22.0.0. Splits the keycode bindings of every import/export statement from core into a statement from the CDK, leaving the other bindings on core; the values are identical, so an unmigrated import keeps compiling.",
             "factory": "./migrations/keycodes-import-path/index",
             "schema": "./migrations/keycodes-import-path/schema.json"
+        },
+        "native-interactive-hosts": {
+            "description": "Reports legacy non-native interactive hosts of kbq-icon-button, kbqLink/kbq-link and kbqTagRemove, including hosts that already listen for Enter or Space by hand. An icon button or a link on an element other than a button (and, for a link, other than a label) that handles (click) or (keydown) is reported, unless it is an anchor with href or routerLink. A kbqTagRemove that is not a button, and a button that also carries kbq-icon (which hides the button from assistive technology), are reported too. Warn-only: the host is left unchanged, because rewriting the tag can break template references, CSS selectors, custom handlers or a decorative kbq-icon on the same element. The recommended hosts are a button with type=button for an icon action or a link action, an anchor with href for navigation, and a button with type=button and kbqTagRemove whose icon is a nested i. Nothing in the library changes a button type at runtime, so an existing submit or reset button stays one.",
+            "factory": "./migrations/native-interactive-hosts/index",
+            "schema": "./migrations/native-interactive-hosts/schema.json"
         },
         "option-signals": {
             "description": "Migrates the signal inputs of KbqOption, KbqOptgroup, KbqOptionActionComponent and KbqTimezoneOption. The option state consumers read through events and models (value, viewValue, disabled, showCheckbox, timezone) stays a property read, so only programmatic writes are reported. A read of disabled on KbqOptgroup and KbqOptionActionComponent becomes a call. Also reports KbqOption.stateChanges, which no longer emits for disabled, the now optional textElement and the changed KbqOptionBase.",
@@ -463,6 +473,16 @@
             "description": "Reports reads of members that are `| undefined` now: fields the library left unset until a hook ran or an overlay opened (selectionModel, keyManager, trigger and others) and getters that returned undefined (KbqSelect.selected, KbqTreeSelect.selected, KbqTab.templateLabel). Also reports `new KbqCheckboxChange()`, `new KbqToggleChange()` and `new KbqTabChangeEvent()` without the constructor arguments, and classes that extend KbqFormFieldControl or KbqPopUp, whose members are abstract now. Warn-only: a read either checks the value or keeps `!`.",
             "factory": "./migrations/uninitialized-members/index",
             "schema": "./migrations/uninitialized-members/schema.json"
+        },
+        "markdown-size-default": {
+            "description": "Reports the Markdown default size changing to normal. Use size=\"big\" or kbq-markdown_size_big to keep the previous body text size. Warn-only; no consumer files are rewritten.",
+            "factory": "./migrations/markdown-size-default/index",
+            "schema": "./migrations/markdown-size-default/schema.json"
+        },
+        "layout-class-prefix": {
+            "description": "ng update only displays a reminder. Run ng g @koobiq/components:layout-class-prefix to add the kbq- prefix to static layout classes in templates and Angular host metadata.",
+            "factory": "./migrations/layout-class-prefix/index",
+            "schema": "./migrations/layout-class-prefix/schema.json"
         }
     }
 }

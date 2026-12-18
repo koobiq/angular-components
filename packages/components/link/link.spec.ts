@@ -259,6 +259,19 @@ describe(KbqLink.name, () => {
             expect(fixture.componentInstance.clicks).toBe(0);
         });
 
+        it('should not synthesize Enter or Space on a native button', () => {
+            const fixture = createLink(ButtonActionLink);
+            const link = getLink(fixture);
+            const enter = pressKey(link, ENTER, 'Enter');
+            const space = pressKey(link, SPACE, ' ');
+
+            expect(link.hasAttribute('role')).toBe(false);
+            expect(link.classList).toContain('kbq-link_pseudo');
+            expect(enter.defaultPrevented).toBe(false);
+            expect(space.defaultPrevented).toBe(false);
+            expect(fixture.componentInstance.clicks).toBe(0);
+        });
+
         it('should leave a label out of the tab order', () => {
             const fixture = createLink(PseudoLabel);
 
@@ -741,6 +754,16 @@ class DisabledLink {
     `
 })
 class DisabledButton {}
+
+@Component({
+    imports: [KbqLink],
+    template: `
+        <button kbqLink type="button" (click)="clicks = clicks + 1">Scan report</button>
+    `
+})
+class ButtonActionLink {
+    clicks = 0;
+}
 
 @Component({
     imports: [KbqLink],

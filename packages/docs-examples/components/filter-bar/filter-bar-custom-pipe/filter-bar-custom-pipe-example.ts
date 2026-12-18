@@ -72,7 +72,7 @@ import { injectLocalizedPeriods } from '../localized-periods';
 
         <ng-template #content>
             <input
-                class="layout-margin-bottom-s"
+                class="kbq-layout-margin-bottom-s"
                 type="color"
                 style="width:100%;"
                 [formControl]="control"

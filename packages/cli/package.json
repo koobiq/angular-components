@@ -28,14 +28,14 @@
     "dependencies": {
         "commander": "^15.0.0",
         "chalk": "^6.0.0",
-        "inquirer": "^14.0.2",
+        "inquirer": "^15.0.0",
         "merge2": "^1.4.1",
         "conventional-changelog": "^8.1.0",
         "conventional-changelog-angular": "^9.2.1",
         "conventional-changelog-writer": "^9.2.0",
         "dotenv": "^18.0.4",
         "@octokit/rest": "^22.0.1",
-        "glob": "^14.0.4",
+        "glob": "^15.0.2",
         "semver": "^7.8.1"
     }
 }

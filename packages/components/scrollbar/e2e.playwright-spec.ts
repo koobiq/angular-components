@@ -1,5 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme, e2eExpectNoScrollbarAfterFlash } from 'packages/e2e/utils';
+import {
+    e2eDefaultScrollbarPartCursors,
+    e2eEnableDarkTheme,
+    e2eExpectNoScrollbarAfterFlash,
+    e2eReadScrollbarPartCursors
+} from 'packages/e2e/utils';
 
 test.describe('KbqScrollbar', () => {
     test.describe('E2eScrollbarStateAndStyle', () => {
@@ -658,6 +663,24 @@ test.describe('KbqScrollbar', () => {
             await expect.poll(async () => (await nativeScrollbarStyle(viewport)).scrollbarWidth).toBe('14px');
             await expect(viewport.locator('kbq-scrollbar-track')).not.toBeAttached();
             await expect(viewport).not.toHaveClass(/kbq-scrollbar-viewport_native-scrollbar-hidden/);
+        });
+
+        test('keeps the default cursor on styled scrollbar parts even when the host uses a text cursor', async ({
+            page
+        }) => {
+            const readWithTextCursor = async (locator: Locator) => {
+                await locator.evaluate((el) => {
+                    el.style.cursor = 'text';
+                });
+
+                return e2eReadScrollbarPartCursors(locator);
+            };
+
+            const hostCursors = await readWithTextCursor(page.getByTestId('e2eNativeScrollbarSelf'));
+            const descendantCursors = await readWithTextCursor(page.getByTestId('e2eNativeScrollbarDescendantsNested'));
+
+            expect(hostCursors).toEqual(e2eDefaultScrollbarPartCursors);
+            expect(descendantCursors).toEqual(e2eDefaultScrollbarPartCursors);
         });
     });
 

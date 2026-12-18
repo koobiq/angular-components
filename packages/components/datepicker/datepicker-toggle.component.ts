@@ -86,7 +86,7 @@ export class KbqDatepickerToggleIconComponent<D> implements OnChanges, KbqSiblin
 
     /** Whether the toggle button is disabled. */
     get disabled(): boolean {
-        return this.datepicker().disabled || this.disabledState();
+        return this.datepicker().disabled || !!this.datepicker().datepickerInput?.readonly() || this.disabledState();
     }
 
     set disabled(value: boolean) {

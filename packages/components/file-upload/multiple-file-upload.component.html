@@ -1,3 +1,14 @@
+@if (label()) {
+    <label
+        class="kbq-file-upload__label"
+        [class.kbq-file-upload__label_required]="hasRequiredMarker()"
+        [id]="labelId()"
+        [attr.for]="fileInputId()"
+    >
+        <ng-content select="kbq-label" />
+    </label>
+}
+
 <div
     kbqFileDrop
     class="kbq-file-upload"
@@ -57,17 +68,19 @@
                                 <div class="kbq-file-upload__size kbq-file-upload__grid-cell">
                                     {{ file.file.size | kbqDataSize }}
                                 </div>
-                                <i
+                                <button
                                     #fileAction
+                                    type="button"
                                     kbq-icon-button="kbq-circle-xmark_16"
                                     class="kbq-file-upload__action kbq-file-upload__grid-cell"
+                                    [kbqTooltip]="localeData.remove"
+                                    [kbqTooltipArrow]="false"
+                                    [kbqTooltipDisabled]="disabled"
                                     [attr.aria-label]="`${a11yNames().remove} ${file.file.name}`"
                                     [color]="file.hasError ? 'error' : 'contrast-fade'"
                                     [disabled]="disabled"
                                     (click)="deleteFile($index, $event, 'program')"
-                                    (keydown.enter)="deleteFile($index, $event, 'program')"
-                                    (keydown.space)="$event.preventDefault(); deleteFile($index, $event, 'program')"
-                                ></i>
+                                ></button>
                             </div>
                         </kbq-list-item>
                     }
@@ -85,6 +98,9 @@
 
 @if (hasHint) {
     <div class="kbq-file-upload__hint">
+        @if (errorState) {
+            <ng-content select="kbq-error" />
+        }
         <ng-content select="kbq-hint" />
     </div>
 }
@@ -99,8 +115,10 @@
         [accept]="acceptedFiles"
         [disabled]="disabled"
         [describedBy]="describedBy()"
+        [labelledBy]="labelId()"
+        [required]="isRequired()"
         [invalid]="invalid"
-        [inputId]="fileUploadContext.id() || inputId()"
+        [inputId]="fileInputId()"
         (fileChange)="onFileSelectedViaClick($event)"
     />
 </ng-template>

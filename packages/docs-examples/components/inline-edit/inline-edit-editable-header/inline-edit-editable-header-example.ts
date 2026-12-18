@@ -73,7 +73,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-flex layout-column layout-gap-s'
+        class: 'kbq-layout-column kbq-layout-gap-s'
     }
 })
 export class InlineEditEditableHeaderExample {

@@ -16,27 +16,35 @@ import { KbqTagsModule } from '@koobiq/components/tags';
         <kbq-tag [color]="colors.ContrastFade">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Contrast
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+            <button type="button" kbqTagRemove [tabIndex]="0">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         </kbq-tag>
         <kbq-tag [color]="colors.Theme">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Theme
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+            <button type="button" kbqTagRemove [tabIndex]="0">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         </kbq-tag>
         <kbq-tag [color]="colors.Error">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Error
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+            <button type="button" kbqTagRemove [tabIndex]="0">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         </kbq-tag>
         <kbq-tag [color]="colors.Warning">
             <i kbqTagPrefix kbq-icon="kbq-circle-check_16"></i>
             Warning
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+            <button type="button" kbqTagRemove [tabIndex]="0">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         </kbq-tag>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-wrap layout-gap-l layout-margin-5xl layout-align-center-center'
+        class: 'kbq-layout-row kbq-layout-wrap kbq-layout-gap-l kbq-layout-margin-5xl kbq-layout-align-center-center'
     }
 })
 export class TagFillAndStyleExample {

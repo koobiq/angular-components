@@ -1,5 +1,4 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { NgOptimizedImage } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -19,7 +18,7 @@ import {
     type KbqButtonStyleInput,
     KbqButtonStyles
 } from '@koobiq/components/button';
-import { KbqComponentColors, KbqFormattersModule, KbqThemeService, PopUpPlacements } from '@koobiq/components/core';
+import { KbqComponentColors, KbqFormattersModule, PopUpPlacements } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqEmptyStateModule } from '@koobiq/components/empty-state';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -27,6 +26,7 @@ import { KbqLink } from '@koobiq/components/link';
 import { KbqNavbarModule } from '@koobiq/components/navbar';
 import { KbqNotificationCenterModule, KbqNotificationCenterService } from '@koobiq/components/notification-center';
 import { KbqTopBarModule } from '@koobiq/components/top-bar';
+import { KbqVisual } from '@koobiq/components/visual';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { createNotifications } from '../create-notifications';
 import { TRANSLATIONS } from './l10n';
@@ -66,7 +66,7 @@ enum NavbarIcItems {
         KbqLink,
         LuxonDateModule,
         KbqFormattersModule,
-        NgOptimizedImage
+        KbqVisual
     ],
     templateUrl: './notification-center-overview-example.html',
     styles: `
@@ -78,13 +78,11 @@ enum NavbarIcItems {
 })
 export class NotificationCenterOverviewExample {
     notificationService = inject(KbqNotificationCenterService);
-    private readonly themeService = inject(KbqThemeService, { optional: true });
 
     private readonly actionsTemplate = viewChild<TemplateRef<unknown>>('actionsTemplate');
     private readonly captionTemplate = viewChild<TemplateRef<unknown>>('captionTemplate');
 
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly currentTheme = computed(() => this.themeService?.colorScheme() ?? 'light');
     readonly isDesktop = toSignal(
         inject(BreakpointObserver)
             .observe('(min-width: 900px)')

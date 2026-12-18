@@ -701,6 +701,43 @@ describe(KbqBreadcrumbs.name, () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
+        it('should prefer dropdownItemTemplate over the breadcrumb view in the collapsed-items dropdown', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createComponent(CollapsibleDropdownItemTemplateBreadcrumbs, [provideRouter([])]);
+            const { componentInstance } = fixture;
+
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(fixture.nativeElement.querySelector('.custom-breadcrumb')).toBeTruthy();
+
+            fixture.debugElement.query(By.css('.kbq-breadcrumb__expand')).nativeElement.click();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            const hiddenIds = new Set(
+                fixture.debugElement
+                    .queryAll(By.directive(KbqOverflowItem))
+                    .map((debugElementItem) => debugElementItem.injector.get(KbqOverflowItem))
+                    .filter((item) => item.hidden())
+                    .map((item) => item.id())
+            );
+            const expectedDropdownLabels = componentInstance.items
+                .map((item, index) => ({ label: item.label, index }))
+                .filter(({ index }) => hiddenIds.has(index))
+                .map(({ label }) => `${label} in dropdown`);
+
+            const rows = Array.from(document.querySelectorAll<HTMLElement>('[kbq-dropdown-item]'));
+
+            expect(rows.map((row) => row.querySelector('.dropdown-breadcrumb')?.textContent?.trim())).toEqual(
+                expectedDropdownLabels
+            );
+            rows.forEach((row) => expect(row.querySelector('.custom-breadcrumb')).toBeNull());
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
         it('should not register a hidden item a second time when its dropdown copy renders', async () => {
             vi.useFakeTimers();
 
@@ -1024,6 +1061,34 @@ class ColoredBreadcrumbButton {}
     `
 })
 class CollapsibleCustomViewBreadcrumbs {
+    items = ['Home', 'Library', 'Data', 'Docs', 'Articles', 'Current'].map((label) => ({
+        label,
+        url: '/' + label
+    }));
+}
+
+@Component({
+    imports: [
+        KbqBreadcrumbsModule,
+        KbqButtonModule,
+        RouterLink
+    ],
+    template: `
+        <nav kbq-breadcrumbs [max]="4">
+            @for (item of items; track item) {
+                <kbq-breadcrumb-item [text]="item.label" [routerLink]="item.url" [dropdownItemTemplate]="dropdownTpl">
+                    <a *kbqBreadcrumbView class="custom-breadcrumb" kbq-button kbqBreadcrumb [routerLink]="item.url">
+                        {{ item.label }}
+                    </a>
+                    <ng-template #dropdownTpl>
+                        <span class="dropdown-breadcrumb">{{ item.label }} in dropdown</span>
+                    </ng-template>
+                </kbq-breadcrumb-item>
+            }
+        </nav>
+    `
+})
+class CollapsibleDropdownItemTemplateBreadcrumbs {
     items = ['Home', 'Library', 'Data', 'Docs', 'Articles', 'Current'].map((label) => ({
         label,
         url: '/' + label

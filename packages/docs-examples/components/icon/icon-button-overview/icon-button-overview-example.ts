@@ -13,13 +13,14 @@ import { TRANSLATIONS } from './l10n';
     selector: 'icon-button-overview-example',
     imports: [KbqIconButton, KbqCheckbox, FormsModule],
     template: `
-        <div class="layout-margin-bottom-l">
-            <i
+        <div class="kbq-layout-margin-bottom-l">
+            <button
+                type="button"
                 kbq-icon-button="kbq-magnifying-glass_16"
                 [attr.aria-label]="t().search"
                 [color]="colors.Theme"
                 [disabled]="disabled()"
-            ></i>
+            ></button>
         </div>
 
         <kbq-checkbox [(ngModel)]="disabled">disabled</kbq-checkbox>

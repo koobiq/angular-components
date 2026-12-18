@@ -89,7 +89,7 @@ class ExampleIncidentDialog {
     selector: 'example-incident-link',
     imports: [KbqLink],
     template: `
-        <a kbqLink pseudo (click)="$event.stopPropagation(); open()">{{ incident().id }}</a>
+        <button kbqLink type="button" (click)="$event.stopPropagation(); open()">{{ incident().id }}</button>
     `,
     styles: `
         :host {

@@ -31,7 +31,11 @@
                                     @for (option of triggerValues; track option) {
                                         <ng-container
                                             [ngTemplateOutlet]="tagTemplate"
-                                            [ngTemplateOutletContext]="{ $implicit: option, select: this }"
+                                            [ngTemplateOutletContext]="{
+                                                $implicit: option,
+                                                select: this,
+                                                visible: isTriggerValueVisible($index)
+                                            }"
                                         />
                                     }
                                 } @else {
@@ -51,13 +55,15 @@
                                                     — the directive renders the attribute, so writing it
                                                     here would be overwritten by its default.
                                                 -->
-                                                <i
-                                                    kbq-icon="kbq-xmark-s_16"
+                                                <button
+                                                    type="button"
                                                     kbqTagRemove
                                                     [aria-label]="removeItemAriaLabel(option)"
                                                     [tabIndex]="isTriggerValueVisible($index) ? 0 : -1"
                                                     (click)="onRemoveMatcherItem(option, $event)"
-                                                ></i>
+                                                >
+                                                    <i kbq-icon="kbq-xmark-s_16"></i>
+                                                </button>
                                             }
                                         </kbq-tag>
                                     }

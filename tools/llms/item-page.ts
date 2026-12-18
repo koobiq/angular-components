@@ -10,14 +10,16 @@ import {
     DocsStructureItemTab
 } from '../../apps/docs/src/app/structure';
 import { EXAMPLE_COMPONENTS } from '../../packages/docs-examples/example-module';
-import { getNgModuleNames, renderApiAsMarkdown } from '../api-gen/rendering/markdown';
+import { renderApiAsMarkdown } from '../api-gen/rendering/markdown';
 import { groupEntries } from '../api-gen/rendering/signature';
 import { renderDesignTokens } from './design-tokens';
 import { renderMigrationExtras, resolveBreakingChangesUrl } from './migration-extras';
 import { exampleFilesToMarkdown, pageToMarkdown } from './page-markdown';
 import { addFile, markdownLink as link, MAX_FILE_LENGTH, splitSections } from './site-files';
 import {
+    getApiNgModuleNames,
     getApiPath,
+    getEntryPoint,
     getExamplePath,
     getMarkdownUrl,
     getPageSource,
@@ -126,8 +128,9 @@ const renderApi = (apiId: string, files: Map<string, string>): void => {
     if (files.has(path)) return;
 
     const entries = readApiManifest(apiId);
-    const title = `API of \`@koobiq/components/${apiId}\``;
-    const ngModules = getNgModuleNames(entries);
+    const entryPoint = getEntryPoint(apiId);
+    const title = entryPoint.endsWith(`/${apiId}`) ? `API of \`${entryPoint}\`` : `API of \`${entryPoint}\` (${apiId})`;
+    const ngModules = getApiNgModuleNames(apiId, entries);
     const items = docsGetItems().filter((item) => item.hasApi && item.apiId === apiId);
     const intro = [
         `Documented on ${items.map((item) => link(item.name.en, getMarkdownUrl(item))).join(', ')}.`,
@@ -211,7 +214,7 @@ export const renderItemPage = (item: DocsStructureItem, context: SiteFilesContex
     if (!overview && !api && !isDesignTokens) return null;
 
     const tokens = findTokensFiles(item, overview);
-    const ngModules = api ? getNgModuleNames(api) : [];
+    const ngModules = api ? getApiNgModuleNames(item.apiId!, api) : [];
 
     if (api) renderApi(item.apiId!, files);
 
@@ -220,7 +223,7 @@ export const renderItemPage = (item: DocsStructureItem, context: SiteFilesContex
     const blocks = [
         `# ${item.name.en}`,
         [
-            ...(api ? [`- Entry point: \`@koobiq/components/${item.apiId}\``] : []),
+            ...(api ? [`- Entry point: \`${getEntryPoint(item.apiId!)}\``] : []),
             ...(ngModules.length ? [`- NgModule: ${code(ngModules)}`] : []),
             ...(api ? [`- API: ${getSiteUrl(getApiPath(item.apiId!))}`] : []),
             ...(tokens.length ? [`- Component tokens: ${getSiteUrl(getTokensPath(item.id))}`] : []),

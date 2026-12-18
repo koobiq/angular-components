@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
+import { e2eEnableDarkTheme, e2eResolveCssValue } from '../../e2e/utils';
 
 test.describe('KbqTagModule', () => {
     test.describe('E2eTagStateAndStyle', () => {
@@ -56,6 +56,40 @@ test.describe('KbqTagModule', () => {
             await expect(getComponent(page)).toHaveScreenshot('04-dark.png');
         });
     });
+
+    for (const [theme, switchTheme] of [
+        ['light', async () => {}],
+        ['dark', e2eEnableDarkTheme]
+    ] as const) {
+        test(`keeps each tag remove icon color in an invalid field (${theme})`, async ({ page }) => {
+            await page.goto('/E2eTagInputValidationColors');
+            await switchTheme(page);
+
+            const field = page.getByTestId('e2eTagInputValidationColors').locator('kbq-form-field');
+            const icons = field.locator('.kbq-tag-remove');
+            const input = field.getByRole('textbox');
+            const prefix = field.locator('.kbq-prefix');
+
+            await expect(icons).toHaveCount(3);
+            await expect(field).not.toHaveClass(/kbq-form-field_invalid/);
+            const readColors = () =>
+                icons.evaluateAll((elements) =>
+                    elements.map((element) => getComputedStyle(element).webkitTextFillColor)
+                );
+            const colors = await readColors();
+
+            expect(new Set(colors).size).toBe(3);
+
+            await input.focus();
+            await input.blur();
+            await expect(field).toHaveClass(/kbq-form-field_invalid/);
+            await expect(prefix).toHaveCSS(
+                '-webkit-text-fill-color',
+                await e2eResolveCssValue(field, 'color', 'var(--kbq-form-field-states-error-text)')
+            );
+            await expect.poll(readColors).toEqual(colors);
+        });
+    }
 
     test.describe('E2eTagListStates', () => {
         const getComponent = (page: Page): Locator => page.getByTestId('e2eTagListStates');
@@ -171,6 +205,41 @@ test.describe('KbqTagModule', () => {
             await expect(target).toHaveScreenshot('06-light.png');
             await e2eEnableDarkTheme(page);
             await expect(target).toHaveScreenshot('06-dark.png');
+        });
+    });
+
+    test.describe('E2eTagRemoveNative', () => {
+        test('removes the tag once and does not edit or select it', async ({ page }) => {
+            await page.goto('/E2eTagRemoveNative');
+
+            const remove = page.getByRole('button', { name: 'Удалить' });
+
+            await expect(remove).toHaveAttribute('type', 'button');
+            await page.getByTestId('e2eTagRemoveBefore').focus();
+            // The selectable tag is a tab stop of its own, ahead of the remove button inside it.
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await expect(remove).toBeFocused();
+            // A standalone selectable tag selects itself when it takes keyboard focus. The remove
+            // control must leave that selection alone and must not start editing.
+            await expect(page.getByTestId('e2eTagRemoveSelections')).toHaveText('1');
+            await expect(page.locator('kbq-tag.kbq-selected')).toHaveCount(1);
+
+            await page.keyboard.press('Enter');
+            await expect(page.getByTestId('e2eTagRemoveClicks')).toHaveText('1');
+            await expect(page.getByTestId('e2eTagRemoveRemoved')).toHaveText('1');
+
+            await page.keyboard.press('Space');
+            await expect(page.getByTestId('e2eTagRemoveClicks')).toHaveText('2');
+            await expect(page.getByTestId('e2eTagRemoveRemoved')).toHaveText('2');
+
+            await remove.click();
+            await expect(page.getByTestId('e2eTagRemoveClicks')).toHaveText('3');
+            await expect(page.getByTestId('e2eTagRemoveRemoved')).toHaveText('3');
+            await expect(page.getByTestId('e2eTagRemoveEdits')).toHaveText('0');
+            await expect(page.getByTestId('e2eTagRemoveSelections')).toHaveText('1');
+            await expect(page.locator('kbq-tag.kbq-tag_editing')).toHaveCount(0);
+            await expect(page.locator('kbq-tag.kbq-selected')).toHaveCount(1);
         });
     });
 });

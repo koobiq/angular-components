@@ -149,7 +149,7 @@ export class CustomTreeControlFilter<T> implements FlatTreeControlFilter<T> {
             />
         </kbq-form-field>
         <kbq-tree-selection
-            class="layout-margin-top-m"
+            class="kbq-layout-margin-top-m"
             [dataSource]="dataSource"
             [treeControl]="treeControl"
             [(ngModel)]="modelValue"

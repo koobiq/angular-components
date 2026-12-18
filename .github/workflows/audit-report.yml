@@ -18,8 +18,10 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: ./.github/workflows/actions/setup-node
+      - uses: $/.github/actions/setup-node
 
       # The full audit, including development dependencies. Never fails the job: this is a
       # visibility mechanism, the blocking check lives in audit.yml.
@@ -46,7 +48,7 @@ jobs:
             if [ "$CLEAN" = 'true' ]; then
               echo 'No advisories.'
             else
-              echo 'Run `yarn npm audit --all --recursive --no-deprecations` locally to reproduce.'
+              echo "Run \`yarn npm audit --all --recursive --no-deprecations\` locally to reproduce."
               echo
               echo '<details><summary>Report</summary>'
               echo
@@ -59,8 +61,8 @@ jobs:
               echo '</details>'
             fi
             echo
-            echo 'Advisories with no available fix are recorded in `.yarnrc.yml`'
-            echo '(`npmAuditExcludePackages` / `npmAuditIgnoreAdvisories`), each with the'
+            echo "Advisories with no available fix are recorded in \`.yarnrc.yml\`"
+            echo "(\`npmAuditExcludePackages\` / \`npmAuditIgnoreAdvisories\`), each with the"
             echo 'reasoning and the condition for removing it.'
           } > body.md
 

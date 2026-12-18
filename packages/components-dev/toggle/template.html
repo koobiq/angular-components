@@ -19,14 +19,14 @@
         <button kbq-button class="kbq-button_filled kbq-button_contrast" (click)="disabled = true">Set Disabled</button>
     </div>
 
-    <div class="layout-row flex-100 dev-toggles-container">
-        <div class="flex-50 layout-padding-right-m">
+    <div class="kbq-layout-row kbq-flex-100 dev-toggles-container">
+        <div class="kbq-flex-50 kbq-layout-padding-right-m">
             <h3>Normal</h3>
-            <div class="layout-row flex-100 dev-toggle-container">
-                <div class="flex-33">
+            <div class="kbq-layout-row kbq-flex-100 dev-toggle-container">
+                <div class="kbq-flex-33">
                     <kbq-toggle [disabled]="disabled" [(ngModel)]="valueSmallOn" />
                 </div>
-                <div class="flex-33">
+                <div class="kbq-flex-33">
                     <kbq-toggle [color]="colors.Error" [disabled]="disabled" [(ngModel)]="valueSmallOn" />
                 </div>
             </div>
@@ -61,7 +61,7 @@
                 </div>
                 <div class="toggle-demo-fill">
                     <kbq-toggle
-                        class="layout-fill"
+                        class="kbq-layout-fill"
                         labelPosition="left"
                         [disabled]="disabled"
                         [(ngModel)]="valueSmallOff"
@@ -73,13 +73,13 @@
             </div>
         </div>
 
-        <div class="flex-50">
+        <div class="kbq-flex-50">
             <h3>Big Toggles</h3>
-            <div class="layout-row flex-100 dev-toggle-container">
-                <div class="flex-33">
+            <div class="kbq-layout-row kbq-flex-100 dev-toggle-container">
+                <div class="kbq-flex-33">
                     <kbq-toggle [big]="true" [disabled]="disabled" [(ngModel)]="valueBigOn" />
                 </div>
-                <div class="flex-33">
+                <div class="kbq-flex-33">
                     <kbq-toggle [big]="true" [color]="colors.Error" [disabled]="disabled" [(ngModel)]="valueBigOn" />
                 </div>
             </div>
@@ -114,7 +114,7 @@
                 </div>
                 <div class="toggle-demo-fill">
                     <kbq-toggle
-                        class="layout-fill"
+                        class="kbq-layout-fill"
                         labelPosition="left"
                         [big]="true"
                         [disabled]="disabled"

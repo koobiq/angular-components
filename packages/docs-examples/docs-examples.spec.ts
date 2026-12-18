@@ -9,8 +9,7 @@ import {
     ENTER,
     KbqFormattersModule,
     KbqLocaleService,
-    kbqLocaleServiceProvider,
-    SPACE
+    kbqLocaleServiceProvider
 } from '@koobiq/components/core';
 import { defaultFilterBarPipes, KbqBasePipe } from '@koobiq/components/filter-bar';
 import { TRANSLATIONS as INLINE_EDIT_MENU_TRANSLATIONS } from './components/inline-edit/inline-edit-menu/l10n';
@@ -140,9 +139,9 @@ describe('docs-examples', () => {
 
     // The section test above only mounts each example: a control that renders later — the tags examples'
     // restore button, the edit submit button — is never created, so dropping its aria-label would ship
-    // the AXE button-name failure DS-5905 tracks. These specs drive the examples into those states:
-    // fail-on-console catches a missing accessible name, and the keydown assertions pin the
-    // Enter/Space activation KbqIconButton deliberately leaves to the use site.
+    // the AXE button-name failure DS-5905 tracks. These specs drive the examples into those states.
+    // The restore and reset controls are native buttons, so the browser turns Enter and Space into a
+    // click. jsdom does not, and a keydown here must not restore anything on its own.
     describe('state-gated icon buttons', () => {
         const restoreExamples = [
             { id: 'tag-editable', restore: TAG_EDITABLE_TRANSLATIONS['ru-RU'].restore },
@@ -155,36 +154,33 @@ describe('docs-examples', () => {
         ];
 
         it.each(restoreExamples)(
-            '$id: labels the restore button and activates it from the keyboard',
+            '$id: labels the restore button and brings the tags back on click',
             async ({ id, restore }) => {
                 const fixture = await mountExample(id);
                 const element = removeAllTags(fixture);
-                const restoreButton = element.querySelector<HTMLElement>('i[kbq-icon-button]');
+                const restoreButton = element.querySelector<HTMLElement>('button[kbq-icon-button]');
 
                 expect(
                     restoreButton,
                     `Example "${id}" shows no restore button once its tags are removed`
                 ).not.toBeNull();
                 expect(restoreButton!.getAttribute('aria-label')).toBe(restore);
+                expect(restoreButton!.tagName).toBe('BUTTON');
 
                 dispatchKeyboardEvent(restoreButton!, 'keydown', ENTER, undefined, 'Enter');
                 fixture.detectChanges();
 
                 expect(
                     element.querySelector('kbq-tag'),
-                    `Enter on the restore button of "${id}" did not bring the tags back`
-                ).not.toBeNull();
+                    `A keydown on the restore button of "${id}" must not synthesize a click`
+                ).toBeNull();
 
-                removeAllTags(fixture);
-
-                const restoreButtonAgain = element.querySelector<HTMLElement>('i[kbq-icon-button]');
-
-                dispatchKeyboardEvent(restoreButtonAgain!, 'keydown', SPACE, undefined, ' ');
+                restoreButton!.click();
                 fixture.detectChanges();
 
                 expect(
                     element.querySelector('kbq-tag'),
-                    `Space on the restore button of "${id}" did not bring the tags back`
+                    `Clicking the restore button of "${id}" did not bring the tags back`
                 ).not.toBeNull();
             }
         );
@@ -213,38 +209,32 @@ describe('docs-examples', () => {
             expect(submitButton!.getAttribute('aria-label')).toBe(save);
         });
 
-        const resetCases = [0, 1].flatMap((icon) =>
-            [
-                { key: 'Enter', keyCode: ENTER, eventKey: 'Enter' },
-                { key: 'Space', keyCode: SPACE, eventKey: ' ' }
-            ].map((resetKey) => ({ icon, ...resetKey }))
-        );
-
-        it.each(resetCases)(
-            'inline-edit-menu: reset icon #$icon restores the default value on $key',
-            async ({ icon, keyCode, eventKey }) => {
-                const fixture = await mountExample('inline-edit-menu');
-                const element = fixture.nativeElement as HTMLElement;
-                const foundDateViews = () =>
-                    [...element.querySelectorAll<HTMLElement>('.example-inline-text')].map((view) =>
-                        view.textContent?.trim()
-                    );
-
-                expect(foundDateViews()).toEqual(['1929', '1929']);
-
-                const resetButtons = element.querySelectorAll<HTMLElement>('i[kbq-icon-button="kbq-undo_16"]');
-
-                expect(resetButtons).toHaveLength(2);
-                expect(resetButtons[icon]!.getAttribute('aria-label')).toBe(
-                    INLINE_EDIT_MENU_TRANSLATIONS['ru-RU'].reset
+        it.each([0, 1])('inline-edit-menu: reset button #$icon restores the default value', async (icon) => {
+            const fixture = await mountExample('inline-edit-menu');
+            const element = fixture.nativeElement as HTMLElement;
+            const foundDateViews = () =>
+                [...element.querySelectorAll<HTMLElement>('.example-inline-text')].map((view) =>
+                    view.textContent?.trim()
                 );
 
-                dispatchKeyboardEvent(resetButtons[icon]!, 'keydown', keyCode, undefined, eventKey);
-                fixture.detectChanges();
+            expect(foundDateViews()).toEqual(['1929', '1929']);
 
-                expect(foundDateViews()).toEqual(['1991', '1991']);
-            }
-        );
+            const resetButtons = element.querySelectorAll<HTMLElement>('button[kbq-icon-button="kbq-undo_16"]');
+
+            expect(resetButtons).toHaveLength(2);
+            expect(resetButtons[icon]!.tagName).toBe('BUTTON');
+            expect(resetButtons[icon]!.getAttribute('aria-label')).toBe(INLINE_EDIT_MENU_TRANSLATIONS['ru-RU'].reset);
+
+            dispatchKeyboardEvent(resetButtons[icon]!, 'keydown', ENTER, undefined, 'Enter');
+            fixture.detectChanges();
+
+            expect(foundDateViews()).toEqual(['1929', '1929']);
+
+            resetButtons[icon]!.click();
+            fixture.detectChanges();
+
+            expect(foundDateViews()).toEqual(['1991', '1991']);
+        });
     });
 
     describe('locale reactivity', () => {

@@ -102,12 +102,14 @@ export const DATA_OBJECT = {
                         {{ option.viewValue }}
                         <!-- remove control; hidden when the tag or the whole select is disabled -->
                         @if (!select.disabled() && !option.disabled) {
-                            <i
-                                kbq-icon="kbq-xmark-s_16"
+                            <button
+                                type="button"
                                 kbqTagRemove
-                                [color]="deletedIds.has(option.value) ? 'error' : ''"
+                                [tabIndex]="0"
                                 (click)="select.onRemoveSelectedOption(option, $event)"
-                            ></i>
+                            >
+                                <i kbq-icon="kbq-xmark-s_16" [color]="deletedIds.has(option.value) ? 'error' : ''"></i>
+                            </button>
                         }
                     </kbq-tag>
                 </ng-template>
@@ -148,7 +150,7 @@ export const DATA_OBJECT = {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class TreeSelectDeletedNodesExample {

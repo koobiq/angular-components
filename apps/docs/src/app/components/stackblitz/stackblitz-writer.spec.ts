@@ -189,6 +189,15 @@ describe(DocsStackblitzWriter.name, () => {
         expect(globalStyles(files['angular.json'])).toEqual(globalStyles(readTemplateFile('angular.json')));
     });
 
+    it('adds @koobiq/visuals when the example imports KbqVisual', async () => {
+        const files = await buildProject(`import { KbqVisual } from '@koobiq/components/visual';`);
+        const { dependencies } = JSON.parse(files['package.json']);
+
+        expect(dependencies['@koobiq/visuals']).toBe(
+            DOCS_STACKBLITZ_OPTIONAL_DEPENDENCIES['@koobiq/components/visual']['@koobiq/visuals']
+        );
+    });
+
     it('adds the theme of the grid to the global styles of a grid example', async () => {
         const files = await buildProject(`import { KbqAgGridThemeModule } from '@koobiq/ag-grid-angular-theme';`);
 
@@ -226,6 +235,7 @@ describe(DocsStackblitzWriter.name, () => {
             ]
         });
 
+        expect(css).toContain('.kbq-layout-row');
         expect(css).toContain('.layout-row');
     });
 

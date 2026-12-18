@@ -13,7 +13,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'overflow-items-with-order-example',
     imports: [KbqOverflowItemsModule, KbqBadgeModule, KbqToggleModule, FormsModule],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="reverseOverflowOrder">
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="reverseOverflowOrder">
             Reverse overflow order
         </kbq-toggle>
 
@@ -23,14 +23,14 @@ import { TRANSLATIONS } from './l10n';
 
                 <kbq-badge
                     [kbqOverflowItem]="item"
-                    [class.layout-margin-right-xs]="!$last"
+                    [class.kbq-layout-margin-right-xs]="!$last"
                     [order]="isLastHiddenItem ? this.lastItemOrder() : $index"
                     [badgeColor]="isLastHiddenItem ? badgeColor.Theme : badgeColor.FadeContrast"
                 >
                     {{ item }}
                 </kbq-badge>
             }
-            <div class="layout-margin-right-xs" kbqOverflowItemsResult>
+            <div class="kbq-layout-margin-right-xs" kbqOverflowItemsResult>
                 {{ t().andMore(kbqOverflowItems.hiddenItemIDs().size) }}
             </div>
         </div>

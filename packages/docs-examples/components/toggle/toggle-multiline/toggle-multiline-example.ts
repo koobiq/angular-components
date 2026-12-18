@@ -12,7 +12,7 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqToggleModule, KbqFormFieldModule],
     template: `
         <div
-            class="example-toggle-multiline__container layout-align-center-start layout-column layout-gap-s layout-padding-top-l layout-padding-left-l layout-padding-right-l layout-padding-bottom-xl "
+            class="example-toggle-multiline__container kbq-layout-align-center-start kbq-layout-column kbq-layout-gap-s kbq-layout-padding-top-l kbq-layout-padding-left-l kbq-layout-padding-right-l kbq-layout-padding-bottom-xl "
         >
             <kbq-toggle labelPosition="left">
                 Shake to undo
@@ -32,7 +32,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-margin-top-l layout-margin-bottom-l'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-margin-top-l kbq-layout-margin-bottom-l'
     }
 })
 export class ToggleMultilineExample {

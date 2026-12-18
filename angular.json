@@ -1031,6 +1031,11 @@
                                 "glob": "**/*",
                                 "input": "node_modules/@koobiq/icons/svg",
                                 "output": "/assets/SVGIcons"
+                            },
+                            {
+                                "glob": "**/*.webp",
+                                "input": "node_modules/@koobiq/visuals",
+                                "output": "/assets/images"
                             }
                         ],
                         "tsConfig": "packages/e2e/tsconfig.app.json",
@@ -1827,6 +1832,35 @@
                     "builder": "@angular/build:dev-server",
                     "options": {
                         "buildTarget": "dev-progress-bar:build"
+                    }
+                }
+            }
+        },
+        "dev-slider": {
+            "projectType": "application",
+            "root": "packages/components-dev/slider",
+            "sourceRoot": "packages/components-dev/slider",
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:application",
+                    "options": {
+                        "outputPath": {
+                            "base": "dist/components-dev/slider"
+                        },
+                        "tsConfig": "packages/components-dev/slider/tsconfig.app.json",
+                        "index": "packages/components-dev/index.html",
+                        "styles": ["packages/components-dev/main.scss"],
+                        "extractLicenses": false,
+                        "sourceMap": true,
+                        "optimization": false,
+                        "namedChunks": true,
+                        "browser": "packages/components-dev/slider/main.ts"
+                    }
+                },
+                "serve": {
+                    "builder": "@angular/build:dev-server",
+                    "options": {
+                        "buildTarget": "dev-slider:build"
                     }
                 }
             }
@@ -2730,6 +2764,42 @@
                     "builder": "@angular/build:dev-server",
                     "options": {
                         "buildTarget": "dev-validation:build"
+                    }
+                }
+            }
+        },
+        "dev-visual": {
+            "projectType": "application",
+            "root": "packages/components-dev/visual",
+            "sourceRoot": "packages/components-dev/visual",
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:application",
+                    "options": {
+                        "outputPath": {
+                            "base": "dist/components-dev/visual"
+                        },
+                        "assets": [
+                            {
+                                "glob": "**/*.webp",
+                                "input": "node_modules/@koobiq/visuals",
+                                "output": "/assets/images"
+                            }
+                        ],
+                        "tsConfig": "packages/components-dev/visual/tsconfig.app.json",
+                        "index": "packages/components-dev/index.html",
+                        "styles": ["packages/components-dev/main.scss"],
+                        "extractLicenses": false,
+                        "sourceMap": true,
+                        "optimization": false,
+                        "namedChunks": true,
+                        "browser": "packages/components-dev/visual/main.ts"
+                    }
+                },
+                "serve": {
+                    "builder": "@angular/build:dev-server",
+                    "options": {
+                        "buildTarget": "dev-visual:build"
                     }
                 }
             }

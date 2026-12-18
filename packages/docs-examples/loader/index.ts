@@ -271,6 +271,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerOverviewExample);
         case 'datepicker-range':
             return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerRangeExample);
+        case 'datepicker-readonly':
+            return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerReadonlyExample);
         case 'datepicker-required':
             return import('@koobiq/docs-examples/components/datepicker').then((m) => m.DatepickerRequiredExample);
         case 'datetime-overview':
@@ -309,6 +311,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownDisabledExample);
         case 'dropdown-item-action':
             return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownItemActionExample);
+        case 'dropdown-item-badge':
+            return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownItemBadgeExample);
         case 'dropdown-item-link':
             return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownItemLinkExample);
         case 'dropdown-item-progress':
@@ -621,16 +625,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/input').then((m) => m.InputWithMaskExample);
         case 'input-without-borders':
             return import('@koobiq/docs-examples/components/input').then((m) => m.InputWithoutBordersExample);
-        case 'layout-flex-alignment':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexAlignmentExample);
-        case 'layout-flex-behaviour-modifiers':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexBehaviourModifiersExample);
-        case 'layout-flex-offsets':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexOffsetsExample);
-        case 'layout-flex-order':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexOrderExample);
-        case 'layout-flex-overview':
-            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexOverviewExample);
+        case 'layout-flex-playground':
+            return import('@koobiq/docs-examples/components/layout-flex').then((m) => m.LayoutFlexPlaygroundExample);
         case 'link-application':
             return import('@koobiq/docs-examples/components/link').then((m) => m.LinkApplicationExample);
         case 'link-disabled':
@@ -699,10 +695,14 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownCodeBlockExample);
         case 'markdown-code':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownCodeExample);
+        case 'markdown-container':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownContainerExample);
         case 'markdown-divider':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownDividerExample);
         case 'markdown-headers-combinations':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownHeadersCombinationsExample);
+        case 'markdown-hot-keys':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownHotKeysExample);
         case 'markdown-image':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownImageExample);
         case 'markdown-line-break-with-markdown-text-input':
@@ -721,6 +721,16 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownQuoteExample);
         case 'markdown-selection':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownSelectionExample);
+        case 'markdown-sizes':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownSizesExample);
+        case 'markdown-syntax-highlighting':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownSyntaxHighlightingExample);
+        case 'markdown-table-edge':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableEdgeExample);
+        case 'markdown-table-full-width':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableFullWidthExample);
+        case 'markdown-table-scroll':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableScrollExample);
         case 'markdown-table':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableExample);
         case 'modal-button-loading':
@@ -955,6 +965,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelOverlayedExample);
         case 'sidepanel-overview':
             return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelOverviewExample);
+        case 'sidepanel-resizable':
+            return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelResizableExample);
         case 'sidepanel-sizes':
             return import('@koobiq/docs-examples/components/sidepanel').then((m) => m.SidepanelSizesExample);
         case 'sidepanel-state-saving':
@@ -993,6 +1005,48 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/skeleton').then((m) => m.SkeletonTreeExample);
         case 'skeleton-typography':
             return import('@koobiq/docs-examples/components/skeleton').then((m) => m.SkeletonTypographyExample);
+        case 'slider-alignment':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderAlignmentExample);
+        case 'slider-color-commit':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderColorCommitExample);
+        case 'slider-custom':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderCustomExample);
+        case 'slider-distance':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderDistanceExample);
+        case 'slider-fill':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderFillExample);
+        case 'slider-forms':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderFormsExample);
+        case 'slider-input-compact':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInputCompactExample);
+        case 'slider-input':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderInputExample);
+        case 'slider-keyboard':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderKeyboardExample);
+        case 'slider-labels':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderLabelsExample);
+        case 'slider-marks':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderMarksExample);
+        case 'slider-nonlinear-scale':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderNonlinearScaleExample);
+        case 'slider-overview':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderOverviewExample);
+        case 'slider-presets':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderPresetsExample);
+        case 'slider-price-filter':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderPriceFilterExample);
+        case 'slider-range-overview':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeOverviewExample);
+        case 'slider-range':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderRangeExample);
+        case 'slider-states':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderStatesExample);
+        case 'slider-step':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderStepExample);
+        case 'slider-tooltip':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderTooltipExample);
+        case 'slider-vertical':
+            return import('@koobiq/docs-examples/components/slider').then((m) => m.SliderVerticalExample);
         case 'split-button-content':
             return import('@koobiq/docs-examples/components/split-button').then((m) => m.SplitButtonContentExample);
         case 'split-button-disabled-state':
@@ -1157,6 +1211,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerFieldValidationExample);
         case 'timepicker-overview':
             return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerOverviewExample);
+        case 'timepicker-readonly':
+            return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerReadonlyExample);
         case 'timepicker-variations':
             return import('@koobiq/docs-examples/components/timepicker').then((m) => m.TimepickerVariationsExample);
         case 'timezone-overview':
@@ -1177,6 +1233,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/title').then((m) => m.TitleVerticalOverflowExample);
         case 'toast-actions-overview':
             return import('@koobiq/docs-examples/components/toast').then((m) => m.ToastActionsOverviewExample);
+        case 'toast-custom-injector':
+            return import('@koobiq/docs-examples/components/toast').then((m) => m.ToastCustomInjectorExample);
         case 'toast-hide-overview':
             return import('@koobiq/docs-examples/components/toast').then((m) => m.ToastHideOverviewExample);
         case 'toast-link-overview':
@@ -1305,6 +1363,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectTwoLineOptionExample);
         case 'tree-select-validation':
             return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectValidationExample);
+        case 'tree-select-virtual-scroll':
+            return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectVirtualScrollExample);
         case 'tree-select-with-multiline-matcher':
             return import('@koobiq/docs-examples/components/tree-select').then((m) => m.TreeSelectWithMultilineMatcherExample);
         case 'tree-access-rights':
@@ -1339,6 +1399,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tree').then((m) => m.TreeToggleOnClickExample);
         case 'tree-track-by':
             return import('@koobiq/docs-examples/components/tree').then((m) => m.TreeTrackByExample);
+        case 'tree-virtual-scroll':
+            return import('@koobiq/docs-examples/components/tree').then((m) => m.TreeVirtualScrollExample);
         case 'username-as-link':
             return import('@koobiq/docs-examples/components/username').then((m) => m.UsernameAsLinkExample);
         case 'username-custom':
@@ -1387,6 +1449,14 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/validation').then((m) => m.ValidationRequiredLabelExample);
         case 'validation-tag-list':
             return import('@koobiq/docs-examples/components/validation').then((m) => m.ValidationTagListExample);
+        case 'visual-fallback':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualFallbackExample);
+        case 'visual-overview':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualOverviewExample);
+        case 'visual-sizes':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualSizesExample);
+        case 'visual-static-theme':
+            return import('@koobiq/docs-examples/components/visual').then((m) => m.VisualStaticThemeExample);
         default:
             return undefined;
     }

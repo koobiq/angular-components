@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-gap-m'
+        class: 'kbq-layout-row kbq-layout-gap-m'
     }
 })
 export class ModalCaptionExample {

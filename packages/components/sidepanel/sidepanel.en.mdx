@@ -25,7 +25,7 @@ The sidepanel closes on a left mouse button click only: the right and middle but
 
 ##### Disable close on UI actions
 
-The `disableClose` option in `KbqSidepanelConfig` prevents the sidepanel from being closed by clicking the backdrop, pressing Escape or the close button. This is useful when the user must explicitly dismiss the sidepanel through an action inside it, for example, to avoid losing unsaved changes. A programmatic `close()` call is not affected.
+The `disableClose` option in `KbqSidepanelConfig` prevents the sidepanel from being closed by clicking the backdrop or pressing Escape. This is useful when the user must explicitly dismiss the sidepanel through an action inside it, for example, to avoid losing unsaved changes. The close button and a programmatic `close()` call are not affected.
 
 <Example id="sidepanel-disable-close" />
 
@@ -137,6 +137,12 @@ When choosing the sidepanel size, consider the following:
 - Page grid. It looks good when the sidepanel appears proportional on the page and aligns with other blocks. Ideal sidepanel proportions: 1/4, 1/3, 1/2, 2/3, or 3/4 of the main window.
 - Usage scenarios. If a non-modal panel is used to view an item from a list, it should ideally not cover the entire list — this preserves the ability to quickly switch between items. If a non-modal panel is used to organize parallel workspaces, verify that the areas do not interfere with each other or with the primary workflow.
 - Consistency. The product will look cleaner and more cohesive if it does not use many sidepanels with different widths. Ideally, use one size, two at most.
+
+#### Resizing
+
+`resizable` lets you change the width of a left or right panel by dragging the inner edge. A double-click restores the original size.
+
+<Example id="sidepanel-resizable" />
 
 ### Close interception
 

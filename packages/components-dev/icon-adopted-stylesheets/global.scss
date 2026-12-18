@@ -6,12 +6,10 @@
 @use '@koobiq/design-tokens/web/css-tokens-light.css';
 @use '@koobiq/design-tokens/web/css-tokens-dark.css';
 @use '../../components/core/styles/theming/prebuilt/theme';
-@use '../../components/core/styles/visual/layout';
+@use '../../components/layout-flex';
 @use '../../components/core/styles/common/list';
 @use '../../components/core/styles/common/tokens';
 @use '../fonts';
-
-@include layout.layouts-for-breakpoint();
 
 body {
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);

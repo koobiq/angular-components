@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-align-center-center layout-row layout-padding-l'
+        class: 'kbq-layout-align-center-center kbq-layout-row kbq-layout-padding-l'
     }
 })
 export class ToggleValidationExample {

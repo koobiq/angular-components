@@ -91,7 +91,7 @@ export const DATA_OBJECT = [
 ];
 
 /**
- * @title tree-select-and-mark
+ * @title Tree toggle on click
  */
 @Component({
     selector: 'tree-toggle-on-click-example',

@@ -18,11 +18,22 @@
     flex-direction: row;
 }
 
+.kbq-calendar-header__select-group [kbq-select-matcher] {
+    padding-right: var(--kbq-size-xs);
+
+    .kbq-icon {
+        padding-left: var(--kbq-size-3xs);
+    }
+}
+
 .kbq-calendar-select-panel {
     min-width: 98% !important;
     margin-top: 2px;
 
     & .kbq-select__content {
+        // Twelve 32px rows, so every month is on screen when the cap fits. A list that fills the cap
+        // exactly does not scroll; the overlay pane shrinks when the viewport cannot hold it, and
+        // this list then scrolls inside the pane. The token itself stays 384px.
         max-height: 12 * 32px;
         overflow-x: hidden;
         scrollbar-gutter: auto;

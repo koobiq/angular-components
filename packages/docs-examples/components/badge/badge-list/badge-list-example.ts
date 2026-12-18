@@ -19,7 +19,7 @@ import { TRANSLATIONS } from './l10n';
                     <kbq-badge [badgeColor]="badge.color">{{ badge.name }}</kbq-badge>
                 }
             </div>
-            <div class="example-badge-list__label layout-margin-top-l kbq-text-compact">{{ t().vertical }}</div>
+            <div class="example-badge-list__label kbq-layout-margin-top-l kbq-text-compact">{{ t().vertical }}</div>
             <div class="example-badge-list__list example-badge-list__list_vertical">
                 @for (badge of badges(); track badge) {
                     <kbq-badge [badgeColor]="badge.color">{{ badge.name }}</kbq-badge>

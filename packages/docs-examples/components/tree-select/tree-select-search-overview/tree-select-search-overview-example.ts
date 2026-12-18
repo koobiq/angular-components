@@ -159,7 +159,7 @@ export const DATA_OBJECT = {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class TreeSelectSearchOverviewExample implements OnInit {

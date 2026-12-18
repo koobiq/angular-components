@@ -70,7 +70,9 @@ const getAutocompleteOptions = () => [
                                 [attr.aria-label]="t().save"
                             ></i>
                         }
-                        <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove (click)="afterRemove()"></i>
+                        <button type="button" kbqTagRemove (click)="afterRemove()">
+                            <i kbq-icon="kbq-xmark-s_16"></i>
+                        </button>
                     </kbq-tag>
                 }
 

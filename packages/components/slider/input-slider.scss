@@ -1,0 +1,123 @@
+@use '../core/styles/common/squircle';
+
+.kbq-input-slider {
+    position: relative;
+
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 8px;
+}
+
+.kbq-input-slider:has(.kbq-slider_with-labels) {
+    padding-bottom: 24px;
+}
+
+.kbq-form-field.kbq-form-field-type-input-slider {
+    --kbq-form-field-hint-size-margin-top: var(--kbq-size-xxs);
+}
+
+.kbq-input-slider__fields {
+    isolation: isolate;
+
+    > .kbq-fieldset__container > .kbq-form-field {
+        flex: 1;
+        min-width: 0;
+    }
+
+    > .kbq-fieldset__container > .kbq-form-field:not(:first-child) {
+        margin-inline-start: calc(var(--kbq-size-border-width) * -1);
+        margin-inline-end: 0;
+    }
+
+    &:dir(rtl) > .kbq-fieldset__container {
+        $radius: var(--kbq-form-field-size-border-radius);
+
+        > .kbq-form-field:first-child:not(:last-child) {
+            .kbq-form-field__container,
+            .kbq-form-field__container .kbq-input {
+                @include squircle.kbq-squircle(0 $radius $radius 0);
+            }
+        }
+
+        > .kbq-form-field:last-child:not(:first-child) {
+            .kbq-form-field__container,
+            .kbq-form-field__container .kbq-input {
+                @include squircle.kbq-squircle($radius 0 0 $radius);
+            }
+        }
+    }
+}
+
+.kbq-input-slider .kbq-input-slider__slider {
+    --kbq-slider-track-size: 2px;
+    --kbq-slider-thumb-width: 16px;
+    --kbq-slider-thumb-height: 16px;
+    --kbq-slider-thumb-radius: 4px;
+    --kbq-slider-track: transparent;
+
+    position: absolute;
+    inset: 15px 8px auto;
+    z-index: 2;
+
+    width: auto;
+
+    pointer-events: none;
+
+    .kbq-slider__surface {
+        pointer-events: none;
+
+        &::after {
+            content: '';
+
+            position: absolute;
+            top: calc(50% - 3px);
+            right: 0;
+            left: 0;
+
+            height: 12px;
+
+            pointer-events: auto;
+        }
+    }
+
+    .kbq-slider__mark::before {
+        content: '';
+
+        position: absolute;
+        top: 3px;
+        left: 50%;
+
+        width: var(--kbq-size-border-width);
+        height: var(--kbq-size-xxs);
+
+        background: var(--kbq-line-contrast-fade);
+        border-radius: var(--kbq-size-border-radius);
+
+        transform: translateX(-50%);
+    }
+
+    .kbq-slider__tick {
+        display: none;
+    }
+
+    .kbq-slider__mark-label {
+        top: 9px;
+        pointer-events: auto;
+    }
+
+    .kbq-slider__thumb {
+        height: 24px;
+        cursor: grab;
+        pointer-events: auto;
+    }
+}
+
+.kbq-input-slider__slider .kbq-slider__surface::after {
+    z-index: 0;
+}
+
+.kbq-input-slider__slider .kbq-slider__rail {
+    z-index: 1;
+}

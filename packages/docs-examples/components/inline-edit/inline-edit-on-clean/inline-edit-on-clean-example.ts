@@ -20,7 +20,7 @@ import { TRANSLATIONS } from './l10n';
         KbqInputModule
     ],
     template: `
-        <kbq-dl class="flex">
+        <kbq-dl class="kbq-flex">
             <kbq-dt>Label</kbq-dt>
             <kbq-dd>
                 <kbq-inline-edit (saved)="onSave()">

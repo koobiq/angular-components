@@ -207,6 +207,20 @@ describe('KbqIconButton', () => {
         });
     });
 
+    it('should leave an existing button type alone', () => {
+        const fixture = TestBed.createComponent(FormTypeApp);
+
+        fixture.detectChanges();
+
+        const [implicit, submit, reset] = Array.from(
+            fixture.nativeElement.querySelectorAll('button')
+        ) as HTMLButtonElement[];
+
+        expect(implicit.getAttribute('type')).toBeNull();
+        expect(submit.getAttribute('type')).toBe('submit');
+        expect(reset.getAttribute('type')).toBe('reset');
+    });
+
     // Host metadata is inherited from KbqIcon, the DI token is not — and deliberately stays that way. A
     // `contentChild(KbqIcon)` is looking for a decorative icon to position or tint; answering it with an
     // interactive control would make KbqAlert render an empty icon box for a dismissible alert and re-tint
@@ -340,3 +354,16 @@ class IconQueryHost {
     `
 })
 class IconQueryTestApp {}
+
+@Component({
+    selector: 'form-type-app',
+    imports: [KbqIconModule],
+    template: `
+        <form>
+            <button kbq-icon-button="kbq-plus_16" aria-label="Implicit"></button>
+            <button type="submit" kbq-icon-button="kbq-check_16" aria-label="Submit"></button>
+            <button type="reset" kbq-icon-button="kbq-xmark_16" aria-label="Reset"></button>
+        </form>
+    `
+})
+class FormTypeApp {}

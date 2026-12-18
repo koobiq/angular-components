@@ -78,7 +78,7 @@ import { TRANSLATIONS } from './l10n';
         </form>
 
         <div
-            class="layout-padding-left-3xl layout-padding-right-3xl kbq-subheading layout-align-center-center layout-row example-filesize-formatter__result"
+            class="kbq-layout-padding-left-3xl kbq-layout-padding-right-3xl kbq-subheading kbq-layout-align-center-center kbq-layout-row example-filesize-formatter__result"
         >
             {{ bytesControl.value | kbqDataSize: precisionControl.value : unitSystemNameControl.value }}
         </div>
@@ -134,7 +134,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'example-filesize-formatter__container layout-gap-3xl layout-margin-bottom-s'
+        class: 'example-filesize-formatter__container kbq-layout-gap-3xl kbq-layout-margin-bottom-s'
     }
 })
 export class FilesizeFormatterOverviewExample {

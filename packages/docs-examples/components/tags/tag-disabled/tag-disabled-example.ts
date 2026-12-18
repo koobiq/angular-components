@@ -15,12 +15,14 @@ import { KbqTagsModule } from '@koobiq/components/tags';
     template: `
         <kbq-tag [color]="colors.ContrastFade" [disabled]="true">
             Tag
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove></i>
+            <button type="button" kbqTagRemove>
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         </kbq-tag>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class TagDisabledExample {

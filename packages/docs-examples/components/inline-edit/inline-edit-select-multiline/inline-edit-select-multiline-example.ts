@@ -67,7 +67,7 @@ const COMMENTS: string[] = [
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center'
+        class: 'kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class InlineEditSelectMultilineExample {

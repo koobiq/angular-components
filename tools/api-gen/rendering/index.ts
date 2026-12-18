@@ -112,10 +112,12 @@ export function generateApiPages(
     mkdirSync(MANIFEST_DIR, { recursive: true });
 
     for (const { moduleName, packagesApiInfo } of entryCollections) {
-        for (const { packageName, entries } of packagesApiInfo) {
+        for (const { packageName, entryPointPackage, primaryExport, entries } of packagesApiInfo) {
             const name = `${moduleName}-${packageName}`;
 
-            files[`${name}.api.ts`] = emitEntryPoint(getApiEntryPoint(entries, moduleName, packageName, entryPages));
+            files[`${name}.api.ts`] = emitEntryPoint(
+                getApiEntryPoint(entries, moduleName, packageName, entryPages, entryPointPackage, primaryExport)
+            );
             modules.set(packageName, `${name}.api`);
 
             writeFileSync(join(MANIFEST_DIR, `${name}.json`), JSON.stringify(entries, null, 4));

@@ -2,11 +2,13 @@ import type { Translations } from '@koobiq/docs-examples/i18n';
 
 /** Markdown source of the examples, keyed by example. */
 export interface ExampleTranslation {
+    sizeLabel: string;
     article: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
+        sizeLabel: 'Размер статьи',
         article: `# Основы кибербезопасности
 
 ![С подписью](https://koobiq.io/assets/images/markdown/markdown-image.png)
@@ -69,6 +71,7 @@ $ nmap -sS -O 192.168.1.1
 Постоянное улучшение кибербезопасности требует отслеживания новейших угроз, технологий и лучших практик в этой области.`
     },
     default: {
+        sizeLabel: 'Article size',
         article: `# Cybersecurity Fundamentals
 
 ![With caption text](https://koobiq.io/assets/images/markdown/markdown-image.png)

@@ -1,12 +1,12 @@
 # Triggered workflow by PR comment: /approve-snapshots
 #
-# ⚠️ This job checks out and runs PR-controlled code with a repo write token. Only comment
-# /approve-snapshots after reviewing the PR's contents — the author_association check below
-# only verifies the commenter, not the safety of the code being run.
+# Snapshot generation runs PR-controlled code in an isolated read-only job (`generate_snapshots`)
+# with `persist-credentials: false`, then passes only changed PNG files via an artifact to
+# `commit_snapshots`, which holds `contents: write` and never executes PR code.
 name: E2E approve snapshots
 
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
 
 # Read-only default; the write scopes this workflow needs are granted on the job itself, so a
@@ -24,45 +24,62 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read # for the compare API
-      pull-requests: write # for thollander/actions-comment-pull-request to comment on PRs
+      pull-requests: write # for the PR status comment
     outputs:
-      head_ref: ${{ steps.comment-branch.outputs.head_ref }}
-      behind_by: ${{ steps.compare.outputs.behind_by }}
+      head_ref: ${{ steps.check.outputs.head_ref }}
+      commit_sha: ${{ steps.check.outputs.commit_sha }}
     steps:
-      - uses: xt0rted/pull-request-comment-branch@e8b8daa837e8ea7331c0003c9c316a64c6d8b0b1 # v3.0.0
-        id: comment-branch
-      # The base branch by name rather than the action's base_sha, which is the base as of the last push to the
-      # pull request, not its current tip. Through the environment, since the pull request names its branch.
-      - id: compare
-        run: |
-          behind_by=$(gh api "repos/$REPOSITORY/compare/$BASE_REF...$HEAD_SHA" --jq .behind_by)
-          echo "behind_by=$behind_by" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          BASE_REF: ${{ steps.comment-branch.outputs.base_ref }}
-          HEAD_SHA: ${{ steps.comment-branch.outputs.head_sha }}
-      - uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        if: ${{ steps.compare.outputs.behind_by != '0' }}
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        id: check
         with:
-          message: |
-            ⚠️ The branch is ${{ steps.compare.outputs.behind_by }} commit(s) behind `${{ steps.comment-branch.outputs.base_ref }}`. Rebase it, then comment `/approve-snapshots` again: the E2E run compares the screenshots on the merge with `${{ steps.comment-branch.outputs.base_ref }}`, so baselines rendered from the branch as it stands would fail it.
+          script: |
+            // Ignore quoted commands and mentions before making any API calls.
+            if (context.payload.comment.body.trim() !== '/approve-snapshots') return;
 
-  approve_snapshots:
+            const { number } = context.issue;
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            const comment = (body) => github.rest.issues.createComment({ ...context.repo, issue_number: number, body });
+
+            // A fork can have a branch with the same name as a branch in this repository.
+            if (pr.head.repo?.id !== context.payload.repository.id) {
+                await comment('⚠️ Snapshot updates are only available for branches in this repository.');
+                return;
+            }
+
+            // Compare against the current base branch tip, not its SHA at the last PR push.
+            const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+                ...context.repo,
+                basehead: `${pr.base.ref}...${pr.head.sha}`,
+                per_page: 1
+            });
+
+            if (comparison.behind_by) {
+                await comment(
+                    `⚠️ The branch is ${comparison.behind_by} commit(s) behind \`${pr.base.ref}\`. ` +
+                    'Rebase it, then comment `/approve-snapshots` again.'
+                );
+                return;
+            }
+
+            core.setOutput('head_ref', pr.head.ref);
+            core.setOutput('commit_sha', pr.head.sha);
+            const run = `${context.serverUrl}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`;
+            await comment(`🔄 [Updating](${run}) snapshots.`);
+
+  generate_snapshots:
     needs: check_base
-    if: ${{ needs.check_base.outputs.behind_by == '0' }}
+    if: ${{ needs.check_base.outputs.commit_sha != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: write # for stefanzweifel/git-auto-commit-action to push changes
-      pull-requests: write # for thollander/actions-comment-pull-request to comment on PRs
+      contents: read
+    outputs:
+      has_changes: ${{ steps.collect-snapshots.outputs.has_changes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.check_base.outputs.head_ref }}
-      - uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        with:
-          message: 🔄 [Updating](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) snapshots.
+          ref: ${{ needs.check_base.outputs.commit_sha }}
+          persist-credentials: false
       # Regenerated in the same container that e2e.yml compares against. Doing it on the bare
       # runner instead would mean the baselines are written by one renderer and checked by another,
       # and this workflow would happily commit screenshots that fail the very next run.
@@ -72,10 +89,9 @@ jobs:
       - run: mkdir -p playwright-report test-results
       # npm rather than yarn: no setup-node here, so the repository's Yarn 4 release is not on
       # PATH. The container does its own install. e2e:docker:update-snapshots additionally mounts
-      # packages/components, which is how the rewritten PNGs reach the working tree for the commit
+      # packages/components, which is how the rewritten PNGs reach the working tree for the staging
       # step below.
-      - id: update-snapshots
-        run: npm run e2e:docker:update-snapshots
+      - run: npm run e2e:docker:update-snapshots
         env:
           # As in e2e.yml: the compose default is tuned for developer machines, the runner wants
           # its own core count.
@@ -84,20 +100,105 @@ jobs:
           # here reports nothing anyone acts on and costs a maintainer another /approve-snapshots
           # plus another full image build, so buy the cushion back that the 0 default removes.
           PLAYWRIGHT_RETRIES: 2
-      - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
-        id: commit-and-push
+      - id: collect-snapshots
+        run: |
+          set -euo pipefail
+          git status --porcelain --no-renames -z -uall -- ':(glob)packages/components/**/__screenshots__/*.png' > "$RUNNER_TEMP/changes"
+          changed=false
+          while IFS= read -r -d '' entry; do
+            file="${entry:3}"
+            if [ -f "$file" ] && [ ! -L "$file" ]; then
+              mkdir -p "$RUNNER_TEMP/snapshots/$(dirname "$file")"
+              cp "$file" "$RUNNER_TEMP/snapshots/$file"
+              changed=true
+            fi
+          done < "$RUNNER_TEMP/changes"
+          echo "has_changes=$changed" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.collect-snapshots.outputs.has_changes == 'true' }}
         with:
-          commit_message: 'test: updated e2e snapshots'
-          file_pattern: '**/*.png'
-      - uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        if: ${{ steps.commit-and-push.outputs.changes_detected == 'true' }}
+          name: updated-snapshots
+          path: ${{ runner.temp }}/snapshots
+          retention-days: 1
+          if-no-files-found: error
+
+  commit_snapshots:
+    needs: [check_base, generate_snapshots]
+    if: ${{ !cancelled() && needs.generate_snapshots.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # for createCommitOnBranch
+      pull-requests: write # for the final PR status comment
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.generate_snapshots.result == 'success' && needs.generate_snapshots.outputs.has_changes == 'true' }}
+        id: download
         with:
-          message: ✅ Snapshots [updated](https://github.com/${{ github.repository }}/pull/${{ github.event.issue.number }}/commits/${{ steps.commit-and-push.outputs.commit_hash }})!
-      - uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        if: ${{ steps.commit-and-push.outputs.changes_detected != 'true' }}
+          name: updated-snapshots
+          path: ${{ runner.temp }}/snapshots
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        if: ${{ steps.download.outcome == 'success' }}
+        id: commit
+        env:
+          HEAD_REF: ${{ needs.check_base.outputs.head_ref }}
+          COMMIT_SHA: ${{ needs.check_base.outputs.commit_sha }}
+          SNAPSHOTS: ${{ steps.download.outputs.download-path }}
         with:
-          message: ⚠️ No snapshot changes detected.
-      - uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        if: ${{ failure() && steps.update-snapshots.outcome == 'failure' }}
+          result-encoding: string
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const root = process.env.SNAPSHOTS;
+            const baseline = /^packages\/components\/(?:[\w-]+\/)+__screenshots__\/[\w-]+\.png$/;
+            const additions = [];
+
+            // The artifact comes from PR code. Only accept regular baseline files, never links.
+            for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
+                if (entry.isDirectory()) continue;
+
+                const file = path.join(entry.parentPath, entry.name);
+                const relative = path.relative(root, file);
+                if (!entry.isFile() || !baseline.test(relative)) {
+                    throw new Error('Unexpected snapshot path or file type');
+                }
+
+                const png = fs.readFileSync(file);
+                if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+                    throw new Error('Invalid PNG signature');
+                }
+                additions.push({ path: relative, contents: png.toString('base64') });
+            }
+
+            if (!additions.length) throw new Error('Empty snapshot artifact');
+
+            // GitHub rejects the commit if the branch moved while snapshots were being generated.
+            const { createCommitOnBranch } = await github.graphql(`
+                mutation ($input: CreateCommitOnBranchInput!) {
+                    createCommitOnBranch(input: $input) { commit { url } }
+                }
+            `, {
+                input: {
+                    branch: { repositoryNameWithOwner: process.env.GITHUB_REPOSITORY, branchName: process.env.HEAD_REF },
+                    expectedHeadOid: process.env.COMMIT_SHA,
+                    message: { headline: 'test: updated e2e snapshots' },
+                    fileChanges: { additions }
+                }
+            });
+
+            return createCommitOnBranch.commit.url;
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        if: ${{ !cancelled() }}
+        env:
+          COMMIT_URL: ${{ steps.commit.outputs.result }}
+          NO_CHANGES: ${{ needs.generate_snapshots.result == 'success' && needs.generate_snapshots.outputs.has_changes == 'false' }}
         with:
-          message: 🚨 Failed to [update](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) snapshots.
+          script: |
+            const run = `${context.serverUrl}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`;
+            let body = `🚨 Failed to [update](${run}) snapshots.`;
+            if (process.env.COMMIT_URL) {
+                body = `✅ Snapshots [updated](${process.env.COMMIT_URL})!`;
+            } else if (process.env.NO_CHANGES === 'true') {
+                body = '⚠️ No snapshot changes detected.';
+            }
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });

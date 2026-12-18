@@ -1,12 +1,12 @@
 <dev-examples />
 
-<div class="dev-sidepanel layout-column layout-padding">
+<div class="dev-sidepanel kbq-layout-column">
     <p class="kbq-headline">Sidepanel demo</p>
 
     <div class="kbq-form-horizontal margin">
         <div class="kbq-form__row">
             <label class="kbq-form__label">Position</label>
-            <kbq-form-field class="kbq-form__control flex-10">
+            <kbq-form-field class="kbq-form__control kbq-flex-10">
                 <kbq-select [(value)]="position">
                     <kbq-option value="right">Right</kbq-option>
                     <kbq-option value="left">Left</kbq-option>
@@ -15,7 +15,7 @@
                 </kbq-select>
             </kbq-form-field>
 
-            <kbq-form-field class="kbq-form__control flex-10">
+            <kbq-form-field class="kbq-form__control kbq-flex-10">
                 <kbq-select [(value)]="size">
                     <kbq-option value="small">Small</kbq-option>
                     <kbq-option value="medium">Medium</kbq-option>
@@ -23,18 +23,18 @@
                 </kbq-select>
             </kbq-form-field>
 
-            <div class="layout-row kbq-form__control layout-align-center-center flex-10">
+            <div class="kbq-layout-row kbq-form__control kbq-layout-align-center-center kbq-flex-10">
                 <kbq-toggle [(ngModel)]="modalState">Modal: {{ modalState.toString() }}</kbq-toggle>
             </div>
         </div>
     </div>
 
-    <div class="layout-row"></div>
+    <div class="kbq-layout-row"></div>
 
     <br />
     <br />
 
-    <div class="layout-row">
+    <div class="kbq-layout-row">
         <button kbq-button (click)="openComponentSidepanel()">
             <span>Open component sidepanel</span>
         </button>
@@ -61,7 +61,7 @@
             Sidepanel Template Content Sidepanel Template Content Sidepanel Template Content
         </kbq-sidepanel-header>
 
-        <kbq-sidepanel-body class="layout-padding">
+        <kbq-sidepanel-body>
             <div class="kbq-subheading">Sidepanel Template Body</div>
 
             @for (item of array; track $index) {

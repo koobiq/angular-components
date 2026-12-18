@@ -48,7 +48,7 @@
         margin-top: var(--kbq-size-3xl);
     }
 
-    & .kbq-markdown__table + .docs-header-link,
+    & .kbq-markdown__table-scroll + .docs-header-link,
     & .kbq-markdown__ul + .docs-header-link,
     & .kbq-markdown__p + .docs-header-link {
         margin-top: var(--kbq-size-xxl);

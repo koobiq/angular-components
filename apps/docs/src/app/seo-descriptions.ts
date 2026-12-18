@@ -16,8 +16,8 @@ export const DOCS_SEO_DESCRIPTIONS = {
         "ru": "AG grid предназначен для работы с большими таблицами. Компонент поддерживает сортировку, виртуальную прокрутку, изменение ширины и порядка колонок. Основан на библиотеке ag-grid-angular."
     },
     "ai-agents": {
-        "en": "AI coding agents, such as Claude Code, Codex, Cursor or GitHub Copilot, build better UI with Koobiq when they read its documentation instead of guessing. Agent Skills teach them how to work with…",
-        "ru": "ИИ-агенты для разработки, такие как Claude Code, Codex, Cursor или GitHub Copilot, лучше строят интерфейсы на Koobiq, когда читают его документацию, а не угадывают. Навыки (Agent Skills) учат их…"
+        "en": "Koobiq provides tools for building user interfaces with AI coding agents. Agent Skills help agents set up and upgrade the library, choose components and use them. The MCP server provides access to…",
+        "ru": "Koobiq предоставляет инструменты для разработки интерфейсов с помощью ИИ-агентов. Навыки (Agent Skills) помогают подключать и обновлять библиотеку, выбирать компоненты и работать с ними. MCP-сервер…"
     },
     "alert": {
         "en": "Shows important information on a page. Can contain a hint, signal a status change, or indicate a problem.",
@@ -66,6 +66,10 @@ export const DOCS_SEO_DESCRIPTIONS = {
     "code-block": {
         "en": "<kbq-code-block> is a component that displays reformatted text content with syntax highlighting.",
         "ru": "<kbq-code-block> - компонент который показывает переформатированный текстовый контент и подсвечивает синтаксис."
+    },
+    "code-style": {
+        "en": "Component code, Angular templates and stylesheets follow a common set of coding conventions. The Prettier, ESLint and Stylelint configurations define those conventions.",
+        "ru": "Для кода компонентов, шаблонов Angular и стилей действуют единые правила оформления. Эти правила записаны в конфигурациях Prettier, ESLint и Stylelint."
     },
     "content-panel": {
         "en": "KbqContentPanel - a slide-out side panel that shifts adjacent content. Often used to implement a quick preview mode for entities from a table.",
@@ -164,8 +168,8 @@ export const DOCS_SEO_DESCRIPTIONS = {
         "ru": "В этом руководстве описана настройка Angular-проекта для использования @koobiq/components."
     },
     "layout-flex": {
-        "en": "Layout flex provides Koobiq CSS classes for arranging, aligning, and ordering elements in flex containers.",
-        "ru": "Layout flex — набор CSS-классов Koobiq для компоновки, выравнивания и упорядочивания элементов во flex-контейнерах."
+        "en": "Layout utilities arrange elements in flex rows or columns and set spacing with design tokens.",
+        "ru": "Утилиты раскладки располагают элементы в строку или столбец и задают отступы через токены дизайн-системы."
     },
     "link": {
         "en": "KbqLink is a link that takes the user to another page, a document, or an external site.",
@@ -185,7 +189,7 @@ export const DOCS_SEO_DESCRIPTIONS = {
     },
     "markdown": {
         "en": "KbqMarkdown - component that allows converting text written in Markdown markup language into HTML.",
-        "ru": "KbqMarkdown - компонент, который позволяет преобразовывать текст, написанный на языке разметки Markdown, в HTML."
+        "ru": "KbqMarkdown преобразует текст с разметкой Markdown в HTML. Компонент подходит для статей, инструкций и справки в приложении."
     },
     "migration": {
         "en": "New versions include improvements but also contain breaking changes; they must be applied step by step.",
@@ -262,6 +266,10 @@ export const DOCS_SEO_DESCRIPTIONS = {
     "skeleton": {
         "en": "A skeleton is a temporary placeholder that previews the approximate shape of content while it loads. Use one when you know where the elements will appear.",
         "ru": "Скелетон — временная заглушка, которая показывает примерную форму содержимого при загрузке. Подходит, если заранее известно расположение элементов."
+    },
+    "slider": {
+        "en": "A slider selects a numeric value or range. It suits approximate adjustments with immediate visual feedback. A numeric input can accompany the slider when an exact value matters.",
+        "ru": "Слайдер позволяет выбирать числовое значение или диапазон, перемещая бегунки по шкале. Для точного ввода слайдер можно дополнить числовым полем."
     },
     "split-button": {
         "en": "A split button combines several related actions into a single control. The primary action is immediately accessible, while additional options are hidden in a dropdown menu.",
@@ -358,5 +366,9 @@ export const DOCS_SEO_DESCRIPTIONS = {
     "versioning": {
         "en": "Our releases follow the versioning described in the Semver spec.",
         "ru": "Для наших релизов мы придерживаемся версионирования основанного на Semver spec."
+    },
+    "visual": {
+        "en": "kbq-visual shows a library picture for the current theme.",
+        "ru": "kbq-visual показывает картинку из библиотеки под текущую тему."
     }
 } as const;

@@ -41,7 +41,7 @@ import { buildFileTree, DATA_OBJECT, type FileFlatNode, type FileNode } from '..
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class TreeSelectIconExample {

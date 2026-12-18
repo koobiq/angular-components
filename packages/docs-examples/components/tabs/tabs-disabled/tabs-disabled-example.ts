@@ -10,7 +10,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'tabs-disabled-example',
     imports: [KbqTabsModule],
     template: `
-        <kbq-tab-group class="layout-margin-bottom-m">
+        <kbq-tab-group class="kbq-layout-margin-bottom-m">
             <kbq-tab [label]="t().bruteforce" />
             <kbq-tab disabled [label]="t().complexAttack" />
             <kbq-tab disabled [label]="t().ddos" />

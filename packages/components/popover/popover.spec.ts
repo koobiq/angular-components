@@ -1881,6 +1881,47 @@ describe('KbqPopover', () => {
 
             expect(overlayContainerElement.textContent).toContain('TOOLTIP');
         });
+
+        it('should not show the tooltip on re-hover while the popover is still open', async () => {
+            vi.useFakeTimers();
+
+            await showTooltip();
+
+            expect(overlayContainerElement.textContent).toContain('TOOLTIP');
+
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            tooltipFixture.detectChanges();
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+            expect(overlayContainerElement.textContent).not.toContain('TOOLTIP');
+
+            dispatchMouseEvent(trigger, 'mouseleave', 100, 100);
+            await runDueTimers();
+            tooltipFixture.detectChanges();
+
+            await showTooltip();
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+            expect(overlayContainerElement.textContent).not.toContain('TOOLTIP');
+        });
+
+        it('should show the tooltip on hover while the popover is open when kbqTooltipHideOnSiblingPopup is false', async () => {
+            vi.useFakeTimers();
+
+            tooltipFixture.componentInstance.hideOnSiblingPopup = false;
+            tooltipFixture.detectChanges();
+
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            tooltipFixture.detectChanges();
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+
+            await showTooltip();
+
+            expect(overlayContainerElement.textContent).toContain('TOOLTIP');
+        });
     });
 
     describe('kbqRelativeToPointer', () => {
@@ -3114,13 +3155,22 @@ class PopoverFallbacks {
     selector: 'popover-with-tooltip',
     imports: [KbqPopoverModule, KbqToolTipModule],
     template: `
-        <button #trigger kbqPopover kbqPopoverHasCloseButton kbqPopoverContent="POPOVER" kbqTooltip="TOOLTIP">
+        <button
+            #trigger
+            kbqPopover
+            kbqPopoverHasCloseButton
+            kbqPopoverContent="POPOVER"
+            kbqTooltip="TOOLTIP"
+            [kbqTooltipHideOnSiblingPopup]="hideOnSiblingPopup"
+        >
             Button
         </button>
     `
 })
 class PopoverWithTooltip {
     readonly trigger = viewChild.required<ElementRef>('trigger');
+
+    hideOnSiblingPopup = true;
 }
 
 @Component({

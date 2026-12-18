@@ -29,7 +29,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-row layout-align-center-center layout-padding-l'
+        class: 'kbq-layout-row kbq-layout-align-center-center kbq-layout-padding-l'
     }
 })
 export class FlagLanguageExample {

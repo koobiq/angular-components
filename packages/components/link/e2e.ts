@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import type { KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLink, KbqLinkPrefix, KbqLinkSuffix, type KbqLinkUnderline } from '@koobiq/components/link';
@@ -452,3 +452,21 @@ export class E2eLinkTrailingIconWrap {
     }
 })
 export class E2eLinkCaptionWrap {}
+
+/** A link action on a native button: KbqLink must not add a second click. */
+@Component({
+    selector: 'e2e-link-button-action',
+    imports: [KbqLink],
+    template: `
+        <a href="#next">Next</a>
+        <button kbqLink type="button" (click)="clicks.update((count) => count + 1)">Scan report</button>
+        <span data-testid="e2eLinkButtonClicks">{{ clicks() }}</span>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eLinkButtonAction'
+    }
+})
+export class E2eLinkButtonAction {
+    readonly clicks = signal(0);
+}

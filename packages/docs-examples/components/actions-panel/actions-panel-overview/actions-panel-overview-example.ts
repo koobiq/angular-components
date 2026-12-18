@@ -26,7 +26,7 @@ import { TRANSLATIONS } from './l10n';
             <button
                 color="contrast"
                 kbq-button
-                class="layout-margin-left-xxs"
+                class="kbq-layout-margin-left-xxs"
                 type="button"
                 (click)="action('Action2')"
             >
@@ -35,7 +35,7 @@ import { TRANSLATIONS } from './l10n';
             <button
                 color="contrast"
                 kbq-button
-                class="layout-margin-left-xxs"
+                class="kbq-layout-margin-left-xxs"
                 type="button"
                 (click)="action('Action3')"
             >

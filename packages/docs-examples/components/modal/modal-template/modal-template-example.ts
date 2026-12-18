@@ -28,7 +28,7 @@ import { TRANSLATIONS } from './l10n';
         <ng-template #content>
             {{ t().dosText }}
 
-            <kbq-split-button class="layout-margin-top-m">
+            <kbq-split-button class="kbq-layout-margin-top-m">
                 <button kbq-button type="button" (click)="createModal(title, content, footer)">Open next modal</button>
                 <button kbq-button type="button" [attr.aria-label]="t().moreOptions" [kbqDropdownTriggerFor]="dropdown">
                     <i kbq-icon="kbq-chevron-down-s_16"></i>
@@ -49,13 +49,13 @@ import { TRANSLATIONS } from './l10n';
         </ng-template>
 
         <ng-template #footer>
-            <div class="layout-row flex-grow layout-align-space-between">
+            <div class="kbq-layout-row kbq-flex-grow kbq-layout-align-space-between">
                 <button kbq-button type="button" (click)="destroyModal()">Add. action</button>
 
                 <div>
                     <button
                         type="button"
-                        class="layout-margin-right-m"
+                        class="kbq-layout-margin-right-m"
                         kbq-button
                         kbq-modal-main-action
                         color="contrast"

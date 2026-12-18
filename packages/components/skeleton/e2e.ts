@@ -247,10 +247,15 @@ export class E2eSkeletonStates {}
             data-testid="form-field-horizontal"
             horizontal
             hint
-            labelClass="flex-30"
-            contentClass="flex-70"
+            labelClass="kbq-flex-30"
+            contentClass="kbq-flex-70"
         />
-        <kbq-form-field data-testid="real-form-field-horizontal" horizontal labelClass="flex-30" contentClass="flex-70">
+        <kbq-form-field
+            data-testid="real-form-field-horizontal"
+            horizontal
+            labelClass="kbq-flex-30"
+            contentClass="kbq-flex-70"
+        >
             <kbq-label>Label</kbq-label>
             <input kbqInput />
             <kbq-hint>Hint</kbq-hint>
@@ -487,7 +492,7 @@ export class E2eSkeletonComponentPresets {
         <kbq-skeleton-table [rows]="2" />
         <kbq-skeleton-table selectable [pinnedColumns]="1" [rows]="2" />
         <kbq-skeleton-form-field hint />
-        <kbq-skeleton-form-field horizontal hint labelClass="flex-30" contentClass="flex-70" />
+        <kbq-skeleton-form-field horizontal hint labelClass="kbq-flex-30" contentClass="kbq-flex-70" />
         <kbq-skeleton-form-field control="textarea" />
         <kbq-skeleton-accordion [rows]="2" />
         <kbq-skeleton-checkable hint />

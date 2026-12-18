@@ -1,4 +1,7 @@
-<ng-template>
+<ng-template #projectedContent><ng-content /></ng-template>
+<ng-template #footerContent><ng-content select="[kbqDropdownFooter], kbq-dropdown-footer" /></ng-template>
+
+<ng-template #panelTemplate>
     <div
         kbqScrollbarViewport
         tabindex="-1"
@@ -11,9 +14,9 @@
     >
         <!-- Scoped to the options content: a click on a footer control must not close the panel. -->
         <div class="kbq-dropdown__content" (click)="close()">
-            <ng-content />
+            <ng-container [ngTemplateOutlet]="projectedContent" />
         </div>
-        <ng-content select="[kbqDropdownFooter], kbq-dropdown-footer" />
+        <ng-container [ngTemplateOutlet]="footerContent" />
     </div>
 </ng-template>
 

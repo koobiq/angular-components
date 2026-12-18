@@ -13,7 +13,7 @@ import { DocsLiveExampleViewerComponent } from 'src/app/components/live-example-
     templateUrl: './alert.en.page.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    host: { class: 'docs-page kbq-markdown' }
+    host: { class: 'docs-page kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited' }
 })
 export default class DocsAlertOverviewEnPage {
     protected readonly codeBlocks = [
@@ -42,7 +42,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     templateUrl: './alert.ru.page.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    host: { class: 'docs-page kbq-markdown' }
+    host: { class: 'docs-page kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited' }
 })
 export default class DocsAlertOverviewRuPage {
 }

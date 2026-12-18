@@ -12,7 +12,7 @@ import { KbqTopBarModule } from '@koobiq/components/top-bar';
     imports: [KbqTopBarModule, CdkScrollable, KbqOverflowShadowContainer, KbqOverlayLayer, KbqSelectModule],
     template: `
         <kbq-top-bar [withShadow]="scroller.overflow().top">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                 <span class="kbq-truncate-line" kbqTopBarTitle>Page Title</span>
             </div>
 
@@ -21,7 +21,7 @@ import { KbqTopBarModule } from '@koobiq/components/top-bar';
 
         <div
             #scroller="kbqOverflowShadowContainer"
-            class="example-text-container layout-padding-left-xxl"
+            class="example-text-container kbq-layout-padding-left-xxl"
             cdk-scrollable
             kbqOverflowShadowContainer
             kbqOverlayLayer

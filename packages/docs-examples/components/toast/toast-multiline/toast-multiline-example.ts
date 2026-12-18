@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <ng-template #toastAction let-toast>
-            <a kbqLink pseudo (click)="toast.close()">{{ t().refresh }}</a>
+            <button kbqLink type="button" (click)="toast.close()">{{ t().refresh }}</button>
         </ng-template>
 
         <div class="demo-block">

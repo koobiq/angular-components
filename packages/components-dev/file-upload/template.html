@@ -1,4 +1,4 @@
-<e2e-file-upload-state-and-style class="layout-margin-top-l layout-margin-bottom-l layout-column" />
+<e2e-file-upload-state-and-style class="kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column" />
 
 <e2e-file-upload-dropzone />
 
@@ -9,26 +9,26 @@
     Indeterminate Loading imitation for single and multiple
 </button>
 
-<button kbq-button class="layout-margin-bottom-l" (click)="checkValidation()">Call validation from outside</button>
+<button kbq-button class="kbq-layout-margin-bottom-l" (click)="checkValidation()">Call validation from outside</button>
 
-<dev-locale-selector class="layout-margin-bottom-l" />
-<hr class="layout-margin-bottom-l" />
-<dev-examples class="layout-margin-bottom-l" />
+<dev-locale-selector class="kbq-layout-margin-bottom-l" />
+<hr class="kbq-layout-margin-bottom-l" />
+<dev-examples class="kbq-layout-margin-bottom-l" />
 
-<div class="layout-row layout-align-space-between">
+<div class="kbq-layout-row kbq-layout-align-space-between">
     <div>
         <div class="dev-container">
             <div class="kbq-subheading">Single file upload with ControlValueAccessor</div>
             <br />
             <kbq-checkbox
-                class="layout-margin-bottom-s"
+                class="kbq-layout-margin-bottom-s"
                 [checked]="control.disabled"
                 (change)="control.disabled ? control.enable() : control.disable()"
             >
                 disabled
             </kbq-checkbox>
             <div class="kbq-caption_mono">file name: {{ control.value?.file?.name }}</div>
-            <kbq-file-upload class="layout-margin-bottom-s" [formControl]="control">
+            <kbq-file-upload class="kbq-layout-margin-bottom-s" [formControl]="control">
                 <i kbq-icon="kbq-file-o_16"></i>
                 <kbq-hint>Размер файла не должен быть более 5 МБ</kbq-hint>
                 @if (control.hasError('maxFileSize')) {
@@ -48,7 +48,7 @@
             <form [formGroup]="form" (ngSubmit)="onSubmit()">
                 <kbq-file-upload
                     formControlName="file-upload"
-                    class="layout-margin-bottom-s"
+                    class="kbq-layout-margin-bottom-s"
                     [disabled]="disabled"
                     [errorStateMatcher]="showOnFormSubmitErrorStateMatcher"
                     (fileChange)="$event === null ? form.reset() : null"
@@ -101,7 +101,7 @@
 
             <kbq-file-upload
                 multiple
-                class="layout-margin-bottom-s"
+                class="kbq-layout-margin-bottom-s"
                 progressMode="indeterminate"
                 (fileRemoved)="onFileRemoved($event)"
                 (filesAdded)="onFilesAddedForListWithLoadOnAdd($event)"
@@ -196,7 +196,7 @@
                 <kbq-file-upload
                     formControlName="file-upload"
                     multiple
-                    class="layout-margin-bottom-s"
+                    class="kbq-layout-margin-bottom-s"
                     progressMode="indeterminate"
                     (fileRemoved)="onFileRemoved($event)"
                     (filesAdded)="onFilesAdded($event)"

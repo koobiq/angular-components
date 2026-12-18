@@ -87,6 +87,7 @@ export const devAppRoutes: Routes = [
     { path: 'sidebar', loadComponent: () => import('../sidebar/module').then((m) => m.DevApp) },
     { path: 'sidepanel', loadComponent: () => import('../sidepanel/module').then((m) => m.DevApp) },
     { path: 'skeleton', loadComponent: () => import('../skeleton/module').then((m) => m.DevApp) },
+    { path: 'slider', loadComponent: () => import('../slider/module').then((m) => m.DevApp) },
     { path: 'split-button', loadComponent: () => import('../split-button/module').then((m) => m.DevApp) },
     { path: 'splitter', loadComponent: () => import('../splitter/module').then((m) => m.DevApp) },
     { path: 'table', loadComponent: () => import('../table/module').then((m) => m.DevApp) },
@@ -107,6 +108,7 @@ export const devAppRoutes: Routes = [
     // Shares one chunk with 'filter-bar'; see filter-bar-chunk.ts.
     { path: 'username', loadComponent: () => import('./filter-bar-chunk').then((m) => m.DevUsernameApp) },
     { path: 'validation', loadComponent: () => import('../validation/module').then((m) => m.DevApp) },
+    { path: 'visual', loadComponent: () => import('../visual/module').then((m) => m.DevApp) },
     { path: 'z-index', loadComponent: () => import('../z-index/module').then((m) => m.DevApp) }
 ];
 

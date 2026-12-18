@@ -25,6 +25,7 @@ import {
     SidepanelNormalModeExample,
     SidepanelOverlayedExample,
     SidepanelOverviewExample,
+    SidepanelResizableExample,
     SidepanelSizesExample,
     SidepanelStateSavingExample,
     SidepanelWithCustomInjectorExample,
@@ -38,6 +39,7 @@ import {
         SidepanelOverviewExample,
         SidepanelNormalModeExample,
         SidepanelOverlayedExample,
+        SidepanelResizableExample,
         SidepanelSizesExample,
         SidepanelStateSavingExample,
         SidepanelWithCustomInjectorExample,
@@ -54,6 +56,8 @@ import {
         <sidepanel-overlayed-example />
         <hr />
         <sidepanel-sizes-example />
+        <hr />
+        <sidepanel-resizable-example />
         <hr />
         <sidepanel-with-dynamic-config-update-example />
         <hr />
@@ -75,7 +79,7 @@ export class DevDocsExamples {}
             Sidepanel Component Content Sidepanel Component Content Sidepanel Component Content
         </kbq-sidepanel-header>
 
-        <kbq-sidepanel-body class="layout-padding">
+        <kbq-sidepanel-body>
             <div class="kbq-subheading">Sidepanel Component Body</div>
 
             @for (item of array; track $index) {

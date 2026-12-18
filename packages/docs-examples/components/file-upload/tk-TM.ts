@@ -13,5 +13,6 @@ export const tkTMFileUploadLocaleData: KbqMultipleFileUploadLocaleConfiguration 
     browseLink: 'saýlaň',
     browseLinkFolder: 'bukja',
     browseLinkFolderMixed: 'bukja',
-    title: 'Faýl ýükläň'
+    title: 'Faýl ýükläň',
+    remove: 'Aýyr'
 };

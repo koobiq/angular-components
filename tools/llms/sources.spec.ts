@@ -1,4 +1,5 @@
-import { createExampleResolver, resolveSiteUrl } from './sources';
+import { type DocEntry, EntryType } from '../api-gen/rendering/entities';
+import { createExampleResolver, getApiNgModuleNames, getEntryPoint, resolveSiteUrl } from './sources';
 
 describe(resolveSiteUrl.name, () => {
     it('leads a link to an item, in any locale, to its Markdown in English', () => {
@@ -52,5 +53,40 @@ describe(createExampleResolver.name, () => {
 
     it('fails on an example the catalogue does not have', () => {
         expect(() => createExampleResolver()('missing')).toThrow('Unknown example "missing"');
+    });
+});
+
+describe(getEntryPoint.name, () => {
+    it('resolves core subpackages to @koobiq/components/core and standalone packages to themselves', () => {
+        expect(getEntryPoint('date-formatter')).toBe('@koobiq/components/core');
+        expect(getEntryPoint('forms')).toBe('@koobiq/components/core');
+        expect(getEntryPoint('number-formatter')).toBe('@koobiq/components/core');
+        expect(getEntryPoint('button')).toBe('@koobiq/components/button');
+    });
+});
+
+describe(getApiNgModuleNames.name, () => {
+    const docEntry = (name: string, entryType: EntryType): DocEntry => ({ name, entryType }) as unknown as DocEntry;
+
+    it('returns declared NgModules from the manifest when present', () => {
+        expect(getApiNgModuleNames('forms', [docEntry('KbqFormsModule', EntryType.NgModule)])).toEqual([
+            'KbqFormsModule'
+        ]);
+    });
+
+    it('prefers declared NgModules over the subpackage fallback primaryExport when both exist', () => {
+        expect(getApiNgModuleNames('date-formatter', [docEntry('KbqDateFormatterModule', EntryType.NgModule)])).toEqual(
+            ['KbqDateFormatterModule']
+        );
+    });
+
+    it('falls back to the subpackage primaryExport when the manifest declares no NgModule', () => {
+        expect(getApiNgModuleNames('date-formatter', [docEntry('DateFormatter', EntryType.UndecoratedClass)])).toEqual([
+            'KbqFormattersModule'
+        ]);
+        expect(getApiNgModuleNames('number-formatter', [docEntry('KbqDecimalPipe', EntryType.Pipe)])).toEqual([
+            'KbqFormattersModule'
+        ]);
+        expect(getApiNgModuleNames('button', [docEntry('KbqButton', EntryType.Component)])).toEqual([]);
     });
 });

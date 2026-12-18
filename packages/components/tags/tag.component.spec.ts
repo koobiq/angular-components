@@ -16,7 +16,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
-import { createKeyboardEvent, dispatchFakeEvent } from '@koobiq/components/core';
+import { createKeyboardEvent, dispatchFakeEvent, dispatchKeyboardEvent } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import {
     KbqTag,
@@ -1182,6 +1182,69 @@ describe(KbqTag.name, () => {
     });
 });
 
+describe('KbqTagRemove host', () => {
+    it('should name a native button and hide only the nested icon', () => {
+        const fixture = createComponent(NativeRemoveTag);
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+        const icon = button.querySelector('i');
+
+        expect(button.getAttribute('type')).toBe('button');
+        expect(button.hasAttribute('role')).toBe(false);
+        expect(button.hasAttribute('aria-hidden')).toBe(false);
+        expect(button.getAttribute('aria-label')).toBe('Удалить');
+        expect(button.getAttribute('tabindex')).toBe('0');
+        expect(icon?.getAttribute('aria-hidden')).toBe('true');
+        expect(icon?.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('should keep the default tab stop of -1', () => {
+        const fixture = createComponent(NativeRemoveTagDefaultTab);
+
+        expect(fixture.nativeElement.querySelector('button').getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('should stop Enter and Space on a native button without synthesizing a click', () => {
+        const fixture = createComponent(NativeRemoveTag);
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+        const bubbled: string[] = [];
+        let clicks = 0;
+
+        fixture.nativeElement.addEventListener('keydown', (event: KeyboardEvent) => bubbled.push(event.key));
+        button.addEventListener('click', () => clicks++);
+
+        const enter = dispatchKeyboardEvent(button, 'keydown', ENTER, undefined, 'Enter');
+        const space = dispatchKeyboardEvent(button, 'keydown', SPACE, undefined, ' ');
+
+        expect(enter.defaultPrevented).toBe(false);
+        expect(space.defaultPrevented).toBe(false);
+        expect(bubbled).toEqual([]);
+        expect(clicks).toBe(0);
+        expect(isTagEditing(fixture.debugElement)).toBe(false);
+        expect(isTagSelected(fixture.debugElement)).toBe(false);
+    });
+
+    it('should synthesize one click on a legacy host and stop the key', () => {
+        const fixture = createComponent(LegacyRemoveTag);
+        const remove = getTagRemoveElement(fixture.debugElement);
+        const bubbled: string[] = [];
+        let clicks = 0;
+
+        fixture.nativeElement.addEventListener('keydown', (event: KeyboardEvent) => bubbled.push(event.key));
+        remove.addEventListener('click', () => clicks++);
+
+        const enter = dispatchKeyboardEvent(remove, 'keydown', ENTER, undefined, 'Enter');
+        const space = dispatchKeyboardEvent(remove, 'keydown', SPACE, undefined, ' ');
+
+        expect(enter.defaultPrevented).toBe(true);
+        expect(space.defaultPrevented).toBe(true);
+        expect(bubbled).toEqual([]);
+        expect(clicks).toBe(2);
+        expect(fixture.componentInstance.removed).toHaveBeenCalledTimes(2);
+        expect(isTagEditing(fixture.debugElement)).toBe(false);
+        expect(isTagSelected(fixture.debugElement)).toBe(false);
+    });
+});
+
 describe('Tag content slots', () => {
     it('should project explicit prefix and suffix independently of their source order', () => {
         const fixture = createComponent(TagSlotsTest);
@@ -1298,6 +1361,49 @@ class BasicTag {}
     `
 })
 class TagSlotsTest {}
+
+@Component({
+    imports: [KbqTagsModule, KbqIconModule],
+    template: `
+        <kbq-tag editable selectable (removed)="removed($event)">
+            Tag
+            <button type="button" kbqTagRemove [tabIndex]="0">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
+            <input kbqTagEditInput />
+        </kbq-tag>
+    `
+})
+class NativeRemoveTag {
+    readonly removed = vi.fn();
+}
+
+@Component({
+    imports: [KbqTagsModule, KbqIconModule],
+    template: `
+        <kbq-tag>
+            Tag
+            <button type="button" kbqTagRemove>
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
+        </kbq-tag>
+    `
+})
+class NativeRemoveTagDefaultTab {}
+
+@Component({
+    imports: [KbqTagsModule, KbqIconModule],
+    template: `
+        <kbq-tag editable selectable (removed)="removed($event)">
+            Tag
+            <i kbqTagRemove kbq-icon="kbq-xmark-s_16"></i>
+            <input kbqTagEditInput />
+        </kbq-tag>
+    `
+})
+class LegacyRemoveTag {
+    readonly removed = vi.fn();
+}
 
 @Component({
     imports: [KbqTagsModule],

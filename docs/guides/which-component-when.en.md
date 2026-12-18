@@ -157,6 +157,7 @@ it can only act on options currently rendered.
 | A status or count label in a table or a list      | `badge`       | `tag`      | Docs: tags belong inside input controls, badges stand alone |
 | A token for a value chosen in a control           | `tag`         | `badge`    | Same rule, read the other way                               |
 | A country                                         | `flag`        | `icon`     | The flag shapes and crops whatever image you pass           |
+| A library picture (empty, error, illustration)    | `visual`      | `icon`     | The catalog is light/dark `.webp` pictures, not a font icon |
 | A decorative icon with a backing, in place of art | `icon-item`   | `icon`     | The backing is what draws the eye                           |
 | A clickable icon                                  | `icon-button` | `icon`     | The button carries the hit area, states and focus ring      |
 | An internal system user                           | `username`    | plain text | The pattern fixes which attributes identify a person        |
@@ -187,6 +188,7 @@ One line each: when to reach for it. `→` names the neighbor to prefer in the c
 ### Data entry
 
 - `form-field` — the wrapper that gives a control its label, hint, error and cleaner; input, select, textarea, autocomplete, tag input, tag autocomplete, timepicker, timezone and tree select are built to sit inside it.
+- `slider` — approximate numeric adjustment or a range; `kbq-input-slider` combines it with exact numeric entry.
 - `input` — text, number and password entry with formatting, masks and validation.
 - `textarea` — multi-line text.
 - `datepicker` — a date, typed or picked from the calendar; `minDate`/`maxDate` bound the calendar, `min`/`max` on the input drive validation.
@@ -256,6 +258,7 @@ One line each: when to reach for it. `→` names the neighbor to prefer in the c
 - `dl` — term and description pairs, adaptive, horizontal or vertical, optionally with resizable columns.
 - `username` — the attributes that identify an internal system user.
 - `flag` — a country flag, shaped and cropped from the image you project or pass as `svg`.
+- `visual` — a library picture from `@koobiq/visuals` for the current color scheme.
 - `icon` — an icon from the `@koobiq/icons` font.
 - `icon-item` — an icon on a backing, where graphics should draw attention instead of an illustration.
 
@@ -290,4 +293,4 @@ Words a request is likely to use → the cluster that settles it.
 - table, grid, sort, resize columns, key-value, attributes, filters, highlight matches → Tabular and structured data
 - menu, main navigation, toolbar, breadcrumbs, tabs, sections, switch view, another app → Navigation
 - edit in place, pencil, save immediately, form, date, time, period, timezone, upload → Editing existing data
-- label, status, count, country, avatar, user, clickable icon → Labels, marks, identity
+- label, status, count, country, avatar, user, clickable icon, illustration, picture → Labels, marks, identity

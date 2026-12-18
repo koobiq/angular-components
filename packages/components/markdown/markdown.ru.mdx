@@ -1,10 +1,10 @@
-`KbqMarkdown` - компонент, который позволяет преобразовывать текст, написанный на языке разметки _Markdown_, в _HTML_.
+`KbqMarkdown` преобразует текст с разметкой Markdown в HTML. Компонент подходит для статей, инструкций и справки в приложении.
 
 <div class="kbq-callout kbq-callout_theme">
-<div class="kbq-callout__header">Обрати внимание</div>
+<div class="kbq-callout__header">Примечание.</div>
 <div class="kbq-callout__content kbq-docs-element-last-child-margin-bottom-0">
 
-Для работы компонента, необходимо наличие [`marked`](https://github.com/markedjs/marked) зависимости:
+Для работы компонента нужна библиотека [Marked](https://github.com/markedjs/marked).
 
 ```bash
 npm install marked
@@ -13,56 +13,177 @@ npm install marked
 </div>
 </div>
 
-### Заголовки
+### Размер текста
 
-<Example id="markdown-overview" />
+Параметр `size` определяет размер текста, заголовков и отступов. По умолчанию действует `size="normal"`. Этот вариант подходит для справки в боковой панели. Для длинной статьи можно выбрать `size="big"` с более крупным шрифтом и увеличенными отступами.
 
-### Абзац
+<Example id="markdown-sizes" source="markdown" />
 
-<Example id="markdown-paragraph" />
+### Адаптивность
 
-### Выделение текста
+Статья адаптируется к ширине контейнера. При `size="big"` заголовки в узкой статье становятся меньше.
 
-<Example id="markdown-selection" />
+<Example id="markdown-container" source="markdown" />
 
-### Цитата
+### Ширина статьи
 
-<Example id="markdown-quote" />
+По умолчанию статья занимает всю ширину контейнера. Чтобы в строке помещалось примерно 70–80 символов, для `max-width` можно использовать переменную `--kbq-markdown-size-max-width`.
 
-### Списки
+```html
+<kbq-markdown class="article" [markdownText]="article" />
 
-<Example id="markdown-list" />
+<style>
+    kbq-markdown.article {
+        max-width: var(--kbq-markdown-size-max-width);
+    }
+</style>
+```
 
-### Код
+### Элементы
 
-<Example id="markdown-code" />
+Поддерживается базовый синтаксис Markdown. В статью также можно добавить [подписи к изображениям](#изображение), [таблицы](#таблица) и [обозначения клавиш и их сочетаний](#клавиши-и-сочетания).
 
-### Блок кода
+#### Заголовки
 
-<Example id="markdown-code-block" />
+<Example id="markdown-overview" source="markdown" />
 
-### Горизонтальный разделитель
+#### Абзац
 
-<Example id="markdown-divider" />
+<Example id="markdown-paragraph" source="markdown" />
 
-### Ссылка
+#### Выделение текста
 
-<Example id="markdown-link" />
+<Example id="markdown-selection" source="markdown" />
 
-### Изображение
+#### Ссылка
 
-<Example id="markdown-image" />
+По умолчанию посещенные ссылки выделяются цветом. Значение `[useVisited]="false"` отключает выделение. В готовом HTML для выделения посещенных ссылок нужен класс `kbq-markdown_use-visited` у элемента с классом `kbq-markdown`.
 
-### Таблица
+<Example id="markdown-link" source="markdown" />
 
-<Example id="markdown-table" />
+#### Списки
 
-### Перенос строки
+<Example id="markdown-list" source="markdown" />
 
-Для создания переноса строки в шаблоне компонента необходимо добавить два пробела `&#32;&#32;` в конце строки.
+#### Код
 
-<Example id="markdown-line-break" />
+<Example id="markdown-code" source="markdown" />
 
-При использовании атрибута `markdownText` необходимо добавить `\n` в конце строки, предварительно включив опцию конфигурации `{ breaks: true }`.
+#### Блок кода
 
-<Example id="markdown-line-break-with-markdown-text-input" />
+<Example id="markdown-code-block" source="markdown" />
+
+##### Подсветка синтаксиса
+
+Для кода с подсветкой синтаксиса подходит [`KbqCodeBlock`](ru/components/code-block). В шаблоне его можно разместить рядом с `<kbq-markdown>`, а код и язык передать через `[files]`.
+
+<Example id="markdown-syntax-highlighting" />
+
+#### Изображение
+
+Если изображение шире статьи, компонент уменьшает его до ширины статьи. Текст, выделенный курсивом сразу под изображением, служит подписью.
+
+<Example id="markdown-image" source="markdown" />
+
+#### Цитата
+
+<Example id="markdown-quote" source="markdown" />
+
+#### Горизонтальный разделитель
+
+<Example id="markdown-divider" source="markdown" />
+
+#### Перенос строки
+
+Для переноса строки внутри абзаца или пункта списка достаточно двух пробелов или обратной косой черты (`\`) в конце строки. В HTML-шаблоне два пробела можно записать как `&#32;&#32;`.
+
+<Example id="markdown-line-break" source="markdown" />
+
+При `breaks: true` переносы строк (`\n`) сохраняются без дополнительных символов. Параметр можно задать в `providers` родительского компонента.
+
+```typescript
+import { Component } from '@angular/core';
+import { KbqMarkdown, kbqMarkdownMarkedOptionsProvider } from '@koobiq/components/markdown';
+
+@Component({
+    imports: [KbqMarkdown],
+    providers: [kbqMarkdownMarkedOptionsProvider({ breaks: true })],
+    template: `
+        <kbq-markdown [markdownText]="text" />
+    `
+})
+export class Article {
+    readonly text = 'Первая строка\nВторая строка';
+}
+```
+
+Параметры действуют и для текста в шаблоне, и для `markdownText`. Значение `async: true` не поддерживается.
+
+#### Таблица
+
+По умолчанию ширина таблицы зависит от ее содержимого.
+
+<Example id="markdown-table" source="markdown" />
+
+##### Горизонтальная прокрутка
+
+Если таблица шире статьи, горизонтальная прокрутка появляется автоматически.
+
+<Example id="markdown-table-scroll" source="markdown" />
+
+##### На всю ширину статьи
+
+Класс `kbq-markdown-table-full-width` растягивает таблицу на всю ширину контейнера.
+
+<Example id="markdown-table-full-width" source="markdown" />
+
+##### Прокрутка до краев панели
+
+Отрицательный `margin-inline` у контейнера таблицы компенсирует боковые отступы панели и расширяет область прокрутки до ее краев. Такой же по величине `padding-inline` выравнивает крайние ячейки по границам текста.
+
+<Example id="markdown-table-edge" source="markdown" />
+
+#### Клавиши и сочетания
+
+Для отображения горячих клавиш предусмотрены дополнительные стили.
+
+<Example id="markdown-hot-keys" source="markdown" />
+
+### Подготовленный HTML
+
+Если сервер или система управления контентом (CMS) возвращает статью в формате HTML, к ней можно применить статейные стили Koobiq без компонента `<kbq-markdown>`.
+
+```html
+<div class="kbq-markdown kbq-markdown_size_big">
+    <p class="kbq-markdown__p">Текст статьи</p>
+</div>
+```
+
+### Стилизация
+
+В глобальных стилях приложения можно переопределить CSS-переменные и свойства отдельных элементов.
+
+В этом примере при ширине статьи меньше 480 px уменьшается заголовок первого уровня. Для запроса `@container` используется именованный контейнер `kbq-markdown`, который компонент создаёт при `size="big"`.
+
+```html
+<kbq-markdown class="article" size="big" [markdownText]="article" />
+```
+
+```css
+.article.kbq-markdown {
+    --kbq-markdown-h1-font-size: 32px;
+    --kbq-markdown-h1-line-height: 40px;
+}
+
+.article.kbq-markdown .kbq-markdown__blockquote {
+    padding: 16px 24px;
+    border-left-width: 2px;
+}
+
+@container kbq-markdown (width < 480px) {
+    .article .kbq-markdown__h1 {
+        --kbq-markdown-h1-font-size: 22px;
+        --kbq-markdown-h1-line-height: 28px;
+    }
+}
+```

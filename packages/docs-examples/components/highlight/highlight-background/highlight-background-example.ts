@@ -8,7 +8,10 @@ import { KbqHighlightBackgroundPipe } from '@koobiq/components/core';
     selector: 'highlight-background-example',
     imports: [KbqHighlightBackgroundPipe],
     template: `
-        <div class="kbq-headline layout-margin-bottom-s" [innerHTML]="title | kbqHighlightBackground: keyword"></div>
+        <div
+            class="kbq-headline kbq-layout-margin-bottom-s"
+            [innerHTML]="title | kbqHighlightBackground: keyword"
+        ></div>
         <div class="kbq-text-normal" [innerHTML]="content | kbqHighlightBackground: keyword"></div>
     `,
     styles: `

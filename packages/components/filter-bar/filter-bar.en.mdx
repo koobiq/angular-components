@@ -57,6 +57,13 @@ Filtering still uses only `name`. Tree templates highlight matches themselves, t
 
 By default the `tree-select` and `multi-tree-select` pipes open the dropdown with every branch expanded. Pass `defaultExpanded: false` in the pipe template to open it collapsed instead: only the ancestors of the selected node(s) are expanded, so the current selection stays visible. Searching still expands the parent branches of the matches temporarily and restores the collapsed state once the query is cleared. The option is ignored by other pipe types.
 
+### Counting the selection
+
+By default a `multi-tree-select` pipe counts every selected node in the trigger badge, branches and leaves together. Set `selectionCount` on the pipe or on its pipe template to count a subset. A value on the pipe wins when both are set. The selected nodes and the pipe value stay the same. Disabled nodes, locked ones included, are left out of either count. A node that counts as 0 is left off the trigger: one locked node shows no name, where it would show its name without the option. Other pipe types ignore the option.
+
+- `leaves` counts each selected leaf and does not add its parent branch. A shop selected with both of its products counts as 2.
+- `branches` counts a branch whose every enabled leaf is selected as one item. A folder selected with both of its files counts as 1. A partly selected branch counts each fully selected nested branch as one item and counts the remaining selected leaves: one fully selected branch of two leaves plus one leaf of another branch counts as 2. A branch selected on its own, with none of its leaves selected, counts as 1 and keeps its name. An empty branch counts as nothing.
+
 ### Date and time limits
 
 The `date` and `datetime` pipe templates accept optional limits for the custom period. `minDateTime` and `maxDateTime` bound the selectable range — the `datetime` pipe uses the full instant (date and time), the `date` pipe only the day. `minInterval` and `maxInterval` constrain the length of the selected period (`end − start`) as a duration-like object (e.g. `{ days: 3 }`, `{ hours: 1 }`); a period outside these bounds shows an error and disables Apply, with the limit formatted for the current locale. All four are ignored by other pipe types.

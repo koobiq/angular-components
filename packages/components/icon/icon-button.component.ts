@@ -27,10 +27,12 @@ export type KbqIconButtonSize = 'compact' | 'normal';
 const NATIVELY_ACTIVATED_NODES = ['BUTTON', 'INPUT'];
 
 /**
- * An icon that acts as a button. Applied to a native `<button>` it only adds the styling; applied to any
- * other element — `<i>` is what the library itself mostly uses — it also supplies the semantics the
- * element does not have: `role="button"` and `aria-disabled`. It does not synthesize Enter/Space
- * activation itself — attach a `(keydown.enter)`/`(keydown.space)` listener where it is used.
+ * An icon that acts as a button. Put it on `<button type="button">`: the browser activates that button
+ * from click, Enter and Space, and the directive only adds the styling.
+ *
+ * A legacy host that is not a button — older templates use `<i>` — still receives `role="button"` and
+ * `aria-disabled`. The directive does not synthesize Enter/Space on that host. Until the template moves
+ * to a `<button>`, bind `(keydown.enter)` and `(keydown.space)` next to `(click)`.
  *
  * It has no text of its own, so give it an `aria-label` (or an `aria-labelledby`); in dev mode it warns
  * when it has neither.

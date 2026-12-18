@@ -9,5 +9,6 @@ export const ruRUFileUploadLocaleData: KbqMultipleFileUploadLocaleConfiguration 
     browseLink: 'выберите файлы',
     browseLinkFolder: 'выберите папку',
     browseLinkFolderMixed: 'папку',
-    title: 'Добавьте фотографии'
+    title: 'Добавьте фотографии',
+    remove: 'Удалить'
 };

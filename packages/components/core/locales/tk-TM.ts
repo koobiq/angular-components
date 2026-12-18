@@ -25,6 +25,9 @@ export const tkTMLocaleData = {
         toastRegion: 'Bildirişler',
         optionActions: 'Hereketler',
         progressBar: 'Ösüş',
+        slider: 'Baha',
+        sliderStart: 'Aşaky çäk',
+        sliderEnd: 'Ýokarky çäk',
         date: 'Sene',
         time: 'Wagt',
         search: 'Gözleg'
@@ -55,7 +58,8 @@ export const tkTMLocaleData = {
             captionTextWithFolder: 'Faýly geçiriň ýa-da {{ browseLink }} ýa-da {{ browseLinkFolderMixed }}',
             browseLink: 'saýlaň',
             browseLinkFolder: 'bukja',
-            browseLinkFolderMixed: 'bukja'
+            browseLinkFolderMixed: 'bukja',
+            remove: 'Aýyr'
         },
         multiple: {
             captionText: 'Şu ýere geçiriň ýa-da {{ browseLink }}',
@@ -66,7 +70,8 @@ export const tkTMLocaleData = {
             browseLink: 'saýlaň',
             browseLinkFolder: 'bukja',
             browseLinkFolderMixed: 'bukja',
-            title: 'Faýl ýükläň'
+            title: 'Faýl ýükläň',
+            remove: 'Aýyr'
         }
     },
     codeBlock: {

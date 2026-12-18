@@ -1,0 +1,28 @@
+`kbq-visual` показывает картинку из библиотеки под текущую тему.
+
+<Example id="visual-overview" />
+
+<div class="kbq-callout kbq-callout_theme">
+<div class="kbq-callout__header">Обрати внимание</div>
+<div class="kbq-callout__content kbq-docs-element-last-child-margin-bottom-0">
+
+Для работы компонента, необходимо наличие [`@koobiq/visuals@^12.7.0`](https://www.npmjs.com/package/@koobiq/visuals) зависимости:
+
+```bash
+npm install @koobiq/visuals@^12.7.0
+```
+
+</div>
+</div>
+
+### Размер на странице
+
+Если картинка на странице уже размера из каталога, задайте ширину в параметре `sizes`, например `80px`. Браузер не загрузит увеличенный файл, если хватает стандартного.
+
+<Example id="visual-sizes" />
+
+### Запасной шаблон
+
+Можно показать резервную картинку, если основное изображение не загрузилось.
+
+<Example id="visual-fallback" />

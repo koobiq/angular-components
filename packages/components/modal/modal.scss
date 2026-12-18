@@ -83,6 +83,10 @@
 }
 
 .kbq-modal-header {
+    // Paints the overflow shadow above the isolated scrolling body.
+    position: relative;
+    z-index: 1;
+
     display: flex;
     flex: 0 0 auto;
     align-items: center;
@@ -142,6 +146,10 @@
 
 .kbq-modal-footer,
 .kbq-confirm-footer {
+    // Paints the overflow shadow above the isolated scrolling body.
+    position: relative;
+    z-index: 1;
+
     display: flex;
     flex: 0 0 auto;
     gap: var(--kbq-modal-size-footer-content-gap-horizontal);

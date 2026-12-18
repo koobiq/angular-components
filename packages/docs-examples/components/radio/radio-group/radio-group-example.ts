@@ -12,7 +12,7 @@ import { TRANSLATIONS } from './l10n';
         KbqRadioModule
     ],
     template: `
-        <div id="radio-group-label" class="layout-margin-bottom-m kbq-form__label">{{ t().fieldLabel }}</div>
+        <div id="radio-group-label" class="kbq-layout-margin-bottom-m kbq-form__label">{{ t().fieldLabel }}</div>
         <kbq-radio-group aria-labelledby="radio-group-label">
             <kbq-radio-button value="option_1" [checked]="true">Item 1</kbq-radio-button>
 

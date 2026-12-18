@@ -25,6 +25,9 @@ export const ptBRLocaleData = {
         toastRegion: 'Notificações',
         optionActions: 'Ações',
         progressBar: 'Progresso',
+        slider: 'Valor',
+        sliderStart: 'Limite inferior',
+        sliderEnd: 'Limite superior',
         date: 'Data',
         time: 'Hora',
         search: 'Buscar'
@@ -54,7 +57,8 @@ export const ptBRLocaleData = {
             captionTextWithFolder: 'Arrastar o arquivo aqui ou {{ browseLink }} ou {{ browseLinkFolderMixed }}',
             browseLink: 'escolher',
             browseLinkFolder: 'pasta',
-            browseLinkFolderMixed: 'pasta'
+            browseLinkFolderMixed: 'pasta',
+            remove: 'Remover'
         },
         multiple: {
             captionText: 'Arrastar aqui ou {{ browseLink }}',
@@ -65,7 +69,8 @@ export const ptBRLocaleData = {
             browseLink: 'escolher',
             browseLinkFolder: 'pasta',
             browseLinkFolderMixed: 'pasta',
-            title: 'Carregar arquivos'
+            title: 'Carregar arquivos',
+            remove: 'Remover'
         }
     },
     codeBlock: {

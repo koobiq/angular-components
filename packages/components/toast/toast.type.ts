@@ -1,5 +1,5 @@
 import type { FocusOrigin } from '@angular/cdk/a11y';
-import { InjectionToken, type Provider, type TemplateRef } from '@angular/core';
+import { InjectionToken, type Injector, type Provider, type TemplateRef } from '@angular/core';
 import type { Subject } from 'rxjs';
 
 export enum KbqToastStyle {
@@ -78,6 +78,41 @@ export interface KbqToastConfig {
         /** Horizontal spacing from the left or right of the screen. */
         horizontal: number;
     };
+}
+
+/** Options for showing a toast component via `KbqToastService.showWithOptions`. */
+export interface KbqToastOptions {
+    /**
+     * Lifetime of the toast in milliseconds. Pass `0` to keep the toast on screen until it is hidden explicitly.
+     * Defaults to `KbqToastConfig.duration`.
+     */
+    duration?: number;
+
+    /**
+     * Whether to insert the toast at the top of the stack instead of the bottom.
+     * Defaults to `KbqToastConfig.onTop`.
+     */
+    onTop?: boolean;
+
+    /**
+     * Injector used to resolve dependencies of the dynamically created toast component before falling back
+     * to the toast container's injector.
+     *
+     * `KbqToastData` and `KBQ_TOAST_STACK` always resolve from the call arguments and the owning service's
+     * container and cannot be overridden by this injector.
+     *
+     * This changes dependency lookup only: it does not change the component's declaration context, imported
+     * environment providers, or `self`/`host` resolution rules, and `DestroyRef` and `ElementRef` remain
+     * tied to the toast's own view.
+     *
+     * The caller owns this injector and must keep it alive until the toast is actually destroyed, including
+     * its exit animation. The service neither destroys it nor subscribes to its lifecycle.
+     *
+     * Must belong to the same Angular application as the toast service; passing an injector from a different
+     * `ApplicationRef` throws an error.
+     * Defaults to `undefined`.
+     */
+    injector?: Injector;
 }
 
 /** Frozen so that the fallback every application shares cannot be reconfigured from a single consumer. */

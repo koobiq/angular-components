@@ -27,7 +27,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-l layout-align-center-center layout-row'
+        class: 'kbq-layout-margin-l kbq-layout-align-center-center kbq-layout-row'
     }
 })
 export class SelectWithPanelWidthAutoExample {

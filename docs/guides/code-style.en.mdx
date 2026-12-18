@@ -1,0 +1,105 @@
+Component code, Angular templates and stylesheets follow a common set of coding conventions. The Prettier, ESLint and Stylelint configurations define those conventions.
+
+The examples below are configuration excerpts. Each section links to the full file with its rules and overrides.
+
+## Prettier setup
+
+Prettier formats code. Its settings define the indentation width, preferred line length and quote style.
+
+Installation:
+
+```bash
+npm install -D prettier@3
+```
+
+Configuration: [.prettierrc.js](https://github.com/koobiq/angular-components/blob/main/.prettierrc.js).
+
+```javascript
+const config = {
+    printWidth: 120,
+    tabWidth: 4,
+    useTabs: false,
+    singleQuote: true,
+    trailingComma: 'none',
+    htmlWhitespaceSensitivity: 'ignore'
+};
+
+module.exports = config;
+```
+
+## ESLint setup
+
+ESLint checks JavaScript, TypeScript and Angular templates. Separate rules apply to unit and e2e tests.
+
+Plugins:
+
+- checks for TypeScript code: [typescript-eslint](https://www.npmjs.com/package/typescript-eslint).
+- checks for Angular components and templates: [angular-eslint](https://www.npmjs.com/package/angular-eslint).
+- import and export sorting: [eslint-plugin-simple-import-sort](https://www.npmjs.com/package/eslint-plugin-simple-import-sort).
+- duplicate imports and dependency cycles: [eslint-plugin-import-x](https://www.npmjs.com/package/eslint-plugin-import-x).
+- Prettier integration for ESLint: [eslint-plugin-prettier](https://www.npmjs.com/package/eslint-plugin-prettier).
+- checks for promise chains and error handling: [eslint-plugin-promise](https://www.npmjs.com/package/eslint-plugin-promise).
+- checks for RxJS streams and subscriptions: [eslint-plugin-rxjs-x](https://www.npmjs.com/package/eslint-plugin-rxjs-x).
+- checks for Vitest tests and assertions: [@vitest/eslint-plugin](https://www.npmjs.com/package/@vitest/eslint-plugin).
+- checks for waits and assertions in Playwright tests: [eslint-plugin-playwright](https://www.npmjs.com/package/eslint-plugin-playwright).
+
+Installation:
+
+```bash
+npm install -D eslint@10 @eslint/js@10 typescript-eslint@8 angular-eslint@21 \
+    eslint-plugin-import-x eslint-import-resolver-typescript eslint-plugin-simple-import-sort eslint-plugin-promise eslint-plugin-rxjs-x \
+    @vitest/eslint-plugin@1.6.27 eslint-plugin-playwright eslint-plugin-prettier eslint-config-prettier
+```
+
+Configuration: [eslint.config.ts](https://github.com/koobiq/angular-components/blob/main/eslint.config.ts).
+
+```typescript
+import { importsConfig } from './tools/eslint/imports';
+
+export default defineConfig(
+    {
+        files: ['**/*.{js,cjs,mjs,ts,cts,mts}'],
+        extends: [
+            eslint.configs.recommended,
+            promise.configs['flat/recommended'],
+            tseslint.configs.strict,
+            angular.configs.tsAll,
+            rxjs.configs.strict
+        ]
+        // …
+    },
+    importsConfig,
+    { files: ['**/*.html'], extends: [angular.configs.templateAll] },
+    { files: ['**/*.spec.ts'], extends: [vitest.configs.recommended] },
+    { files: ['**/*.playwright-spec.ts'], extends: [playwright.configs['flat/recommended']] },
+    { files: ['**/*.{js,cjs,mjs,ts,cts,mts,html}'], extends: [prettierRecommended] }
+);
+```
+
+## Stylelint setup
+
+Stylelint checks class names and property order in CSS and SCSS rules.
+
+Plugins:
+
+- standard rules for SCSS: [stylelint-config-standard-scss](https://www.npmjs.com/package/stylelint-config-standard-scss).
+- declaration and CSS property order: [stylelint-order](https://www.npmjs.com/package/stylelint-order).
+- Prettier integration for Stylelint: [stylelint-prettier](https://www.npmjs.com/package/stylelint-prettier).
+
+Installation:
+
+```bash
+npm install -D stylelint@18 stylelint-config-standard-scss@18 stylelint-order@8 stylelint-prettier
+```
+
+Configuration: [stylelint.config.ts](https://github.com/koobiq/angular-components/blob/main/stylelint.config.ts).
+
+```typescript
+import type { Config } from 'stylelint';
+
+const config: Config = {
+    extends: ['stylelint-config-standard-scss', './tools/stylelint/order.mts', 'stylelint-prettier/recommended']
+};
+
+export default config;
+```

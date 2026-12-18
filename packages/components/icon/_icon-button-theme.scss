@@ -9,7 +9,8 @@
     }
 
     &:active,
-    &.kbq-active {
+    &.kbq-active,
+    &.kbq-select-delegated-open:not(.kbq-disabled) {
         color: map.get($map, active);
     }
 

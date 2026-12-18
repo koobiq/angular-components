@@ -42,6 +42,11 @@ export const KBQ_FORM_FIELD_DEFAULT_OPTIONS: InjectionToken<Partial<{
 }>>;
 
 // @public
+export const KBQ_FORM_FIELD_PARENT: InjectionToken<{
+    registerFormField(field: KbqFormField): () => void;
+}>;
+
+// @public
 export const KBQ_HINT_PARENT: InjectionToken<KbqHintParentConfig>;
 
 // @public
@@ -173,6 +178,7 @@ export abstract class KbqFormFieldControl<T> {
     abstract readonly errorState: Signal<boolean>;
     abstract focus(options?: FocusOptions): void;
     abstract readonly focused: Signal<boolean>;
+    focusFromLabel?: () => void;
     abstract readonly id: Signal<string>;
     readonly isNativeLabelSupported?: boolean;
     abstract readonly ngControl: NgControl | null;

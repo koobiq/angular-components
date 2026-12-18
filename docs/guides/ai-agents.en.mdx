@@ -1,4 +1,6 @@
-AI coding agents, such as Claude Code, Codex, Cursor or GitHub Copilot, build better UI with Koobiq when they read its documentation instead of guessing. Agent Skills teach them how to work with Koobiq and where to read, the MCP server answers from the packages your project has installed, and every page of this documentation is also Markdown they can read. The skills hold no copy of the documentation: they read the site of the version your project uses, so they stay current without updates. Where the site disagrees with the typings of the version you have installed, the typings are right.
+Koobiq provides tools for building user interfaces with AI coding agents. Agent Skills help agents set up and upgrade the library, choose components and use them. The MCP server provides access to the API of installed packages, while Markdown documentation provides guides and examples.
+
+If the documentation differs from the typings of the installed version, follow the typings.
 
 ### Agent Skills
 
@@ -14,11 +16,13 @@ A skill is a folder of instructions in the open [Agent Skills](https://agentskil
 
 #### How the skills read the documentation
 
-A skill reads the version of `@koobiq/components` in your project, then the site of that version: `koobiq.io` for the latest major version, `v<major>.koobiq.io` for an older one. It downloads the files it needs with `curl` where it can run commands, because a fetch tool that summarizes pages may rewrite the code in them. When the site cannot be reached, the skill says so and works from the typings in `node_modules`.
+`koobiq-angular-setup` and `koobiq-angular` use the documentation site for your project's Angular or Koobiq version. They use `koobiq.io` for the latest major version and `v<major>.koobiq.io` for an older one. The agent downloads the files with `curl` when it can run commands, because a fetch tool that summarizes pages may rewrite the code in them. When the site cannot be reached, `koobiq-angular` works from the typings in `node_modules`.
+
+`koobiq-angular-upgrade` checks versions and peer dependencies through npm. The agent runs the migrations shipped with `@koobiq/components` via `ng update`, reviews warnings and runs the project's build and tests for the affected code. For manual steps and standalone schematics, provide a local copy of the upgrade guide from the target release. The agent reports any steps it could not verify. Use the [upgrade guide](/en/main/migration/overview) to review changes in appearance and behavior.
 
 #### Installing
 
-The [skills CLI](https://github.com/vercel-labs/skills) installs the skills into the folders of the agents you choose, such as `.claude/skills` or `.agents/skills`:
+Install the skills using the [skills CLI](https://github.com/vercel-labs/skills). During installation, select the AI agents that should have access to them.
 
 ```bash
 npx skills add koobiq/angular-components/packages/skills
@@ -30,27 +34,22 @@ Add `--skill koobiq-angular` to install only one of them. The [GitHub CLI](https
 gh skill install koobiq/angular-components angular/koobiq-angular
 ```
 
-The skills change only when the way of reading the documentation does; `npx skills update` or `gh skill update` brings them up to date. Whatever release they come from, they read the site of the version your project uses; to install the skills of a given release, add its tag: `npx skills add koobiq/angular-components/packages/skills#<version>` or `gh skill install koobiq/angular-components angular/koobiq-angular@<version>`.
+Update the skills with `npx skills update` or `gh skill update`. To install the skills of a given release, add its tag to the command `npx skills add koobiq/angular-components/packages/skills#<version>` or `gh skill install koobiq/angular-components angular/koobiq-angular@<version>`.
 
 #### Network access
 
-The skills need to reach `koobiq.io` and its subdomains. In Claude Code, allow them in `.claude/settings.json`:
+The skills may require access to external resources.
 
-```json
-{
-    "permissions": {
-        "allow": ["WebFetch(domain:koobiq.io)", "WebFetch(domain:*.koobiq.io)"]
-    }
-}
-```
+- `koobiq-angular-setup` and `koobiq-angular` use the documentation at `koobiq.io` and `v<major>.koobiq.io`.
+- `koobiq-angular-upgrade` uses the package registry configured for your project.
 
-With the sandbox on, these rules also let commands such as `curl` reach the site; without it, Claude Code asks before each `curl` the skills run unless you allow it. Codex cloud and the Copilot coding agent block the internet by default: add `koobiq.io` and the `v<major>.koobiq.io` you use to the allowlist of the Codex environment or of the agent firewall.
+Some cloud environments block internet access by default. Allow access to the package registry and the documentation sites you need. For example, to set up Koobiq 21 when a newer major is current, allow both `koobiq.io` and `v21.koobiq.io`. Check that the sandbox also allows `curl` to reach these domains.
 
 #### Using the skills
 
 An agent loads a skill on its own when the request matches the description of the skill. To make sure it does, name the skill in the request: "Use the koobiq-angular skill to add a filter bar to the table".
 
-The skills are instructions only: they run no scripts of their own and read nothing but the Koobiq site. Install them from `koobiq/angular-components`, and review what an agent changes as you would review the code of a colleague.
+Install the skills from `koobiq/angular-components`, and review what an agent changes as you would review the code of a colleague.
 
 ### MCP server
 
@@ -60,7 +59,7 @@ The MCP server `@koobiq/mcp` answers an agent from the packages your project has
 npm install -D @koobiq/mcp
 ```
 
-Then register it with the agent, for Claude Code in `.mcp.json` at the root of the project:
+Add the server to your AI agent's MCP configuration. For clients that support the `mcpServers` format, use the following configuration.
 
 ```json
 {
@@ -101,7 +100,7 @@ Give an agent the address of `llms.txt` and let it open the files it needs. The 
 
 ### Instructions for the project
 
-Agents, Claude Code included, read the instructions of a project from `AGENTS.md` at its root; a project that also has a `CLAUDE.md` includes it there with an `@AGENTS.md` line. A few lines there make an agent use Koobiq even when a request does not mention it:
+Add Koobiq guidelines to your project instructions so the AI agent can follow them even when a request does not explicitly mention the library. If your agent reads `AGENTS.md`, add the guidelines there in the project root. An agent's own instruction file may take precedence. In that case, import `AGENTS.md` from that file (for example, with `@AGENTS.md` if supported) or add the guidelines directly to it.
 
 ```markdown
 ## UI

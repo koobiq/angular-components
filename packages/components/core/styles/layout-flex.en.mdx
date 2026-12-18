@@ -1,19 +1,136 @@
-Layout flex provides Koobiq CSS classes for arranging, aligning, and ordering elements in flex containers.
+Layout utilities arrange elements in flex rows or columns and set spacing with design tokens.
 
-<Example id="layout-flex-overview" />
+### Interactive example
+
+Change the direction to see how the main and cross axes switch. Add a few items and change the wrapping mode to see how they share the available space.
+
+<Example id="layout-flex-playground" />
+
+### Setup
+
+Add the stylesheet once to the global Sass entry point of your application. Spacing classes use size tokens from the @koobiq/design-tokens package.
+
+```scss
+@use '@koobiq/components/layout-flex';
+```
+
+### Container
+
+```text
+kbq-layout-<direction>
+```
+
+| direction | Description               |
+| --------- | ------------------------- |
+| row       | Arrange items in a row    |
+| column    | Arrange items in a column |
+
+The kbq-layout class creates a flex container without explicitly setting its direction.
+
+| Class             | Description                                                      |
+| ----------------- | ---------------------------------------------------------------- |
+| kbq-layout-wrap   | Allow items to wrap                                              |
+| kbq-layout-nowrap | Keep items on a single line                                      |
+| kbq-layout-fill   | Fill the parent’s width and height and reset all margins to zero |
 
 ### Alignment
 
-<Example id="layout-flex-alignment" />
+```text
+kbq-layout-align-<main>-<cross>
+```
 
-### Behaviour modifiers
+**Main axis** (justify-content)
 
-<Example id="layout-flex-behaviour-modifiers" />
+| main          | Description                            |
+| ------------- | -------------------------------------- |
+| start         | At the start of the axis               |
+| center        | In the center                          |
+| end           | At the end of the axis                 |
+| space-between | Equal space between items              |
+| space-around  | Equal space on both sides of each item |
 
-### Offset
+**Cross axis** (align-items and align-content)
 
-<Example id="layout-flex-offsets" />
+| cross   | Description                        |
+| ------- | ---------------------------------- |
+| start   | At the start of the axis           |
+| center  | In the center                      |
+| end     | At the end of the axis             |
+| stretch | Stretch items along the cross axis |
 
-### Order
+To set only the main axis alignment, omit cross and the preceding hyphen, as in kbq-layout-align-center. The kbq-layout-align class is equivalent to kbq-layout-align-start-stretch.
 
-<Example id="layout-flex-order" />
+### Children
+
+Apply these classes to the direct children of a flex container.
+
+```text
+kbq-flex
+kbq-flex-<value>
+```
+
+The kbq-flex class sets flex: 1 so the item can take up the remaining space.
+
+| value            | flex     | Description                                  |
+| ---------------- | -------- | -------------------------------------------- |
+| auto             | 1 1 auto | Grow and shrink relative to the initial size |
+| initial, no-grow | 0 1 auto | Shrink only                                  |
+| none             | 0 0 auto | Keep the initial size                        |
+| no-shrink        | 1 0 auto | Grow only                                    |
+| grow             | 1 1 100% | Grow and shrink from a basis of 100%         |
+
+#### Size and offset
+
+```text
+kbq-flex-<n>
+kbq-flex-offset-<n>
+kbq-offset-<n>
+```
+
+| Purpose | n                      | Description                                                   |
+| ------- | ---------------------- | ------------------------------------------------------------- |
+| Size    | 0 to 100 in steps of 5 | Maximum width in a row or height in a column, as a percentage |
+| Offset  | 0 to 95 in steps of 5  | Left margin in LTR or right margin in RTL, as a percentage    |
+
+Both offset patterns are equivalent. Sizes and offsets also accept 33 and 66 for one third and two thirds, respectively.
+
+#### Order
+
+```text
+kbq-flex-order-<n>
+```
+
+Use an integer from −20 to 20 for n. For example, kbq-flex-order--1 sets the order to −1, and kbq-flex-order without a number sets it to 0. Keep the DOM in reading and keyboard order.
+
+### Spacing
+
+```text
+kbq-layout-gap-<size>
+kbq-layout-padding-<size>
+kbq-layout-margin-<size>
+```
+
+The size parameter is the suffix of a size token. Use 3xs, xxs, xs, s, m, l, xl, xxl, 3xl, 4xl, 5xl, 6xl or 7xl. For example, kbq-layout-gap-m sets the gap between items using the --kbq-size-m token.
+
+#### Side-specific padding and margin
+
+```text
+kbq-layout-padding-<side>-<size>
+kbq-layout-margin-<side>-<size>
+```
+
+| side       | Description    |
+| ---------- | -------------- |
+| top        | Top            |
+| right      | Right          |
+| bottom     | Bottom         |
+| left       | Left           |
+| horizontal | Left and right |
+| vertical   | Top and bottom |
+
+To reset the spacing on one side to zero, use top, right, bottom or left for side.
+
+```text
+kbq-layout-padding-no-<side>
+kbq-layout-margin-no-<side>
+```

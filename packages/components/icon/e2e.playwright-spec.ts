@@ -68,4 +68,27 @@ test.describe('KbqIconModule', () => {
             await expect(pane).toHaveScreenshot('04-dark.png');
         });
     });
+
+    test.describe('E2eIconButtonNativeActivation', () => {
+        test('activates once from click, Enter and Space', async ({ page }) => {
+            await page.goto('/E2eIconButtonNativeActivation');
+
+            const button = page.getByRole('button', { name: 'Add' });
+            const count = page.getByTestId('e2eIconButtonClicks');
+
+            await expect(button).toHaveAttribute('type', 'button');
+            await page.getByRole('link', { name: 'Next' }).focus();
+            await page.keyboard.press('Tab');
+            await expect(button).toBeFocused();
+
+            await page.keyboard.press('Enter');
+            await expect(count).toHaveText('1');
+
+            await page.keyboard.press('Space');
+            await expect(count).toHaveText('2');
+
+            await button.click();
+            await expect(count).toHaveText('3');
+        });
+    });
 });

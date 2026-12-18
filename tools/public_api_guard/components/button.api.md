@@ -69,7 +69,7 @@ export class KbqButton extends KbqColorDirective<KbqButtonColor> implements OnCh
     setColorFromGroup(value: KbqButtonColor | null | undefined): void;
     setDisabledFromGroup(value: boolean): void;
     setKbqStyleFromGroup(value: KbqButtonStyleInput): void;
-    // (undocumented)
+    // @deprecated (undocumented)
     protected styler: KbqButtonCssStyler;
     // (undocumented)
     get tabIndex(): number;
@@ -79,7 +79,7 @@ export class KbqButton extends KbqColorDirective<KbqButtonColor> implements OnCh
     get textElement(): ElementRef<HTMLElement>;
     updateRole(): void;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqButton, "[kbq-button]", never, { "kbqStyleInput": { "alias": "kbqStyle"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, {}, never, ["[kbqButtonPrefix]", "*", "[kbqButtonSuffix]"], true, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqButton, "[kbq-button]", never, { "kbqStyleInput": { "alias": "kbqStyle"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, {}, never, ["[kbqButtonPrefix]", "*", "[kbqButtonSuffix]"], true, [{ directive: typeof KbqButtonStyling; inputs: {}; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqButton, never>;
 }
@@ -87,7 +87,7 @@ export class KbqButton extends KbqColorDirective<KbqButtonColor> implements OnCh
 // @public
 export type KbqButtonColor = KbqEnumValues<KbqComponentColors.Theme | KbqComponentColors.ThemeFade | KbqComponentColors.Contrast | KbqComponentColors.ContrastFade>;
 
-// @public
+// @public @deprecated
 export class KbqButtonCssStyler implements AfterContentInit {
     constructor();
     get hasNoLabel(): boolean;
@@ -175,6 +175,14 @@ export enum KbqButtonStyles {
     Outline = "outline",
     // (undocumented)
     Transparent = "transparent"
+}
+
+// @public
+export class KbqButtonStyling extends KbqButtonCssStyler {
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqButtonStyling, never, never, {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqButtonStyling, never>;
 }
 
 // @public

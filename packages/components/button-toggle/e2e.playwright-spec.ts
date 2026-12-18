@@ -225,7 +225,7 @@ test.describe('KbqButtonToggleModule', () => {
              * One column of one orientation, `role` telling the exclusive rows from the `multiple` ones
              * and the first item's `aria-label` naming the state the column renders — `normal` is the
              * only one whose items carry neither a faked state class nor `disabled`. `iconOnly` drops
-             * that first item's label, which is what makes `KbqButtonCssStyler` swap its class over to
+             * that first item's label, which is what makes `KbqButton` swap its class over to
              * `.kbq-button-icon`; `default 2`/`default 3` keep their labels either way. Scrolled into
              * view because `elementFromPoint` answers `null` outside the viewport, and this harness lays
              * every state of every orientation out in one oversized table.
@@ -337,7 +337,7 @@ test.describe('KbqButtonToggleModule', () => {
                 // is the narrowest pill a group can hand a gutter to. It stays a `.kbq-button`: the
                 // second class the hit-area selectors name, `.kbq-button-icon`, is unreachable inside
                 // a toggle, because the icon is projected through the toggle's own wrapper and so is
-                // never content of the button `KbqButtonCssStyler` counts. `.kbq-button_no-label` is
+                // never content of the button `KbqButton` counts. `.kbq-button_no-label` is
                 // what marks the case here — and it lands after the icon-only layout, so the boxes
                 // below are measured once it is in place.
                 await expect(group.locator('kbq-button-toggle').first().locator('button')).toHaveClass(

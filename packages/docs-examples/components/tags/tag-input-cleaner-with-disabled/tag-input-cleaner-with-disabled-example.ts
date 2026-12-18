@@ -19,7 +19,9 @@ const lockedTags = ['Beta'];
                 @for (tag of kept(); track tag) {
                     <kbq-tag [value]="tag" [disabled]="isLocked(tag)" (removed)="removedFromKept($event)">
                         {{ tag }}
-                        <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                        <button type="button" kbqTagRemove>
+                            <i kbq-icon="kbq-xmark-s_16"></i>
+                        </button>
                     </kbq-tag>
                 }
 
@@ -40,7 +42,9 @@ const lockedTags = ['Beta'];
                 @for (tag of cleared(); track tag) {
                     <kbq-tag [value]="tag" [disabled]="isLocked(tag)" (removed)="removedFromCleared($event)">
                         {{ tag }}
-                        <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                        <button type="button" kbqTagRemove>
+                            <i kbq-icon="kbq-xmark-s_16"></i>
+                        </button>
                     </kbq-tag>
                 }
 

@@ -23,7 +23,7 @@ import { TRANSLATIONS } from './l10n';
             wrap="wrap"
         >
             @for (item of countries(); track item) {
-                <span [kbqOverflowItem]="item" [class.layout-margin-right-xs]="!$last">
+                <span [kbqOverflowItem]="item" [class.kbq-layout-margin-right-xs]="!$last">
                     <span>
                         {{ item }}
                     </span>

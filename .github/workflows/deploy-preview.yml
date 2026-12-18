@@ -18,9 +18,11 @@ jobs:
       pull-requests: write # for FirebaseExtended/action-hosting-deploy to comment on PRs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/workflows/actions/setup-node
-      - uses: ./.github/workflows/actions/build-packages
-      - uses: ./.github/workflows/actions/build-docs
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-node
+      - uses: $/.github/actions/build-packages
+      - uses: $/.github/actions/build-docs
       - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'

@@ -13,7 +13,7 @@ const I18N_ENTRY_POINT_IMPORT = '@koobiq/docs-examples/i18n';
  * seed files of an example, so that source shared between examples (e.g. a data file kept
  * as a single source of truth, or the shared i18n entry point) is picked up as part of the
  * example and included in the generated StackBlitz project so it compiles. These files are
- * kept out of the docs source viewer's tabs — see `localImportFiles` in `generate-example-module.ts`.
+ * kept out of the docs source viewer's tabs, except `l10n.ts` — see `localImportFiles` in `generate-example-module.ts`.
  *
  * Returned paths are relative to the example's own package directory, matching the format
  * already used for `templateUrl`/`styleUrls` entries, and may contain `../` segments when

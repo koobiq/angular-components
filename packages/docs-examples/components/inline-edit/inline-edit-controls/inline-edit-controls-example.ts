@@ -74,11 +74,7 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-dt class="example-multiline-text__header">{{ t().selectMultiple }}</kbq-dt>
                 <kbq-dd>
                     <kbq-inline-edit>
-                        <div
-                            kbqInlineEditViewMode
-                            class="layout-flex layout-row layout-gap-xxs"
-                            style="flex-wrap: wrap"
-                        >
+                        <div kbqInlineEditViewMode class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap">
                             @if (form.controls.selectMultiple.value?.length) {
                                 @for (badge of form.controls.selectMultiple.value; track badge) {
                                     <kbq-badge>{{ badge }}</kbq-badge>

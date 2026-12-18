@@ -32,7 +32,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-start-start'
+        class: 'kbq-layout-column kbq-layout-align-start-start'
     }
 })
 export class CheckboxIndeterminateExample {

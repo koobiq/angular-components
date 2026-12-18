@@ -352,4 +352,31 @@ describe('KbqTreeFlatDataSource', () => {
 
         expect(emissions[emissions.length - 1]).toEqual(['root', 'other']);
     });
+
+    it('should not re-run expandFlattenedNodes when viewChange emits', () => {
+        dataSource.data = buildData();
+        const expandSpy = vi.spyOn(flattener, 'expandFlattenedNodes');
+
+        dataSource.connect(collectionViewer).subscribe();
+        expandSpy.mockClear();
+
+        (collectionViewer.viewChange as BehaviorSubject<{ start: number; end: number }>).next({ start: 1, end: 5 });
+
+        expect(expandSpy).not.toHaveBeenCalled();
+    });
+
+    it('should preserve active filter results when viewChange emits', async () => {
+        const emissions: string[][] = [];
+
+        dataSource.data = buildData();
+        dataSource.connect(collectionViewer).subscribe((nodes) => emissions.push(names(nodes)));
+
+        control.applyFilter('draft');
+        await Promise.resolve();
+        expect(emissions.at(-1)).toEqual(['root', 'documents', 'draft']);
+
+        (collectionViewer.viewChange as BehaviorSubject<{ start: number; end: number }>).next({ start: 0, end: 2 });
+
+        expect(emissions.at(-1)).toEqual(['root', 'documents', 'draft']);
+    });
 });

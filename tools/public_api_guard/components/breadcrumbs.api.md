@@ -7,7 +7,6 @@
 import * as _angular_core from '@angular/core';
 import { Direction } from '@angular/cdk/bidi';
 import { InjectionToken } from '@angular/core';
-import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqDefaultSizes } from '@koobiq/components/core';
 import * as _koobiq_components_core from '@koobiq/components/core';
 import { OnChanges } from '@angular/core';
@@ -39,10 +38,11 @@ export class KbqBreadcrumbItem {
     readonly current: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly customTemplateRef: _angular_core.Signal<TemplateRef<unknown> | undefined>;
     readonly disabled: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly dropdownItemTemplate: _angular_core.InputSignal<TemplateRef<void> | undefined>;
     readonly routerLink: RouterLink | null;
     readonly text: _angular_core.InputSignal<string>;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqBreadcrumbItem, "kbq-breadcrumb-item", never, { "text": { "alias": "text"; "required": false; "isSignal": true; }; "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "current": { "alias": "current"; "required": false; "isSignal": true; }; }, {}, ["customTemplateRef"], ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqBreadcrumbItem, "kbq-breadcrumb-item", never, { "text": { "alias": "text"; "required": false; "isSignal": true; }; "disabled": { "alias": "disabled"; "required": false; "isSignal": true; }; "current": { "alias": "current"; "required": false; "isSignal": true; }; "dropdownItemTemplate": { "alias": "dropdownItemTemplate"; "required": false; "isSignal": true; }; }, {}, ["customTemplateRef"], ["*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqBreadcrumbItem, never>;
 }
@@ -62,8 +62,6 @@ export class KbqBreadcrumbs {
     // (undocumented)
     protected readonly items: _angular_core.Signal<readonly KbqBreadcrumbItem[]>;
     protected readonly itemsExcludingEdges: _angular_core.Signal<KbqBreadcrumbItem[]>;
-    // (undocumented)
-    protected readonly KbqComponentColors: typeof KbqComponentColors;
     readonly max: _angular_core.InputSignal<number | null>;
     protected readonly maxVisibleItems: _angular_core.Signal<number | null>;
     protected readonly minVisibleItems = 2;

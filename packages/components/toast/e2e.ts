@@ -7,6 +7,8 @@ import {
     DestroyRef,
     ElementRef,
     inject,
+    InjectionToken,
+    Injector,
     type TemplateRef,
     viewChild,
     ViewContainerRef
@@ -15,7 +17,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLink } from '@koobiq/components/link';
 import { KbqProgressBarModule } from '@koobiq/components/progress-bar';
-import { KbqToastComponent } from './toast.component';
+import { KbqToastCloseButton, KbqToastComponent } from './toast.component';
 import { KbqToastModule } from './toast.module';
 import { KBQ_TOAST_FACTORY, type KbqToastContainerComponent, KbqToastService } from './toast.service';
 import { KbqToastStyle } from './toast.type';
@@ -38,12 +40,12 @@ import { KbqToastStyle } from './toast.type';
             </ng-template>
 
             <ng-template #toastContentTemplate>
-                <kbq-progress-bar class="layout-margin-top-m layout-margin-bottom-m" [value]="50" />
+                <kbq-progress-bar class="kbq-layout-margin-top-m kbq-layout-margin-bottom-m" [value]="50" />
             </ng-template>
 
             <ng-template #toastActionsTemplate>
-                <a kbqLink pseudo>Кнопка 1</a>
-                <a kbqLink pseudo>Кнопка 1</a>
+                <button kbqLink type="button">Кнопка 1</button>
+                <button kbqLink type="button">Кнопка 1</button>
             </ng-template>
 
             <kbq-toast-container
@@ -171,8 +173,8 @@ export class E2eToastStates implements AfterViewInit {
         <button kbq-button data-testid="e2eShowStickyToast" (click)="show(0)">Show sticky</button>
         <button kbq-button data-testid="e2eShowLongActionsToast" (click)="showLongActions()">Show long actions</button>
         <ng-template #longActions>
-            <a kbqLink pseudo data-testid="e2eToastActionOpen">Open additional details</a>
-            <a kbqLink pseudo data-testid="e2eToastActionDismiss">Do not show this again</a>
+            <button kbqLink type="button" data-testid="e2eToastActionOpen">Open additional details</button>
+            <button kbqLink type="button" data-testid="e2eToastActionDismiss">Do not show this again</button>
         </ng-template>
         <button kbq-button data-testid="e2eOpenOverlay" (click)="openOverlay()">Open overlay</button>
         <button
@@ -290,3 +292,73 @@ export class E2eToastInteraction {
         );
     }
 }
+
+const E2E_CONSUMER_VALUE = new InjectionToken<string>('E2E_CONSUMER_VALUE');
+
+@Component({
+    selector: 'e2e-consumer-injector-toast',
+    imports: [KbqButtonModule, KbqToastCloseButton],
+    template: `
+        <div class="kbq-toast__container">
+            <div class="kbq-toast__content">
+                <div class="kbq-toast__title">{{ data.title }}</div>
+                <div class="kbq-toast__caption" data-testid="e2eConsumerToastValue">{{ consumerValue }}</div>
+                <div class="kbq-toast__actions">
+                    <button
+                        kbq-button
+                        kbq-toast-close-button
+                        type="button"
+                        data-testid="e2eConsumerToastClose"
+                        (click)="close()"
+                    >
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class ConsumerInjectorToast extends KbqToastComponent {
+    protected readonly consumerValue = inject(E2E_CONSUMER_VALUE);
+}
+
+@Component({
+    selector: 'e2e-consumer-injector-trigger',
+    imports: [KbqButtonModule],
+    template: `
+        <button kbq-button type="button" data-testid="e2eShowConsumerToast" (click)="show()">
+            Show consumer toast
+        </button>
+    `,
+    providers: [{ provide: E2E_CONSUMER_VALUE, useValue: 'Local consumer value' }],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class ConsumerInjectorTrigger {
+    private readonly toastService = inject(KbqToastService);
+    private readonly injector = inject(Injector);
+
+    protected show(): void {
+        this.toastService.showWithOptions(
+            { style: KbqToastStyle.Contrast, title: 'Consumer toast' },
+            { duration: 0, injector: this.injector }
+        );
+    }
+}
+
+@Component({
+    selector: 'e2e-toast-consumer-injector',
+    imports: [ConsumerInjectorTrigger],
+    template: `
+        <e2e-consumer-injector-trigger />
+    `,
+    providers: [
+        { provide: KBQ_TOAST_FACTORY, useValue: ConsumerInjectorToast },
+        KbqToastService
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eToastConsumerInjector'
+    }
+})
+export class E2eToastConsumerInjector {}

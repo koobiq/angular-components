@@ -11,6 +11,7 @@ import {
     inject,
     Injector,
     input,
+    isSignal,
     linkedSignal,
     signal,
     type Type,
@@ -20,7 +21,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, map, type Observable, type Subscription } from 'rxjs';
+import { catchError, forkJoin, map, type Observable, of, type Subscription } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     type KbqCodeBlockFile,
@@ -46,10 +47,14 @@ import {
 import { docsExamplePageUrl } from '../../constants/example-page';
 import { DocsDocumentLoader } from '../../services/document-loader';
 import { DocsFullscreenService } from '../../services/fullscreen';
+import { docsNormalizePath } from '../stackblitz/normalize-path';
 import { DocsStackblitzButtonComponent } from '../stackblitz/stackblitz-button';
+import { docsLocalizeExampleSource } from './localize-example-source';
 
-/** Preferred order for files of an example displayed in the viewer. */
-const preferredExampleFileOrder = ['HTML', 'TS', 'CSS', 'SCSS'];
+/** Preferred order for source tabs of an example displayed in the viewer. */
+const preferredExampleFileOrder = ['HTML', 'TS', 'l10n', 'CSS', 'SCSS'];
+
+const l10nImportFileName = 'l10n.ts';
 
 interface ExampleFileData {
     filename: string;
@@ -85,7 +90,7 @@ const isLoader = (component: Type<unknown> | DocsExampleLoader): component is Do
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        class: 'docs-live-example-viewer kbq-markdown'
+        class: 'docs-live-example-viewer kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited'
     }
 })
 export class DocsLiveExampleViewerComponent extends DocsLocaleState {
@@ -115,6 +120,9 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
      */
     readonly component = input.required<Type<unknown> | DocsExampleLoader>();
 
+    /** Shows authored Markdown only on pages that explicitly request it. */
+    readonly showMarkdownSource = input(false);
+
     /** Code to mark in the source of the example, wherever it occurs: what the section that shows it is about. */
     readonly marks = input<readonly string[]>([]);
 
@@ -127,7 +135,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     private sourceRequest?: Subscription;
     private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
 
-    /** The file, by its extension, and the lines of the source that the address names, when it names this example. */
+    /** The file, by its tab, and the lines of the source that the address names, when it names this example. */
     private readonly linkedLines = computed(
         () => {
             const params = this.queryParams();
@@ -144,21 +152,22 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         }
     );
 
-    /** Index of the source file the address names, or `-1`. */
-    private readonly linkedFileIndex = computed(() => {
-        const link = this.linkedLines();
-
-        return link ? this.sourceFiles().findIndex(({ language }) => language?.toLowerCase() === link.file) : -1;
-    });
-
     /** The source files, with the code of `marks` marked in those that have it. */
     readonly files = computed(() =>
-        this.sourceFiles().map((file) => {
+        this.codeFiles().map((file) => {
             const markedText = this.marks().filter((mark) => file.content.includes(mark));
 
             return markedText.length ? { ...file, markedText } : file;
         })
     );
+
+    /** Index of the source file the address names, or `-1`. */
+    private readonly linkedFileIndex = computed(() => {
+        const link = this.linkedLines();
+
+        return link ? this.files().findIndex((file) => this.fileKey(file) === link.file) : -1;
+    });
+
     protected readonly isSourceShown = signal(false);
     protected readonly selectedLines = computed<KbqCodeBlockLineSelection | null>(() => {
         const fileIndex = this.linkedFileIndex();
@@ -192,6 +201,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
     private readonly sourceCode = viewChild<unknown, ElementRef<HTMLElement>>('sourceCode', { read: ElementRef });
     readonly exampleElement = viewChild.required<ElementRef<HTMLElement>>('exampleElement');
+    private readonly exampleOutlet = viewChild(NgComponentOutlet);
 
     /** The lines the reader has selected last: the address that names them next does not scroll to them. */
     private sharedLines: string | null = null;
@@ -207,6 +217,29 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
     /** Set when the loader rejects, so a chunk that never arrives does not leave the reader waiting. */
     private readonly hasFailedToLoad = signal(false);
+    private readonly codeFiles = computed<KbqCodeBlockFile[]>(() => {
+        const files = this.sourceFiles();
+        const instance = this.exampleOutlet()?.componentInstance;
+
+        if (!this.showMarkdownSource() || !instance || !('markdownSource' in instance)) return files;
+
+        const source = instance.markdownSource;
+        const content = isSignal(source) ? source() : null;
+        const translations = 't' in instance && isSignal(instance.t) ? instance.t() : null;
+
+        return typeof content === 'string'
+            ? [
+                  { filename: 'MDX', language: 'markdown', content },
+                  ...files.map((file) => ({
+                      ...file,
+                      content:
+                          file.language === 'TS' && translations && typeof translations === 'object'
+                              ? docsLocalizeExampleSource(file.content, translations)
+                              : file.content
+                  }))
+              ]
+            : files;
+    });
 
     /** Data for the currently selected example: the example-page routes only accept a known example id. */
     readonly exampleData = computed(() => EXAMPLE_COMPONENTS[this.example()]!);
@@ -244,10 +277,13 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         afterNextRender(() => this.followLinkedLines());
 
         afterEveryRender(() => {
-            if (!this.scrollsToLinkedLines || !this.sourceFiles().length) return;
+            if (!this.scrollsToLinkedLines || !this.files().length) return;
 
             const selection = this.selectedLines();
             const code = this.sourceCode()?.nativeElement.querySelector('code');
+
+            // Markdown can render before the linked HTML or TypeScript file arrives.
+            if (!selection && !this.sourceFiles().length) return;
 
             // The source is initially plain text. Once rows exist, a missing range will never appear.
             if (selection && !code?.children.length) return;
@@ -294,7 +330,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         if (!selection && !this.linkedLines()) return;
 
         this.sharedLines =
-            selection && this.linkKey(this.files()[selection.fileIndex]?.language, [selection.start, selection.end]);
+            selection && this.linkKey(this.files()[selection.fileIndex], [selection.start, selection.end]);
         this.scrollsToLinkedLines = false;
         this.navigateToLines(selection);
     }
@@ -315,13 +351,14 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
                 if (!link) return;
 
                 untracked(() => {
-                    const file = this.sourceFiles()[this.linkedFileIndex()];
+                    const file = this.files()[this.linkedFileIndex()];
 
-                    if (this.linkKey(file?.language, link.lines) === shared) return;
+                    if (this.linkKey(file, link.lines) === shared) return;
 
                     this.scrollsToLinkedLines = true;
 
                     if (!this.isSourceShown()) this.toggleSourceView();
+                    else if (!this.sourceFiles().length) this.generateExampleTabs();
                 });
             },
             { injector: this.injector }
@@ -338,7 +375,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             queryParams: selection
                 ? {
                       [DOCS_CODE_EXAMPLE_PARAM]: this.linkId(),
-                      [DOCS_CODE_FILE_PARAM]: this.files()[selection.fileIndex]?.language?.toLowerCase(),
+                      [DOCS_CODE_FILE_PARAM]: this.fileKey(this.files()[selection.fileIndex]),
                       [DOCS_CODE_LINES_PARAM]: this.formatLines([selection.start, selection.end])
                   }
                 : DOCS_WITHOUT_CODE_LINES,
@@ -362,9 +399,13 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         return first === last ? `${first}` : `${first}-${last}`;
     }
 
-    /** Lines of a file, as the reader's own selection is told from a link. */
-    private linkKey(language: string | undefined, lines: DocsCodeLines): string {
-        return `${language}:${this.formatLines(lines)}`;
+    // TS and l10n both contain TypeScript. Use the tab label unless the single file has no tab.
+    private fileKey(file: KbqCodeBlockFile | undefined): string | undefined {
+        return (file?.filename || file?.language)?.toLowerCase();
+    }
+
+    private linkKey(file: KbqCodeBlockFile | undefined, lines: DocsCodeLines): string {
+        return `${this.fileKey(file)}:${this.formatLines(lines)}`;
     }
 
     protected toggleFullscreen(): Promise<void> {
@@ -427,48 +468,79 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
             });
     }
 
-    /**
-     * Initiates the fetching of all files listed in exampleData.files, processes them,
-     * and then orders them by specified languages before pushing to the 'files' array.
-     * Utilizes RxJS forkJoin to handle parallel HTTP requests.
-     */
+    /** Fetches the files for the source tabs in the viewer. */
     private generateExampleTabs() {
         const exampleData = this.exampleData();
 
         if (!exampleData || (this.sourceRequest && !this.sourceRequest.closed)) return;
 
         const docsContentPath = `docs-content/examples-source/${exampleData.packagePath}`;
+        const { localImportFiles } = exampleData;
 
-        const observables = exampleData.files.map((fileName) => {
-            const language = fileName.slice(fileName.lastIndexOf('.') + 1).toUpperCase();
-            const importPath = `${docsContentPath}/${fileName}`;
+        // Markdown examples inline the active translation in TS and can show local styles.
+        const tabImports = this.showMarkdownSource()
+            ? localImportFiles.filter((file) => file !== l10nImportFileName && !file.endsWith('/i18n/index.ts'))
+            : localImportFiles.filter((file) => file === l10nImportFileName);
+        const sourceFileNames = new Set([...exampleData.files, ...tabImports]);
+        const observables = Array.from(sourceFileNames, (fileName) => {
+            const importPath = docsNormalizePath(`${docsContentPath}/${fileName}`);
+            const file$ = this.fetchCode(importPath).pipe(map((content) => this.toExampleFileData(fileName, content)));
 
-            return this.fetchCode(importPath).pipe(
-                map((content) => ({
-                    filename: language,
-                    content: content,
-                    language
-                }))
-            );
+            // A failed l10n fetch must not blank the example's own HTML/TS/CSS tabs.
+            return fileName === l10nImportFileName
+                ? file$.pipe(catchError(() => of(this.toExampleFileData(fileName, ''))))
+                : file$;
         });
 
         this.sourceRequest = forkJoin(observables).subscribe({
             next: (results: ExampleFileData[]) => {
-                // Sorts the files according to the predefined preferredExampleFileOrder by language
                 results.sort(
                     (a, b) =>
-                        preferredExampleFileOrder.indexOf(a.language) - preferredExampleFileOrder.indexOf(b.language)
+                        preferredExampleFileOrder.indexOf(a.filename) - preferredExampleFileOrder.indexOf(b.filename)
                 );
+
                 // Assign rather than append: showing the source again for the same example would
                 // otherwise duplicate every source tab.
                 this.sourceFiles.set(this.prepareCodeFiles(results));
             },
             error: (error: unknown) => {
-                // Leave the line URL intact so opening the source again can retry the failed request.
-                this.isSourceShown.set(false);
+                // Keep authored Markdown visible. Otherwise let the reader reopen the same URL to retry.
+                if (!this.files().length) this.isSourceShown.set(false);
                 console.error('Error fetching the files', error);
             }
         });
+    }
+
+    private toExampleFileData(fileName: string, content: string): ExampleFileData {
+        if (fileName === l10nImportFileName) {
+            return { filename: 'l10n', content, language: 'typescript' };
+        }
+
+        const tabLabel = this.determineLanguage(fileName);
+
+        return { filename: tabLabel, content, language: tabLabel };
+    }
+
+    /**
+     * Determines the programming language from the file extension.
+     * @param fileName The name of the file, including its extension.
+     * @returns The uppercase string representing the programming language.
+     */
+    private determineLanguage(fileName: string): string {
+        const extension = fileName.split('.').pop();
+
+        switch (extension) {
+            case 'ts':
+                return 'TS';
+            case 'html':
+                return 'HTML';
+            case 'css':
+                return 'CSS';
+            case 'scss':
+                return 'SCSS';
+            default:
+                return 'Unknown';
+        }
     }
 
     /** Fetches the content of a file from the specified import path. */
@@ -479,7 +551,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     private prepareCodeFiles(codeFiles: ExampleFileData[]) {
         const filteredFiles = codeFiles.filter((file) => file.content);
 
-        if (filteredFiles.length === 1) {
+        if (filteredFiles.length === 1 && !this.showMarkdownSource()) {
             /* If there is only one non-empty document in the example, then show the block without tabs */
             filteredFiles[0]!.filename = '';
         }

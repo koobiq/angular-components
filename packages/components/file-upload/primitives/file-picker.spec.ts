@@ -53,6 +53,8 @@ class TestFileUploadContext {
             [for]="for"
             [onlyDirectory]="onlyDirectory"
             [describedBy]="describedBy"
+            [labelledBy]="labelledBy"
+            [required]="required"
             [invalid]="invalid"
             (fileChange)="onFileChange($event)"
         >
@@ -67,6 +69,8 @@ class TestFileLoader {
     for: string | null = null;
     onlyDirectory: boolean | null = null;
     describedBy: string | null = null;
+    labelledBy: string | null = null;
+    required = false;
     invalid = false;
     fileChangeEvent: Event | null = null;
 
@@ -334,11 +338,11 @@ describe('KbqFileLoader', () => {
             expect(inputElement.accept).toBe('.pdf');
         });
 
-        it('should prioritize context id over component for', () => {
+        it('should prioritize component for over context id', () => {
             component.for = 'component-id';
             component.contextId = 'context-id';
             fixture.detectChanges();
-            expect(inputElement.id).toBe('context-id');
+            expect(inputElement.id).toBe('component-id');
         });
 
         it('should prioritize context onlyDirectory over component onlyDirectory', () => {
@@ -401,7 +405,31 @@ describe('KbqFileLoader', () => {
             expect(inputElement.getAttribute('aria-invalid')).toBe('true');
         });
 
-        it('should omit both attributes by default', () => {
+        it('should write labelledBy onto the file input', () => {
+            const fixture = createComponent(TestFileLoader);
+
+            fixture.componentInstance.labelledBy = 'field-label';
+            fixture.detectChanges();
+
+            const inputElement = fixture.debugElement.query(By.directive(KbqFileLoader)).componentInstance.input()
+                .nativeElement as HTMLInputElement;
+
+            expect(inputElement.getAttribute('aria-labelledby')).toBe('field-label');
+        });
+
+        it('should write required onto the file input', () => {
+            const fixture = createComponent(TestFileLoader);
+
+            fixture.componentInstance.required = true;
+            fixture.detectChanges();
+
+            const inputElement = fixture.debugElement.query(By.directive(KbqFileLoader)).componentInstance.input()
+                .nativeElement as HTMLInputElement;
+
+            expect(inputElement.getAttribute('aria-required')).toBe('true');
+        });
+
+        it('should omit the description attributes by default', () => {
             const fixture = createComponent(TestFileLoader);
 
             fixture.detectChanges();
@@ -410,6 +438,8 @@ describe('KbqFileLoader', () => {
                 .nativeElement as HTMLInputElement;
 
             expect(inputElement.hasAttribute('aria-describedby')).toBe(false);
+            expect(inputElement.hasAttribute('aria-labelledby')).toBe(false);
+            expect(inputElement.hasAttribute('aria-required')).toBe(false);
             expect(inputElement.hasAttribute('aria-invalid')).toBe(false);
         });
     });

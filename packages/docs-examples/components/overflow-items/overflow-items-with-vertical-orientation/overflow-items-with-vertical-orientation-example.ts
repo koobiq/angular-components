@@ -13,7 +13,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'overflow-items-with-vertical-orientation-example',
     imports: [KbqOverflowItemsModule, KbqBadgeModule, KbqToggleModule, FormsModule],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="reverseOverflowOrder">
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="reverseOverflowOrder">
             Reverse overflow order
         </kbq-toggle>
 
@@ -25,13 +25,13 @@ import { TRANSLATIONS } from './l10n';
                 [reverseOverflowOrder]="reverseOverflowOrder()"
             >
                 @if (reverseOverflowOrder()) {
-                    <div kbqOverflowItemsResult class="layout-margin-bottom-xs">
+                    <div kbqOverflowItemsResult class="kbq-layout-margin-bottom-xs">
                         {{ t().andMore(kbqOverflowItems.hiddenItemIDs().size) }}
                     </div>
                 }
                 @for (item of items; track item.id) {
                     <kbq-badge
-                        [class.layout-margin-bottom-xs]="!$last"
+                        [class.kbq-layout-margin-bottom-xs]="!$last"
                         [kbqOverflowItem]="item.id"
                         [alwaysVisible]="item.alwaysVisible"
                         [badgeColor]="item.alwaysVisible ? badgeColor.Theme : badgeColor.FadeContrast"

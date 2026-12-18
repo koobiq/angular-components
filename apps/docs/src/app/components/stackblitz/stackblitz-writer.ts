@@ -31,6 +31,9 @@ export const DOCS_STACKBLITZ_OPTIONAL_DEPENDENCIES: Record<string, Record<string
     '@koobiq/components/markdown': {
         marked: '^17'
     },
+    '@koobiq/components/visual': {
+        '@koobiq/visuals': '^12.7.0'
+    },
     '@koobiq/components/input': {
         '@maskito/angular': '^5',
         '@maskito/kit': '^5'
@@ -77,9 +80,7 @@ export const DOCS_TEMPLATE_FILES = [
     'src/main.ts',
     'src/docs-header/docs-header.ts',
     'src/docs-header/mount.ts',
-    'src/styles.scss',
-    // Should be removed after next release (#DS-4881)
-    'src/layout.scss'
+    'src/styles.scss'
 ] as const;
 
 /**
@@ -219,8 +220,8 @@ export class DocsStackblitzWriter {
         }
 
         // `localImportFiles` covers source shared with other examples via relative imports
-        // (e.g. a data file kept as a single source of truth). It's not shown as a tab of
-        // its own in the docs source viewer, but StackBlitz still needs it to compile.
+        // (e.g. a data file kept as a single source of truth). Other than `l10n.ts`, these
+        // files are not shown as a tab in the docs source viewer; StackBlitz still needs them.
         for (const relativeFilePath of [...data.exampleFiles, ...data.localImportFiles]) {
             // Note: Since we join with paths from the example data, we normalize
             // the final target path. This is necessary because StackBlitz does

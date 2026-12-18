@@ -1,0 +1,21 @@
+.example-markdown-table-edge {
+    --example-article-padding: 24px;
+
+    padding: var(--example-article-padding);
+    background-color: var(--kbq-background-contrast-less);
+    border-radius: var(--kbq-size-border-radius);
+}
+
+.example-markdown-table-edge > .kbq-markdown {
+    overflow: visible;
+}
+
+.example-markdown-table-edge .kbq-markdown__table-scroll {
+    max-width: none;
+    margin-inline: calc(-1 * var(--example-article-padding));
+    padding-inline: var(--example-article-padding);
+}
+
+.example-markdown-table-edge .kbq-markdown__table {
+    white-space: nowrap;
+}

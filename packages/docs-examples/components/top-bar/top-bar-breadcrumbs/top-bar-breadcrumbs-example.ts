@@ -33,11 +33,11 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <kbq-top-bar>
-            <div class="layout-align-center-center" kbqTopBarContainer placement="start">
-                <div class="layout-row layout-margin-right-m flex-none">
+            <div class="kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-margin-right-m kbq-flex-none">
                     <img alt="example icon" ngSrc="https://koobiq.io/assets/example-icon.svg" width="24" height="24" />
                 </div>
-                <nav class="flex" kbq-breadcrumbs size="big">
+                <nav class="kbq-flex" kbq-breadcrumbs size="big">
                     <kbq-breadcrumb-item routerLink="./dashboards" [text]="t().dashboards" />
                     <kbq-breadcrumb-item text="MEIS Dashboard" routerLink="./dashboards/dashboard123" />
                 </nav>

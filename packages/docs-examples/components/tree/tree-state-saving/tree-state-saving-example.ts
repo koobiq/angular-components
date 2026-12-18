@@ -71,7 +71,7 @@ export const DATA_OBJECT = {
         KbqButtonModule
     ],
     template: `
-        <div class="layout-column layout-align-center-center docs-example-vertical-margin">
+        <div class="kbq-layout-column kbq-layout-align-center-center docs-example-vertical-margin">
             <kbq-tree-selection
                 stateSavingKey="tree-state-saving-example"
                 style="width: 300px"
@@ -88,7 +88,7 @@ export const DATA_OBJECT = {
                 </kbq-tree-option>
             </kbq-tree-selection>
 
-            <button kbq-button class="layout-margin-top-l" type="button" (click)="tree().clearSavedState()">
+            <button kbq-button class="kbq-layout-margin-top-l" type="button" (click)="tree().clearSavedState()">
                 Reset saved state
             </button>
         </div>

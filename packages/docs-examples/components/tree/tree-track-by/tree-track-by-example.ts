@@ -62,7 +62,7 @@ const DATA_OBJECT: FileTree = {
         KbqButtonModule
     ],
     template: `
-        <div class="layout-column layout-align-center-center docs-example-vertical-margin">
+        <div class="kbq-layout-column kbq-layout-align-center-center docs-example-vertical-margin">
             <kbq-tree-selection style="width: 300px" [dataSource]="dataSource" [treeControl]="treeControl">
                 <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
                     {{ treeControl.getViewValue(node) }}
@@ -74,7 +74,7 @@ const DATA_OBJECT: FileTree = {
                 </kbq-tree-option>
             </kbq-tree-selection>
 
-            <button kbq-button class="layout-margin-top-l" type="button" (click)="addDraft()">
+            <button kbq-button class="kbq-layout-margin-top-l" type="button" (click)="addDraft()">
                 Add a draft to Documents
             </button>
         </div>

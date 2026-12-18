@@ -135,7 +135,7 @@ export class E2eButtonStateAndStyle {
         <table data-testid="e2eScreenshotTarget">
             <tr>
                 <td>
-                    <div class="layout-row layout-gap-xl layout-align-space-between">
+                    <div class="kbq-layout-row kbq-layout-gap-xl kbq-layout-align-space-between">
                         <div kbq-button-group>
                             @for (item of data; track item) {
                                 <button kbq-button>
@@ -157,7 +157,7 @@ export class E2eButtonStateAndStyle {
             @for (style of buttonStyles; track style) {
                 <tr>
                     <td>
-                        <div class="layout-row layout-gap-xl layout-align-space-between">
+                        <div class="kbq-layout-row kbq-layout-gap-xl kbq-layout-align-space-between">
                             <div kbq-button-group [color]="style.color" [kbqStyle]="style.appearance">
                                 @for (item of data; track item) {
                                     <button kbq-button>
@@ -202,7 +202,7 @@ export class E2eButtonStateAndStyle {
             </tr>
             <tr>
                 <td>
-                    <div class="layout-row layout-align-center-center layout-gap-xl">
+                    <div class="kbq-layout-row kbq-layout-align-center-center kbq-layout-gap-xl">
                         @for (style of buttonStyles; track style) {
                             <div
                                 kbq-button-group
@@ -345,7 +345,7 @@ export class E2eButtonGroup {
 
         <!-- the same nesting, but with no text alongside it — the shape KbqButtonToggle projects.
              No selector can match this without also matching the case above, so the label box is
-             told by KbqButtonCssStyler rather than by CSS. -->
+             told by KbqButton rather than by CSS. -->
         <div class="narrow">
             <button
                 kbq-button
@@ -512,7 +512,7 @@ export class E2eButtonStress {
                 this.items.set(Array.from({ length: count }, (_, index) => index));
 
                 // Fires after Angular has created the buttons and run the synchronous styling
-                // (KbqButtonCssStyler effect) for this batch.
+                // (KbqButton effect) for this batch.
                 afterNextRender(
                     () => {
                         this.rendered.set(count);

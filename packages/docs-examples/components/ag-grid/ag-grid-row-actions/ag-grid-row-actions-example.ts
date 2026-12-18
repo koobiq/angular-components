@@ -22,8 +22,20 @@ ModuleRegistry.registerModules([AllCommunityModule]);
     selector: 'example-row-actions',
     imports: [KbqIconModule],
     template: `
-        <i kbq-icon-button="kbq-square-multiple-o_16" color="contrast-fade" (click)="copy()"></i>
-        <i kbq-icon-button="kbq-box-archive_16" color="contrast-fade" (click)="delete()"></i>
+        <button
+            type="button"
+            kbq-icon-button="kbq-square-multiple-o_16"
+            color="contrast-fade"
+            [attr.aria-label]="t().copy"
+            (click)="copy()"
+        ></button>
+        <button
+            type="button"
+            kbq-icon-button="kbq-box-archive_16"
+            color="contrast-fade"
+            [attr.aria-label]="t().archive"
+            (click)="delete()"
+        ></button>
     `,
     styles: `
         :host {

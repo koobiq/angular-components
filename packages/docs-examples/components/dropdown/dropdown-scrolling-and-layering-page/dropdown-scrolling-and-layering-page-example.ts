@@ -23,7 +23,7 @@ import { KbqTopBarModule } from '@koobiq/components/top-bar';
     template: `
         <div #scroller="kbqOverflowShadowContainer" class="example-scroller" cdkScrollable kbqOverflowShadowContainer>
             <kbq-top-bar [withShadow]="scroller.overflow().top">
-                <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
+                <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                     <span class="kbq-truncate-line" kbqTopBarTitle>Page Title</span>
                 </div>
 

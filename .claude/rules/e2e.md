@@ -24,9 +24,15 @@ paths:
 - `packages/components/<name>/e2e.ts` exports standalone `E2e<Name><Scenario>` components with a `data-testid` host attribute and an inner `data-testid="e2eScreenshotTarget"` for screenshots.
 - `packages/e2e/scenarios.ts` re-exports every `e2e.ts`, and `packages/e2e/routes.ts` turns each exported component with the `E2e` prefix into a route whose path is the export name (the production build mangles class names, so the path cannot come from `component.name`); a spec navigates with `page.goto('/E2eButtonStateAndStyle')`, and a new scenario needs no registration.
 - Keep helper components local, since lint requires the `E2e` prefix of every export and the router would mount a prefixed helper; a helper Angular forces to export (NG3004 when another template binds its inputs or outputs) drops the prefix under an `eslint-disable` comment, like `TopBarActionsRow` in `top-bar/e2e.ts`.
-- Specs locate everything by test id, take the light screenshot, call `e2eEnableDarkTheme(page)` and take the dark one; baselines are named `NN-light.png` / `NN-dark.png` (and `NN-rtl.png` where relevant), with a short name of the scenario after the number when it helps tell the screenshots of one component apart (`04-validation-light.png`).
+- Specs locate scenario elements by test id — library-internal elements without a test id (such as headers, footers, bodies or overlay containers) are located by their `kbq-*` class name — take the light screenshot, call `e2eEnableDarkTheme(page)` and take the dark one; baselines are named `NN-light.png` / `NN-dark.png` (and `NN-rtl.png` where relevant), with a short name of the scenario after the number when it helps tell the screenshots of one component apart (`04-validation-light.png`).
 - Local classes and types in e2e code go without a prefix, and markup copied from a docs example drops its `example` prefixes and suffixes; the `e2e` prefix of selectors, classes and exports (`dev` in dev apps, `docs` in the docs app) is lint-enforced.
 - `check-e2e-types` covers only `*.playwright-spec.ts`; type-check the `e2e.ts` scenarios with `npx tsc --noEmit -p packages/e2e/tsconfig.app.json`.
+
+## Grouping visual cases
+
+- Group variants by the visual behavior they share so reviewers can compare them side by side. The [radio scenarios](../../packages/components/radio/e2e.ts) group checked and unchecked controls across states in one target and use separate targets for label layout, hints and validation.
+- Use a compact `inline-grid` screenshot target. Use rows for one varying property and columns for another, in the same order in both themes, so that the cell that changed is easy to locate. Keep case names in the fixture and spec to avoid adding test labels to the image.
+- Include variants that exercise a distinct visual result. Check behavior such as value changes, keyboard navigation and pointer capture with Playwright actions and assertions, so an identical rendering does not need another baseline.
 
 ## Stable screenshots
 

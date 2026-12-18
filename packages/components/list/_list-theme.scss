@@ -35,6 +35,13 @@
     background: var(--kbq-list-#{$state-name}-container-background);
 }
 
+/// Emits the themed colors plus the host `color` needed to override UA link and button colors.
+@mixin -kbq-list-interactive-item($state-name) {
+    @include -kbq-list-item($state-name);
+
+    color: var(--kbq-list-#{$state-name}-text-color, var(--kbq-list-default-text-color));
+}
+
 @mixin kbq-list-theme() {
     .kbq-list-option {
         @include -kbq-list-item(default);
@@ -94,6 +101,53 @@
             --kbq-option-background: var(--kbq-list-multiple-states-selected-container-background);
 
             background: var(--kbq-list-multiple-states-selected-container-background);
+        }
+    }
+
+    // Interactive rows only: plain `<kbq-list-item>` is used as a static container (e.g. in `kbq-file-upload`)
+    // and stays unstyled by the list theme so consumer rules and inner rows keep control.
+    a.kbq-list-item,
+    button.kbq-list-item {
+        @include -kbq-list-interactive-item(default);
+
+        &.kbq-hovered:not(.kbq-disabled, :disabled),
+        &:hover:not(.kbq-disabled, :disabled) {
+            @include -kbq-list-interactive-item(states-hover);
+        }
+
+        &.kbq-active:not(.kbq-disabled, :disabled),
+        &:active:not(.kbq-disabled, :disabled) {
+            @include -kbq-list-item-active(states-active);
+        }
+
+        &.kbq-selected:not(.kbq-disabled, :disabled) {
+            @include -kbq-list-interactive-item(states-selected);
+
+            &.kbq-hovered,
+            &:hover {
+                @include -kbq-list-interactive-item(states-selected-hover);
+            }
+
+            &.kbq-active,
+            &:active {
+                @include -kbq-list-item-active(states-selected-active);
+            }
+        }
+
+        &.kbq-disabled,
+        &:disabled {
+            @include -kbq-list-interactive-item(states-disabled);
+        }
+
+        &.kbq-selected.kbq-disabled,
+        &.kbq-selected:disabled {
+            --kbq-option-background: var(--kbq-list-states-selected-container-background);
+
+            background: var(--kbq-list-states-selected-container-background);
+        }
+
+        &.cdk-keyboard-focused {
+            border-color: var(--kbq-list-states-focused-focus-outline-color);
         }
     }
 

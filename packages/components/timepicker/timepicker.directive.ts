@@ -155,7 +155,7 @@ const timeFormatAttribute = (value: TimeFormats | null | undefined): TimeFormats
         // Native input properties that are overwritten by Angular inputs need to be synced with
         // the native input element. Otherwise property bindings for those don't work.
         '[attr.id]': 'id()',
-        '[attr.placeholder]': 'placeholder()',
+        '[attr.placeholder]': 'readonly() ? null : placeholder()',
         '[attr.disabled]': 'disabled() || null',
         '[attr.required]': 'required() || null',
         '[attr.size]': 'getSize()',
@@ -235,6 +235,12 @@ export class KbqTimepicker<D>
 
     /** Whether the timepicker is disabled. Also set by the bound form control. */
     readonly disabled = linkedSignal(() => this.disabledInput());
+
+    /**
+     * Whether the input is read-only: its value can be selected and copied, but not changed. A read-only
+     * input shows no placeholder. Defaults to `false`.
+     */
+    readonly readonly = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
     /** @docs-private */
     readonly idInput = input<string | undefined>(undefined, { alias: 'id' });
@@ -407,6 +413,22 @@ export class KbqTimepicker<D>
             }
         });
 
+        // The native state is synced from here rather than from a host binding, which would write the default
+        // `false` on every pass and drop the lock of a consumer who put it on the element themselves
+        // (`[attr.readonly]`, `element.readOnly = true`): Angular runs host bindings after the template
+        // bindings of the same view, and `readOnly` is a reflected property, so the attribute goes with it.
+        let takesNativeState = false;
+
+        effect(() => {
+            const readonly = this.readonly();
+
+            if (!readonly && !takesNativeState) return;
+
+            takesNativeState = readonly;
+
+            this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
+        });
+
         effect((onCleanup) => {
             const tooltip = this.kbqValidationTooltip();
 
@@ -515,6 +537,17 @@ export class KbqTimepicker<D>
         // value of a control with `updateOn: 'blur'`, and whatever is emitted after it waits for the next blur.
         this.focusedValue.set(false);
 
+        // Text a read-only field happens to hold cannot be the user's edit: an undo, an IME or an autofill
+        // on it changes neither the value nor the control state. It is redrawn from the value, because the
+        // field can no longer be corrected: what the user sees and copies has to be what the form holds.
+        if (this.readonly()) {
+            this.updateView();
+
+            if (wasFocused) this.onTouched();
+
+            return;
+        }
+
         const edited = this.viewValue !== this.getTimeStringFromDate(this.value(), this.format());
 
         if (edited) {
@@ -541,6 +574,8 @@ export class KbqTimepicker<D>
     onPaste(event: ClipboardEvent) {
         event.preventDefault();
 
+        if (this.readonly()) return;
+
         this.replaceText(event.clipboardData?.getData('text') ?? '');
     }
 
@@ -553,9 +588,9 @@ export class KbqTimepicker<D>
     protected onDrop(event: DragEvent): void {
         event.preventDefault();
 
-        // A part dragged within the field would be read as the whole time. A disabled field is only reached
-        // when an ancestor accepts the drop.
-        if (this.draggingOwnText || this.disabled()) return;
+        // A part dragged within the field would be read as the whole time. A disabled or read-only field is
+        // only reached when an ancestor accepts the drop.
+        if (this.draggingOwnText || this.disabled() || this.readonly()) return;
 
         this.focus();
         // Not left to the focus: a window that is not active, where a drag from another one ends, fires none.
@@ -614,6 +649,10 @@ export class KbqTimepicker<D>
     }
 
     onKeyDown(event: KeyboardEvent): void {
+        if (this.readonly()) {
+            return;
+        }
+
         const keyCode = event.keyCode;
 
         if (isLetterKey(event) && !event.ctrlKey && !event.metaKey) {

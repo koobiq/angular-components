@@ -1,10 +1,6 @@
-<kbq-markdown ngPreserveWhitespaces>
-**bold**&#32;&#32;
-__bold__
+<kbq-button-toggle-group class="kbq-layout-margin-bottom-l" [aria-label]="t().sizeLabel" [(ngModel)]="size">
+    <kbq-button-toggle value="normal">Normal</kbq-button-toggle>
+    <kbq-button-toggle value="big">Big</kbq-button-toggle>
+</kbq-button-toggle-group>
 
-_italic_&#32;&#32;
-*italic*
-
-***bold and italic***&#32;&#32;
-___bold and italic___
-</kbq-markdown>
+<kbq-markdown [size]="size()" [markdownText]="t().article" />

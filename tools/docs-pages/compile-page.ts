@@ -131,7 +131,7 @@ type HtmlElement = keyof typeof HTML_ELEMENTS;
 
 const isHtmlElement = (tag: string): tag is HtmlElement => Object.hasOwn(HTML_ELEMENTS, tag);
 
-const EXAMPLE_ATTRIBUTES_ERROR = '<Example> takes the string attributes id and, to mark code in its source, marks';
+const EXAMPLE_ATTRIBUTES_ERROR = '<Example> takes a string id and optional marks and source="markdown" attributes';
 
 /** Markdown that renders as a block element, which the browser would move out of `<p>` as well. */
 const BLOCK_NODES = new Set(['blockquote', 'code', 'heading', 'list', 'paragraph', 'table', 'thematicBreak']);
@@ -339,7 +339,8 @@ export function compilePage(
         for (const attribute of element.attributes) {
             if (
                 attribute.type !== 'mdxJsxAttribute' ||
-                (attribute.name !== 'id' && attribute.name !== 'marks') ||
+                (attribute.name !== 'id' && attribute.name !== 'marks' && attribute.name !== 'source') ||
+                (attribute.name === 'source' && attribute.value !== 'markdown') ||
                 typeof attribute.value !== 'string' ||
                 attributes.has(attribute.name)
             ) {
@@ -378,7 +379,9 @@ export function compilePage(
         const occurrenceBinding = occurrence > 1 ? ` [occurrence]="${occurrence}"` : '';
         const marksBinding = marks ? ` [marks]="exampleMarks[${page.exampleMarks.push(marks) - 1}]"` : '';
 
-        return `<docs-live-example-viewer example="${escapeText(id)}"${occurrenceBinding}${marksBinding} [component]="examples.${example.componentName}" />`;
+        const sourceBinding = attributes.has('source') ? ' [showMarkdownSource]="true"' : '';
+
+        return `<docs-live-example-viewer example="${escapeText(id)}"${occurrenceBinding}${marksBinding} [component]="examples.${example.componentName}"${sourceBinding} />`;
     };
 
     /** An HTML element written in the page, with the classes of the documentation typography. */
@@ -531,7 +534,7 @@ export function compilePage(
                     ? `<tbody class="${CLASS_PREFIX}__tbody">${rows.map((row) => renderTableRow(row, 'td', align, context)).join('')}</tbody>`
                     : '';
 
-                return `<table class="${CLASS_PREFIX}__table"><thead class="${CLASS_PREFIX}__thead">${renderTableRow(head, 'th', align, context)}</thead>${body}</table>`;
+                return `<div class="${CLASS_PREFIX}__table-scroll" tabindex="0"><table class="${CLASS_PREFIX}__table"><thead class="${CLASS_PREFIX}__thead">${renderTableRow(head, 'th', align, context)}</thead>${body}</table></div>`;
             }
             case 'code': {
                 // `kbq-code-block` falls back to plain text by itself, but warns about every file without a language.

@@ -41,7 +41,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
             [hideTabs]="false"
         >
             <ng-template let-file let-fallback="fallbackFileName" kbqCodeBlockTabLinkContent>
-                <i kbq-icon="kbq-diamond_16" class="layout-margin-right-xs"></i>
+                <i kbq-icon="kbq-diamond_16" class="kbq-layout-margin-right-xs"></i>
                 <span class="kbq-caps-normal-strong">
                     {{ file.language || fallback }}
                 </span>

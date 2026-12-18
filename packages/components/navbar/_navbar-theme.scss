@@ -23,12 +23,12 @@
     & > .kbq-icon.kbq-empty,
     & > .kbq-navbar-item-content .kbq-icon.kbq-empty,
     &.kbq-navbar-item_has-custom-trigger > :first-child .kbq-icon.kbq-empty {
-        color: var(--kbq-navbar-item-#{$state-name}-content-icon-left);
+        color: var(--dropdown-trigger-icon-color, var(--kbq-navbar-item-#{$state-name}-content-icon-left));
     }
 
     & .kbq-navbar-item-suffix.kbq-icon.kbq-empty,
     & .kbq-navbar-item-suffix .kbq-icon.kbq-empty {
-        color: var(--kbq-navbar-item-#{$state-name}-content-icon-right);
+        color: var(--dropdown-trigger-icon-color, var(--kbq-navbar-item-#{$state-name}-content-icon-right));
     }
 }
 
@@ -84,6 +84,15 @@ button {
 
             cursor: default;
             pointer-events: none;
+        }
+
+        // Navbar implements the dropdown-trigger tokens with its own icon colors, so «Ещё» and the
+        // notification-center bell keep contrast rather than inheriting the trigger's contrast-fade default.
+        &.kbq-dropdown-trigger,
+        &.kbq-notification-center-trigger {
+            --kbq-dropdown-trigger-default-icon-color: var(--kbq-navbar-item-default-content-icon-left);
+            --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-navbar-item-states-hover-content-icon-left);
+            --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-navbar-item-states-selected-content-icon-left);
         }
     }
 

@@ -186,7 +186,7 @@ describe.skipIf(!componentsAvailable())('the live .d.ts reader, and the resoluti
         }
 
         // A directive with nothing to bind is named once rather than given a block of its own.
-        expect(output).toMatch(/Applied by selector, nothing to bind: .*KbqButtonCssStyler/);
+        expect(output).toMatch(/Applied by selector, nothing to bind: .*KbqButtonPrefix/);
     });
 
     test('methods appear only when asked for, and lifecycle hooks never do', () => {

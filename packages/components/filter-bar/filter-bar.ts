@@ -451,7 +451,15 @@ export class KbqFilterBar implements KbqFilterBarHost, AfterContentInit {
             // Built the way `KbqPipeAdd` builds one, minus `openOnAdd`: a restored pipe must not open its
             // panel. A pipe whose template is gone is left out.
             if (template) {
-                pipes.push({ ...template, value, values: undefined, valueTemplate: undefined } as KbqPipe);
+                // `selectionCount` stays on the template, same as `values` and `valueTemplate`, so a restored
+                // pipe keeps following `[pipeTemplates]` unless the saved pipe set the mode itself.
+                pipes.push({
+                    ...template,
+                    value,
+                    values: undefined,
+                    valueTemplate: undefined,
+                    selectionCount: undefined
+                } as KbqPipe);
             }
         }
 

@@ -42,13 +42,15 @@
                                                     its own in the trigger, so the control has to opt in or
                                                     it is left mouse-only.
                                                 -->
-                                                <i
-                                                    kbq-icon="kbq-xmark-s_16"
+                                                <button
+                                                    type="button"
                                                     kbqTagRemove
                                                     [tabIndex]="0"
                                                     [aria-label]="removeItemAriaLabel(option)"
                                                     (click)="onRemoveSelectedOption(option, $event)"
-                                                ></i>
+                                                >
+                                                    <i kbq-icon="kbq-xmark-s_16"></i>
+                                                </button>
                                             }
                                         </kbq-tag>
                                     }
@@ -123,14 +125,14 @@
             </div>
         }
 
-        <div #optionsContainer kbqScrollbarViewport class="kbq-tree-select__content">
+        <div #optionsContainer kbqScrollbarViewport class="kbq-tree-select__content" [kbqScrollbarMode]="scrollbarMode">
             @if (isEmptySearchResult) {
                 <ng-content select="[kbq-select-search-empty-result]" />
             }
 
             <ng-content select="kbq-select-no-options, [kbq-select-no-options]" />
 
-            <ng-content select="kbq-tree-selection" />
+            <ng-content select="cdk-virtual-scroll-viewport, kbq-tree-selection" />
         </div>
 
         <ng-content select="kbq-select-footer,[kbq-tree-select-footer]" />

@@ -52,7 +52,11 @@ import {
     PopUpTriggers,
     POSITION_TO_CSS_MAP
 } from '@koobiq/components/core';
-import { KBQ_TOOLTIP_DEFAULT_OPTIONS, type KbqTooltipDefaultOptions } from './tooltip-config';
+import {
+    KBQ_TOOLTIP_DEFAULT_OPTIONS,
+    KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT,
+    type KbqTooltipDefaultOptions
+} from './tooltip-config';
 import { KBQ_TOOLTIP_SINGLE_INSTANCE_DEFAULT, type KbqExclusiveTooltip, KbqTooltipRegistry } from './tooltip-registry';
 
 /**
@@ -264,8 +268,8 @@ function coercePanelClasses(panelClass: string | string[] | undefined): string[]
     return Array.isArray(panelClass) ? panelClass : [panelClass];
 }
 
-/** Default `kbqEnterDelay`, in milliseconds. */
-const defaultEnterDelay = 400;
+/** Default `kbqEnterDelay`, in milliseconds. @docs-private */
+export const KBQ_TOOLTIP_DEFAULT_ENTER_DELAY = 400;
 
 /** Panel class that makes the tooltip pane transparent to pointer events. */
 const IGNORE_POINTER_EVENTS_PANEL_CLASS = 'cdk-overlay-pane_ignore-pointer-events';
@@ -324,6 +328,9 @@ export class KbqTooltipTrigger
      */
     private readonly defaultOptions: KbqTooltipDefaultOptions = inject(KBQ_TOOLTIP_DEFAULT_OPTIONS);
 
+    /** Default for `hideOnSiblingPopup`, also restored when the input is bound to `undefined` or `null`. */
+    private readonly defaultHideOnSiblingPopup: boolean = inject(KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT);
+
     /** @docs-private */
     protected parentPopup = inject<KbqParentPopup>(KBQ_PARENT_POPUP, { optional: true });
 
@@ -373,6 +380,24 @@ export class KbqTooltipTrigger
      * scrolling option list.
      */
     readonly ignoreTooltipPointerEvents = input<boolean>(false);
+
+    /**
+     * Whether the tooltip stays hidden while a pop-up anchored to the same element (such as a popover or dropdown)
+     * is open.
+     *
+     * Tooltips without an interactive `kbqTrigger` (`manual`, `none`, …) never mute regardless of this input —
+     * they are shown imperatively and are expected to stay pinned. Setting this to `false` only disables sibling
+     * suppression; normal close triggers such as `mouseleave` and `blur` still apply.
+     *
+     * The default can be changed application-wide with {@link KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT}. Defaults
+     * to `true`.
+     */
+    readonly hideOnSiblingPopup = input<boolean, boolean | string | null | undefined>(this.defaultHideOnSiblingPopup, {
+        alias: 'kbqTooltipHideOnSiblingPopup',
+        // `booleanAttribute` would read a bound `undefined` or `null` as `false`, silently opting out of
+        // sibling suppression instead of inheriting `KBQ_TOOLTIP_HIDE_ON_SIBLING_POPUP_DEFAULT`.
+        transform: (value) => (value == null ? this.defaultHideOnSiblingPopup : booleanAttribute(value))
+    });
 
     /**
      * Whether the tooltip takes part in the "only one tooltip is visible at a time" group: showing it
@@ -577,7 +602,7 @@ export class KbqTooltipTrigger
     protected readonly derivedDisabledWins: boolean = false;
 
     /** Input (`kbqEnterDelay`) — delay in milliseconds before the tooltip is shown. Defaults to `400`. */
-    override enterDelay = defaultEnterDelay;
+    override enterDelay = KBQ_TOOLTIP_DEFAULT_ENTER_DELAY;
 
     /** Input (`kbqLeaveDelay`) — delay in milliseconds before the tooltip is hidden. Defaults to `0`. */
     override leaveDelay = 0;
@@ -776,6 +801,16 @@ export class KbqTooltipTrigger
     }
 
     /**
+     * Whether this tooltip mutes itself while a pop-up on the same element is open.
+     *
+     * Untracked: a consumer `effect()` that shows or hides the tooltip must not re-run when the input changes.
+     * Tooltips without an interactive `kbqTrigger` (`manual`, `none`, …) are driven imperatively and stay pinned.
+     */
+    private get shouldHideOnSiblingPopup(): boolean {
+        return untracked(() => this.hideOnSiblingPopup()) && this.hasInteractiveTrigger;
+    }
+
+    /**
      * Whether a pop-up on the same element is attached. Untracked: the siblings keep it in signals, and a consumer
      * `effect()` that shows or hides the tooltip must not run again whenever one of them opens or closes.
      */
@@ -792,6 +827,18 @@ export class KbqTooltipTrigger
     }
 
     /**
+     * Whether the overlay pane lets pointer events through.
+     *
+     * A tooltip without an interactive trigger opts out regardless of the input: hovering its pane
+     * neither keeps it open nor closes it, so the hoverability the default protects does not exist here,
+     * and a pointer-capturing pane only blocks what it floats over. The validation hints of datepicker,
+     * timepicker and inline-edit sit above their own field for `validationTooltipHideDelay` (3s).
+     */
+    private get shouldIgnorePointerEvents(): boolean {
+        return this.ignoreTooltipPointerEvents() || !this.hasInteractiveTrigger;
+    }
+
+    /**
      * Sets up an effect that mirrors a `forDisabledComponent`'s disabled signal: when that component is disabled it
      * makes the host focusable (so the tooltip can still be triggered) and enables the tooltip, otherwise disables it.
      *
@@ -804,20 +851,29 @@ export class KbqTooltipTrigger
     constructor() {
         super();
 
-        merge(...this.siblingPopups.map(({ openedChange }) => openedChange))
-            .pipe(
-                filter(Boolean),
-                // A tooltip shown imperatively (`manual`/`none`) is not competing for the anchor with the
-                // user — it is pinned on purpose, like the validation hints of datepicker and timepicker.
-                filter(() => this.hasInteractiveTrigger),
-                takeUntilDestroyed()
-            )
-            .subscribe(() => {
-                this.mutedBySiblingPopup = true;
-                this.pointerLeftWhileMuted = false;
+        if (this.siblingPopups.length) {
+            merge(...this.siblingPopups.map(({ openedChange }) => openedChange))
+                .pipe(
+                    filter(Boolean),
+                    // A tooltip shown imperatively (`manual`/`none`) is not competing for the anchor with the
+                    // user — it is pinned on purpose, like the validation hints of datepicker and timepicker.
+                    filter(() => this.shouldHideOnSiblingPopup),
+                    takeUntilDestroyed()
+                )
+                .subscribe(() => this.muteBySiblingPopup());
 
-                this.hideAsInactive();
+            effect(() => {
+                if (this.hideOnSiblingPopup()) {
+                    untracked(() => {
+                        if (this.hasInteractiveTrigger && this.siblingPopupAttached) {
+                            // If the pointer is already off the trigger when suppression turns on, no `mouseleave`
+                            // will follow to record it, so mark it left up front to avoid swallowing the next hover.
+                            this.muteBySiblingPopup(!this.hovered());
+                        }
+                    });
+                }
             });
+        }
 
         // CDK dispatches the focus origin from a capture-phase listener on the document, so it is already
         // recorded by the time the trigger's own `focus` listener runs.
@@ -869,6 +925,8 @@ export class KbqTooltipTrigger
             // two runs first.
             this.setDerivedDisabled(!disabled);
         });
+
+        effect(() => this.syncPointerEvents());
     }
 
     /**
@@ -890,7 +948,7 @@ export class KbqTooltipTrigger
         }
 
         if (changes['enterDelayInput']) {
-            this.enterDelay = this.enterDelayInput() ?? defaultEnterDelay;
+            this.enterDelay = this.enterDelayInput() ?? KBQ_TOOLTIP_DEFAULT_ENTER_DELAY;
         }
 
         if (changes['leaveDelayInput']) {
@@ -1041,12 +1099,16 @@ export class KbqTooltipTrigger
      * positioning when `relativeToPointer` is enabled.
      */
     override show(delay: number = this.enterDelay) {
-        if (this.mutedBySiblingPopup) {
-            const pointerReturned =
-                this.triggerName === 'mouseenter' && this.pointerLeftWhileMuted && !this.siblingPopupAttached;
+        if (this.shouldHideOnSiblingPopup) {
+            if (this.mutedBySiblingPopup) {
+                const pointerReturned =
+                    this.triggerName === 'mouseenter' && this.pointerLeftWhileMuted && !this.siblingPopupAttached;
 
-            if (!pointerReturned) return;
+                if (!pointerReturned) return;
 
+                this.mutedBySiblingPopup = false;
+            }
+        } else {
             this.mutedBySiblingPopup = false;
         }
 
@@ -1062,9 +1124,9 @@ export class KbqTooltipTrigger
         // and a sibling's own `hide()` can cancel a still-pending `show()` outright so it never emits at all
         // (KbqPopUp.show/hide, pop-up.ts). `isAttached` itself is guaranteed synchronous by the
         // `KbqSiblingPopup` contract, so checking it here closes that gap regardless of the cause. Gated by
-        // `hasInteractiveTrigger` for the same reason as the constructor subscription: a `manual`/`none`
+        // `shouldHideOnSiblingPopup` for the same reason as the constructor subscription: a `manual`/`none`
         // tooltip is driven imperatively and must not be muted by a sibling at all.
-        if (this.hasInteractiveTrigger && this.siblingPopupAttached) {
+        if (this.shouldHideOnSiblingPopup && this.siblingPopupAttached) {
             return;
         }
 
@@ -1113,6 +1175,14 @@ export class KbqTooltipTrigger
         this.pointerLeftWhileMuted =
             // A box covers [left, right) and [top, bottom): a point on its right or bottom edge is outside it.
             event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+    }
+
+    /** Mutes and hides the tooltip because a pop-up on the same element took over the anchor. */
+    private muteBySiblingPopup(pointerLeft = false): void {
+        this.mutedBySiblingPopup = true;
+        this.pointerLeftWhileMuted = pointerLeft;
+
+        this.hideAsInactive();
     }
 
     /**
@@ -1267,16 +1337,14 @@ export class KbqTooltipTrigger
             return this.overlayRef;
         }
 
-        // Rebuilt here rather than pushed into `overlayConfig` from a lifecycle hook: five subclasses skip
-        // `super.ngAfterViewInit()`, and appending to the array made the class impossible to take back off.
-        this.overlayConfig = { ...this.overlayConfig, panelClass: this.getPanelClasses() };
-
         const overlayRef = super.createOverlay();
 
         overlayRef
             .attachments()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
+                // CDK reapplies the initial panel classes on every attach, even if the input hasn't changed.
+                untracked(() => this.syncPointerEvents());
                 this.listenForEscape();
                 this.startTrackingCaret();
             });
@@ -1331,20 +1399,17 @@ export class KbqTooltipTrigger
         this.unbindEscapeListener = null;
     }
 
-    /** Panel classes of the tooltip overlay, including the pointer-events opt-out while it is enabled. */
-    private getPanelClasses(): string[] {
-        const configured = this.overlayConfig.panelClass;
-        const classes = (Array.isArray(configured) ? configured : configured ? [configured] : []).filter(
-            (name) => name !== IGNORE_POINTER_EVENTS_PANEL_CLASS
-        );
+    private syncPointerEvents(): void {
+        // Track the input even before the first overlay is created.
+        const ignorePointerEvents = this.shouldIgnorePointerEvents;
 
-        // A tooltip without an interactive trigger opts out regardless of the input: hovering its pane
-        // neither keeps it open nor closes it, so the hoverability the default protects does not exist here,
-        // and a pointer-capturing pane only blocks what it floats over. The validation hints of datepicker,
-        // timepicker and inline-edit sit above their own field for `validationTooltipHideDelay` (3s).
-        const ignorePointerEvents = this.ignoreTooltipPointerEvents() || !this.hasInteractiveTrigger;
+        if (!this.overlayRef?.hasAttached()) return;
 
-        return ignorePointerEvents ? [...classes, IGNORE_POINTER_EVENTS_PANEL_CLASS] : classes;
+        if (ignorePointerEvents) {
+            this.overlayRef.addPanelClass(IGNORE_POINTER_EVENTS_PANEL_CLASS);
+        } else {
+            this.overlayRef.removePanelClass(IGNORE_POINTER_EVENTS_PANEL_CLASS);
+        }
     }
 
     /**

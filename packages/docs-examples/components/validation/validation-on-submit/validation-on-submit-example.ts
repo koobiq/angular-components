@@ -44,7 +44,7 @@ import { TRANSLATIONS } from './l10n';
                 class="example-alert__container"
                 tabindex="0"
                 [class.example-alert__container_hidden]="!showServerErrors()"
-                [class.layout-margin-bottom-l]="showServerErrors()"
+                [class.kbq-layout-margin-bottom-l]="showServerErrors()"
             >
                 <kbq-alert class="example-alert" alertColor="error" alertStyle="colored" [compact]="true">
                     <i color="error" kbq-icon="kbq-circle-info_16"></i>
@@ -67,14 +67,14 @@ import { TRANSLATIONS } from './l10n';
                         </kbq-form-field>
                     </div>
 
-                    <div class="kbq-form__row layout-margin-bottom-xxl">
+                    <div class="kbq-form__row kbq-layout-margin-bottom-xxl">
                         <kbq-form-field>
                             <kbq-label>{{ t().lastName }}</kbq-label>
                             <input formControlName="lastName" kbqInput />
                         </kbq-form-field>
                     </div>
 
-                    <div class="kbq-form__row layout-align-start-start">
+                    <div class="kbq-form__row kbq-layout-align-start-start">
                         <button
                             #submitButton
                             color="contrast"
@@ -137,7 +137,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-align-center-center layout-column'
+        class: 'kbq-layout-margin-5xl kbq-layout-align-center-center kbq-layout-column'
     }
 })
 export class ValidationOnSubmitExample implements AfterViewInit, OnDestroy {

@@ -36,17 +36,18 @@ const TAG = 'Editable tag';
                         [attr.aria-label]="t().remove"
                     ></i>
                 }
-                <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                <button type="button" kbqTagRemove>
+                    <i kbq-icon="kbq-xmark-s_16"></i>
+                </button>
             </kbq-tag>
         } @else {
-            <i
+            <button
+                type="button"
                 kbq-icon-button="kbq-arrow-rotate-left_16"
                 [color]="color.ContrastFade"
                 [attr.aria-label]="t().restore"
                 (click)="restart()"
-                (keydown.enter)="restart()"
-                (keydown.space)="$event.preventDefault(); restart()"
-            ></i>
+            ></button>
         }
     `,
     styles: `

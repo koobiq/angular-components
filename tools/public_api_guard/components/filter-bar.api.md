@@ -118,6 +118,7 @@ export abstract class KbqBasePipe<V> implements AfterViewInit {
     protected restoreTriggerFocus(): void;
     get showRemoveButton(): boolean;
     readonly stateChanges: Subject<void>;
+    protected templateSelectionCount?: KbqPipeSelectionCount;
     updateTemplates: (templates: KbqPipeTemplate[] | null) => void;
     protected values: any;
     protected valueTemplate?: TemplateRef<any> | string;
@@ -440,6 +441,7 @@ export interface KbqPipe {
     selectAll?: boolean;
     selectAllCounter?: boolean;
     selectedAllEqualsSelectedNothing?: boolean;
+    selectionCount?: KbqPipeSelectionCount;
     // (undocumented)
     type: KbqPipeType;
     // (undocumented)
@@ -666,7 +668,6 @@ export class KbqPipeMultiTreeSelectComponent extends KbqTreeSelectPipeBase<KbqSe
     ngAfterViewInit(): void;
     // (undocumented)
     ngOnInit(): void;
-    // (undocumented)
     get numberOfSelectedLeaves(): number;
     // (undocumented)
     onClear(): void;
@@ -684,6 +685,7 @@ export class KbqPipeMultiTreeSelectComponent extends KbqTreeSelectPipeBase<KbqSe
     get selected(): KbqSelectValue[] | null;
     // (undocumented)
     get selectedAllEqualsSelectedNothing(): boolean;
+    protected get selectionCountMode(): KbqPipeSelectionCount | undefined;
     // (undocumented)
     toggleSelectAllNode(emitEvent?: boolean): void;
     readonly tree: _angular_core.Signal<KbqTreeSelection<KbqTreeSelectFlatNode, KbqTreeSelectFlatNode>>;
@@ -727,6 +729,9 @@ export class KbqPipeSelectComponent extends KbqBasePipe<KbqSelectValue> implemen
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqPipeSelectComponent, never>;
 }
+
+// @public
+export type KbqPipeSelectionCount = 'leaves' | 'branches';
 
 // @public (undocumented)
 export class KbqPipeState<T> {

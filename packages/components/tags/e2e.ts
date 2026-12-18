@@ -1,6 +1,6 @@
 import { ENTER } from '@angular/cdk/keycodes';
 import { ChangeDetectionStrategy, Component, model, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { KbqAutocompleteModule } from '@koobiq/components/autocomplete';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -273,6 +273,30 @@ export class E2eTagListStates {}
 export class E2eTagInputStates {}
 
 @Component({
+    selector: 'e2e-tag-input-validation-colors',
+    imports: [KbqTagsModule, KbqIconModule, KbqInputModule, ReactiveFormsModule],
+    template: `
+        <kbq-form-field>
+            <i kbqPrefix kbq-icon="kbq-magnifying-glass_16"></i>
+            <kbq-tag-list #tagList [formControl]="control">
+                @for (color of control.value; track color) {
+                    <kbq-tag [color]="color" [value]="color">
+                        {{ color }}
+                        <i kbq-icon-button="kbq-xmark-s_16" kbqTagRemove></i>
+                    </kbq-tag>
+                }
+                <input kbqInput aria-label="Tags" [kbqTagInputFor]="tagList" />
+            </kbq-tag-list>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-testid': 'e2eTagInputValidationColors' }
+})
+export class E2eTagInputValidationColors {
+    protected readonly control = new FormControl(['contrast-fade', 'warning', 'error'], Validators.maxLength(2));
+}
+
+@Component({
     selector: 'e2e-tag-autocomplete-states',
     imports: [FormsModule, KbqTagsModule, KbqAutocompleteModule, KbqIconModule, KbqInputModule],
     template: `
@@ -453,4 +477,40 @@ export class E2eTagInputSeparators {
             input.value = '';
         }
     }
+}
+
+/** Native tag remove: one activation, and Enter/Space must not edit or select the tag. */
+@Component({
+    selector: 'e2e-tag-remove-native',
+    imports: [KbqTagsModule, KbqIconModule],
+    template: `
+        <button type="button" data-testid="e2eTagRemoveBefore">Before</button>
+        <kbq-tag
+            editable
+            selectable
+            (removed)="removed.update((count) => count + 1)"
+            (editChange)="edits.update((count) => count + 1)"
+            (selectionChange)="selections.update((count) => count + 1)"
+        >
+            Alpha
+            <button type="button" kbqTagRemove [tabIndex]="0" (click)="clicks.update((count) => count + 1)">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
+            <input kbqTagEditInput />
+        </kbq-tag>
+        <span data-testid="e2eTagRemoveClicks">{{ clicks() }}</span>
+        <span data-testid="e2eTagRemoveEdits">{{ edits() }}</span>
+        <span data-testid="e2eTagRemoveSelections">{{ selections() }}</span>
+        <span data-testid="e2eTagRemoveRemoved">{{ removed() }}</span>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTagRemoveNative'
+    }
+})
+export class E2eTagRemoveNative {
+    readonly clicks = signal(0);
+    readonly edits = signal(0);
+    readonly selections = signal(0);
+    readonly removed = signal(0);
 }

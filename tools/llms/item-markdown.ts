@@ -1,10 +1,12 @@
 import { docsHasMarkdown } from '../../apps/docs/src/app/page-paths';
 import { type DocsStructureItem, DocsStructureItemId, DocsStructureItemTab } from '../../apps/docs/src/app/structure';
-import { getNgModuleNames, renderApiAsMarkdown } from '../api-gen/rendering/markdown';
+import { renderApiAsMarkdown } from '../api-gen/rendering/markdown';
 import { renderDesignTokens } from './design-tokens';
 import { pageToMarkdown } from './page-markdown';
 import {
     createExampleResolver,
+    getApiNgModuleNames,
+    getEntryPoint,
     getPageSource,
     getPageUrl,
     type LlmsPageSources,
@@ -35,12 +37,12 @@ export const renderItemMarkdown = (
     // An item without the tab may still have its page: a placeholder the site does not route to.
     const examples = item.hasExamples ? getPageSource(sources, item.id, DocsStructureItemTab.Examples) : null;
     const api = item.hasApi && item.apiId ? readApiManifest(item.apiId) : null;
-    const entryPoint = item.apiId && `@koobiq/components/${item.apiId}`;
+    const entryPoint = item.apiId && getEntryPoint(item.apiId);
     const isDesignTokens = item.id === DocsStructureItemId.DesignTokens;
 
     if (!overview && !api && !isDesignTokens) return null;
 
-    const ngModules = api ? getNgModuleNames(api) : [];
+    const ngModules = api ? getApiNgModuleNames(item.apiId!, api) : [];
     const blocks = [
         `${heading(0)} ${item.name.en}`,
         [

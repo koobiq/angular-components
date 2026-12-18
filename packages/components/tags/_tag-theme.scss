@@ -26,7 +26,12 @@
     &.cdk-keyboard-focused,
     &.kbq-tag_editing {
         @include -kbq-tag-state($type, states-focus);
+    }
 
+    // The remove button draws its own ring. The tag's ring would sit on top of it, because focus
+    // inside the button still marks the tag as keyboard-focused.
+    &.cdk-keyboard-focused:not(:has(.kbq-tag-remove:focus-visible)),
+    &.kbq-tag_editing {
         outline: 2px solid var(--kbq-tag-#{$type}-states-focus-outline);
     }
 
@@ -49,6 +54,12 @@
 
     .kbq-tag-edit-input {
         color: inherit;
+    }
+
+    .kbq-tag-remove:focus-visible {
+        outline: 2px solid var(--kbq-tag-#{$type}-states-focus-outline);
+        // Inset, so a trigger that clips its overflow does not cut the ring off.
+        outline-offset: -2px;
     }
 }
 

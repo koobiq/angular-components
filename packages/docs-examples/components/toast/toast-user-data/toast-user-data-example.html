@@ -1,7 +1,7 @@
 <ng-template #toastAction let-toast>
-    <a kbqLink pseudo (click)="toast.close()">
+    <button kbqLink type="button" (click)="toast.close()">
         {{ toast.data.userButtonName }}
-    </a>
+    </button>
     <br />
     {{ toast.data.userData }}
 </ng-template>

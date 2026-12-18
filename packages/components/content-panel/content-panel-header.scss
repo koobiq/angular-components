@@ -1,8 +1,13 @@
 @use '../core/styles/common/tokens';
 
 .kbq-content-panel-header {
+    // Paints the overflow shadow above the isolated scrolling body.
+    position: relative;
+    z-index: 1;
+
     display: flex;
     flex-direction: column;
+
     padding: var(--kbq-size-l) var(--kbq-content-panel-vertical-padding);
 
     .kbq-content-panel-header__wrapper {

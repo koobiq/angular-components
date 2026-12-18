@@ -441,6 +441,9 @@ export const enUSLocaleData: {
         toastRegion: string;
         optionActions: string;
         progressBar: string;
+        slider: string;
+        sliderStart: string;
+        sliderEnd: string;
         date: string;
         time: string;
         search: string;
@@ -472,6 +475,7 @@ export const enUSLocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -483,6 +487,7 @@ export const enUSLocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: KbqCodeBlockLocaleConfiguration;
@@ -724,6 +729,9 @@ export const esLALocaleData: {
         toastRegion: string;
         optionActions: string;
         progressBar: string;
+        slider: string;
+        sliderStart: string;
+        sliderEnd: string;
         date: string;
         time: string;
         search: string;
@@ -754,6 +762,7 @@ export const esLALocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -765,6 +774,7 @@ export const esLALocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: KbqCodeBlockLocaleConfiguration;
@@ -1255,6 +1265,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             toastRegion: string;
             optionActions: string;
             progressBar: string;
+            slider: string;
+            sliderStart: string;
+            sliderEnd: string;
             date: string;
             time: string;
             search: string;
@@ -1286,6 +1299,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -1297,6 +1311,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
@@ -1513,6 +1528,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             toastRegion: string;
             optionActions: string;
             progressBar: string;
+            slider: string;
+            sliderStart: string;
+            sliderEnd: string;
             date: string;
             time: string;
             search: string;
@@ -1543,6 +1561,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -1554,6 +1573,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
@@ -1766,6 +1786,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             toastRegion: string;
             optionActions: string;
             progressBar: string;
+            slider: string;
+            sliderStart: string;
+            sliderEnd: string;
             date: string;
             time: string;
             search: string;
@@ -1796,6 +1819,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -1807,6 +1831,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
@@ -2024,6 +2049,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             toastRegion: string;
             optionActions: string;
             progressBar: string;
+            slider: string;
+            sliderStart: string;
+            sliderEnd: string;
             date: string;
             time: string;
             search: string;
@@ -2055,6 +2083,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -2066,6 +2095,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
@@ -2279,6 +2309,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             toastRegion: string;
             optionActions: string;
             progressBar: string;
+            slider: string;
+            sliderStart: string;
+            sliderEnd: string;
             date: string;
             time: string;
             search: string;
@@ -2310,6 +2343,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLink: string;
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
+                remove: string;
             };
             multiple: {
                 captionText: string;
@@ -2321,6 +2355,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 browseLinkFolder: string;
                 browseLinkFolderMixed: string;
                 title: string;
+                remove: string;
             };
         };
         codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
@@ -2565,6 +2600,9 @@ export const KBQ_SELECT_SEARCH_MIN_OPTIONS_THRESHOLD = 10;
 export const KBQ_SELECT_SEARCH_POPUP: InjectionToken<KbqSearchFieldPopup>;
 
 // @public
+export const KBQ_SELECT_TRIGGER_BRIDGE: InjectionToken<KbqSelectTriggerBridge>;
+
+// @public
 export const KBQ_SHADOW_DOM_OVERLAY_HOST: InjectionToken<KbqShadowDomOverlayHost>;
 
 // @public
@@ -2631,6 +2669,9 @@ export type KbqA11yLocaleConfiguration = {
     toastRegion: string;
     optionActions: string;
     progressBar: string;
+    slider?: string;
+    sliderStart?: string;
+    sliderEnd?: string;
     date: string;
     time: string;
     search: string;
@@ -2720,6 +2761,7 @@ export abstract class KbqAbstractSelect {
     protected unsubscribeFromPanelResize(): void;
     protected updateOverlayWidth(panelWidth: KbqPanelWidth, panelMinWidth: KbqPanelMinWidth, origin: KbqPanelWidthOrigin): void;
     protected updatePanelAnchor(): boolean;
+    protected updateScrollSize(): void;
     protected abstract readonly viewportMargin: number;
     // (undocumented)
     protected readonly window: Window;
@@ -2808,6 +2850,7 @@ export interface KbqBaseFileUploadLocaleConfiguration {
     captionTextOnlyFolder: string;
     // (undocumented)
     captionTextWithFolder: string;
+    remove: string;
 }
 
 // @public
@@ -4460,6 +4503,7 @@ export const kbqSelectLocaleConfigurationProvider: (configuration: KbqDeepPartia
 
 // @public (undocumented)
 export class KbqSelectMatcher {
+    constructor();
     // (undocumented)
     readonly useDefaultHandlers: i0.InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
@@ -4504,10 +4548,44 @@ export class KbqSelectSearchEmptyResult {
 
 // @public (undocumented)
 export class KbqSelectTrigger {
+    constructor();
     // (undocumented)
     static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSelectTrigger, "kbq-select-trigger, [kbq-select-trigger]", never, {}, {}, never, never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqSelectTrigger, never>;
+}
+
+// @public
+export interface KbqSelectTriggerBridge {
+    // (undocumented)
+    readonly ariaControls: () => string | null;
+    // (undocumented)
+    readonly ariaDisabled: () => boolean;
+    // (undocumented)
+    readonly ariaInvalid: () => boolean;
+    // (undocumented)
+    readonly ariaLabel: () => string | null;
+    // (undocumented)
+    readonly ariaLabelledby: () => string | null;
+    // (undocumented)
+    readonly ariaRequired: () => boolean;
+    // (undocumented)
+    readonly isDelegatedTarget: (element: Element) => boolean;
+    // (undocumented)
+    readonly onTriggerBlur: () => void;
+    // (undocumented)
+    readonly onTriggerFocus: () => void;
+    // (undocumented)
+    readonly panelOpen: Signal<boolean>;
+}
+
+// @public
+export class KbqSelectTriggerBridgeHost {
+    bridge?: KbqSelectTriggerBridge;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSelectTriggerBridgeHost, never, never, {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSelectTriggerBridgeHost, never>;
 }
 
 // @public
@@ -5230,6 +5308,9 @@ export const ptBRLocaleData: {
         toastRegion: string;
         optionActions: string;
         progressBar: string;
+        slider: string;
+        sliderStart: string;
+        sliderEnd: string;
         date: string;
         time: string;
         search: string;
@@ -5260,6 +5341,7 @@ export const ptBRLocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -5271,6 +5353,7 @@ export const ptBRLocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: KbqCodeBlockLocaleConfiguration;
@@ -5698,6 +5781,9 @@ export const ruRULocaleData: {
         toastRegion: string;
         optionActions: string;
         progressBar: string;
+        slider: string;
+        sliderStart: string;
+        sliderEnd: string;
         date: string;
         time: string;
         search: string;
@@ -5729,6 +5815,7 @@ export const ruRULocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -5740,6 +5827,7 @@ export const ruRULocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: KbqCodeBlockLocaleConfiguration;
@@ -6042,6 +6130,9 @@ export const tkTMLocaleData: {
         toastRegion: string;
         optionActions: string;
         progressBar: string;
+        slider: string;
+        sliderStart: string;
+        sliderEnd: string;
         date: string;
         time: string;
         search: string;
@@ -6073,6 +6164,7 @@ export const tkTMLocaleData: {
             browseLink: string;
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
+            remove: string;
         };
         multiple: {
             captionText: string;
@@ -6084,6 +6176,7 @@ export const tkTMLocaleData: {
             browseLinkFolder: string;
             browseLinkFolderMixed: string;
             title: string;
+            remove: string;
         };
     };
     codeBlock: KbqCodeBlockLocaleConfiguration;

@@ -22,7 +22,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <kbq-top-bar [withShadow]="scroller.overflow().top">
-            <div class="layout-row layout-align-center-center" kbqTopBarContainer placement="start">
+            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
                 <span class="kbq-truncate-line" kbqTopBarTitle>{{ t().pageTitle }}</span>
             </div>
 

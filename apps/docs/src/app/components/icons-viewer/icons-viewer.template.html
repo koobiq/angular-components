@@ -18,7 +18,7 @@
     @if (filteredIcons | async; as icons) {
         @for (size of availableSizes; track size) {
             @if (filterBySize(icons, size).length) {
-                <div class="layout-column">
+                <div class="kbq-layout-column">
                     <div class="docs-icons-viewer__table-row-header">{{ size }}px</div>
                     <div class="docs-icons-viewer__table-row" [class]="`docs-icons-viewer__table-row_${size}`">
                         @for (icon of filterBySize(icons, size); track icon) {

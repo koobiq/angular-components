@@ -3,6 +3,7 @@ import {
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
+    computed,
     input,
     output,
     viewChild,
@@ -37,6 +38,8 @@ import { KbqFileLoader } from './primitives';
                 [accept]="accept()"
                 [disabled]="disabled()"
                 [describedBy]="describedBy()"
+                [labelledBy]="browseFileLabelledBy()"
+                [required]="required()"
                 [invalid]="invalid()"
                 [for]="inputId()"
                 [multiple]="multiple() || null"
@@ -48,6 +51,7 @@ import { KbqFileLoader } from './primitives';
                     size="normal"
                     [disabled]="disabled()"
                     [tabIndex]="-1"
+                    [id]="browseFileLinkId()"
                 >
                     {{ current.browseLink }}
                 </span>
@@ -63,7 +67,10 @@ import { KbqFileLoader } from './primitives';
                 [onlyDirectory]="true"
                 [disabled]="disabled()"
                 [describedBy]="describedBy()"
+                [labelledBy]="browseFolderLabelledBy()"
+                [required]="required()"
                 [invalid]="invalid()"
+                [for]="current.browseLink ? folderFileInputId() : inputId()"
                 (fileChange)="fileChange.emit($event)"
             >
                 <span
@@ -72,6 +79,7 @@ import { KbqFileLoader } from './primitives';
                     size="normal"
                     [disabled]="disabled()"
                     [tabIndex]="-1"
+                    [id]="browseFolderLinkId()"
                 >
                     {{ current.browseLinkFolder }}
                 </span>
@@ -101,6 +109,12 @@ export class KbqFileUploadCaption {
     /** `aria-describedby` of the file inputs. */
     readonly describedBy = input<string | null>(null);
 
+    /** `aria-labelledby` of the file input the field label names. */
+    readonly labelledBy = input<string | null>(null);
+
+    /** Whether the file inputs are required. Defaults to `false`. */
+    readonly required = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
+
     /** Whether the file inputs are invalid. Defaults to `false`. */
     readonly invalid = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
@@ -112,4 +126,41 @@ export class KbqFileUploadCaption {
 
     /** File loader of the browse-file link, or of the folder link when that is the only one. */
     readonly fileLoader = viewChild(KbqFileLoader);
+
+    /** Id of the folder browse input when the file link is also shown. @docs-private */
+    protected readonly folderFileInputId = computed(() => {
+        const id = this.inputId();
+
+        return id ? `${id}-folder` : null;
+    });
+
+    /** @docs-private */
+    protected readonly browseFileLinkId = computed(() => {
+        const id = this.inputId();
+
+        return id ? `${id}-browse` : null;
+    });
+
+    /** @docs-private */
+    protected readonly browseFolderLinkId = computed(() => {
+        const id = this.inputId();
+
+        return id ? `${id}-browse-folder` : null;
+    });
+
+    /** @docs-private */
+    protected readonly browseFileLabelledBy = computed(() =>
+        joinLabelledBy(this.labelledBy(), this.browseFileLinkId())
+    );
+
+    /** @docs-private */
+    protected readonly browseFolderLabelledBy = computed(() =>
+        joinLabelledBy(this.labelledBy(), this.browseFolderLinkId())
+    );
+}
+
+function joinLabelledBy(fieldLabelId: string | null, actionLabelId: string | null): string | null {
+    const ids = [fieldLabelId, actionLabelId].filter(Boolean);
+
+    return ids.length ? ids.join(' ') : null;
 }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { KbqButton, KbqButtonCssStyler, KbqButtonStyles } from '@koobiq/components/button';
+import { KbqButton, KbqButtonStyles } from '@koobiq/components/button';
 import { KbqComponentColors, type KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqIconItem } from '@koobiq/components/icon';
 import {
@@ -26,7 +26,6 @@ type EmptyStateState = {
     selector: 'e2e-empty-state-state-and-style',
     imports: [
         KbqButton,
-        KbqButtonCssStyler,
         KbqEmptyState,
         KbqEmptyStateIcon,
         KbqEmptyStateActions,
@@ -77,9 +76,9 @@ type EmptyStateState = {
                                     <div kbq-empty-state-text>{{ cell.text }}</div>
 
                                     @if (cell.withActions) {
-                                        <div class="layout-row layout-align-center" kbq-empty-state-actions>
+                                        <div class="kbq-layout-row kbq-layout-align-center" kbq-empty-state-actions>
                                             <button
-                                                class="layout-margin-right-s"
+                                                class="kbq-layout-margin-right-s"
                                                 kbq-button
                                                 [color]="colors.Contrast"
                                                 [kbqStyle]="styles.Filled"
@@ -122,7 +121,7 @@ type EmptyStateState = {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-margin-bottom-l layout-column',
+        class: 'kbq-layout-margin-top-l kbq-layout-margin-bottom-l kbq-layout-column',
         'data-testid': 'e2eEmptyStateStateAndStyle'
     }
 })

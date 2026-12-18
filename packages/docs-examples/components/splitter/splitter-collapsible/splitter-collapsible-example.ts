@@ -15,7 +15,7 @@ import { TRANSLATIONS } from './l10n';
         <kbq-toggle [(ngModel)]="sidebarCollapsed">{{ t().sidebarCollapsed }}</kbq-toggle>
         <kbq-toggle [(ngModel)]="terminalCollapsed">{{ t().terminalCollapsed }}</kbq-toggle>
 
-        <kbq-splitter class="example-splitter layout-margin-top-l">
+        <kbq-splitter class="example-splitter kbq-layout-margin-top-l">
             <kbq-splitter-panel minSize="125" size="150" maxSize="200" collapsible [(collapsed)]="sidebarCollapsed">
                 <div class="example-splitter-panel-content">
                     Sidebar

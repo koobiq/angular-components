@@ -1,9 +1,11 @@
 import { Directionality } from '@angular/cdk/bidi';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
 import { EMPTY } from 'rxjs';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
+import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import {
     defaultCompareValues,
     defaultCompareViewValues,
@@ -837,5 +839,112 @@ export class E2eTreeSelectScrollbarNoOverflow extends BaseTreeSelectStates {
         super();
 
         this.dataSource.data = buildFileTree({ 'Item 1': 'ts', 'Item 2': 'ts', 'Item 3': 'ts' }, 0);
+    }
+}
+
+/** Built-in tag remove on a multi tree-select: keyboard removal must not open the panel. */
+@Component({
+    selector: 'e2e-tree-select-native-tag-remove',
+    imports: [KbqTreeModule, KbqTreeSelectModule, ReactiveFormsModule],
+    template: `
+        <kbq-form-field>
+            <kbq-tree-select data-testid="e2eTreeSelect" multiple [formControl]="control">
+                <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                    <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                        {{ treeControl.getViewValue(node) }}
+                    </kbq-tree-option>
+                </kbq-tree-selection>
+            </kbq-tree-select>
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTreeSelectNativeTagRemove'
+    }
+})
+export class E2eTreeSelectNativeTagRemove extends BaseTreeSelectStates {
+    readonly control = new UntypedFormControl(['Pictures', 'Documents']);
+}
+
+interface VirtualSelectItem {
+    id: string;
+    name: string;
+}
+
+interface VirtualSelectFlatItem {
+    id: string;
+    name: string;
+    level: number;
+    expandable: boolean;
+}
+
+@Component({
+    selector: 'e2e-tree-select-virtual-scroll',
+    imports: [
+        FormsModule,
+        ReactiveFormsModule,
+        ScrollingModule,
+        KbqInputModule,
+        KbqScrollbarViewport,
+        KbqTreeModule,
+        KbqTreeSelectModule
+    ],
+    template: `
+        <kbq-form-field style="width: 320px">
+            <kbq-tree-select data-testid="e2eTreeSelect" [panelMaxHeight]="256" [formControl]="control">
+                <kbq-form-field kbqFormFieldWithoutBorders kbqSelectSearch>
+                    <input
+                        kbqInput
+                        data-testid="e2eSearchInput"
+                        type="text"
+                        autocomplete="off"
+                        [formControl]="searchControl"
+                    />
+                </kbq-form-field>
+                <div kbq-select-search-empty-result data-testid="e2eEmptyResult">Nothing found</div>
+                <cdk-virtual-scroll-viewport data-testid="e2eVirtualViewport" kbqScrollbarViewport itemSize="32">
+                    <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                        <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid]="node.id">
+                            {{ treeControl.getViewValue(node) }}
+                        </kbq-tree-option>
+                    </kbq-tree-selection>
+                </cdk-virtual-scroll-viewport>
+            </kbq-tree-select>
+        </kbq-form-field>
+        <button data-testid="e2eSelect300" type="button" (click)="control.setValue('node-300')">Select 300</button>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTreeSelectVirtualScroll'
+    }
+})
+export class E2eTreeSelectVirtualScroll {
+    readonly control = new FormControl<string | null>(null);
+    readonly searchControl = new FormControl('');
+    readonly treeControl = new FlatTreeControl<VirtualSelectFlatItem, string>(
+        (node) => node.level,
+        (node) => node.expandable,
+        (node) => node.id,
+        (node) => node.name,
+        undefined,
+        undefined,
+        undefined,
+        { trackBy: (node) => node.id }
+    );
+    readonly dataSource = new KbqTreeFlatDataSource(
+        this.treeControl,
+        new KbqTreeFlattener<VirtualSelectItem, VirtualSelectFlatItem>(
+            (node, level) => ({ id: node.id, name: node.name, level, expandable: false }),
+            (node) => node.level,
+            (node) => node.expandable,
+            () => null
+        ),
+        Array.from({ length: 500 }, (_, i) => ({ id: `node-${i}`, name: `Node ${i}` }))
+    );
+
+    constructor() {
+        this.searchControl.valueChanges.subscribe((value) => {
+            this.treeControl.filterNodes(value ?? '');
+        });
     }
 }

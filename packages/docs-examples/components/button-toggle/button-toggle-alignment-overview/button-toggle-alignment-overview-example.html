@@ -1,4 +1,9 @@
-<kbq-button-toggle-group #group1="kbqButtonToggleGroup" class="layout-margin-bottom-l" stretched [(ngModel)]="model">
+<kbq-button-toggle-group
+    #group1="kbqButtonToggleGroup"
+    class="kbq-layout-margin-bottom-l"
+    stretched
+    [(ngModel)]="model"
+>
     @for (toggle of group(); track toggle) {
         <kbq-button-toggle [value]="$index">
             <i kbq-icon="kbq-briefcase_16"></i>
@@ -7,7 +12,7 @@
     }
 </kbq-button-toggle-group>
 
-<kbq-button-toggle-group #group2="kbqButtonToggleGroup" class="layout-margin-bottom-l" stretched>
+<kbq-button-toggle-group #group2="kbqButtonToggleGroup" class="kbq-layout-margin-bottom-l" stretched>
     @for (toggle of group(); track toggle) {
         <kbq-button-toggle [checked]="$index === 1" [value]="$index">
             {{ toggle }}

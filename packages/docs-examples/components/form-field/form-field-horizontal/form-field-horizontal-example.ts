@@ -8,7 +8,7 @@ import { TRANSLATIONS } from './l10n';
     selector: 'form-field-horizontal-example',
     imports: [KbqInputModule],
     template: `
-        <kbq-form-field horizontal labelClass="flex-15" contentClass="flex-85">
+        <kbq-form-field horizontal labelClass="kbq-flex-15" contentClass="kbq-flex-85">
             <kbq-label>{{ t().fieldName }}</kbq-label>
             <input kbqInput />
             <kbq-hint>{{ t().hintBelowField }}</kbq-hint>
@@ -20,13 +20,13 @@ import { TRANSLATIONS } from './l10n';
             <kbq-hint>{{ t().hintBelowField }}</kbq-hint>
         </kbq-form-field>
 
-        <kbq-form-field horizontal labelClass="flex-35" contentClass="flex-65">
+        <kbq-form-field horizontal labelClass="kbq-flex-35" contentClass="kbq-flex-65">
             <kbq-label>{{ t().fieldName }}</kbq-label>
             <input kbqInput />
             <kbq-hint>{{ t().hintBelowField }}</kbq-hint>
         </kbq-form-field>
 
-        <kbq-form-field horizontal labelClass="flex-60" contentClass="flex-40">
+        <kbq-form-field horizontal labelClass="kbq-flex-60" contentClass="kbq-flex-40">
             <kbq-label>{{ t().fieldName }}</kbq-label>
             <input kbqInput />
             <kbq-hint>{{ t().hintBelowField }}</kbq-hint>

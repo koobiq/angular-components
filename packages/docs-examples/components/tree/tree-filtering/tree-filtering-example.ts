@@ -107,7 +107,7 @@ export const DATA_OBJECT = {
             <input kbqInput type="text" [(ngModel)]="filterValue" (ngModelChange)="onFilterChange($event)" />
         </kbq-form-field>
         <kbq-tree-selection
-            class="layout-margin-top-4xl"
+            class="kbq-layout-margin-top-4xl"
             [dataSource]="dataSource"
             [treeControl]="treeControl"
             [(ngModel)]="modelValue"

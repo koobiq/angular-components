@@ -22,7 +22,7 @@ import { TRANSLATIONS } from './l10n';
         NgTemplateOutlet
     ],
     template: `
-        <div class="flex">
+        <div class="kbq-flex">
             <form [formGroup]="form">
                 <kbq-dl>
                     <kbq-dt>Country</kbq-dt>

@@ -10,7 +10,7 @@ import { KbqDropdownModule, type KbqDropdownPositionX } from '@koobiq/components
     selector: 'dropdown-x-position-example',
     imports: [KbqDropdownModule, KbqButtonModule, KbqDividerModule],
     template: `
-        <div class="layout-row layout-gap-s">
+        <div class="kbq-layout-row kbq-layout-gap-s">
             @for (pos of positions; track pos) {
                 <button kbq-button type="button" (click)="setPosition(pos)">{{ pos }}</button>
             }
@@ -27,7 +27,7 @@ import { KbqDropdownModule, type KbqDropdownPositionX } from '@koobiq/components
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-column layout-align-center-center layout-gap-s'
+        class: 'kbq-layout-column kbq-layout-align-center-center kbq-layout-gap-s'
     }
 })
 export class DropdownXPositionExample {

@@ -1,6 +1,7 @@
 import type { FocusOrigin } from '@angular/cdk/a11y';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import type { SelectionModel } from '@angular/cdk/collections';
+import { ENTER, SPACE } from '@angular/cdk/keycodes';
 import { _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
 import {
     type AfterContentInit,
@@ -17,6 +18,7 @@ import {
     EventEmitter,
     inject,
     InjectionToken,
+    Injector,
     input,
     linkedSignal,
     NgZone,
@@ -80,6 +82,8 @@ export interface KbqTreeOptionParent<T = any> {
     reportOptionFocus?(event: KbqTreeOptionEvent): void;
     /** Called when an option loses focus. */
     reportOptionBlur?(event: KbqTreeOptionEvent): void;
+    /** Whether the given option is the tree's currently active option. */
+    isActiveOption?(option: KbqTreeOption<T>): boolean;
 }
 
 /** Injection token used to provide the parent component to options. */
@@ -152,6 +156,7 @@ export class KbqTreeOption<T = any>
 {
     private changeDetectorRef = inject(ChangeDetectorRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
+    private readonly injector = inject(Injector);
     private readonly destroyRef = inject(DestroyRef);
     private readonly ngZone = inject(NgZone);
     private readonly renderer = inject(Renderer2);
@@ -187,6 +192,13 @@ export class KbqTreeOption<T = any>
     private readonly tooltipTriggerQuery = contentChild(KbqTooltipTrigger);
     private readonly dropdownTriggerQuery = contentChild(KbqDropdownTrigger);
 
+    /**
+     * Toggle applied to the option itself, which turns the whole row — padding included — into one.
+     * A content query sees only projected toggles, so this one is resolved through the element's own injector.
+     * Set in `ngOnInit`: the toggle injects `KbqTreeNode`, which this option provides, so asking for it while
+     * the option is still being created reads as a dependency cycle.
+     */
+    private hostToggle: KbqTreeNodeToggleBaseDirective<T> | null = null;
     private _value: any;
 
     preventBlur: boolean = false;
@@ -208,7 +220,7 @@ export class KbqTreeOption<T = any>
      * Whether the option can be selected by user interaction (click, keyboard, select all).
      * A non-selectable option remains focusable, navigable and expandable.
      * Programmatic selection (`setSelected`, `select`, value accessor) is not affected.
-     * Options that are not rendered (e.g. collapsed) are not checked by "select all".
+     * Options that are not rendered (e.g. collapsed or scrolled out of a virtual viewport) are not checked by "select all" or range selection; express off-screen disabled state through `FlatTreeControl.isDisabled`.
      */
     readonly selectable = input<boolean, unknown>(true, { transform: booleanAttribute });
 
@@ -339,7 +351,7 @@ export class KbqTreeOption<T = any>
             return false;
         }
 
-        return !this.toggleElement?.disabled && this.tree.treeControl.isExpandable(data);
+        return this.isToggleOperable() && this.tree.treeControl.isExpandable(data);
     }
 
     /** The "select all" row sits above the tree at root depth; `getLevel` has no node to resolve for it. */
@@ -347,8 +359,27 @@ export class KbqTreeOption<T = any>
         return this.selectAllRow() ? 0 : super.level;
     }
 
+    /** The "select all" row is not a sibling of data nodes, so it carries no `aria-posinset`. */
+    protected override get ariaPosInSet(): number | null {
+        return this.selectAllRow() ? null : super.ariaPosInSet;
+    }
+
+    /** The "select all" row is not a sibling of data nodes, so it carries no `aria-setsize`. */
+    protected override get ariaSetSize(): number | null {
+        return this.selectAllRow() ? null : super.ariaSetSize;
+    }
+
     get toggleElement(): KbqTreeNodeToggleBaseDirective<T> | undefined {
-        return this.toggleElementComponent() || this.toggleElementDirective();
+        return this.toggleElementComponent() || this.toggleElementDirective() || this.hostToggle || undefined;
+    }
+
+    /**
+     * Toggle the row itself carries, which makes the whole row its activation target.
+     *
+     * @docs-private
+     */
+    get rowToggle(): KbqTreeNodeToggleBaseDirective<T> | undefined {
+        return this.hostToggle ?? undefined;
     }
 
     get isToggleInDefaultPlace(): boolean {
@@ -409,6 +440,12 @@ export class KbqTreeOption<T = any>
     }
 
     ngOnInit(): void {
+        // Resolved here, not through `inject` in a field: see `hostToggle`. `self` keeps the lookup on this
+        // element, so a tree rendered inside a toggle-bearing row does not adopt that row's toggle.
+        this.hostToggle = this.injector.get(KbqTreeNodeToggleDirective, null, {
+            self: true
+        }) as KbqTreeNodeToggleBaseDirective<T> | null;
+
         // Selected from its first check: the tree's sweep reaches a new row a macrotask later, and a row it marked
         // would render unselected first and then report a selection nobody made.
         const { data } = this;
@@ -474,6 +511,13 @@ export class KbqTreeOption<T = any>
 
         if (data !== undefined) this.value = this.tree.treeControl.getValue(data);
 
+        this.selectedState.set(data !== undefined && !!this.tree.selectionModel?.isSelected(data));
+
+        if (this.hasFocus && this.tree.isActiveOption && !this.tree.isActiveOption(this)) {
+            this.hasFocus = false;
+        }
+
+        this.syncCheckboxState();
         this.markForCheck();
     }
 
@@ -551,8 +595,9 @@ export class KbqTreeOption<T = any>
         untracked(() => {
             if (focusOrigin === 'program' || this.disabled || this.actionButton()?.hasFocus) return;
 
-            // With the pointer already on this node, revealing it would shift the tree out from under it.
-            kbqFocusAndReveal(this.elementRef.nativeElement, focusOrigin === 'mouse');
+            // With the pointer already on this node — or in virtual scroll, where the viewport manages
+            // scroll offset directly — revealing it natively would snap the transformed wrapper back to top.
+            kbqFocusAndReveal(this.elementRef.nativeElement, focusOrigin === 'mouse' || this.tree.isVirtualScroll);
 
             if (!this.hasFocus && !this.focusReported) {
                 const event: KbqTreeOptionEvent = { option: this };
@@ -654,6 +699,35 @@ export class KbqTreeOption<T = any>
 
     onKeydown(event: KeyboardEvent) {
         kbqFocusOptionActionOnTab(event, this.actionButton());
+
+        // Only a key pressed on the row itself: an activation key from a projected checkbox, input or button
+        // stays with that control.
+        if (event.target !== this.getHostElement() || !this.isRowToggleActivatable(event)) return;
+
+        event.preventDefault();
+        this.activateRowToggle(event);
+    }
+
+    /**
+     * Whether an activation key enters the row toggle rather than the tree: the row has to carry the toggle,
+     * be non-selectable and operable, and the key has to be a fresh, unmodified Space or Enter.
+     *
+     * @docs-private
+     */
+    isRowToggleActivatable(event: KeyboardEvent): boolean {
+        return (
+            !!this.hostToggle &&
+            !this.selectable() &&
+            !this.disabled &&
+            !event.repeat &&
+            !hasModifierKey(event) &&
+            [SPACE, ENTER].includes(event.keyCode)
+        );
+    }
+
+    /** @docs-private */
+    activateRowToggle(event: Event): void {
+        this.hostToggle?.toggle(event);
     }
 
     selectViaInteraction($event?: KeyboardEvent | MouseEvent): void {
@@ -706,13 +780,37 @@ export class KbqTreeOption<T = any>
         this.ngZone.run(() => this.focus('mouse'));
     }
 
+    /**
+     * Whether the row can be expanded through its own activation: the toggle on the row drives it, and a
+     * projected chevron drives it only when there is none. A filter disables every toggle, but the tree control
+     * freezes expansion on its own, so a filter-driven disabled state must not read as a leaf: it moved ArrowLeft
+     * to the parent and dropped the checkbox roll-up for rows that had a toggle before this one.
+     */
+    private isToggleOperable(): boolean {
+        const rowToggle = this.hostToggle;
+        const projected = this.toggleElementComponent() || this.toggleElementDirective();
+
+        if (rowToggle?.disabledInput()) {
+            return false;
+        }
+
+        if (!projected?.disabled) {
+            return true;
+        }
+
+        // An explicitly disabled chevron yields to an enabled toggle on the row, which is what Enter and Space act on.
+        return !!rowToggle && !!projected.disabledInput();
+    }
+
     /** Recomputes the option's own checkbox state, leaving its ancestors as they are. */
     private syncCheckboxState(): void {
         if (this.selectAllRow()) return;
 
         const { data } = this;
 
-        if (this.checkboxThirdState() && this.isExpandable && data !== undefined) {
+        // The roll-up depends on the branch, not on whether expansion is currently allowed: while a filter
+        // disables the toggles, a branch with partly selected descendants keeps its mixed indicator.
+        if (this.checkboxThirdState() && data !== undefined && this.tree.treeControl.isExpandable(data)) {
             // One descendant walk, not two: each walk covers the whole subtree, and the roll-up runs this method for
             // every ancestor.
             const descendants = this.tree.treeControl.getDescendants(data);

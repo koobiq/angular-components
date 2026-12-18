@@ -2,19 +2,19 @@ import type { Translations } from '@koobiq/docs-examples/i18n';
 
 /** Text of the select-footer example. */
 export interface ExampleTranslation {
-    button: string;
+    action: string;
     caption: string;
     link: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
-        button: 'Кнопка',
+        action: 'Действие',
         caption: 'Подпись',
         link: 'Ссылка'
     },
     default: {
-        button: 'Button',
+        action: 'Action',
         caption: 'Caption',
         link: 'Link'
     }

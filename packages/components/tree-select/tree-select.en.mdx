@@ -81,7 +81,9 @@ In multiple selection mode the markup of every tag can be replaced with your own
     <kbq-tag [selectable]="false" [disabled]="option.disabled || select.disabled()">
         {{ option.viewValue }}
         @if (!option.disabled && !select.disabled()) {
-            <i kbq-icon="kbq-xmark-s_16" kbqTagRemove [tabIndex]="0" [aria-label]="removeItem(option.viewValue)" (click)="select.onRemoveSelectedOption(option, $event)"></i>
+            <button type="button" kbqTagRemove [tabIndex]="0" [aria-label]="removeItem(option.viewValue)" (click)="select.onRemoveSelectedOption(option, $event)">
+                <i kbq-icon="kbq-xmark-s_16"></i>
+            </button>
         }
     </kbq-tag>
 </ng-template>
@@ -151,6 +153,14 @@ import { kbqTreeSelectOptionsProvider } from '@koobiq/components/tree-select';
 #### Lazy loading
 
 <Example id="tree-select-lazyload" />
+
+#### Virtual scroll
+
+Wrap `<kbq-tree-selection>` inside `<cdk-virtual-scroll-viewport>` with `itemSize` matching the option height (`32` by default) to virtualize large trees inside the dropdown panel. Add `kbqScrollbarViewport` on the viewport to keep the Koobiq custom scrollbar.
+
+<Example id="tree-select-virtual-scroll" />
+
+When virtual scroll is enabled, the panel height stays pinned to `panelMaxHeight` (`--kbq-select-panel-size-max-height`, 256px by default) so the overlay does not jump while expanding branches or filtering.
 
 #### With custom footer
 

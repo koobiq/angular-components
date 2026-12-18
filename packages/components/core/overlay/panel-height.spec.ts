@@ -5,6 +5,7 @@ import {
     kbqResolvePanelMaxHeightToken,
     kbqResolvePanelSideSpace,
     kbqResolveTriggerFirstRowOffset,
+    kbqResolveViewportListCap,
     kbqShouldAnchorPanelToFirstRow,
     type KbqTriggerFirstRowMeasurements
 } from './panel-height';
@@ -70,6 +71,42 @@ describe('kbqResolvePanelSideSpace', () => {
 
     it('should reject geometry that is not finite', () => {
         expect(kbqResolvePanelSideSpace(context({ viewportHeight: NaN }))).toBeNull();
+    });
+});
+
+describe('kbqResolveViewportListCap', () => {
+    it('should replace the cap with the room when the room is tighter', () => {
+        // Twelve 32px months fill a 384px cap exactly, and a zoomed viewport leaves less than that.
+        expect(kbqResolveViewportListCap(384, 250.8)).toBe(250);
+    });
+
+    it('should keep the stylesheet cap when the room holds it', () => {
+        expect(kbqResolveViewportListCap(384, 384)).toBeNull();
+        expect(kbqResolveViewportListCap(384, 500)).toBeNull();
+    });
+
+    it('should reject a room that leaves no row to scroll to', () => {
+        expect(kbqResolveViewportListCap(384, 0)).toBeNull();
+        expect(kbqResolveViewportListCap(384, -12)).toBeNull();
+        // Floors to nothing, which a max-height cannot use.
+        expect(kbqResolveViewportListCap(384, 0.4)).toBeNull();
+    });
+
+    it('should keep a fractional cap when the room already holds it', () => {
+        expect(kbqResolveViewportListCap(200.5, 200.6)).toBeNull();
+        expect(kbqResolveViewportListCap(200.5, 200.4)).toBe(200);
+    });
+
+    it('should still clamp a room that is shorter than one option', () => {
+        // Half a row stays on screen and scrolls; rejecting it would leave the stylesheet cap
+        // hanging off the viewport.
+        expect(kbqResolveViewportListCap(384, 16)).toBe(16);
+    });
+
+    it('should reject a cap that is not a height', () => {
+        expect(kbqResolveViewportListCap(0, 200)).toBeNull();
+        expect(kbqResolveViewportListCap(Number.NaN, 200)).toBeNull();
+        expect(kbqResolveViewportListCap(384, Number.NaN)).toBeNull();
     });
 });
 

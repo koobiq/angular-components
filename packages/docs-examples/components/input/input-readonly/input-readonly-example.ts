@@ -20,16 +20,16 @@ import { TRANSLATIONS } from './l10n';
         FormsModule
     ],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="readonly">{{ t().readonly }}</kbq-toggle>
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="readonly">{{ t().readonly }}</kbq-toggle>
 
-        <kbq-form-field style="width: 320px" class="layout-margin-bottom-m">
+        <kbq-form-field style="width: 320px" class="kbq-layout-margin-bottom-m">
             <kbq-label>{{ t().text }}</kbq-label>
             <i kbqPrefix kbq-icon="kbq-magnifying-glass_16"></i>
             <input kbqInput [placeholder]="t().placeholder" [readonly]="readonly()" [(ngModel)]="textValue" />
             <kbq-cleaner />
         </kbq-form-field>
 
-        <kbq-form-field style="width: 320px" class="layout-margin-bottom-m">
+        <kbq-form-field style="width: 320px" class="kbq-layout-margin-bottom-m">
             <kbq-label>{{ t().number }}</kbq-label>
             <input kbqNumberInput [placeholder]="t().placeholder" [readonly]="readonly()" [(ngModel)]="number" />
             <kbq-stepper />
@@ -43,7 +43,7 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-5xl layout-column layout-align-center-center'
+        class: 'kbq-layout-margin-5xl kbq-layout-column kbq-layout-align-center-center'
     }
 })
 export class InputReadonlyExample {

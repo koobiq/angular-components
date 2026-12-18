@@ -127,11 +127,24 @@ describe(compilePage.name, () => {
 
     it('renders tables with the alignment of their columns', () => {
         expect(compile('| Key | Action |\n| :-: | --- |\n| Esc | Close |').template).toBe(
-            '<table class="kbq-markdown__table"><thead class="kbq-markdown__thead"><tr class="kbq-markdown__tr">' +
+            '<div class="kbq-markdown__table-scroll" tabindex="0"><table class="kbq-markdown__table"><thead class="kbq-markdown__thead"><tr class="kbq-markdown__tr">' +
                 '<th class="kbq-markdown__th" align="center">Key</th><th class="kbq-markdown__th">Action</th>' +
                 '</tr></thead><tbody class="kbq-markdown__tbody"><tr class="kbq-markdown__tr">' +
                 '<td class="kbq-markdown__td" align="center">Esc</td><td class="kbq-markdown__td">Close</td>' +
-                '</tr></tbody></table>'
+                '</tr></tbody></table></div>'
+        );
+    });
+
+    it('renders a standard Markdown table inside the full-width MDX wrapper', () => {
+        const { template } = compile(
+            '<div class="kbq-markdown-table-full-width">\n\n| Service |\n| --- |\n| Directory |\n\n</div>'
+        );
+
+        expect(template).toBe(
+            '<div class="kbq-markdown-table-full-width"><div class="kbq-markdown__table-scroll" tabindex="0">' +
+                '<table class="kbq-markdown__table"><thead class="kbq-markdown__thead"><tr class="kbq-markdown__tr">' +
+                '<th class="kbq-markdown__th">Service</th></tr></thead><tbody class="kbq-markdown__tbody">' +
+                '<tr class="kbq-markdown__tr"><td class="kbq-markdown__td">Directory</td></tr></tbody></table></div></div>'
         );
     });
 
@@ -294,7 +307,7 @@ describe(compilePage.name, () => {
             [
                 'marks twice',
                 '<Example id="alert-status" marks="files" marks="files" />',
-                '<Example> takes the string attributes id and, to mark code in its source, marks'
+                '<Example> takes a string id and optional marks and source="markdown" attributes'
             ]
         ])('fails on marks of %s', (_name, source, message) => {
             expect(() => compileWithSources(source)).toThrow(`alert.en.mdx:1:1: ${message}`);
@@ -311,17 +324,44 @@ describe(compilePage.name, () => {
         expect(() => compile('Intro.\n\n<!-- a comment -->')).toThrow('alert.en.mdx:3:2: Unexpected character `!`');
     });
 
+    it('keeps marks and the occurrence number when a repeated example requests Markdown source', () => {
+        const page = compile(
+            '<Example id="alert-overview" />\n\n<Example source="markdown" marks="files" id="alert-overview" />'
+        );
+
+        expect(page.exampleMarks).toEqual([['files']]);
+        expect(page.template).toContain(
+            '<docs-live-example-viewer example="alert-overview" [occurrence]="2" [marks]="exampleMarks[0]" [component]="examples.AlertOverviewExample" [showMarkdownSource]="true" />'
+        );
+    });
+
+    it('opts into Markdown source only when the page requests it', () => {
+        expect(compile('<Example id="alert-overview" source="markdown" />').template).toBe(
+            '<docs-live-example-viewer example="alert-overview" [component]="examples.AlertOverviewExample" [showMarkdownSource]="true" />'
+        );
+        expect(compile('<Example source="markdown" id="alert-overview" />').template).toBe(
+            compile('<Example id="alert-overview" source="markdown" />').template
+        );
+        expect(compile('<Example id="alert-overview" />').template).not.toContain('showMarkdownSource');
+    });
+
     it.each([
-        [
-            'an example without an id',
-            '<Example />',
-            '<Example> takes the string attributes id and, to mark code in its source, marks'
-        ],
-        [
-            'an example with other attributes',
-            '<Example id="alert-status" open />',
-            '<Example> takes the string attributes id and, to mark code in its source, marks'
-        ],
+        '<Example />',
+        '<Example id="alert-overview" id="alert-overview" />',
+        '<Example source="markdown" id="alert-overview" source="markdown" />',
+        '<Example id={value} />',
+        '<Example id="alert-overview" source={value} />',
+        '<Example source="html" id="alert-overview" />',
+        '<Example source="markdown" />',
+        '<Example id="alert-overview" open />',
+        '<Example {...props} id="alert-overview" />'
+    ])('rejects invalid attributes in %s', (source) => {
+        expect(() => compile(source)).toThrow(
+            '<Example> takes a string id and optional marks and source="markdown" attributes'
+        );
+    });
+
+    it.each([
         [
             'an example with content',
             '<Example id="alert-status">\n  Text\n</Example>',

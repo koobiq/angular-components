@@ -960,6 +960,25 @@ describe('api manifest generation', () => {
             ).toEqual(['shouldReveal', 'constructor']);
         });
     });
+
+    it('preserves entryPointPackage and primaryExport for subpackages', () => {
+        const [collection] = generateManifest([
+            {
+                moduleName: 'components',
+                packagesApiInfo: [
+                    {
+                        packageName: 'date-formatter',
+                        entryPointPackage: 'core',
+                        primaryExport: 'KbqFormattersModule',
+                        entries: [entry({ name: 'DateFormatter', entryType: EntryType.UndecoratedClass })]
+                    }
+                ]
+            }
+        ]);
+
+        expect(collection.packagesApiInfo[0].entryPointPackage).toBe('core');
+        expect(collection.packagesApiInfo[0].primaryExport).toBe('KbqFormattersModule');
+    });
 });
 
 /** Creates a fake DocsEntry with the given object's fields patches onto the result. */

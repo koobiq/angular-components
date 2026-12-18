@@ -37,8 +37,8 @@ describe('kbqResolvePanelWidth', () => {
         });
 
         it('should resolve the floor into width rather than emitting minWidth', () => {
-            // `setOverlayPosition()` clears `minWidth` on viewport overflow after deriving the panel
-            // offset from the measured width, so the floor has to survive in `width`.
+            // The clamp that runs when neither side can hold the panel clears `minWidth`, so the floor
+            // has to survive in `width`.
             expect(kbqResolvePanelWidth('auto', 640, 300).minWidth).toBe('');
         });
 

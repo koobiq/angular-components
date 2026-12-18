@@ -16,6 +16,7 @@ import { KbqReadStateDirective } from '@koobiq/components/core';
 import * as _koobiq_components_core from '@koobiq/components/core';
 import { Observable } from 'rxjs';
 import { OnDestroy } from '@angular/core';
+import { OnInit } from '@angular/core';
 import { Provider } from '@angular/core';
 import { Signal } from '@angular/core';
 import { Subject } from 'rxjs';
@@ -45,9 +46,8 @@ export class KbqToastCloseButton {
 }
 
 // @public (undocumented)
-export class KbqToastComponent implements OnDestroy {
+export class KbqToastComponent implements OnInit, OnDestroy {
     readonly $implicit: this;
-    constructor();
     // (undocumented)
     protected readonly a11yLocaleConfiguration: Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
     // (undocumented)
@@ -91,6 +91,7 @@ export class KbqToastComponent implements OnDestroy {
     protected readonly leavingHeight: i0.WritableSignal<number | null>;
     // (undocumented)
     ngOnDestroy(): void;
+    ngOnInit(): void;
     // (undocumented)
     protected readonly readStateDirective: KbqReadStateDirective;
     // (undocumented)
@@ -137,9 +138,9 @@ export class KbqToastContainerComponent extends CdkScrollable {
     // (undocumented)
     createTemplate(data: KbqToastData, template: TemplateRef<any>, onTop: boolean): EmbeddedViewRef<KbqToastTemplateContext>;
     // (undocumented)
-    createToast<C>(data: KbqToastData, componentType: Type<C>, onTop: boolean): ComponentRef<C>;
+    createToast<C>(data: KbqToastData, componentType: Type<C>, onTop: boolean, injector?: Injector): ComponentRef<C>;
     // (undocumented)
-    getInjector(data: KbqToastData): Injector;
+    getInjector(data: KbqToastData, injector?: Injector): Injector;
     // (undocumented)
     remove(viewRef: ViewRef): void;
     // (undocumented)
@@ -183,6 +184,13 @@ export class KbqToastModule {
     static ɵmod: i0.ɵɵNgModuleDeclaration<KbqToastModule, never, [typeof KbqToastComponent, typeof KbqToastCloseButton, typeof KbqToastContainerComponent], [typeof KbqToastComponent, typeof KbqToastCloseButton, typeof KbqToastContainerComponent]>;
 }
 
+// @public
+export interface KbqToastOptions {
+    duration?: number;
+    injector?: Injector;
+    onTop?: boolean;
+}
+
 // @public (undocumented)
 export enum KbqToastPosition {
     // (undocumented)
@@ -224,6 +232,10 @@ export class KbqToastService<T extends KbqToastComponent = KbqToastComponent> im
     // (undocumented)
     showTemplate(data: KbqToastData, template: TemplateRef<any>, duration?: number, onTop?: boolean): {
         ref: EmbeddedViewRef<KbqToastTemplateContext>;
+        id: number;
+    };
+    showWithOptions(data: KbqToastData, options: KbqToastOptions): {
+        ref: ComponentRef<T>;
         id: number;
     };
     // (undocumented)

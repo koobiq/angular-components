@@ -10,12 +10,12 @@
 | ------------------------- | --------- |
 | TypeScript                | 5.9.3     |
 | ng-packagr                | ^21.2.7   |
-| @angular/build            | 21.2.29   |
+| @angular/build            | 21.2.31   |
 | vitest                    | 4.1.12    |
 | @analogjs/vitest-angular  | 2.8.1     |
 | angular-eslint            | ^21.4.0   |
-| @schematics/angular       | 21.2.29   |
-| @angular-devkit/architect | 0.2102.29 |
+| @schematics/angular       | 21.2.31   |
+| @angular-devkit/architect | 0.2102.31 |
 
 Приложения и библиотеки репозитория собираются сборщиками `@angular/build` (`application`, `dev-server`, `ng-packagr`), а корневой `tsconfig.json` использует `moduleResolution: "bundler"`. Юнит-тесты запускаются Vitest с `@analogjs/vitest-angular` вместо Jest.
 

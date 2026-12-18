@@ -858,4 +858,66 @@ test.describe('KbqTreeSelectModule', () => {
             await expect(row).toHaveAttribute('aria-checked', 'true');
         });
     });
+
+    test.describe('E2eTreeSelectNativeTagRemove', () => {
+        test('removes a value from the keyboard without opening the panel', async ({ page }) => {
+            await page.goto('/E2eTreeSelectNativeTagRemove');
+
+            const pictures = page.getByRole('button', { name: 'Удалить Pictures view' });
+            const documents = page.getByRole('button', { name: 'Удалить Documents view' });
+            const panel = page.locator('.kbq-tree-select__panel, .cdk-overlay-pane .kbq-select__panel');
+
+            await pictures.focus();
+            await page.keyboard.press('Enter');
+            await expect(panel).toHaveCount(0);
+            await expect(documents).toBeFocused();
+
+            await page.keyboard.press('Space');
+            await expect(panel).toHaveCount(0);
+            await expect(page.getByTestId('e2eTreeSelect')).toBeFocused();
+            await expect(page.locator('[kbqTagRemove]')).toHaveCount(0);
+        });
+    });
+
+    test.describe('E2eTreeSelectVirtualScroll', () => {
+        test.beforeEach(async ({ page }) => {
+            await page.goto('/E2eTreeSelectVirtualScroll');
+        });
+
+        test('opens virtualized panel with subset of nodes and pinned panelMaxHeight', async ({ page }) => {
+            await page.getByTestId('e2eTreeSelect').click();
+
+            const viewport = page.getByTestId('e2eVirtualViewport');
+
+            await expect(viewport).toBeVisible();
+            await expect.poll(() => viewport.locator('kbq-tree-option').count()).toBeGreaterThan(0);
+            await expect.poll(() => viewport.locator('kbq-tree-option').count()).toBeLessThan(40);
+            await expect.poll(() => viewport.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(256);
+        });
+
+        test('keeps focus on search input while navigating virtual options and selects on Enter', async ({ page }) => {
+            await page.getByTestId('e2eTreeSelect').click();
+
+            const searchInput = page.getByTestId('e2eSearchInput');
+
+            await expect(searchInput).toBeFocused();
+            await searchInput.fill('Node 499');
+            await expect(page.getByTestId('node-499')).toBeVisible();
+
+            await page.keyboard.press('ArrowDown');
+            await expect(searchInput).toBeFocused();
+            await expect(page.getByTestId('node-499')).toHaveClass(/kbq-focused/);
+
+            await page.keyboard.press('Enter');
+            await expect(page.getByTestId('e2eTreeSelect')).toContainText('Node 499');
+        });
+
+        test('scrolls to pre-selected off-screen node when panel reopens', async ({ page }) => {
+            await page.getByTestId('e2eSelect300').click();
+            await expect(page.getByTestId('e2eTreeSelect')).toContainText('Node 300');
+
+            await page.getByTestId('e2eTreeSelect').click();
+            await expect(page.getByTestId('node-300')).toBeVisible();
+        });
+    });
 });

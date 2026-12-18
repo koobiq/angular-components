@@ -10,7 +10,9 @@ import { TRANSLATIONS } from './l10n';
     selector: 'form-field-with-label-example',
     imports: [FormsModule, KbqInputModule, KbqToggleModule],
     template: `
-        <kbq-toggle class="layout-margin-bottom-m" [(ngModel)]="showRequiredMarker">Show required marker</kbq-toggle>
+        <kbq-toggle class="kbq-layout-margin-bottom-m" [(ngModel)]="showRequiredMarker">
+            Show required marker
+        </kbq-toggle>
 
         <kbq-form-field [showRequiredMarker]="showRequiredMarker()">
             <kbq-label>{{ t().label }}</kbq-label>

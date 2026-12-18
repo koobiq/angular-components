@@ -20,7 +20,7 @@ import { timezones } from '../timezone-data';
         <kbq-form-field>
             <kbq-timezone-select [(value)]="selected">
                 <kbq-timezone-select-trigger>
-                    <div class="layout-row layout-align-start-center">
+                    <div class="kbq-layout-row kbq-layout-align-start-center">
                         <i color="contrast-fade" kbq-icon="kbq-clock_16" style="margin-right: 8px"></i>
                         <span>{{ selected }}</span>
                     </div>

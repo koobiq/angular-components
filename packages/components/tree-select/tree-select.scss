@@ -13,6 +13,10 @@
     }
 }
 
+.cdk-overlay-pane.kbq-select-overlay {
+    @extend %kbq-select-overlay;
+}
+
 .kbq-tree-select__content {
     @extend %kbq-select-content;
 
@@ -21,6 +25,15 @@
 
         .kbq-tree-option {
             @include select.item-active-area(var(--kbq-size-3xs));
+        }
+    }
+
+    &:not(:has(> .kbq-select__no-options-message, > [kbq-select-search-empty-result])) .cdk-virtual-scroll-viewport {
+        min-height: var(--kbq-select-panel-size-max-height, 256px);
+        max-height: var(--kbq-select-panel-size-max-height, 256px);
+
+        &.cdk-virtual-scroll-orientation-vertical .cdk-virtual-scroll-content-wrapper {
+            max-width: 100%;
         }
     }
 }

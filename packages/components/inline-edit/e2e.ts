@@ -31,7 +31,7 @@ import { KbqInlineEditModule } from './module';
         </button>
 
         <div
-            class="layout-column layout-gap-xxl layout-margin-bottom-6xl flex layout-padding-3xs"
+            class="kbq-layout-column kbq-layout-gap-xxl kbq-layout-margin-bottom-6xl kbq-flex kbq-layout-padding-3xs"
             data-testid="e2eInlineEditList"
         >
             <kbq-inline-edit>
@@ -94,7 +94,7 @@ import { KbqInlineEditModule } from './module';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-row',
+        class: 'kbq-layout-margin-top-l kbq-layout-row',
         'data-testid': 'e2eInlineEditStates'
     }
 })
@@ -124,7 +124,7 @@ export class E2eInlineEditStates {
         KbqIconModule
     ],
     template: `
-        <div class="layout-column layout-gap-xxl" data-testid="e2eInlineEditTruncationList">
+        <div class="kbq-layout-column kbq-layout-gap-xxl" data-testid="e2eInlineEditTruncationList">
             <kbq-inline-edit>
                 <div class="truncated-text" kbqInlineEditViewMode>Long text value that should be truncated</div>
                 <kbq-form-field kbqInlineEditEditMode>
@@ -178,7 +178,7 @@ export class E2eInlineEditStates {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-row',
+        class: 'kbq-layout-margin-top-l kbq-layout-row',
         'data-testid': 'e2eInlineEditTruncation'
     }
 })
@@ -195,7 +195,7 @@ export class E2eInlineEditTruncation {}
         KbqIconModule
     ],
     template: `
-        <div class="layout-column flex" data-testid="e2eInlineEditMenuButtonContainer">
+        <div class="kbq-layout-column kbq-flex" data-testid="e2eInlineEditMenuButtonContainer">
             <kbq-inline-edit>
                 <kbq-dropdown #dropdown="kbqDropdown">
                     <button kbq-dropdown-item>Action 1</button>
@@ -222,7 +222,7 @@ export class E2eInlineEditTruncation {}
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-row',
+        class: 'kbq-layout-margin-top-l kbq-layout-row',
         'data-testid': 'e2eInlineEditMenuButton'
     }
 })
@@ -257,7 +257,7 @@ export class E2eInlineEditMenuButton {}
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-column layout-gap-m',
+        class: 'kbq-layout-margin-top-l kbq-layout-column kbq-layout-gap-m',
         style: 'max-width: 400px',
         'data-testid': 'e2eInlineEditActionButtons'
     }
@@ -278,7 +278,10 @@ export class E2eInlineEditActionButtons {
         KbqLabel
     ],
     template: `
-        <div class="layout-column layout-gap-xxl layout-padding-3xs" data-testid="e2eInlineEditSaveStatesContainer">
+        <div
+            class="kbq-layout-column kbq-layout-gap-xxl kbq-layout-padding-3xs"
+            data-testid="e2eInlineEditSaveStatesContainer"
+        >
             <kbq-inline-edit data-testid="e2eInlineEditSaveStatesPendingRow" [saveHandler]="pendingSave">
                 <kbq-label>Label</kbq-label>
                 <div kbqInlineEditViewMode>value</div>
@@ -303,7 +306,7 @@ export class E2eInlineEditActionButtons {
             </kbq-inline-edit>
 
             <kbq-inline-edit data-testid="e2eInlineEditSaveStatesFailingRow" [saveHandler]="failingSave">
-                <div class="layout-row layout-gap-xxs" kbqInlineEditViewMode>
+                <div class="kbq-layout-row kbq-layout-gap-xxs" kbqInlineEditViewMode>
                     <kbq-badge>Badge</kbq-badge>
                     <kbq-badge>Badge</kbq-badge>
                 </div>
@@ -335,7 +338,7 @@ export class E2eInlineEditActionButtons {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l layout-column layout-gap-m',
+        class: 'kbq-layout-margin-top-l kbq-layout-column kbq-layout-gap-m',
         style: 'max-width: 400px',
         'data-testid': 'e2eInlineEditSaveStates'
     }
@@ -409,7 +412,7 @@ const E2E_COMMENTS: string[] = [
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l',
+        class: 'kbq-layout-margin-top-l',
         'data-testid': 'e2eInlineEditSelectMultilineContainer'
     }
 })
@@ -429,7 +432,7 @@ export class E2eInlineEditSelectMultiline {
         KbqSelectModule
     ],
     template: `
-        <div class="layout-column layout-gap-l" data-testid="e2eInlineEditSelectChainList">
+        <div class="kbq-layout-column kbq-layout-gap-l" data-testid="e2eInlineEditSelectChainList">
             @for (control of controls; track $index) {
                 <kbq-inline-edit>
                     <div kbqInlineEditViewMode>{{ control.value }}</div>
@@ -454,7 +457,7 @@ export class E2eInlineEditSelectMultiline {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l',
+        class: 'kbq-layout-margin-top-l',
         'data-testid': 'e2eInlineEditSelectChain'
     }
 })
@@ -478,7 +481,7 @@ export class E2eInlineEditSelectChain {
         KbqLabel
     ],
     template: `
-        <div class="layout-column layout-gap-l" data-testid="e2eInlineEditInteractiveContentContainer">
+        <div class="kbq-layout-column kbq-layout-gap-l" data-testid="e2eInlineEditInteractiveContentContainer">
             <kbq-inline-edit>
                 <!-- The label holds a focusable control too, and it sits outside the view content. -->
                 <kbq-label>
@@ -511,7 +514,7 @@ export class E2eInlineEditSelectChain {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'layout-margin-top-l',
+        class: 'kbq-layout-margin-top-l',
         'data-testid': 'e2eInlineEditInteractiveContent'
     }
 })

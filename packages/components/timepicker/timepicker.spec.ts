@@ -1,4 +1,4 @@
-import { DOWN_ARROW, LEFT_ARROW, ONE, SPACE, TWO, UP_ARROW } from '@angular/cdk/keycodes';
+import { DOWN_ARROW, ESCAPE, LEFT_ARROW, ONE, SPACE, TWO, UP_ARROW } from '@angular/cdk/keycodes';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -1789,6 +1789,248 @@ describe(KbqTimepicker.name, () => {
         });
     });
 
+    describe('readonly', () => {
+        const VALUE = DateTime.fromISO('2024-05-17T10:30:00');
+        const TEXT = '10:30';
+
+        const setup = async () => {
+            // Not createStandaloneComponent: its fixture.autoDetectChanges() lets a scheduled pass read the
+            // plain field below before an explicit detectChanges runs, which fails the checkNoChanges pass.
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonly] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonly);
+
+            fixture.componentInstance.readonly = true;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            return fixture;
+        };
+
+        const getInputs = (fixture: ComponentFixture<TimepickerReadonly>): HTMLInputElement[] =>
+            fixture.debugElement.queryAll(By.directive(KbqTimepicker)).map((d) => d.nativeElement as HTMLInputElement);
+
+        it('should keep the inputs focusable with a selectable value', async () => {
+            const fixture = await setup();
+
+            for (const input of getInputs(fixture)) {
+                expect(input.readOnly).toBe(true);
+
+                input.focus();
+
+                expect(document.activeElement).toBe(input);
+
+                input.setSelectionRange(0, 2);
+
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+            }
+        });
+
+        it('should hide the placeholder while readonly', async () => {
+            const fixture = await setup();
+            const input = getTimepickerElement(fixture);
+
+            expect(input.getAttribute('placeholder')).toBeNull();
+
+            fixture.componentInstance.readonly = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(input.getAttribute('placeholder')).toBeTruthy();
+        });
+
+        it('should add the kbq-form-field_readonly class to the form fields', async () => {
+            const fixture = await setup();
+
+            const formFields = fixture.debugElement.queryAll(By.css('kbq-form-field'));
+
+            for (const formField of formFields) {
+                expect(formField.nativeElement.classList).toContain('kbq-form-field_readonly');
+            }
+
+            fixture.componentInstance.readonly = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            for (const formField of formFields) {
+                expect(formField.nativeElement.classList).not.toContain('kbq-form-field_readonly');
+            }
+        });
+
+        it('should hide the cleaner while readonly', async () => {
+            const fixture = await setup();
+
+            expect(fixture.debugElement.queryAll(By.css('.kbq-form-field__cleaner'))).toHaveLength(0);
+
+            fixture.componentInstance.readonly = false;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.queryAll(By.css('.kbq-form-field__cleaner'))).toHaveLength(2);
+        });
+
+        it('should not change the model and the control on typing', async () => {
+            vi.useFakeTimers();
+
+            const fixture = await setup();
+            const host = fixture.componentInstance;
+            const modelBefore = host.model;
+            const controlValueBefore = host.control.value;
+
+            for (const input of getInputs(fixture)) {
+                input.focus();
+                input.setSelectionRange(0, 2);
+
+                dispatchKeyboardEvent(input, 'keydown', ONE);
+                dispatchEvent(input, createKeyboardEvent('keydown', UP_ARROW));
+            }
+
+            await vi.advanceTimersByTimeAsync(1);
+            fixture.detectChanges();
+
+            for (const input of getInputs(fixture)) {
+                expect(input.value).toBe(TEXT);
+            }
+
+            expect(host.model).toBe(modelBefore);
+            expect(host.control.value).toBe(controlValueBefore);
+        });
+
+        it('should not change the value on paste', async () => {
+            const fixture = await setup();
+            const host = fixture.componentInstance;
+            const modelBefore = host.model;
+
+            for (const debugElement of fixture.debugElement.queryAll(By.directive(KbqTimepicker))) {
+                debugElement.triggerEventHandler('paste', {
+                    preventDefault: () => null,
+                    clipboardData: { getData: () => '19:01:08' }
+                });
+            }
+
+            await fixture.whenStable();
+
+            expect(host.model).toBe(modelBefore);
+            expect(host.control.value?.toMillis()).toBe(VALUE.toMillis());
+            expect(getTimepickerElement(fixture).value).toBe(TEXT);
+        });
+
+        it('should not change the value on drop', async () => {
+            const fixture = await setup();
+            const host = fixture.componentInstance;
+            const modelBefore = host.model;
+
+            fixture.debugElement.queryAll(By.directive(KbqTimepicker))[0]!.triggerEventHandler('drop', {
+                preventDefault: () => null,
+                dataTransfer: { getData: () => '19:01:08' }
+            });
+
+            await fixture.whenStable();
+
+            expect(host.model).toBe(modelBefore);
+            expect(getTimepickerElement(fixture).value).toBe(TEXT);
+        });
+
+        it('should not clear the value on Escape while readonly', async () => {
+            const fixture = await setup();
+            const host = fixture.componentInstance;
+            const modelBefore = host.model;
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            dispatchKeyboardEvent(input, 'keydown', ESCAPE);
+            await fixture.whenStable();
+
+            expect(host.model).toBe(modelBefore);
+            expect(input.value).toBe(TEXT);
+        });
+
+        it('should still render form control writes while readonly', async () => {
+            const fixture = await setup();
+            const host = fixture.componentInstance;
+            const reactiveInput = getInputs(fixture)[1]!;
+
+            host.control.setValue(DateTime.fromISO('2024-05-17T11:45:00'));
+            await fixture.whenStable();
+
+            expect(reactiveInput.value).toBe('11:45');
+        });
+
+        it('should apply a static readonly attribute', async () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonlyAttribute] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonlyAttribute);
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const input = getTimepickerElement(fixture);
+
+            expect(input.readOnly).toBe(true);
+            expect(input.getAttribute('placeholder')).toBeNull();
+            expect(input.value).toBe(TEXT);
+        });
+
+        it('should keep a readonly attribute the template binds', async () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonlyAttrBinding] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonlyAttrBinding);
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const input = getTimepickerElement(fixture);
+
+            expect(input.readOnly).toBe(true);
+            expect(input.getAttribute('readonly')).toBe('');
+        });
+
+        it('should keep a read-only state set on the element before the first pass', async () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonlyPlain] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonlyPlain);
+            const input = getTimepickerElement(fixture);
+
+            input.readOnly = true;
+
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(input.readOnly).toBe(true);
+        });
+
+        it('should ignore text the element holds on blur while readonly', async () => {
+            const fixture = await setup();
+            const host = fixture.componentInstance;
+            const input = getTimepickerElement(fixture);
+
+            host.readonly = false;
+            fixture.detectChanges();
+
+            input.focus();
+
+            input.value = '19:01';
+
+            host.readonly = true;
+            fixture.detectChanges();
+
+            dispatchFakeEvent(input, 'blur');
+            await fixture.whenStable();
+
+            expect(host.model).toEqual(VALUE);
+            expect(host.control.value).toEqual(VALUE);
+            expect(host.control.dirty).toBe(false);
+
+            // The text goes with the model: a read-only field is the one the user cannot correct.
+            expect(input.value).toBe(TEXT);
+        });
+    });
+
     describe('called from an effect', () => {
         it('should not make an effect that sets the form control run again', async () => {
             const fixture = createStandaloneComponent(TimepickerWrittenByEffect);
@@ -2173,4 +2415,64 @@ class TimepickerWithNgModel {
     readonly timepicker = viewChild.required(KbqTimepicker);
 
     model: DateTime | null = null;
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, FormsModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [readonly]="readonly" [(ngModel)]="model" />
+            <kbq-cleaner />
+        </kbq-form-field>
+        <kbq-form-field>
+            <input kbqTimepicker [readonly]="readonly" [formControl]="control" />
+            <kbq-cleaner />
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TimepickerReadonly {
+    readonly control = new FormControl<DateTime | null>(DateTime.fromISO('2024-05-17T10:30:00'));
+    model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
+    readonly = false;
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, KbqLuxonDateModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker readonly [ngModel]="model" />
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TimepickerReadonlyAttribute {
+    model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, KbqLuxonDateModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [attr.readonly]="locked ? '' : null" [ngModel]="model" />
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TimepickerReadonlyAttrBinding {
+    locked = true;
+    model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, KbqLuxonDateModule, FormsModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [ngModel]="model" />
+        </kbq-form-field>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TimepickerReadonlyPlain {
+    model: DateTime | null = DateTime.fromISO('2024-05-17T10:30:00');
 }

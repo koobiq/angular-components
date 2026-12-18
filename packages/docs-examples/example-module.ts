@@ -16,7 +16,8 @@ export interface LiveExample {
   /** List of files which are part of the example. */
   files: string[];
   /** Files shared with other examples via relative imports, needed to compile the example
-   *  (e.g. in StackBlitz) but not shown as a tab of its own in the docs source viewer. */
+   *  (e.g. in StackBlitz) but not shown as a tab of its own in the docs source viewer,
+   *  except `l10n.ts`, which the live-example viewer shows as the `l10n` tab. */
   localImportFiles: string[];
   /** Path to the directory containing the example. */
   packagePath: string;
@@ -2162,6 +2163,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "datepicker-range-example.ts",
     "importPath": "components/datepicker"
   },
+  "datepicker-readonly": {
+    "packagePath": "components/datepicker/datepicker-readonly",
+    "title": "Datepicker readonly",
+    "componentName": "DatepickerReadonlyExample",
+    "files": [
+      "datepicker-readonly-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "datepicker-readonly-example",
+    "primaryFile": "datepicker-readonly-example.ts",
+    "importPath": "components/datepicker"
+  },
   "datepicker-required": {
     "packagePath": "components/datepicker/datepicker-required",
     "title": "Datepicker required",
@@ -2437,6 +2453,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "dropdown-item-action-example",
     "primaryFile": "dropdown-item-action-example.ts",
+    "importPath": "components/dropdown"
+  },
+  "dropdown-item-badge": {
+    "packagePath": "components/dropdown/dropdown-item-badge",
+    "title": "Dropdown items with right-aligned badges",
+    "componentName": "DropdownItemBadgeExample",
+    "files": [
+      "dropdown-item-badge-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "dropdown-item-badge-example",
+    "primaryFile": "dropdown-item-badge-example.ts",
     "importPath": "components/dropdown"
   },
   "dropdown-item-link": {
@@ -3045,7 +3076,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "file-upload-multiple-error-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "file-upload-multiple-error-example",
     "primaryFile": "file-upload-multiple-error-example.ts",
     "importPath": "components/file-upload"
@@ -4662,69 +4696,20 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "input-without-borders-example.ts",
     "importPath": "components/input"
   },
-  "layout-flex-alignment": {
-    "packagePath": "components/layout-flex/layout-flex-alignment",
-    "title": "Layout-flex alignment",
-    "componentName": "LayoutFlexAlignmentExample",
+  "layout-flex-playground": {
+    "packagePath": "components/layout-flex/layout-flex-playground",
+    "title": "Flex layout playground",
+    "componentName": "LayoutFlexPlaygroundExample",
     "files": [
-      "layout-flex-alignment-example.ts",
-      "layout-flex-alignment-example.css"
+      "layout-flex-playground-example.ts",
+      "layout-flex-playground-example.css"
     ],
-    "localImportFiles": [],
-    "selector": "layout-flex-alignment-example",
-    "primaryFile": "layout-flex-alignment-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-behaviour-modifiers": {
-    "packagePath": "components/layout-flex/layout-flex-behaviour-modifiers",
-    "title": "Layout-flex behaviour modifiers",
-    "componentName": "LayoutFlexBehaviourModifiersExample",
-    "files": [
-      "layout-flex-behaviour-modifiers-example.ts",
-      "layout-flex-behaviour-modifiers-example.css"
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
     ],
-    "localImportFiles": [],
-    "selector": "layout-flex-behaviour-modifiers-example",
-    "primaryFile": "layout-flex-behaviour-modifiers-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-offsets": {
-    "packagePath": "components/layout-flex/layout-flex-offsets",
-    "title": "Layout-flex offsets",
-    "componentName": "LayoutFlexOffsetsExample",
-    "files": [
-      "layout-flex-offsets-example.ts",
-      "layout-flex-offsets-example.css"
-    ],
-    "localImportFiles": [],
-    "selector": "layout-flex-offsets-example",
-    "primaryFile": "layout-flex-offsets-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-order": {
-    "packagePath": "components/layout-flex/layout-flex-order",
-    "title": "Layout-flex order",
-    "componentName": "LayoutFlexOrderExample",
-    "files": [
-      "layout-flex-order-example.ts",
-      "layout-flex-order-example.css"
-    ],
-    "localImportFiles": [],
-    "selector": "layout-flex-order-example",
-    "primaryFile": "layout-flex-order-example.ts",
-    "importPath": "components/layout-flex"
-  },
-  "layout-flex-overview": {
-    "packagePath": "components/layout-flex/layout-flex-overview",
-    "title": "Layout-flex",
-    "componentName": "LayoutFlexOverviewExample",
-    "files": [
-      "layout-flex-overview-example.ts",
-      "layout-flex-overview-example.css"
-    ],
-    "localImportFiles": [],
-    "selector": "layout-flex-overview-example",
-    "primaryFile": "layout-flex-overview-example.ts",
+    "selector": "layout-flex-playground-example",
+    "primaryFile": "layout-flex-playground-example.ts",
     "importPath": "components/layout-flex"
   },
   "link-application": {
@@ -5190,7 +5175,8 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "componentName": "MarkdownArticleExample",
     "files": [
       "markdown-article-example.ts",
-      "markdown-article-example.html"
+      "markdown-article-example.html",
+      "markdown-article-example.css"
     ],
     "localImportFiles": [
       "../../../i18n/index.ts",
@@ -5208,7 +5194,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-code-block-example.ts",
       "markdown-code-block-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-code-block-example",
     "primaryFile": "markdown-code-block-example.ts",
     "importPath": "components/markdown"
@@ -5229,6 +5218,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "markdown-code-example.ts",
     "importPath": "components/markdown"
   },
+  "markdown-container": {
+    "packagePath": "components/markdown/markdown-container",
+    "title": "Container-aware Markdown headings",
+    "componentName": "MarkdownContainerExample",
+    "files": [
+      "markdown-container-example.ts",
+      "markdown-container-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-container-example",
+    "primaryFile": "markdown-container-example.ts",
+    "importPath": "components/markdown"
+  },
   "markdown-divider": {
     "packagePath": "components/markdown/markdown-divider",
     "title": "Markdown divider",
@@ -5237,7 +5242,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-divider-example.ts",
       "markdown-divider-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-divider-example",
     "primaryFile": "markdown-divider-example.ts",
     "importPath": "components/markdown"
@@ -5256,6 +5264,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "markdown-headers-combinations-example",
     "primaryFile": "markdown-headers-combinations-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-hot-keys": {
+    "packagePath": "components/markdown/markdown-hot-keys",
+    "title": "Keyboard keys and shortcuts",
+    "componentName": "MarkdownHotKeysExample",
+    "files": [
+      "markdown-hot-keys-example.ts",
+      "markdown-hot-keys-example.html"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-hot-keys-example",
+    "primaryFile": "markdown-hot-keys-example.ts",
     "importPath": "components/markdown"
   },
   "markdown-image": {
@@ -5393,9 +5417,89 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-selection-example.ts",
       "markdown-selection-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-selection-example",
     "primaryFile": "markdown-selection-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-sizes": {
+    "packagePath": "components/markdown/markdown-sizes",
+    "title": "Markdown sizes",
+    "componentName": "MarkdownSizesExample",
+    "files": [
+      "markdown-sizes-example.ts",
+      "markdown-sizes-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-sizes-example",
+    "primaryFile": "markdown-sizes-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-syntax-highlighting": {
+    "packagePath": "components/markdown/markdown-syntax-highlighting",
+    "title": "Markdown with syntax highlighting",
+    "componentName": "MarkdownSyntaxHighlightingExample",
+    "files": [
+      "markdown-syntax-highlighting-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-syntax-highlighting-example",
+    "primaryFile": "markdown-syntax-highlighting-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-edge": {
+    "packagePath": "components/markdown/markdown-table-edge",
+    "title": "Table scrolling to the panel edges",
+    "componentName": "MarkdownTableEdgeExample",
+    "files": [
+      "markdown-table-edge-example.ts",
+      "markdown-table-edge-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-edge-example",
+    "primaryFile": "markdown-table-edge-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-full-width": {
+    "packagePath": "components/markdown/markdown-table-full-width",
+    "title": "Full-width Markdown table",
+    "componentName": "MarkdownTableFullWidthExample",
+    "files": [
+      "markdown-table-full-width-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-full-width-example",
+    "primaryFile": "markdown-table-full-width-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-scroll": {
+    "packagePath": "components/markdown/markdown-table-scroll",
+    "title": "Horizontal scrolling in a Markdown table",
+    "componentName": "MarkdownTableScrollExample",
+    "files": [
+      "markdown-table-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-scroll-example",
+    "primaryFile": "markdown-table-scroll-example.ts",
     "importPath": "components/markdown"
   },
   "markdown-table": {
@@ -5406,7 +5510,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-table-example.ts",
       "markdown-table-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-table-example",
     "primaryFile": "markdown-table-example.ts",
     "importPath": "components/markdown"
@@ -7105,6 +7212,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "sidepanel-overview-example.ts",
     "importPath": "components/sidepanel"
   },
+  "sidepanel-resizable": {
+    "packagePath": "components/sidepanel/sidepanel-resizable",
+    "title": "Sidepanel resizing",
+    "componentName": "SidepanelResizableExample",
+    "files": [
+      "sidepanel-resizable-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "sidepanel-resizable-example",
+    "primaryFile": "sidepanel-resizable-example.ts",
+    "importPath": "components/sidepanel"
+  },
   "sidepanel-sizes": {
     "packagePath": "components/sidepanel/sidepanel-sizes",
     "title": "Sidepanel sizes",
@@ -7381,6 +7503,318 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "selector": "skeleton-typography-example",
     "primaryFile": "skeleton-typography-example.ts",
     "importPath": "components/skeleton"
+  },
+  "slider-alignment": {
+    "packagePath": "components/slider/slider-alignment",
+    "title": "Thumb alignment",
+    "componentName": "SliderAlignmentExample",
+    "files": [
+      "slider-alignment-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-alignment-example",
+    "primaryFile": "slider-alignment-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-color-commit": {
+    "packagePath": "components/slider/slider-color-commit",
+    "title": "Update the color on commit",
+    "componentName": "SliderColorCommitExample",
+    "files": [
+      "slider-color-commit-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-color-commit-example",
+    "primaryFile": "slider-color-commit-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-custom": {
+    "packagePath": "components/slider/slider-custom",
+    "title": "Custom slider appearance",
+    "componentName": "SliderCustomExample",
+    "files": [
+      "slider-custom-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-custom-example",
+    "primaryFile": "slider-custom-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-distance": {
+    "packagePath": "components/slider/slider-distance",
+    "title": "Minimum distance between thumbs",
+    "componentName": "SliderDistanceExample",
+    "files": [
+      "slider-distance-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-distance-example",
+    "primaryFile": "slider-distance-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-fill": {
+    "packagePath": "components/slider/slider-fill",
+    "title": "Slider fill",
+    "componentName": "SliderFillExample",
+    "files": [
+      "slider-fill-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-fill-example",
+    "primaryFile": "slider-fill-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-forms": {
+    "packagePath": "components/slider/slider-forms",
+    "title": "Slider with Angular forms",
+    "componentName": "SliderFormsExample",
+    "files": [
+      "slider-forms-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-forms-example",
+    "primaryFile": "slider-forms-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-input-compact": {
+    "packagePath": "components/slider/slider-input-compact",
+    "title": "Compact input slider",
+    "componentName": "SliderInputCompactExample",
+    "files": [
+      "slider-input-compact-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-input-compact-example",
+    "primaryFile": "slider-input-compact-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-input": {
+    "packagePath": "components/slider/slider-input",
+    "title": "Input and slider",
+    "componentName": "SliderInputExample",
+    "files": [
+      "slider-input-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-input-example",
+    "primaryFile": "slider-input-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-keyboard": {
+    "packagePath": "components/slider/slider-keyboard",
+    "title": "Reversed slider",
+    "componentName": "SliderKeyboardExample",
+    "files": [
+      "slider-keyboard-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-keyboard-example",
+    "primaryFile": "slider-keyboard-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-labels": {
+    "packagePath": "components/slider/slider-labels",
+    "title": "Slider label and selected value",
+    "componentName": "SliderLabelsExample",
+    "files": [
+      "slider-labels-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-labels-example",
+    "primaryFile": "slider-labels-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-marks": {
+    "packagePath": "components/slider/slider-marks",
+    "title": "Steps and marks",
+    "componentName": "SliderMarksExample",
+    "files": [
+      "slider-marks-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-marks-example",
+    "primaryFile": "slider-marks-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-nonlinear-scale": {
+    "packagePath": "components/slider/slider-nonlinear-scale",
+    "title": "Nonlinear slider scale",
+    "componentName": "SliderNonlinearScaleExample",
+    "files": [
+      "slider-nonlinear-scale-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-nonlinear-scale-example",
+    "primaryFile": "slider-nonlinear-scale-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-overview": {
+    "packagePath": "components/slider/slider-overview",
+    "title": "Slider",
+    "componentName": "SliderOverviewExample",
+    "files": [
+      "slider-overview-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-overview-example",
+    "primaryFile": "slider-overview-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-presets": {
+    "packagePath": "components/slider/slider-presets",
+    "title": "Preset slider values",
+    "componentName": "SliderPresetsExample",
+    "files": [
+      "slider-presets-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-presets-example",
+    "primaryFile": "slider-presets-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-price-filter": {
+    "packagePath": "components/slider/slider-price-filter",
+    "title": "Price filter with a piecewise-linear scale",
+    "componentName": "SliderPriceFilterExample",
+    "files": [
+      "slider-price-filter-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-price-filter-example",
+    "primaryFile": "slider-price-filter-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-range-overview": {
+    "packagePath": "components/slider/slider-range-overview",
+    "title": "Select a range",
+    "componentName": "SliderRangeOverviewExample",
+    "files": [
+      "slider-range-overview-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "slider-range-overview-example",
+    "primaryFile": "slider-range-overview-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-range": {
+    "packagePath": "components/slider/slider-range",
+    "title": "Range collision strategies",
+    "componentName": "SliderRangeExample",
+    "files": [
+      "slider-range-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-range-example",
+    "primaryFile": "slider-range-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-states": {
+    "packagePath": "components/slider/slider-states",
+    "title": "Slider states",
+    "componentName": "SliderStatesExample",
+    "files": [
+      "slider-states-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-states-example",
+    "primaryFile": "slider-states-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-step": {
+    "packagePath": "components/slider/slider-step",
+    "title": "Slider step and bounds",
+    "componentName": "SliderStepExample",
+    "files": [
+      "slider-step-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-step-example",
+    "primaryFile": "slider-step-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-tooltip": {
+    "packagePath": "components/slider/slider-tooltip",
+    "title": "Slider value tooltip",
+    "componentName": "SliderTooltipExample",
+    "files": [
+      "slider-tooltip-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-tooltip-example",
+    "primaryFile": "slider-tooltip-example.ts",
+    "importPath": "components/slider"
+  },
+  "slider-vertical": {
+    "packagePath": "components/slider/slider-vertical",
+    "title": "Vertical slider",
+    "componentName": "SliderVerticalExample",
+    "files": [
+      "slider-vertical-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "slider-vertical-example",
+    "primaryFile": "slider-vertical-example.ts",
+    "importPath": "components/slider"
   },
   "split-button-content": {
     "packagePath": "components/split-button/split-button-content",
@@ -8038,7 +8472,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-autocomplete-with-form-control-validators-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-autocomplete-with-form-control-validators-example",
     "primaryFile": "tag-autocomplete-with-form-control-validators-example.ts",
     "importPath": "components/tags"
@@ -8183,7 +8620,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "files": [
       "tag-input-with-form-control-validators-example.ts"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "tag-input-with-form-control-validators-example",
     "primaryFile": "tag-input-with-form-control-validators-example.ts",
     "importPath": "components/tags"
@@ -8533,6 +8973,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "timepicker-overview-example.ts",
     "importPath": "components/timepicker"
   },
+  "timepicker-readonly": {
+    "packagePath": "components/timepicker/timepicker-readonly",
+    "title": "Timepicker readonly",
+    "componentName": "TimepickerReadonlyExample",
+    "files": [
+      "timepicker-readonly-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "timepicker-readonly-example",
+    "primaryFile": "timepicker-readonly-example.ts",
+    "importPath": "components/timepicker"
+  },
   "timepicker-variations": {
     "packagePath": "components/timepicker/timepicker-variations",
     "title": "Timepicker variations",
@@ -8682,6 +9137,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "toast-actions-overview-example",
     "primaryFile": "toast-actions-overview-example.ts",
+    "importPath": "components/toast"
+  },
+  "toast-custom-injector": {
+    "packagePath": "components/toast/toast-custom-injector",
+    "title": "Toast custom injector",
+    "componentName": "ToastCustomInjectorExample",
+    "files": [
+      "toast-custom-injector-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "toast-custom-injector-example",
+    "primaryFile": "toast-custom-injector-example.ts",
     "importPath": "components/toast"
   },
   "toast-hide-overview": {
@@ -9605,6 +10075,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tree-select-validation-example.ts",
     "importPath": "components/tree-select"
   },
+  "tree-select-virtual-scroll": {
+    "packagePath": "components/tree-select/tree-select-virtual-scroll",
+    "title": "Tree select virtual scroll",
+    "componentName": "TreeSelectVirtualScrollExample",
+    "files": [
+      "tree-select-virtual-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tree-select-virtual-scroll-example",
+    "primaryFile": "tree-select-virtual-scroll-example.ts",
+    "importPath": "components/tree-select"
+  },
   "tree-select-with-multiline-matcher": {
     "packagePath": "components/tree-select/tree-select-with-multiline-matcher-overview",
     "title": "tree-select-with-multiline-matcher",
@@ -9790,7 +10275,7 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
   },
   "tree-toggle-on-click": {
     "packagePath": "components/tree/tree-toggle-on-click",
-    "title": "tree-select-and-mark",
+    "title": "Tree toggle on click",
     "componentName": "TreeToggleOnClickExample",
     "files": [
       "tree-toggle-on-click-example.ts"
@@ -9813,6 +10298,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "localImportFiles": [],
     "selector": "tree-track-by-example",
     "primaryFile": "tree-track-by-example.ts",
+    "importPath": "components/tree"
+  },
+  "tree-virtual-scroll": {
+    "packagePath": "components/tree/tree-virtual-scroll",
+    "title": "Tree virtual scroll",
+    "componentName": "TreeVirtualScrollExample",
+    "files": [
+      "tree-virtual-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tree-virtual-scroll-example",
+    "primaryFile": "tree-virtual-scroll-example.ts",
     "importPath": "components/tree"
   },
   "username-as-link": {
@@ -10169,6 +10669,66 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "selector": "validation-tag-list-example",
     "primaryFile": "validation-tag-list-example.ts",
     "importPath": "components/validation"
+  },
+  "visual-fallback": {
+    "packagePath": "components/visual/visual-fallback",
+    "title": "Visual fallback",
+    "componentName": "VisualFallbackExample",
+    "files": [
+      "visual-fallback-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-fallback-example",
+    "primaryFile": "visual-fallback-example.ts",
+    "importPath": "components/visual"
+  },
+  "visual-overview": {
+    "packagePath": "components/visual/visual-overview",
+    "title": "Visual overview",
+    "componentName": "VisualOverviewExample",
+    "files": [
+      "visual-overview-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-overview-example",
+    "primaryFile": "visual-overview-example.ts",
+    "importPath": "components/visual"
+  },
+  "visual-sizes": {
+    "packagePath": "components/visual/visual-sizes",
+    "title": "Visual sizes",
+    "componentName": "VisualSizesExample",
+    "files": [
+      "visual-sizes-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-sizes-example",
+    "primaryFile": "visual-sizes-example.ts",
+    "importPath": "components/visual"
+  },
+  "visual-static-theme": {
+    "packagePath": "components/visual/visual-static-theme",
+    "title": "Visual static theme",
+    "componentName": "VisualStaticThemeExample",
+    "files": [
+      "visual-static-theme-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "visual-static-theme-example",
+    "primaryFile": "visual-static-theme-example.ts",
+    "importPath": "components/visual"
   }
 };
 
@@ -10305,6 +10865,7 @@ export type LiveExampleId =
   | 'datepicker-minimax'
   | 'datepicker-overview'
   | 'datepicker-range'
+  | 'datepicker-readonly'
   | 'datepicker-required'
   | 'datetime-overview'
   | 'datetime-validation'
@@ -10324,6 +10885,7 @@ export type LiveExampleId =
   | 'dl-width-sync'
   | 'dropdown-disabled'
   | 'dropdown-item-action'
+  | 'dropdown-item-badge'
   | 'dropdown-item-link'
   | 'dropdown-item-progress'
   | 'dropdown-lazyload-data'
@@ -10480,11 +11042,7 @@ export type LiveExampleId =
   | 'input-with-cleaner'
   | 'input-with-mask'
   | 'input-without-borders'
-  | 'layout-flex-alignment'
-  | 'layout-flex-behaviour-modifiers'
-  | 'layout-flex-offsets'
-  | 'layout-flex-order'
-  | 'layout-flex-overview'
+  | 'layout-flex-playground'
   | 'link-application'
   | 'link-disabled'
   | 'link-external'
@@ -10519,8 +11077,10 @@ export type LiveExampleId =
   | 'markdown-article'
   | 'markdown-code-block'
   | 'markdown-code'
+  | 'markdown-container'
   | 'markdown-divider'
   | 'markdown-headers-combinations'
+  | 'markdown-hot-keys'
   | 'markdown-image'
   | 'markdown-line-break-with-markdown-text-input'
   | 'markdown-line-break'
@@ -10530,6 +11090,11 @@ export type LiveExampleId =
   | 'markdown-paragraph'
   | 'markdown-quote'
   | 'markdown-selection'
+  | 'markdown-sizes'
+  | 'markdown-syntax-highlighting'
+  | 'markdown-table-edge'
+  | 'markdown-table-full-width'
+  | 'markdown-table-scroll'
   | 'markdown-table'
   | 'modal-button-loading'
   | 'modal-caption'
@@ -10647,6 +11212,7 @@ export type LiveExampleId =
   | 'sidepanel-normal-mode'
   | 'sidepanel-overlayed'
   | 'sidepanel-overview'
+  | 'sidepanel-resizable'
   | 'sidepanel-sizes'
   | 'sidepanel-state-saving'
   | 'sidepanel-with-custom-injector'
@@ -10666,6 +11232,27 @@ export type LiveExampleId =
   | 'skeleton-tabs'
   | 'skeleton-tree'
   | 'skeleton-typography'
+  | 'slider-alignment'
+  | 'slider-color-commit'
+  | 'slider-custom'
+  | 'slider-distance'
+  | 'slider-fill'
+  | 'slider-forms'
+  | 'slider-input-compact'
+  | 'slider-input'
+  | 'slider-keyboard'
+  | 'slider-labels'
+  | 'slider-marks'
+  | 'slider-nonlinear-scale'
+  | 'slider-overview'
+  | 'slider-presets'
+  | 'slider-price-filter'
+  | 'slider-range-overview'
+  | 'slider-range'
+  | 'slider-states'
+  | 'slider-step'
+  | 'slider-tooltip'
+  | 'slider-vertical'
   | 'split-button-content'
   | 'split-button-disabled-state'
   | 'split-button-menu-width'
@@ -10748,6 +11335,7 @@ export type LiveExampleId =
   | 'time-range-overview'
   | 'timepicker-field-validation'
   | 'timepicker-overview'
+  | 'timepicker-readonly'
   | 'timepicker-variations'
   | 'timezone-overview'
   | 'timezone-search-overview'
@@ -10758,6 +11346,7 @@ export type LiveExampleId =
   | 'title-overview'
   | 'title-vertical-overflow'
   | 'toast-actions-overview'
+  | 'toast-custom-injector'
   | 'toast-hide-overview'
   | 'toast-link-overview'
   | 'toast-multiline'
@@ -10822,6 +11411,7 @@ export type LiveExampleId =
   | 'tree-select-select-all'
   | 'tree-select-two-line-option'
   | 'tree-select-validation'
+  | 'tree-select-virtual-scroll'
   | 'tree-select-with-multiline-matcher'
   | 'tree-access-rights'
   | 'tree-action-button'
@@ -10839,6 +11429,7 @@ export type LiveExampleId =
   | 'tree-state-saving'
   | 'tree-toggle-on-click'
   | 'tree-track-by'
+  | 'tree-virtual-scroll'
   | 'username-as-link'
   | 'username-custom'
   | 'username-filter-bar-option'
@@ -10862,4 +11453,8 @@ export type LiveExampleId =
   | 'validation-on-type'
   | 'validation-optional-label'
   | 'validation-required-label'
-  | 'validation-tag-list';
+  | 'validation-tag-list'
+  | 'visual-fallback'
+  | 'visual-overview'
+  | 'visual-sizes'
+  | 'visual-static-theme';

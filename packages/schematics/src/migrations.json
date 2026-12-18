@@ -36,6 +36,11 @@
             "description": "Migrates consumers of the v21.0.0 button review. Rewrites the removed physical border-radius mixins (border-right/left/top/bottom-radius) to their logical counterparts (border-inline-end/start-radius, border-block-start/end-radius) in SCSS, and warns about the changes that need review: `<a kbq-button>` no longer renders the `disabled` attribute (aria-disabled + tabindex=\"-1\" + .kbq-disabled instead) while `<button kbq-button>` no longer renders `aria-disabled`; a native button no longer renders tabindex=\"0\"; an href-less anchor is announced as role=\"button\"; KbqButtonGroupRoot no longer overwrites a kbqStyle/color the button sets itself and its `disabled` became additive and `boolean | undefined`; the `.kbq-progress` utility moved from button.css/toggle.css into kbq-core(); two dead --kbq-button-icon-size-* custom properties were dropped; and locale data gained an `a11y` section for the accessible names of built-in icon-only buttons.",
             "factory": "./migrations/button-state-and-styles/index"
         },
+        "button-badge-stylers": {
+            "version": "21.3.0-0",
+            "description": "Removes redundant KbqButtonCssStyler and KbqBadgeCssStyler imports when the corresponding component is already present in the same Angular imports array. Preserves public re-exports and reports remaining uses for review before 22.0.0.",
+            "factory": "./migrations/button-badge-stylers/index"
+        },
         "button-toggle-signals-and-aria": {
             "version": "21.0.0-0",
             "description": "Migrates consumers of the v21.0.0 button-toggle review. Rewrites programmatic reads of the now-signal group inputs (vertical, multiple) to calls on receivers typed KbqButtonToggleGroup, including reads through a #ref=\"kbqButtonToggleGroup\" template reference variable (external and inline templates). Reports — without rewriting — assignments to those inputs (an input() has no .set(), so the binding has to take over), the members that were removed or narrowed (mcButton, icons, the now-protected buttonToggleGroup, the read-only type/iconType, the typed selected), and every icon-only <kbq-button-toggle> left without an accessible name, which now also logs a dev-mode warning. Notes the changes no call site can point at: role=\"radiogroup\"/\"radio\"+aria-checked in single selection and role=\"group\"+aria-pressed with multiple, one tab stop instead of N, arrow keys moving focus and selection together, and disabled on a standalone toggle finally returning a boolean.",
@@ -425,6 +430,21 @@
             "version": "21.2.0-0",
             "description": "Moves the keycode constants off @koobiq/components/core onto @angular/cdk/keycodes. The 119 constants (ENTER, SPACE, TAB, the arrows, the numpad and function keys, and the rest) are deprecated in core — the library imports them from the CDK from 21.2.0 on — and will be removed in 22.0.0. Splits the keycode bindings of every import/export statement from core into a statement from the CDK, leaving the other bindings on core; the values are identical, so an unmigrated import keeps compiling.",
             "factory": "./migrations/keycodes-import-path/index"
+        },
+        "native-interactive-hosts": {
+            "version": "21.3.0-0",
+            "description": "Reports legacy non-native interactive hosts of kbq-icon-button, kbqLink/kbq-link and kbqTagRemove, including hosts that already listen for Enter or Space by hand. An icon button or a link on an element other than a button (and, for a link, other than a label) that handles (click) or (keydown) is reported, unless it is an anchor with href or routerLink. A kbqTagRemove that is not a button, and a button that also carries kbq-icon (which hides the button from assistive technology), are reported too. Warn-only: the host is left unchanged, because rewriting the tag can break template references, CSS selectors, custom handlers or a decorative kbq-icon on the same element. The recommended hosts are a button with type=button for an icon action or a link action, an anchor with href for navigation, and a button with type=button and kbqTagRemove whose icon is a nested i. Nothing in the library changes a button type at runtime, so an existing submit or reset button stays one.",
+            "factory": "./migrations/native-interactive-hosts/index"
+        },
+        "markdown-size-default": {
+            "version": "21.3.1-0",
+            "description": "Reports the Markdown default size changing to normal. Use size=\"big\" or kbq-markdown_size_big to keep the previous body text size. Warn-only; no consumer files are rewritten.",
+            "factory": "./migrations/markdown-size-default/index"
+        },
+        "layout-class-prefix": {
+            "version": "21.4.0-0",
+            "description": "ng update only displays a reminder. Run ng g @koobiq/components:layout-class-prefix to add the kbq- prefix to static layout classes in templates and Angular host metadata.",
+            "factory": "./migrations/layout-class-prefix/index#onUpdate"
         }
     }
 }

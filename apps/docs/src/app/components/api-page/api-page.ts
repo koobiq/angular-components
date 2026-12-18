@@ -279,7 +279,7 @@ const TEMPLATE_KINDS = new Set(['component', 'directive', 'pipe']);
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        class: 'docs-page kbq-markdown docs-api',
+        class: 'docs-page kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited docs-api',
         // JSDoc is English, and the `ru` locale shows the same page: say so to a screen reader.
         lang: 'en'
     }

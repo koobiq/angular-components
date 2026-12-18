@@ -1,3 +1,9 @@
+.kbq-notification-center-trigger {
+    --kbq-dropdown-trigger-default-icon-color: var(--kbq-icon-contrast);
+    --kbq-dropdown-trigger-states-hover-icon-color: var(--kbq-states-icon-contrast-hover);
+    --kbq-dropdown-trigger-states-active-icon-color: var(--kbq-states-icon-contrast-active);
+}
+
 .kbq-notification-center {
     --kbq-notification-center-size-container-width: 400px;
     // Height of the navbar the popover hangs below.

@@ -1,0 +1,206 @@
+@use 'sass:list';
+@use '../core/styles/common/tokens';
+
+@mixin kbq-markdown-heading-tokens($sizes, $heights, $narrow-sizes, $narrow-heights, $big: false) {
+    @for $level from 1 through 6 {
+        @if $big {
+            --kbq-markdown-internal-h#{$level}-font-size: var(--kbq-md-typography-md-h#{$level}-font-size);
+            --kbq-markdown-internal-h#{$level}-line-height: var(--kbq-md-typography-md-h#{$level}-line-height);
+            --kbq-markdown-internal-h#{$level}-font-weight: var(--kbq-md-typography-md-h#{$level}-font-weight);
+            --kbq-markdown-internal-h#{$level}-letter-spacing: var(--kbq-md-typography-md-h#{$level}-letter-spacing);
+            --kbq-markdown-internal-h#{$level}-text-transform: var(--kbq-md-typography-md-h#{$level}-text-transform);
+        } @else {
+            --kbq-markdown-internal-h#{$level}-font-size: #{list.nth($sizes, $level)}px;
+            --kbq-markdown-internal-h#{$level}-line-height: #{list.nth($heights, $level)}px;
+            --kbq-markdown-internal-h#{$level}-font-weight: var(--kbq-md-typography-md-h5-font-weight);
+            --kbq-markdown-internal-h#{$level}-letter-spacing: var(--kbq-md-typography-md-h5-letter-spacing);
+            --kbq-markdown-internal-h#{$level}-text-transform: none;
+        }
+
+        --kbq-markdown-internal-h#{$level}-narrow-font-size: #{list.nth($narrow-sizes, $level)}px;
+        --kbq-markdown-internal-h#{$level}-narrow-line-height: #{list.nth($narrow-heights, $level)}px;
+    }
+}
+
+@mixin -kbq-markdown-typography-level($level) {
+    @include tokens.kbq-typography-level-to-styles-css-variables(md-typography, $level);
+}
+
+@mixin kbq-markdown-typography() {
+    @container kbq-markdown (width < 480px) {
+        @for $level from 1 through 6 {
+            .kbq-markdown .kbq-markdown__h#{$level} {
+                --kbq-markdown-internal-h#{$level}-responsive-font-size: var(
+                    --kbq-markdown-internal-h#{$level}-narrow-font-size
+                );
+                --kbq-markdown-internal-h#{$level}-responsive-line-height: var(
+                    --kbq-markdown-internal-h#{$level}-narrow-line-height
+                );
+            }
+        }
+    }
+
+    .kbq-markdown {
+        @include kbq-markdown-heading-tokens(
+            18 16 14 14 14 14,
+            26 23 20 20 20 20,
+            18 16 14 14 14 14,
+            26 23 20 20 20 20
+        );
+
+        @for $level from 1 through 6 {
+            .kbq-markdown__h#{$level} {
+                @include -kbq-markdown-typography-level(md-h#{$level});
+
+                font-size: var(
+                    --kbq-markdown-h#{$level}-font-size,
+                    var(
+                        --kbq-markdown-internal-h#{$level}-responsive-font-size,
+                        var(--kbq-markdown-internal-h#{$level}-font-size)
+                    )
+                );
+                font-weight: var(--kbq-markdown-internal-h#{$level}-font-weight);
+                line-height: var(
+                    --kbq-markdown-h#{$level}-line-height,
+                    var(
+                        --kbq-markdown-internal-h#{$level}-responsive-line-height,
+                        var(--kbq-markdown-internal-h#{$level}-line-height)
+                    )
+                );
+                letter-spacing: var(--kbq-markdown-internal-h#{$level}-letter-spacing);
+                text-transform: var(--kbq-markdown-internal-h#{$level}-text-transform);
+                text-wrap: balance;
+            }
+        }
+
+        @each $part, $role in (thead: header, tbody: cell) {
+            .kbq-markdown__#{$part} {
+                @include -kbq-markdown-typography-level(md-table-#{$role});
+
+                font-size: var(--kbq-markdown-internal-table-#{$role}-font-size);
+                font-feature-settings:
+                    'calt',
+                    'ss01',
+                    'ss04',
+                    'tnum',
+                    'zero' 0,
+                    'ss02' 0;
+                line-height: var(--kbq-markdown-internal-table-#{$role}-line-height);
+            }
+        }
+
+        --kbq-markdown-internal-h1-font-weight: var(--kbq-typography-subheading-font-weight);
+        --kbq-markdown-internal-h1-letter-spacing: var(--kbq-typography-subheading-letter-spacing);
+        --kbq-markdown-internal-body-font-size: var(--kbq-typography-text-normal-font-size);
+        --kbq-markdown-internal-body-line-height: var(--kbq-typography-text-normal-line-height);
+        --kbq-markdown-internal-code-font-size: 13px;
+        --kbq-markdown-internal-inline-code-line-height: var(--kbq-typography-mono-compact-line-height);
+        --kbq-markdown-internal-code-line-height: var(--kbq-typography-mono-normal-line-height);
+        --kbq-markdown-internal-caption-font-size: var(--kbq-typography-text-compact-font-size);
+        --kbq-markdown-internal-caption-line-height: var(--kbq-typography-text-compact-line-height);
+        --kbq-markdown-internal-table-header-font-size: var(--kbq-typography-tabular-compact-font-size);
+        --kbq-markdown-internal-table-header-line-height: var(--kbq-typography-tabular-compact-line-height);
+        --kbq-markdown-internal-table-cell-font-size: var(--kbq-typography-tabular-normal-font-size);
+        --kbq-markdown-internal-table-cell-line-height: var(--kbq-typography-tabular-normal-line-height);
+
+        --kbq-markdown-internal-h6-features: 'calt', 'kern', 'liga', 'ss01', 'ss04', 'zero' 0, 'ss02' 0;
+
+        font-family: var(--kbq-md-typography-md-body-font-family);
+        font-size: var(--kbq-markdown-internal-body-font-size);
+        line-height: var(--kbq-markdown-internal-body-line-height);
+
+        .kbq-markdown__h5 {
+            font-feature-settings:
+                'calt',
+                'kern',
+                'liga',
+                'ss01',
+                'ss04',
+                'zero' 0,
+                'ss02' 0;
+        }
+
+        .kbq-markdown__h6 {
+            font-feature-settings: var(--kbq-markdown-internal-h6-features);
+        }
+
+        :is(strong, b) {
+            font-weight: 600;
+        }
+
+        :is(h1, h2, h3, h4, h5, h6) :is(strong, b) {
+            font-weight: bolder;
+        }
+
+        &.kbq-markdown_size_big {
+            @include kbq-markdown-heading-tokens(
+                36 24 20 18 16 14,
+                44 32 28 26 24 20,
+                24 19 18 17 16 14,
+                32 27 26 25 24 20,
+                true
+            );
+
+            --kbq-markdown-internal-body-font-size: var(--kbq-md-typography-md-body-font-size);
+            --kbq-markdown-internal-body-line-height: var(--kbq-md-typography-md-body-line-height);
+            --kbq-markdown-internal-code-font-size: 15px;
+            --kbq-markdown-internal-inline-code-line-height: var(--kbq-md-typography-md-inline-code-line-height);
+            --kbq-markdown-internal-h6-features: 'calt', 'case', 'kern', 'liga', 'ss01', 'ss04', 'zero' 0, 'ss02' 0;
+            --kbq-markdown-internal-code-line-height: var(--kbq-typography-mono-big-line-height);
+            --kbq-markdown-internal-caption-font-size: var(--kbq-md-typography-md-caption-font-size);
+            --kbq-markdown-internal-caption-line-height: var(--kbq-md-typography-md-caption-line-height);
+            --kbq-markdown-internal-table-header-font-size: var(--kbq-md-typography-md-table-header-font-size);
+            --kbq-markdown-internal-table-header-line-height: var(--kbq-md-typography-md-table-header-line-height);
+            --kbq-markdown-internal-table-cell-font-size: var(--kbq-md-typography-md-table-cell-font-size);
+            --kbq-markdown-internal-table-cell-line-height: var(--kbq-md-typography-md-table-cell-line-height);
+        }
+
+        .kbq-markdown__p,
+        .kbq-markdown__ul,
+        .kbq-markdown__ol {
+            @include -kbq-markdown-typography-level(md-body);
+
+            font-size: var(--kbq-markdown-internal-body-font-size);
+            font-feature-settings:
+                'calt',
+                'kern',
+                'liga',
+                'ss01',
+                'ss04',
+                'zero' 0,
+                'ss02' 0;
+            line-height: var(--kbq-markdown-internal-body-line-height);
+        }
+
+        .kbq-markdown__a {
+            font: inherit;
+        }
+
+        .kbq-markdown__code {
+            @include -kbq-markdown-typography-level(md-inline-code);
+
+            font-size: var(--kbq-markdown-internal-code-font-size);
+            line-height: var(--kbq-markdown-internal-inline-code-line-height);
+        }
+
+        .kbq-markdown__pre > .kbq-markdown__code {
+            line-height: var(--kbq-markdown-internal-code-line-height);
+        }
+
+        .kbq-markdown__img + em,
+        figcaption {
+            @include -kbq-markdown-typography-level(md-caption);
+
+            font-size: var(--kbq-markdown-internal-caption-font-size);
+            font-feature-settings:
+                'calt',
+                'kern',
+                'liga',
+                'ss01',
+                'ss04',
+                'zero' 0,
+                'ss02' 0;
+            line-height: var(--kbq-markdown-internal-caption-line-height);
+        }
+    }
+}

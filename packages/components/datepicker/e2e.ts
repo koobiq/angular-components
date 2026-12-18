@@ -48,3 +48,35 @@ export class E2eDatepickerPositioning {
 
     date = this.adapter.createDate(2025, 10, 9);
 }
+
+@Component({
+    selector: 'e2e-datepicker-readonly',
+    imports: [KbqDatepickerModule, FormsModule, KbqLuxonDateModule],
+    template: `
+        <div
+            data-testid="e2eScreenshotTarget"
+            style="display: flex; flex-direction: column; gap: var(--kbq-size-s); width: 330px;"
+        >
+            <kbq-form-field>
+                <input data-testid="e2eDatepickerReadonlyInput" readonly [kbqDatepicker]="d" [(ngModel)]="date" />
+                <kbq-cleaner />
+                <kbq-datepicker-toggle-icon kbqSuffix data-testid="e2eDatepickerReadonlyToggle" [for]="d" />
+                <kbq-datepicker #d [startAt]="date" />
+            </kbq-form-field>
+            <kbq-form-field class="cdk-keyboard-focused cdk-focused">
+                <input readonly [kbqDatepicker]="d2" [(ngModel)]="date" />
+                <kbq-datepicker-toggle-icon kbqSuffix [for]="d2" />
+                <kbq-datepicker #d2 [startAt]="date" />
+            </kbq-form-field>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eDatepickerReadonly'
+    }
+})
+export class E2eDatepickerReadonly {
+    adapter = inject(DateAdapter<DateTime>);
+
+    date = this.adapter.createDate(2025, 10, 9);
+}
