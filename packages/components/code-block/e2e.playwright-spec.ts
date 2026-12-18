@@ -9,6 +9,12 @@ test.describe('KbqCodeBlockModule', () => {
     const expectHighlighted = (target: Locator, blocks: number) =>
         expect(target.locator('[data-highlighted-markup]')).toHaveCount(blocks);
 
+    const forEachTheme = async (page: Page, check: (theme: 'light' | 'dark') => Promise<void>) => {
+        await check('light');
+        await e2eEnableDarkTheme(page);
+        await check('dark');
+    };
+
     test.describe('E2eCodeBlockNoTabs', () => {
         test('actionbar over the code', async ({ page }) => {
             await page.goto('/E2eCodeBlockNoTabs');
@@ -19,9 +25,7 @@ test.describe('KbqCodeBlockModule', () => {
             // per block here and in the tests below.
             await e2eWaitForSettledScrollbars(target, 12);
 
-            await expect(target).toHaveScreenshot('01-no-tabs-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('01-no-tabs-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`01-no-tabs-${theme}.png`));
         });
     });
 
@@ -33,9 +37,7 @@ test.describe('KbqCodeBlockModule', () => {
 
             await e2eWaitForSettledScrollbars(target, 9);
 
-            await expect(target).toHaveScreenshot('02-tabs-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('02-tabs-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`02-tabs-${theme}.png`));
         });
     });
 
@@ -80,9 +82,7 @@ test.describe('KbqCodeBlockModule', () => {
             await expectHighlighted(target, 3);
             await e2eWaitForSettledScrollbars(target, 3);
 
-            await expect(target).toHaveScreenshot('03-line-numbers-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('03-line-numbers-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`03-line-numbers-${theme}.png`));
         });
     });
 
@@ -97,9 +97,7 @@ test.describe('KbqCodeBlockModule', () => {
 
             await target.locator('.kbq-code-block__line').first().hover();
 
-            await expect(target).toHaveScreenshot('07-marks-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('07-marks-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`07-marks-${theme}.png`));
         });
     });
 
@@ -479,9 +477,7 @@ test.describe('KbqCodeBlockModule', () => {
             await expect(block.locator('.kbq-code-block__line-link')).toBeVisible();
 
             // The pointer stays on the last line clicked, which shows the hover over its mark.
-            await expect(target).toHaveScreenshot('08-line-selection-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('08-line-selection-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`08-line-selection-${theme}.png`));
         });
     });
 
@@ -494,9 +490,7 @@ test.describe('KbqCodeBlockModule', () => {
             await expectHighlighted(target, 1);
             await e2eWaitForSettledScrollbars(target, 1);
 
-            await expect(target).toHaveScreenshot('04-soft-wrap-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('04-soft-wrap-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`04-soft-wrap-${theme}.png`));
         });
     });
 
@@ -508,9 +502,7 @@ test.describe('KbqCodeBlockModule', () => {
 
             await e2eWaitForSettledScrollbars(target, 7);
 
-            await expect(target).toHaveScreenshot('05-view-all-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('05-view-all-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`05-view-all-${theme}.png`));
         });
     });
 
@@ -543,9 +535,7 @@ test.describe('KbqCodeBlockModule', () => {
 
             await e2eWaitForSettledScrollbars(target, 3);
 
-            await expect(target).toHaveScreenshot('06-scroll-light.png');
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('06-scroll-dark.png');
+            await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`06-scroll-${theme}.png`));
         });
     });
 
@@ -564,10 +554,9 @@ test.describe('KbqCodeBlockModule', () => {
             await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
             await expect(plateMain).toHaveClass(/cdk-keyboard-focused/);
-            await expect(target).toHaveScreenshot('07-actionbar-focus-plate-light.png');
-
-            await e2eEnableDarkTheme(page);
-            await expect(target).toHaveScreenshot('07-actionbar-focus-plate-dark.png');
+            await forEachTheme(page, (theme) =>
+                expect(target).toHaveScreenshot(`07-actionbar-focus-plate-${theme}.png`)
+            );
         });
     });
 

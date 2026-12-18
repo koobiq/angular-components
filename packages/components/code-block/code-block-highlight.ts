@@ -378,11 +378,7 @@ export class KbqCodeBlockHighlight {
 
     /** Marks the lines of the highlighted markup anew. */
     private markLines(file: KbqCodeBlockFile): void {
-        const markedLines = file.markedLines ?? [];
-        const marked = markedLines.length
-            ? this.findMarkedLines(file, markedLines, this.indexLines(file.content))
-            : new Set<number>();
-
+        const marked = this.findMarkedLines(file);
         const rows = this.nativeElement.children;
 
         for (const index of this.markedRows) {
@@ -432,7 +428,7 @@ export class KbqCodeBlockHighlight {
 
         // highlight.js emits spans and escaped text. A tag of another kind, which a plugin of highlight.js may add,
         // passes through as it is.
-        for (const [token, lineBreak] of html.matchAll(/(\r\n|\r|\n)|<span[^>]*>|<\/span>|<[^>]*>|[^<\r\n]+/g)) {
+        for (const [token, lineBreak] of html.matchAll(/(\r\n|\r|\n)|<[^>]*>|[^<\r\n]+/g)) {
             if (lineBreak) {
                 closeMark();
                 lines.push(`${line}${'</span>'.repeat(openSpans.length)}\n`);
@@ -505,16 +501,12 @@ export class KbqCodeBlockHighlight {
      */
     private findMarks(file: KbqCodeBlockFile): CodeBlockMarks {
         // A file that comes as JSON may hold `null` for a mark field it does not set.
-        const markedLines = file.markedLines ?? [];
         const markedText = file.markedText ?? [];
-
-        if (!markedLines.length && !markedText.length) return { lines: new Set(), text: new Map() };
-
-        const lines = this.indexLines(file.content);
+        const lines = markedText.length ? this.indexLines(file.content) : undefined;
 
         return {
-            lines: this.findMarkedLines(file, markedLines, lines),
-            text: this.findMarkedText(file, markedText, lines)
+            lines: this.findMarkedLines(file, lines),
+            text: lines ? this.findMarkedText(file, markedText, lines) : new Map()
         };
     }
 
@@ -552,22 +544,27 @@ export class KbqCodeBlockHighlight {
         return low;
     }
 
-    private findMarkedLines(
-        file: KbqCodeBlockFile,
-        markedLines: KbqCodeBlockLineMark[],
-        lines: CodeBlockLines
-    ): CodeBlockMarks['lines'] {
+    private findMarkedLines(file: KbqCodeBlockFile, lines?: CodeBlockLines): CodeBlockMarks['lines'] {
         const marked: CodeBlockMarks['lines'] = new Set();
 
-        for (const mark of markedLines) {
-            let ranges: [first: number, last: number][];
+        if (!file.markedLines?.length) return marked;
 
-            if (typeof mark === 'number') {
-                ranges = [[mark, mark]];
-            } else if (Array.isArray(mark)) {
-                ranges = [mark];
+        const ranges: [first: number, last: number][] = [];
+
+        for (const mark of file.markedLines) {
+            const previousLength = ranges.length;
+
+            if (typeof mark === 'number' || Array.isArray(mark)) {
+                const [start, end] = typeof mark === 'number' ? [mark, mark] : mark;
+
+                if (Number.isInteger(start) && Number.isInteger(end)) {
+                    const first = Math.max(start, 1);
+                    const last = Math.min(end, lines?.length ?? this.lineCount());
+
+                    if (first <= last) ranges.push([first, last]);
+                }
             } else {
-                ranges = [];
+                lines ??= this.indexLines(file.content);
 
                 for (const [from, to] of this.findMatches(file.content, mark)) {
                     const first = this.lineAt(lines, from);
@@ -579,20 +576,13 @@ export class KbqCodeBlockHighlight {
                 }
             }
 
-            let marksLine = false;
-
-            for (const [first, last] of this.mergeRanges(ranges)) {
-                if (!Number.isInteger(first) || !Number.isInteger(last)) continue;
-
-                for (let line = Math.max(first, 1); line <= Math.min(last, lines.length); line++) {
-                    marked.add(line - 1);
-                    marksLine = true;
-                }
-            }
-
-            if (!marksLine) {
+            if (ranges.length === previousLength) {
                 this.warn('[KbqCodeBlock] Line mark does not mark any line of the file.', mark, file);
             }
+        }
+
+        for (const [first, last] of this.mergeRanges(ranges)) {
+            for (let line = first; line <= last; line++) marked.add(line - 1);
         }
 
         return marked;

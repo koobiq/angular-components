@@ -88,6 +88,15 @@ class SingleBlock {
     readonly file = signal(FILE);
 }
 
+const createSingleBlock = () => {
+    const fixture = createComponent(SingleBlock, [
+        kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
+    ]);
+    const [code] = getCodeElements(fixture);
+
+    return { fixture, code };
+};
+
 @Component({
     imports: [KbqCodeBlockHighlight],
     template: `
@@ -325,10 +334,7 @@ describe(KbqCodeBlockHighlight.name, () => {
     });
 
     it('should highlight an empty file', async () => {
-        const fixture = createComponent(SingleBlock, [
-            kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-        ]);
-        const [code] = getCodeElements(fixture);
+        const { fixture, code } = createSingleBlock();
 
         fixture.componentInstance.file.set({ content: '', language: 'typescript' });
         await settle(fixture);
@@ -468,10 +474,7 @@ describe(KbqCodeBlockHighlight.name, () => {
 
     describe('lines', () => {
         it('should wrap every line, opening the spans a line break crosses again on the next line', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({ content: 'one\n\ntwo', language: 'typescript' });
             await settle(fixture);
@@ -526,10 +529,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should break lines at every kind of line break', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({ content: 'one\r\ntwo\rthree', language: 'typescript' });
             await settle(fixture);
@@ -586,10 +586,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         const CONTENT = 'one\ntwo\nthree\nfour\nfive';
 
         it('should mark lines by number and by range, counted from 1', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({ content: CONTENT, language: 'typescript', markedLines: [1, [3, 4]] });
             await settle(fixture);
@@ -599,10 +596,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it.each(['\n', '\r', '\r\n'])('marks only visible empty lines before a trailing %j', async (eol) => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({
                 content: ['one', '', 'three', ''].join(eol),
@@ -613,10 +607,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should mark every line that a match of the text reaches', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({
                 content: CONTENT,
@@ -629,10 +620,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should mark every match of the text, and only what the groups of a regular expression capture', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({
                 content: 'one two one three',
@@ -647,10 +635,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('marks overlapping occurrences of the same literal in text and across lines', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({
                 content: 'ababa!\nx\nx\nx',
@@ -664,10 +649,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('merges overlapping multiline captures before mapping them to individual rows', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
             const content = 'x\n'.repeat(250);
             const suffixes = /^(?=([\s\S]+))/m;
 
@@ -687,10 +669,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('combines overlapping and out-of-order matches across tokens and resets on the next row', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({
                 content: 'abc def ghi jkl\n' + 'x'.repeat(10000),
@@ -702,10 +681,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should leave the rows alone for a copy of the same file', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
             const file = { content: CONTENT };
 
             fixture.componentInstance.file.set(file);
@@ -777,10 +753,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should find the lines of a file with every kind of line break', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
 
             fixture.componentInstance.file.set({
                 content: 'one\r\ntwo\rthree\nfour',
@@ -796,10 +769,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should keep the flags of a regular expression and leave the regular expression itself alone', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
             const regExp = /^O\w+/gim;
 
             regExp.lastIndex = 5;
@@ -815,10 +785,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('should take a mark field set to null, as JSON has it, for no marks', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
             const file = JSON.parse(`{ "content": "one\\ntwo", "markedLines": null, "markedText": ["two"] }`);
 
             fixture.componentInstance.file.set(file);
@@ -829,9 +796,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('warns about line marks in an empty file, including zero-width matches', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
+            const { fixture } = createSingleBlock();
             const file: KbqCodeBlockFile = { content: '', markedLines: [1, /^/] };
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -849,14 +814,11 @@ describe(KbqCodeBlockHighlight.name, () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
             try {
-                const fixture = createComponent(SingleBlock, [
-                    kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-                ]);
-                const [code] = getCodeElements(fixture);
+                const { fixture, code } = createSingleBlock();
                 const file: KbqCodeBlockFile = {
                     content: 'one\ntwo\n',
                     language: 'typescript',
-                    markedLines: [2, 3, [0, 0], 'four'],
+                    markedLines: [2, 3, [0, 0], [1.5, 2], 'two', 'four'],
                     markedText: ['two', '', /four/]
                 };
 
@@ -867,6 +829,7 @@ describe(KbqCodeBlockHighlight.name, () => {
                 expect(warn.mock.calls).toEqual([
                     ['[KbqCodeBlock] Line mark does not mark any line of the file.', 3, file],
                     ['[KbqCodeBlock] Line mark does not mark any line of the file.', [0, 0], file],
+                    ['[KbqCodeBlock] Line mark does not mark any line of the file.', [1.5, 2], file],
                     ['[KbqCodeBlock] Line mark does not mark any line of the file.', 'four', file],
                     ['[KbqCodeBlock] Text mark does not mark any text of the file.', '', file],
                     ['[KbqCodeBlock] Text mark does not mark any text of the file.', /four/, file]
@@ -877,10 +840,7 @@ describe(KbqCodeBlockHighlight.name, () => {
         });
 
         it('exposes author marks on the rows without changing the source text', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
             const file = { content: CONTENT, markedLines: [2] };
 
             fixture.componentInstance.file.set(file);
@@ -896,11 +856,30 @@ describe(KbqCodeBlockHighlight.name, () => {
             await expect(code).toHaveNoViolations();
         });
 
+        it('merges numeric ranges without indexing the file or changing the input', async () => {
+            const { fixture, code } = createSingleBlock();
+            const file = { content: CONTENT, markedLines: [2] };
+
+            fixture.componentInstance.file.set(file);
+            await settle(fixture);
+
+            const highlight = getHighlight(fixture);
+            const indexLines = vi.spyOn(highlight as never, 'indexLines');
+            const mergeRanges = vi.spyOn(highlight as never, 'mergeRanges');
+            const range: [number, number] = [1, 3];
+
+            fixture.componentInstance.file.set({ ...file, markedLines: [[3, 10], range, 2] });
+            await settle(fixture);
+
+            expect(indexLines).not.toHaveBeenCalled();
+            expect(mergeRanges).toHaveBeenCalledTimes(1);
+            expect(mergeRanges).toHaveReturnedWith([[1, 5]]);
+            expect(range).toEqual([1, 3]);
+            expect(getMarkedLines(code)).toEqual([true, true, true, true, true]);
+        });
+
         it('skips indexing unchanged marks and notices a range edited before copying the file', async () => {
-            const fixture = createComponent(SingleBlock, [
-                kbqCodeBlockHighlightJsConfigProvider({ core: coreLoader(buildMockCore()) })
-            ]);
-            const [code] = getCodeElements(fixture);
+            const { fixture, code } = createSingleBlock();
             const range: [number, number] = [2, 3];
             const file = { content: CONTENT, markedLines: [1, range, /five/] };
 

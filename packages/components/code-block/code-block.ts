@@ -426,6 +426,10 @@ export class KbqCodeBlock implements AfterViewInit {
         return this.hideTabs() || (files.length === 1 && !files[0]?.filename);
     });
 
+    private readonly actionbarAlwaysVisible = computed(
+        () => this.alwaysShowActionbar() || this.platform.IOS || this.platform.ANDROID || !this.tabsHidden()
+    );
+
     /**
      * @docs-private
      */
@@ -437,14 +441,7 @@ export class KbqCodeBlock implements AfterViewInit {
     protected readonly buttonStyle = KbqButtonStyles;
 
     /** @docs-private */
-    protected readonly actionbarVisible = computed(
-        () =>
-            this.alwaysShowActionbar() ||
-            this.platform.IOS ||
-            this.platform.ANDROID ||
-            !this.tabsHidden() ||
-            this.actionbarHovered()
-    );
+    protected readonly actionbarVisible = computed(() => this.actionbarAlwaysVisible() || this.actionbarHovered());
 
     /** @docs-private */
     protected readonly scrolled = signal(false);
@@ -965,12 +962,9 @@ export class KbqCodeBlock implements AfterViewInit {
     private trackHoverState(): void {
         effect(
             (onCleanup) => {
-                const hideTabs = this.tabsHidden();
-                const alwaysShowActionbar = this.alwaysShowActionbar();
-
                 this.actionbarHovered.set(false);
 
-                if (!hideTabs || alwaysShowActionbar || this.platform.IOS || this.platform.ANDROID) return;
+                if (this.actionbarAlwaysVisible()) return;
 
                 // A block that comes to life under the pointer, as one hydrated on hover does, gets no `mouseenter`
                 // until the pointer has left it.
