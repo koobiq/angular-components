@@ -689,10 +689,14 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownCodeBlockExample);
         case 'markdown-code':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownCodeExample);
+        case 'markdown-container':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownContainerExample);
         case 'markdown-divider':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownDividerExample);
         case 'markdown-headers-combinations':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownHeadersCombinationsExample);
+        case 'markdown-hot-keys':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownHotKeysExample);
         case 'markdown-image':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownImageExample);
         case 'markdown-line-break-with-markdown-text-input':
@@ -711,6 +715,16 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownQuoteExample);
         case 'markdown-selection':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownSelectionExample);
+        case 'markdown-sizes':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownSizesExample);
+        case 'markdown-syntax-highlighting':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownSyntaxHighlightingExample);
+        case 'markdown-table-edge':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableEdgeExample);
+        case 'markdown-table-full-width':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableFullWidthExample);
+        case 'markdown-table-scroll':
+            return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableScrollExample);
         case 'markdown-table':
             return import('@koobiq/docs-examples/components/markdown').then((m) => m.MarkdownTableExample);
         case 'modal-button-loading':

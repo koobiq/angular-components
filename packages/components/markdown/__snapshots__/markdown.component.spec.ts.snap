@@ -3,7 +3,7 @@
 exports[`KbqMarkdown > should generate html from markdown inline template 1`] = `
 DebugElement {
   "nativeNode": <kbq-markdown
-    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants"
+    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants kbq-markdown_size_normal kbq-markdown_use-visited"
   >
     <pre
       class="kbq-markdown__input"
@@ -310,166 +310,172 @@ npm install jquery
       </p>
       
 
-      <table
-        class="kbq-markdown__table"
+      <div
+        class="kbq-markdown__table-scroll"
+        tabindex="0"
       >
-        
-
-        <thead
-          class="kbq-markdown__thead"
+        <table
+          class="kbq-markdown__table"
         >
           
 
-          <tr
-            class="kbq-markdown__tr"
+          <thead
+            class="kbq-markdown__thead"
           >
             
 
-            <th
-              class="kbq-markdown__th"
+            <tr
+              class="kbq-markdown__tr"
             >
-              Syntax
-            </th>
+              
+
+              <th
+                class="kbq-markdown__th"
+              >
+                Syntax
+              </th>
+              
+
+              <th
+                class="kbq-markdown__th"
+              >
+                Description
+              </th>
+              
+
+              <th
+                align="left"
+              >
+                Left-aligned
+              </th>
+              
+
+              <th
+                align="center"
+              >
+                Center-aligned
+              </th>
+              
+
+              <th
+                align="right"
+              >
+                Right-aligned
+              </th>
+              
+
+            </tr>
             
 
-            <th
-              class="kbq-markdown__th"
-            >
-              Description
-            </th>
-            
-
-            <th
-              align="left"
-            >
-              Left-aligned
-            </th>
-            
-
-            <th
-              align="center"
-            >
-              Center-aligned
-            </th>
-            
-
-            <th
-              align="right"
-            >
-              Right-aligned
-            </th>
-            
-
-          </tr>
+          </thead>
           
 
-        </thead>
-        
-
-        <tbody
-          class="kbq-markdown__tbody"
-        >
-          <tr
-            class="kbq-markdown__tr"
+          <tbody
+            class="kbq-markdown__tbody"
           >
-            
-
-            <td
-              class="kbq-markdown__td"
+            <tr
+              class="kbq-markdown__tr"
             >
-              Header
-            </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Header
+              </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Title
+              </td>
+              
+
+              <td
+                align="left"
+                class="kbq-markdown__td"
+              >
+                git status
+              </td>
+              
+
+              <td
+                align="center"
+                class="kbq-markdown__td"
+              >
+                git status
+              </td>
+              
+
+              <td
+                align="right"
+                class="kbq-markdown__td"
+              >
+                git status
+              </td>
+              
+
+            </tr>
             
 
-            <td
-              class="kbq-markdown__td"
+            <tr
+              class="kbq-markdown__tr"
             >
-              Title
-            </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Paragraph
+              </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Text
+              </td>
+              
+
+              <td
+                align="left"
+                class="kbq-markdown__td"
+              >
+                git diff
+              </td>
+              
+
+              <td
+                align="center"
+                class="kbq-markdown__td"
+              >
+                git diff
+              </td>
+              
+
+              <td
+                align="right"
+                class="kbq-markdown__td"
+              >
+                git diff
+              </td>
+              
+
+            </tr>
             
 
-            <td
-              align="left"
-              class="kbq-markdown__td"
-            >
-              git status
-            </td>
-            
-
-            <td
-              align="center"
-              class="kbq-markdown__td"
-            >
-              git status
-            </td>
-            
-
-            <td
-              align="right"
-              class="kbq-markdown__td"
-            >
-              git status
-            </td>
-            
-
-          </tr>
-          
-
-          <tr
-            class="kbq-markdown__tr"
-          >
-            
-
-            <td
-              class="kbq-markdown__td"
-            >
-              Paragraph
-            </td>
-            
-
-            <td
-              class="kbq-markdown__td"
-            >
-              Text
-            </td>
-            
-
-            <td
-              align="left"
-              class="kbq-markdown__td"
-            >
-              git diff
-            </td>
-            
-
-            <td
-              align="center"
-              class="kbq-markdown__td"
-            >
-              git diff
-            </td>
-            
-
-            <td
-              align="right"
-              class="kbq-markdown__td"
-            >
-              git diff
-            </td>
-            
-
-          </tr>
-          
-
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       
 
       <pre
         class="kbq-markdown__pre"
+        tabindex="0"
       >
         <code
-          class="kbq-markdown__code"
+          class="language-bash kbq-markdown__code"
         >
           npm install jquery
 
@@ -485,7 +491,7 @@ npm install jquery
 exports[`KbqMarkdown > should generate html from markdown string 1`] = `
 DebugElement {
   "nativeNode": <kbq-markdown
-    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants"
+    class="kbq-native-scrollbar kbq-markdown kbq-native-scrollbar_descendants kbq-markdown_size_normal kbq-markdown_use-visited"
   >
     <pre
       class="kbq-markdown__input"
@@ -717,166 +723,172 @@ Second line
       </p>
       
 
-      <table
-        class="kbq-markdown__table"
+      <div
+        class="kbq-markdown__table-scroll"
+        tabindex="0"
       >
-        
-
-        <thead
-          class="kbq-markdown__thead"
+        <table
+          class="kbq-markdown__table"
         >
           
 
-          <tr
-            class="kbq-markdown__tr"
+          <thead
+            class="kbq-markdown__thead"
           >
             
 
-            <th
-              class="kbq-markdown__th"
+            <tr
+              class="kbq-markdown__tr"
             >
-              Syntax
-            </th>
+              
+
+              <th
+                class="kbq-markdown__th"
+              >
+                Syntax
+              </th>
+              
+
+              <th
+                class="kbq-markdown__th"
+              >
+                Description
+              </th>
+              
+
+              <th
+                align="left"
+              >
+                Left-aligned
+              </th>
+              
+
+              <th
+                align="center"
+              >
+                Center-aligned
+              </th>
+              
+
+              <th
+                align="right"
+              >
+                Right-aligned
+              </th>
+              
+
+            </tr>
             
 
-            <th
-              class="kbq-markdown__th"
-            >
-              Description
-            </th>
-            
-
-            <th
-              align="left"
-            >
-              Left-aligned
-            </th>
-            
-
-            <th
-              align="center"
-            >
-              Center-aligned
-            </th>
-            
-
-            <th
-              align="right"
-            >
-              Right-aligned
-            </th>
-            
-
-          </tr>
+          </thead>
           
 
-        </thead>
-        
-
-        <tbody
-          class="kbq-markdown__tbody"
-        >
-          <tr
-            class="kbq-markdown__tr"
+          <tbody
+            class="kbq-markdown__tbody"
           >
-            
-
-            <td
-              class="kbq-markdown__td"
+            <tr
+              class="kbq-markdown__tr"
             >
-              Header
-            </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Header
+              </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Title
+              </td>
+              
+
+              <td
+                align="left"
+                class="kbq-markdown__td"
+              >
+                git status
+              </td>
+              
+
+              <td
+                align="center"
+                class="kbq-markdown__td"
+              >
+                git status
+              </td>
+              
+
+              <td
+                align="right"
+                class="kbq-markdown__td"
+              >
+                git status
+              </td>
+              
+
+            </tr>
             
 
-            <td
-              class="kbq-markdown__td"
+            <tr
+              class="kbq-markdown__tr"
             >
-              Title
-            </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Paragraph
+              </td>
+              
+
+              <td
+                class="kbq-markdown__td"
+              >
+                Text
+              </td>
+              
+
+              <td
+                align="left"
+                class="kbq-markdown__td"
+              >
+                git diff
+              </td>
+              
+
+              <td
+                align="center"
+                class="kbq-markdown__td"
+              >
+                git diff
+              </td>
+              
+
+              <td
+                align="right"
+                class="kbq-markdown__td"
+              >
+                git diff
+              </td>
+              
+
+            </tr>
             
 
-            <td
-              align="left"
-              class="kbq-markdown__td"
-            >
-              git status
-            </td>
-            
-
-            <td
-              align="center"
-              class="kbq-markdown__td"
-            >
-              git status
-            </td>
-            
-
-            <td
-              align="right"
-              class="kbq-markdown__td"
-            >
-              git status
-            </td>
-            
-
-          </tr>
-          
-
-          <tr
-            class="kbq-markdown__tr"
-          >
-            
-
-            <td
-              class="kbq-markdown__td"
-            >
-              Paragraph
-            </td>
-            
-
-            <td
-              class="kbq-markdown__td"
-            >
-              Text
-            </td>
-            
-
-            <td
-              align="left"
-              class="kbq-markdown__td"
-            >
-              git diff
-            </td>
-            
-
-            <td
-              align="center"
-              class="kbq-markdown__td"
-            >
-              git diff
-            </td>
-            
-
-            <td
-              align="right"
-              class="kbq-markdown__td"
-            >
-              git diff
-            </td>
-            
-
-          </tr>
-          
-
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       
 
       <pre
         class="kbq-markdown__pre"
+        tabindex="0"
       >
         <code
-          class="kbq-markdown__code"
+          class="language-bash kbq-markdown__code"
         >
           npm install jquery
 

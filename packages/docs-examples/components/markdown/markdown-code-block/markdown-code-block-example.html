@@ -1,15 +1,6 @@
-<kbq-markdown ngPreserveWhitespaces>
-```html
-&#60;!DOCTYPE html&#62;
-&#60;html lang="en"&#62;
-&#60;head&#62;
-    &#60;meta charset="UTF-8"&#62;
-    &#60;meta name="viewport" content="width=device-width, initial-scale=1.0"&#62;
-    &#60;title&#62;Koobiq&#60;/title&#62;
-&#60;/head&#62;
-&#60;body&#62;
-    &#60;app&#62;&#60;/app&#62;
-&#60;/body&#62;
-&#60;/html&#62;
-```
-</kbq-markdown>
+<kbq-button-toggle-group class="kbq-layout-margin-bottom-l" [aria-label]="t().sizeLabel" [(ngModel)]="size">
+    <kbq-button-toggle value="normal">Normal</kbq-button-toggle>
+    <kbq-button-toggle value="big">Big</kbq-button-toggle>
+</kbq-button-toggle-group>
+
+<kbq-markdown [size]="size()" [markdownText]="markdownSource()" />

@@ -5136,7 +5136,8 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "componentName": "MarkdownArticleExample",
     "files": [
       "markdown-article-example.ts",
-      "markdown-article-example.html"
+      "markdown-article-example.html",
+      "markdown-article-example.css"
     ],
     "localImportFiles": [
       "../../../i18n/index.ts",
@@ -5154,7 +5155,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-code-block-example.ts",
       "markdown-code-block-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-code-block-example",
     "primaryFile": "markdown-code-block-example.ts",
     "importPath": "components/markdown"
@@ -5175,6 +5179,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "markdown-code-example.ts",
     "importPath": "components/markdown"
   },
+  "markdown-container": {
+    "packagePath": "components/markdown/markdown-container",
+    "title": "Container-aware Markdown headings",
+    "componentName": "MarkdownContainerExample",
+    "files": [
+      "markdown-container-example.ts",
+      "markdown-container-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-container-example",
+    "primaryFile": "markdown-container-example.ts",
+    "importPath": "components/markdown"
+  },
   "markdown-divider": {
     "packagePath": "components/markdown/markdown-divider",
     "title": "Markdown divider",
@@ -5183,7 +5203,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-divider-example.ts",
       "markdown-divider-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-divider-example",
     "primaryFile": "markdown-divider-example.ts",
     "importPath": "components/markdown"
@@ -5202,6 +5225,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "markdown-headers-combinations-example",
     "primaryFile": "markdown-headers-combinations-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-hot-keys": {
+    "packagePath": "components/markdown/markdown-hot-keys",
+    "title": "Keyboard keys and shortcuts",
+    "componentName": "MarkdownHotKeysExample",
+    "files": [
+      "markdown-hot-keys-example.ts",
+      "markdown-hot-keys-example.html"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-hot-keys-example",
+    "primaryFile": "markdown-hot-keys-example.ts",
     "importPath": "components/markdown"
   },
   "markdown-image": {
@@ -5339,9 +5378,89 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-selection-example.ts",
       "markdown-selection-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-selection-example",
     "primaryFile": "markdown-selection-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-sizes": {
+    "packagePath": "components/markdown/markdown-sizes",
+    "title": "Markdown sizes",
+    "componentName": "MarkdownSizesExample",
+    "files": [
+      "markdown-sizes-example.ts",
+      "markdown-sizes-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-sizes-example",
+    "primaryFile": "markdown-sizes-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-syntax-highlighting": {
+    "packagePath": "components/markdown/markdown-syntax-highlighting",
+    "title": "Markdown with syntax highlighting",
+    "componentName": "MarkdownSyntaxHighlightingExample",
+    "files": [
+      "markdown-syntax-highlighting-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-syntax-highlighting-example",
+    "primaryFile": "markdown-syntax-highlighting-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-edge": {
+    "packagePath": "components/markdown/markdown-table-edge",
+    "title": "Table scrolling to the panel edges",
+    "componentName": "MarkdownTableEdgeExample",
+    "files": [
+      "markdown-table-edge-example.ts",
+      "markdown-table-edge-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-edge-example",
+    "primaryFile": "markdown-table-edge-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-full-width": {
+    "packagePath": "components/markdown/markdown-table-full-width",
+    "title": "Full-width Markdown table",
+    "componentName": "MarkdownTableFullWidthExample",
+    "files": [
+      "markdown-table-full-width-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-full-width-example",
+    "primaryFile": "markdown-table-full-width-example.ts",
+    "importPath": "components/markdown"
+  },
+  "markdown-table-scroll": {
+    "packagePath": "components/markdown/markdown-table-scroll",
+    "title": "Horizontal scrolling in a Markdown table",
+    "componentName": "MarkdownTableScrollExample",
+    "files": [
+      "markdown-table-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "markdown-table-scroll-example",
+    "primaryFile": "markdown-table-scroll-example.ts",
     "importPath": "components/markdown"
   },
   "markdown-table": {
@@ -5352,7 +5471,10 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
       "markdown-table-example.ts",
       "markdown-table-example.html"
     ],
-    "localImportFiles": [],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
     "selector": "markdown-table-example",
     "primaryFile": "markdown-table-example.ts",
     "importPath": "components/markdown"
@@ -10913,8 +11035,10 @@ export type LiveExampleId =
   | 'markdown-article'
   | 'markdown-code-block'
   | 'markdown-code'
+  | 'markdown-container'
   | 'markdown-divider'
   | 'markdown-headers-combinations'
+  | 'markdown-hot-keys'
   | 'markdown-image'
   | 'markdown-line-break-with-markdown-text-input'
   | 'markdown-line-break'
@@ -10924,6 +11048,11 @@ export type LiveExampleId =
   | 'markdown-paragraph'
   | 'markdown-quote'
   | 'markdown-selection'
+  | 'markdown-sizes'
+  | 'markdown-syntax-highlighting'
+  | 'markdown-table-edge'
+  | 'markdown-table-full-width'
+  | 'markdown-table-scroll'
   | 'markdown-table'
   | 'modal-button-loading'
   | 'modal-caption'

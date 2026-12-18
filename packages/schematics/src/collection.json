@@ -474,6 +474,11 @@
             "factory": "./migrations/uninitialized-members/index",
             "schema": "./migrations/uninitialized-members/schema.json"
         },
+        "markdown-size-default": {
+            "description": "Reports the Markdown default size changing to normal. Use size=\"big\" or kbq-markdown_size_big to keep the previous body text size. Warn-only; no consumer files are rewritten.",
+            "factory": "./migrations/markdown-size-default/index",
+            "schema": "./migrations/markdown-size-default/schema.json"
+        },
         "layout-class-prefix": {
             "description": "ng update only displays a reminder. Run ng g @koobiq/components:layout-class-prefix to add the kbq- prefix to static layout classes in templates and Angular host metadata.",
             "factory": "./migrations/layout-class-prefix/index",

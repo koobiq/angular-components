@@ -1,0 +1,45 @@
+kbq-label {
+    display: flex;
+    gap: var(--kbq-size-s);
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.example-markdown-container {
+    display: flex;
+    flex-direction: column;
+    block-size: 400px;
+}
+
+.example-markdown-controls {
+    position: relative;
+    z-index: 1;
+
+    flex-shrink: 0;
+
+    padding: var(--kbq-size-m) var(--kbq-size-xxl);
+
+    background: var(--kbq-background-bg);
+}
+
+.example-markdown-width {
+    --kbq-form-field-label-margin-bottom: 0;
+
+    inline-size: 100%;
+}
+
+.example-markdown-scrollbar {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.example-markdown-content {
+    padding-block: 0 80px;
+    padding-inline: var(--kbq-size-xxl);
+}
+
+.example-markdown-article {
+    max-inline-size: 100%;
+}

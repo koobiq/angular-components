@@ -1,22 +1,80 @@
+@use 'sass:list';
 @use '../core/styles/common/squircle';
 
 .kbq-markdown {
-    // h1, h2, h3, h4, h5, h6
-    @for $i from 1 through 6 {
-        .kbq-markdown__h#{$i} {
-            @for $i from 1 through 6 {
-                & + .kbq-markdown__h#{$i} {
-                    margin-top: 0;
-                }
-            }
+    $image-only: '> img:only-child:not(.kbq-markdown__img_inline)';
+    $with-caption: '> img:first-child + em:last-child';
+    $has-image: ':has(#{$image-only}, #{$with-caption})';
+    $image-paragraph: '.kbq-markdown__p#{$has-image}';
+    $text-paragraph: '.kbq-markdown__p:not(#{$has-image})';
+    $captioned: ':is(figure:has(> figcaption), .kbq-markdown__p:has(#{$with-caption}))';
 
-            margin-top: var(--kbq-markdown-h#{$i}-size-margin-top);
-            margin-bottom: var(--kbq-markdown-h#{$i}-size-margin-bottom);
+    $block-tags: 'pre, blockquote, figure';
+    $standalone: '#{$block-tags}, kbq-alert, .kbq-alert, [role="alert"], .kbq-markdown__output > img';
+    $block: ':is(#{$standalone}, p#{$has-image})';
+
+    // :has() cannot contain another :has(), so match the next paragraph's children directly.
+    $followed-by-block: ':has(+ :is(#{$standalone}), + p #{$image-only}, + p #{$with-caption})';
+
+    $heading-tags: ':is(h1, h2, h3, h4, h5, h6)';
+    $headings: ();
+
+    @for $level from 1 through 6 {
+        $headings: list.append($headings, '.kbq-markdown__h#{$level}', comma);
+
+        .kbq-markdown__h#{$level} {
+            margin-top: var(--kbq-markdown-h#{$level}-size-margin-top);
+            margin-bottom: var(--kbq-markdown-h#{$level}-size-margin-bottom);
         }
     }
 
     display: block;
+    min-width: 0;
     overflow-x: auto;
+    overflow-wrap: anywhere;
+
+    &.kbq-markdown_size_big {
+        width: 100%;
+        container: kbq-markdown / inline-size;
+    }
+
+    // Resolve the size on the closest article, including examples inside a big docs page.
+    #{$block} + #{$block} {
+        margin-block-start: var(--kbq-markdown-internal-block-gap);
+    }
+
+    // Text contributes part of the gap above images, around groups and below captions.
+    #{$text-paragraph} + :is(figure:has(> img), #{$image-paragraph}, #{$block}#{$followed-by-block}),
+    #{$block} + #{$block} + #{$text-paragraph},
+    #{$captioned} + #{$block} {
+        margin-block-start: calc(var(--kbq-markdown-internal-block-gap) - var(--kbq-size-xxs));
+    }
+
+    .kbq-markdown__output > img#{$followed-by-block},
+    .kbq-markdown__output > #{$block} + img {
+        display: block;
+    }
+
+    > #{$heading-tags}:first-child,
+    :is(#{$headings}) + :is(#{$headings}) {
+        margin-top: 0;
+    }
+
+    :is(#{$headings}):has(+ #{$heading-tags}) {
+        margin-bottom: var(--kbq-markdown-heading-pair-gap);
+    }
+
+    .kbq-markdown__h5:has(+ h6) {
+        margin-bottom: var(--kbq-markdown-internal-h5-pair-gap);
+    }
+
+    .kbq-markdown__h1:has(+ h2) {
+        margin-bottom: 6px;
+    }
+
+    :is(#{$block-tags}, .kbq-markdown__p:has(#{$image-only}), .kbq-markdown__table-scroll) + #{$heading-tags} {
+        margin-top: calc(var(--kbq-markdown-internal-body-line-height) + 8px);
+    }
 
     .kbq-markdown__input {
         display: none;
@@ -53,35 +111,36 @@
         position: relative;
         padding: var(--kbq-markdown-list-size-ul-padding);
         list-style: none;
-    }
 
-    .kbq-markdown__ul > li::before {
-        content: '—';
+        > li::before {
+            content: '—';
 
-        position: absolute;
-        left: 0;
+            position: absolute;
+            left: 0;
 
-        display: block;
+            display: block;
 
-        width: 24px;
+            width: 24px;
 
-        text-align: left;
+            text-align: left;
+        }
     }
 
     .kbq-markdown__ol {
         display: grid;
-        grid-template-columns: minmax(var(--kbq-size-xxl, 0px), max-content) minmax(0, 1fr);
+        grid-template-columns: max-content minmax(0, 1fr);
         padding: 0;
         list-style: decimal outside;
 
-        // Reserve a leading inset plus the full native marker, including its trailing space.
+        // A decreasing sequence can have its widest marker at the beginning.
+        &[reversed]::before,
+        &[start^='-']::before,
         &::after {
             content: counter(list-item) '. ';
 
             grid-area: 1 / 1;
 
             height: 0;
-            padding-inline-start: var(--kbq-size-s);
 
             white-space: pre;
             font-variant-numeric: tabular-nums;
@@ -93,14 +152,25 @@
             grid-column: 2;
             padding-inline-start: var(--kbq-markdown-list-size-ol-number-padding-right);
         }
+
+        // Explicit values can make any item the widest. Keep the native markers in the content box.
+        &:has(> li[value]) > li {
+            grid-column: 1 / -1;
+            padding-inline-start: 0;
+            list-style-position: inside;
+        }
     }
 
-    .kbq-markdown__p + .kbq-markdown__ul,
-    .kbq-markdown__p + .kbq-markdown__ol {
+    .kbq-markdown__p + :is(.kbq-markdown__ul, .kbq-markdown__ol) {
         margin-top: var(--kbq-markdown-list-size-margin-top-after-paragraph);
     }
 
     .kbq-markdown__blockquote {
+        @include squircle.kbq-squircle(
+            var(--kbq-markdown-blockquote-size-border-radius),
+            border-top-right-radius border-bottom-right-radius
+        );
+
         margin-top: var(--kbq-markdown-blockquote-size-margin-top);
         margin-right: 0;
         margin-bottom: var(--kbq-markdown-blockquote-size-margin-bottom);
@@ -109,11 +179,35 @@
 
         border-left-style: solid;
         border-left-width: var(--kbq-markdown-blockquote-size-line-width);
+
+        > :first-child {
+            margin-top: 0;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
     }
 
-    .kbq-markdown__blockquote > .kbq-markdown__p {
-        margin-top: 0;
+    .kbq-markdown__li > :is(ul, ol) {
+        margin-block: var(--kbq-markdown-list-size-item-margin-bottom) 0;
+    }
+
+    .kbq-markdown__li > :is(ul, ol) > li:last-child {
         margin-bottom: 0;
+    }
+
+    .kbq-markdown__li > p:first-child {
+        margin-top: 0;
+    }
+
+    .kbq-markdown__li > p:last-child {
+        margin-bottom: 0;
+    }
+
+    .kbq-markdown__li > p:has(+ :is(p, ul, ol)),
+    .kbq-markdown__li > p + p {
+        margin-block: var(--kbq-markdown-list-size-item-margin-bottom);
     }
 
     .kbq-markdown__pre {
@@ -131,8 +225,10 @@
     }
 
     .kbq-markdown__code:not(.kbq-markdown__pre > .kbq-markdown__code) {
+        --kbq-markdown-code-size-border-radius: 4px;
+
         padding: var(--kbq-markdown-code-size-inline-padding);
-        white-space: nowrap;
+        white-space: break-spaces;
     }
 
     .kbq-markdown__img {
@@ -140,11 +236,56 @@
         margin-top: var(--kbq-markdown-image-size-margin-top);
         margin-bottom: var(--kbq-markdown-image-size-margin-bottom);
 
+        &:where(figure > img:has(+ figcaption)) {
+            margin-bottom: 0;
+        }
+
         + em {
             display: block;
             margin-top: var(--kbq-markdown-image-size-caption-margin-top);
             margin-bottom: var(--kbq-markdown-image-size-caption-margin-bottom);
         }
+    }
+
+    figure,
+    #{$image-paragraph} {
+        margin-block: var(--kbq-markdown-code-size-multiline-margin-top)
+            var(--kbq-markdown-code-size-multiline-margin-bottom);
+        margin-inline: 0;
+
+        > img {
+            display: block;
+            margin: 0;
+        }
+    }
+
+    #{$captioned}:has(+ .kbq-markdown__p) {
+        margin-block-end: calc(var(--kbq-markdown-p-size-margin-bottom) + var(--kbq-size-xxs));
+    }
+
+    // Prepared HTML and rendered Markdown have different article roots.
+    :is(&, & .kbq-markdown__output) {
+        > :is(#{$block-tags}, #{$image-paragraph}):first-child,
+        > :is(#{$block-tags}):first-child > img:first-child {
+            margin-top: 0;
+        }
+
+        > :is(#{$block-tags}, #{$image-paragraph}):last-child,
+        > :is(#{$block-tags}):last-child > img:only-child {
+            margin-bottom: 0;
+        }
+    }
+
+    figure > figcaption {
+        margin-top: var(--kbq-markdown-image-size-caption-margin-top);
+        color: var(--kbq-markdown-image-caption-text);
+    }
+
+    .kbq-markdown__table-scroll {
+        max-width: 100%;
+        margin-bottom: var(--kbq-markdown-table-size-margin-bottom);
+        overflow-x: auto;
+        overflow-wrap: normal;
     }
 
     .kbq-markdown__hr {
@@ -162,7 +303,7 @@
         border-collapse: collapse;
 
         max-width: 100%;
-        margin-bottom: var(--kbq-markdown-table-size-margin-bottom);
+        margin-bottom: 0;
         overflow-x: auto;
 
         td {
@@ -172,31 +313,77 @@
         th,
         td {
             padding: var(--kbq-markdown-table-size-padding);
+            padding-block: var(--kbq-markdown-table-cell-padding-block);
             font-weight: 400;
         }
     }
 
-    .kbq-markdown__table > .kbq-markdown__thead {
-        text-align: left;
-        border-bottom-style: solid;
-        border-bottom-width: var(--kbq-markdown-table-size-border-width);
+    .kbq-markdown__table > thead > tr:last-child > :is(th, td) {
+        padding-bottom: var(--kbq-markdown-table-header-padding-end);
+    }
 
-        th:first-child {
-            padding-left: 0;
-        }
+    .kbq-markdown__table > thead + tbody > tr:first-child > :is(th, td) {
+        padding-top: var(--kbq-markdown-table-first-row-padding-start);
+    }
 
-        th:last-child {
-            padding-right: 0;
+    .kbq-markdown__hot-key {
+        display: inline-flex;
+        font: inherit;
+        white-space: nowrap;
+    }
+
+    .kbq-markdown__hot-key-button {
+        @include squircle.kbq-squircle(4px);
+
+        position: relative;
+
+        display: inline-block;
+
+        box-sizing: border-box;
+        min-width: 20px;
+        margin-inline: 2px;
+        padding-inline: 4px;
+
+        font: inherit;
+        text-align: center;
+
+        color: var(--kbq-foreground-contrast);
+        border: none;
+
+        &::before {
+            content: '';
+
+            position: absolute;
+            inset: 1px -1px 0;
+
+            border: 1px solid var(--kbq-line-contrast-fade);
+            border-radius: inherit;
+            corner-shape: inherit;
+
+            pointer-events: none;
         }
     }
 
-    .kbq-markdown__table > .kbq-markdown__tbody {
-        td:first-child {
-            padding-left: 0;
+    .kbq-markdown__table {
+        > .kbq-markdown__thead {
+            text-align: left;
+            border-bottom-style: solid;
+            border-bottom-width: var(--kbq-markdown-table-size-border-width);
         }
 
-        td:last-child {
-            padding-right: 0;
+        > .kbq-markdown__thead th,
+        > .kbq-markdown__tbody td {
+            &:first-child {
+                padding-left: 0;
+            }
+
+            &:last-child {
+                padding-right: 0;
+            }
         }
     }
+}
+
+.kbq-markdown-table-full-width .kbq-markdown__table {
+    inline-size: 100%;
 }

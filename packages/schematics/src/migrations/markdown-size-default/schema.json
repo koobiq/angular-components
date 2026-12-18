@@ -1,0 +1,13 @@
+{
+    "$schema": "http://json-schema.org/schema",
+    "$id": "koobiq-components-markdown-size-default",
+    "title": "Koobiq Markdown article size migration",
+    "type": "object",
+    "properties": {
+        "project": {
+            "type": "string",
+            "description": "Name of the project to inspect. If omitted, the whole tree is inspected.",
+            "$default": { "$source": "projectName" }
+        }
+    }
+}

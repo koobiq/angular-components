@@ -31,6 +31,9 @@ describe(emitPage.name, () => {
 
         expect(modulePath).toBe('alert/alert.en.page');
         expect(template).toBe('<p class="kbq-markdown__p">Intro</p>\n');
+        expect(component).toContain(
+            "host: { class: 'docs-page kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited' }"
+        );
         expect(component).toMatchSnapshot();
     });
 

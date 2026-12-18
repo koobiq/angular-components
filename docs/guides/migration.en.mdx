@@ -44,6 +44,7 @@ New versions include improvements but also contain **breaking changes**; they mu
 - **21.2.0**: the keycode constants in `core` are deprecated re-exports of `@angular/cdk/keycodes` — import them from the CDK; the re-export is removed in 22.0.0.
 - **21.3.0**: standalone button and badge imports.
 - **21.3.0**: native buttons and links for icon-button, link and tag-remove actions.
+- **21.3.1**: Markdown now defaults to `normal`.
 - **21.4.0**: prefix the flex layout utility classes.
 
 ### Upgrade to 18.5.3
@@ -3720,6 +3721,16 @@ ng g @koobiq/components:native-interactive-hosts --project "<your project>"
 ```
 
 It reports the hosts above and rewrites nothing. `ignoreWithDirectives` for `click-events-have-key-events` stays until the remaining templates have moved.
+
+### Markdown article sizes (21.3.1)
+
+Articles without an explicit size are now more compact. The new default, `normal`, applies to `<kbq-markdown>` without `size` and to prepared HTML with the `kbq-markdown` class and no size modifier.
+
+To keep the previous body text size, set `size="big"` on the component or add `kbq-markdown_size_big` to prepared HTML. In this size, headings adapt to the article width. To keep highlighting visited links in prepared HTML, add `kbq-markdown_use-visited` to the article container.
+
+`markdown-size-default` reports articles without an explicit size and style overrides for manual review. It does not insert `size="big"` automatically. The source content and existing input bindings stay unchanged.
+
+In prepared HTML, wrap wide tables in `<div class="kbq-markdown__table-scroll" tabindex="0">` so the table scrolls while the article text stays in place. Add `tabindex="0"` to `pre` for keyboard scrolling. The component adds this markup automatically.
 
 ### Layout utility classes (21.4.0)
 

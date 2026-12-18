@@ -324,18 +324,16 @@ export function compilePage(
     const renderExample = (element: MdxJsxFlowElement): string => {
         if (element.children.length > 0) return fail(element, '<Example> does not take content');
 
-        const [attribute, ...rest] = element.attributes;
+        const id = element.attributes.find((item) => item.type === 'mdxJsxAttribute' && item.name === 'id')?.value;
+        const source = element.attributes.find((item) => item.type === 'mdxJsxAttribute' && item.name === 'source');
 
         if (
-            attribute?.type !== 'mdxJsxAttribute' ||
-            attribute.name !== 'id' ||
-            typeof attribute.value !== 'string' ||
-            rest.length > 0
+            typeof id !== 'string' ||
+            (source && source.value !== 'markdown') ||
+            element.attributes.length !== (source ? 2 : 1)
         ) {
-            return fail(element, '<Example> takes a single string attribute: id');
+            return fail(element, '<Example> takes a string id and an optional source="markdown" attribute');
         }
-
-        const id = attribute.value;
 
         const example = Object.hasOwn(examples, id) ? examples[id] : undefined;
 
@@ -345,7 +343,7 @@ export function compilePage(
 
         if (!pageExamples.includes(example)) pageExamples.push(example);
 
-        return `<docs-live-example-viewer example="${escapeText(id)}" [component]="examples.${example.componentName}" />`;
+        return `<docs-live-example-viewer example="${escapeText(id)}" [component]="examples.${example.componentName}"${source ? ' [showMarkdownSource]="true"' : ''} />`;
     };
 
     /** An HTML element written in the page, with the classes of the documentation typography. */
@@ -498,7 +496,7 @@ export function compilePage(
                     ? `<tbody class="${CLASS_PREFIX}__tbody">${rows.map((row) => renderTableRow(row, 'td', align, context)).join('')}</tbody>`
                     : '';
 
-                return `<table class="${CLASS_PREFIX}__table"><thead class="${CLASS_PREFIX}__thead">${renderTableRow(head, 'th', align, context)}</thead>${body}</table>`;
+                return `<div class="${CLASS_PREFIX}__table-scroll" tabindex="0"><table class="${CLASS_PREFIX}__table"><thead class="${CLASS_PREFIX}__thead">${renderTableRow(head, 'th', align, context)}</thead>${body}</table></div>`;
             }
             case 'code': {
                 // `kbq-code-block` falls back to plain text by itself, but warns about every file without a language.

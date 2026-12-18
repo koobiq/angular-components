@@ -7,6 +7,7 @@
 import * as i0 from '@angular/core';
 import * as i1 from '@koobiq/components/scrollbar';
 import { InjectionToken } from '@angular/core';
+import { KbqDefaultSizes } from '@koobiq/components/core';
 import { MarkedOptions } from 'marked';
 import { Provider } from '@angular/core';
 import { SafeHtml } from '@angular/platform-browser';
@@ -22,8 +23,10 @@ export class KbqMarkdown {
     constructor();
     readonly markdownText: i0.InputSignal<string | null>;
     protected readonly resultHtml: i0.Signal<SafeHtml | null>;
+    readonly size: i0.InputSignal<KbqMarkdownSize>;
+    readonly useVisited: i0.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqMarkdown, "kbq-markdown", never, { "markdownText": { "alias": "markdownText"; "required": false; "isSignal": true; }; }, {}, never, ["*"], true, [{ directive: typeof i1.KbqNativeScrollbar; inputs: {}; outputs: {}; }]>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<KbqMarkdown, "kbq-markdown", never, { "markdownText": { "alias": "markdownText"; "required": false; "isSignal": true; }; "size": { "alias": "size"; "required": false; "isSignal": true; }; "useVisited": { "alias": "useVisited"; "required": false; "isSignal": true; }; }, {}, never, ["*"], true, [{ directive: typeof i1.KbqNativeScrollbar; inputs: {}; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqMarkdown, never>;
 }
@@ -49,6 +52,9 @@ export class KbqMarkdownService {
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<KbqMarkdownService>;
 }
+
+// @public
+export type KbqMarkdownSize = Exclude<KbqDefaultSizes, 'compact'>;
 
 // (No @packageDocumentation comment for this package)
 

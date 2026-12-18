@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { KbqMarkdown } from '@koobiq/components/markdown';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
+import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -8,15 +10,13 @@ import { TRANSLATIONS } from './l10n';
  */
 @Component({
     selector: 'markdown-article-example',
-    imports: [KbqMarkdown],
+    imports: [KbqMarkdown, FormsModule, KbqButtonToggleModule],
     templateUrl: './markdown-article-example.html',
-    styles: `
-        :host ::ng-deep img[alt='image-with-custom-width'] {
-            width: 50%;
-        }
-    `,
+    styleUrl: './markdown-article-example.css',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MarkdownArticleExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
+    readonly markdownSource = computed(() => this.t().article);
+    protected readonly size = signal<KbqMarkdownSize>('normal');
 }

@@ -324,7 +324,7 @@ const structure: DocsStructure = makeStructure({
                     isGuide: true,
                     hasApi: false,
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-23')
+                    isUpdated: expiresAt('2026-12-25')
                 }
             ]
         }
@@ -815,7 +815,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'markdown',
                     hasApi: true,
                     apiId: 'markdown',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-01')
                 },
                 {
                     id: DocsStructureItemId.Modal,

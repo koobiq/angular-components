@@ -1,0 +1,28 @@
+.example-markdown-sizes {
+    display: flex;
+    flex-direction: column;
+    block-size: 400px;
+}
+
+.example-markdown-controls {
+    position: relative;
+    z-index: 1;
+
+    flex-shrink: 0;
+
+    padding: var(--kbq-size-m) var(--kbq-size-xxl);
+
+    background: var(--kbq-background-bg);
+}
+
+.example-markdown-content {
+    padding-block: 0 80px;
+    padding-inline: var(--kbq-size-xxl);
+}
+
+.example-markdown-article {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}

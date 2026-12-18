@@ -1,6 +1,7 @@
 import { ContentObserver } from '@angular/cdk/observers';
 import {
     afterNextRender,
+    booleanAttribute,
     ChangeDetectionStrategy,
     Component,
     computed,
@@ -17,8 +18,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import type { MarkedOptions } from 'marked';
+import type { KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqNativeScrollbar, kbqNativeScrollbarOptionsProvider } from '@koobiq/components/scrollbar';
 import { KbqMarkdownService } from './markdown.service';
+
+/** Available sizes for a Markdown article. */
+export type KbqMarkdownSize = Exclude<KbqDefaultSizes, 'compact'>;
 
 /** List of options for `marked` library. */
 export const KBQ_MARKDOWN_MARKED_OPTIONS = new InjectionToken<MarkedOptions>('KBQ_MARKDOWN_MARKED_OPTIONS');
@@ -38,12 +43,15 @@ export const kbqMarkdownMarkedOptionsProvider = (options: MarkedOptions): Provid
         <div class="kbq-markdown__output" [innerHtml]="resultHtml()"></div>
     `,
     styleUrls: ['./markdown.scss', './markdown-tokens.scss'],
-    // The rendered content comes from `[innerHtml]`, so its scrollbars can only be customized from the host.
+    // The table wrappers and code blocks come from innerHTML, so style their native scrollbars from the host.
     providers: [kbqNativeScrollbarOptionsProvider({ descendants: true })],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        class: 'kbq-markdown'
+        class: 'kbq-markdown',
+        '[class.kbq-markdown_size_normal]': 'size() === "normal"',
+        '[class.kbq-markdown_size_big]': 'size() === "big"',
+        '[class.kbq-markdown_use-visited]': 'useVisited()'
     },
     hostDirectives: [KbqNativeScrollbar]
 })
@@ -57,6 +65,12 @@ export class KbqMarkdown {
 
     /** `Markdown` text. Falls back to the projected content while it is empty. */
     readonly markdownText = input<string | null>(null);
+
+    /** Typography and spacing of the article. Defaults to `normal`. */
+    readonly size = input<KbqMarkdownSize>('normal');
+
+    /** Whether visited links are styled differently. Defaults to `true`. */
+    readonly useVisited = input<boolean, boolean | string | null | undefined>(true, { transform: booleanAttribute });
 
     private readonly contentWrapper = viewChild.required<ElementRef<HTMLPreElement>>('contentWrapper');
 

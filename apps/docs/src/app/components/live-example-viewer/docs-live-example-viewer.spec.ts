@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, map } from 'rxjs';
 import type { Mock } from 'vitest';
 import { kbqCodeBlockHighlightJsConfigProvider } from '@koobiq/components/code-block';
@@ -20,7 +21,13 @@ const EXAMPLE_SOURCE_PATH = 'docs-content/examples-source/select';
     selector: 'docs-basic-select-example',
     template: 'Basic select'
 })
-class BasicSelectExample {}
+class BasicSelectExample {
+    readonly markdownSource = signal<string | null>('# Draft');
+    readonly locale = signal<DocsLocale>(DocsLocale.En);
+    readonly t = computed(() => ({
+        article: this.locale() === DocsLocale.En ? 'Localized article' : 'Русский текст'
+    }));
+}
 
 const provideDocsLocale = (locale: DocsLocale) => {
     const changes = new BehaviorSubject<DocsLocale>(locale);
@@ -239,6 +246,16 @@ describe(DocsLiveExampleViewerComponent.name, () => {
         const renderedExample = (): HTMLElement | null =>
             fixture.nativeElement.querySelector('.docs-live-example__example docs-basic-select-example');
 
+        const sourceTabs = () =>
+            Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('kbq-code-block [role="tab"]'));
+
+        const tabLabels = () => sourceTabs().map((tab) => tab.textContent?.trim());
+
+        const code = (): HTMLElement | null => fixture.nativeElement.querySelector('kbq-code-block code');
+
+        const exampleInstance = (): BasicSelectExample =>
+            fixture.debugElement.query(By.directive(BasicSelectExample)).componentInstance;
+
         // Fetched on the server, the sources would be serialized into the prerendered page.
         it('loads the example source only when it is shown', () => {
             expect(fixture.componentInstance.exampleData()).toBeDefined();
@@ -260,6 +277,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
             expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
             expect(fixture.componentInstance.files[2]).toMatchObject({ filename: 'l10n', language: 'typescript' });
+            expect(tabLabels()).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
         });
 
         it('shows a single l10n tab when l10n.ts is listed in both files and local imports', () => {
@@ -302,6 +320,128 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
             expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'CSS']);
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
+        });
+
+        it('keeps the existing source tabs when Markdown source is not enabled', () => {
+            showSource();
+
+            expect(tabLabels()).toEqual(['HTML', 'TS']);
+        });
+
+        it('shows authored Markdown first and updates it with the example', () => {
+            fixture.componentRef.setInput('showMarkdownSource', true);
+            fixture.detectChanges();
+            showSource();
+
+            expect(tabLabels()).toEqual(['MDX', 'HTML', 'TS']);
+            expect(code()?.textContent).toContain('# Draft');
+
+            exampleInstance().markdownSource.set('# Updated');
+            fixture.detectChanges();
+
+            expect(code()?.textContent).toContain('# Updated');
+            expect(code()?.textContent).not.toContain('# Draft');
+        });
+
+        it('shows Markdown while source files load and labels the only non-empty file', () => {
+            fixture.componentRef.setInput('showMarkdownSource', true);
+            fixture.detectChanges();
+            toggle().click();
+            fixture.detectChanges();
+
+            expect(tabLabels()).toEqual(['MDX']);
+            expect(code()?.textContent).toBe('# Draft');
+
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('');
+            fixture.detectChanges();
+
+            expect(tabLabels()).toEqual(['MDX', 'TS']);
+
+            sourceTabs()[1].click();
+            fixture.detectChanges();
+
+            expect(code()?.textContent).toBe('export class X {}');
+        });
+
+        it.each([
+            { source: '# Draft', tabs: ['MDX'] },
+            { source: null, tabs: [] }
+        ])('handles a source request failure with Markdown source $source', ({ source, tabs }) => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            try {
+                exampleInstance().markdownSource.set(source);
+                fixture.componentRef.setInput('showMarkdownSource', true);
+                fixture.detectChanges();
+                toggle().click();
+                fixture.detectChanges();
+
+                expect(code()?.textContent ?? null).toBe(source);
+
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p></p>');
+                httpMock
+                    .expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`)
+                    .flush('Not found', { status: 404, statusText: 'Not Found' });
+                fixture.detectChanges();
+
+                expect(error).toHaveBeenCalledTimes(1);
+                expect(tabLabels()).toEqual(tabs);
+                expect(code()?.textContent ?? null).toBe(source);
+            } finally {
+                error.mockRestore();
+            }
+        });
+
+        it('shows localized data in TypeScript and preserves HTML and CSS verbatim', () => {
+            replaceExample({
+                localImportFiles: ['basic-select-example.css', 'l10n.ts', '../../../i18n/index.ts']
+            });
+            const html = '<p>injectTranslation(TRANSLATIONS)</p>';
+            const css = 'p::before { content: "injectTranslation(TRANSLATIONS)"; }';
+
+            fixture.componentRef.setInput('showMarkdownSource', true);
+            fixture.detectChanges();
+            toggle().click();
+            fixture.detectChanges();
+
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush(
+                [
+                    "import { Component } from '@angular/core';",
+                    "import { injectTranslation } from '@koobiq/docs-examples/i18n';",
+                    "import { TRANSLATIONS } from './l10n';",
+                    '/** Example */',
+                    'class Example { readonly t = injectTranslation(TRANSLATIONS); }'
+                ].join('\n')
+            );
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush(html);
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.css`).flush(css);
+            fixture.detectChanges();
+
+            expect(tabLabels()).toEqual(['MDX', 'HTML', 'TS', 'CSS']);
+            sourceTabs()[2].click();
+            fixture.detectChanges();
+
+            expect(code()?.textContent).toContain('import { signal, Component }');
+            expect(code()?.textContent).toContain('signal(EXAMPLE_TEXT)');
+            expect(code()?.textContent).toContain('Localized article');
+            expect(code()?.textContent).not.toContain('injectTranslation');
+            httpMock.expectNone(`${EXAMPLE_SOURCE_PATH}/l10n.ts`);
+
+            exampleInstance().locale.set(DocsLocale.Ru);
+            fixture.detectChanges();
+
+            expect(tabLabels()).toEqual(['MDX', 'HTML', 'TS', 'CSS']);
+            expect(code()?.textContent).toContain('Русский текст');
+            expect(code()?.textContent).not.toContain('Localized article');
+
+            sourceTabs()[1].click();
+            fixture.detectChanges();
+            expect(code()?.textContent).toBe(html);
+
+            sourceTabs()[3].click();
+            fixture.detectChanges();
+            expect(code()?.textContent).toBe(css);
         });
 
         it('renders the example class the page passes', () => {
