@@ -670,6 +670,61 @@ describe('KbqAppSwitcher', () => {
             expect(toggleEl.nativeElement.classList).not.toContain('kbq-expanded');
         });
 
+        it('marks toggle as inline when neither icon nor iconSrc is set', () => {
+            fixture.componentInstance.toggle = true;
+            fixture.componentInstance.app = { ...APP_1, icon: undefined, iconSrc: undefined, aliases: [] };
+            fixture.detectChanges();
+            const toggleEl = fixture.debugElement.query(By.css('.kbq-app-switcher-list-item__toggle'));
+
+            expect(toggleEl.nativeElement.classList).toContain('kbq-app-switcher-list-item__toggle_inline');
+        });
+
+        it('does not mark toggle as inline when app.icon is set', () => {
+            fixture.componentInstance.toggle = true;
+            fixture.componentInstance.app = { ...APP_1, icon: '<svg></svg>', iconSrc: undefined, aliases: [] };
+            fixture.detectChanges();
+            const toggleEl = fixture.debugElement.query(By.css('.kbq-app-switcher-list-item__toggle'));
+
+            expect(toggleEl.nativeElement.classList).not.toContain('kbq-app-switcher-list-item__toggle_inline');
+        });
+
+        it('does not mark toggle as inline when app.iconSrc is set', () => {
+            fixture.componentInstance.toggle = true;
+            fixture.componentInstance.app = { ...APP_1, icon: undefined, iconSrc: '/icon.png', aliases: [] };
+            fixture.detectChanges();
+            const toggleEl = fixture.debugElement.query(By.css('.kbq-app-switcher-list-item__toggle'));
+
+            expect(toggleEl.nativeElement.classList).not.toContain('kbq-app-switcher-list-item__toggle_inline');
+        });
+
+        it('marks toggle as inline when app.icon is stripped by sanitization and iconSrc is absent', () => {
+            fixture.componentInstance.toggle = true;
+            fixture.componentInstance.app = {
+                ...APP_1,
+                icon: '<img src="x" onerror="1">',
+                iconSrc: undefined,
+                aliases: []
+            };
+            fixture.detectChanges();
+            const toggleEl = fixture.debugElement.query(By.css('.kbq-app-switcher-list-item__toggle'));
+
+            expect(toggleEl.nativeElement.classList).toContain('kbq-app-switcher-list-item__toggle_inline');
+        });
+
+        it('does not mark toggle as inline when app.icon is stripped by sanitization but iconSrc is set', () => {
+            fixture.componentInstance.toggle = true;
+            fixture.componentInstance.app = {
+                ...APP_1,
+                icon: '<img src="x" onerror="1">',
+                iconSrc: '/icon.png',
+                aliases: []
+            };
+            fixture.detectChanges();
+            const toggleEl = fixture.debugElement.query(By.css('.kbq-app-switcher-list-item__toggle'));
+
+            expect(toggleEl.nativeElement.classList).not.toContain('kbq-app-switcher-list-item__toggle_inline');
+        });
+
         it('clickHandler with toggle=true toggles collapsed state', () => {
             fixture.componentInstance.toggle = true;
             fixture.componentInstance.app = { ...APP_1, aliases: [] };

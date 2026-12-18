@@ -408,3 +408,43 @@ export class E2eAppSwitcherWithSitesStates {
     selectedSite: KbqAppSwitcherSite | undefined = this.sites[0];
     selectedApp: KbqAppSwitcherApp | undefined = this.sites[0]?.apps[0];
 }
+
+@Component({
+    selector: 'e2e-app-switcher-iconless-group',
+    imports: [KbqAppSwitcherModule, KbqButtonModule, KbqIconModule, KbqAppSwitcherComponent],
+    template: `
+        <div data-testid="e2eScreenshotTarget" style="width: 336px; height: 280px; padding: 8px">
+            <button
+                #trigger="kbqAppSwitcher"
+                kbq-button
+                aria-label="Apps"
+                kbqAppSwitcher
+                [sites]="sites"
+                [(selectedApp)]="selected"
+            >
+                <i kbq-icon="kbq-bento-menu_16"></i>
+            </button>
+
+            <kbq-app-switcher [trigger]="trigger" />
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eAppSwitcherIconlessGroup'
+    }
+})
+export class E2eAppSwitcherIconlessGroup {
+    sites: KbqAppSwitcherSite[] = [
+        {
+            name: 'СЗФО',
+            id: '02',
+            apps: [
+                { name: 'Byte Sentinel', id: 'NAD_01', type: 'NAD' },
+                { name: 'CryptoWall', id: 'NAD_02', type: 'NAD' },
+                { name: 'App Instance 1', id: 'NAD_03', type: 'NAD' },
+                { name: 'App Instance 2', id: 'NAD_04', type: 'NAD' }
+            ]
+        }
+    ];
+    selected: KbqAppSwitcherApp | undefined = this.sites[0]?.apps[0];
+}
