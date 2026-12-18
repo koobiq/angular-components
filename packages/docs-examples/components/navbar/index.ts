@@ -4,12 +4,12 @@ import { NavbarItemCustomComponentExample } from './navbar-item-custom-component
 import { NavbarItemCustomContentExample } from './navbar-item-custom-content/navbar-item-custom-content-example';
 import { NavbarItemSuffixExample } from './navbar-item-suffix/navbar-item-suffix-example';
 import { NavbarOverviewExample } from './navbar-overview/navbar-overview-example';
-import { NavbarSafeAreaExample } from './navbar-safe-area/navbar-safe-area-example';
 import { NavbarTemplateOutletExample } from './navbar-template-outlet/navbar-template-outlet-example';
 import { NavbarVerticalExample } from './navbar-vertical/navbar-vertical-example';
 import { NavbarVerticalAppLongNameExample } from './navbar-vertical-app-long-name/navbar-vertical-app-long-name-example';
 import { NavbarVerticalItemSuffixExample } from './navbar-vertical-item-suffix/navbar-vertical-item-suffix-example';
 import { NavbarVerticalOpenOverExample } from './navbar-vertical-open-over/navbar-vertical-open-over-example';
+import { NavbarVerticalSafeAreaExample } from './navbar-vertical-safe-area/navbar-vertical-safe-area-example';
 
 export {
     NavbarAppLongNameExample,
@@ -17,17 +17,17 @@ export {
     NavbarItemCustomContentExample,
     NavbarItemSuffixExample,
     NavbarOverviewExample,
-    NavbarSafeAreaExample,
     NavbarTemplateOutletExample,
     NavbarVerticalAppLongNameExample,
     NavbarVerticalExample,
     NavbarVerticalItemSuffixExample,
-    NavbarVerticalOpenOverExample
+    NavbarVerticalOpenOverExample,
+    NavbarVerticalSafeAreaExample
 };
 
 const EXAMPLES = [
     NavbarOverviewExample,
-    NavbarSafeAreaExample,
+    NavbarVerticalSafeAreaExample,
     NavbarTemplateOutletExample,
     NavbarVerticalExample,
     NavbarVerticalOpenOverExample,

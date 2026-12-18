@@ -759,8 +759,6 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarItemSuffixExample);
         case 'navbar-overview':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarOverviewExample);
-        case 'navbar-safe-area':
-            return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarSafeAreaExample);
         case 'navbar-template-outlet':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarTemplateOutletExample);
         case 'navbar-vertical-app-long-name':
@@ -769,6 +767,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalItemSuffixExample);
         case 'navbar-vertical-open-over':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalOpenOverExample);
+        case 'navbar-vertical-safe-area':
+            return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalSafeAreaExample);
         case 'navbar-vertical':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalExample);
         case 'notification-center-empty':

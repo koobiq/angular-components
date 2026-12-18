@@ -5721,21 +5721,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "navbar-overview-example.ts",
     "importPath": "components/navbar"
   },
-  "navbar-safe-area": {
-    "packagePath": "components/navbar/navbar-safe-area",
-    "title": "Navbar with Safe Area",
-    "componentName": "NavbarSafeAreaExample",
-    "files": [
-      "navbar-safe-area-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "navbar-safe-area-example",
-    "primaryFile": "navbar-safe-area-example.ts",
-    "importPath": "components/navbar"
-  },
   "navbar-template-outlet": {
     "packagePath": "components/navbar/navbar-template-outlet",
     "title": "Navbar items from a template",
@@ -5798,6 +5783,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "navbar-vertical-open-over-example",
     "primaryFile": "navbar-vertical-open-over-example.ts",
+    "importPath": "components/navbar"
+  },
+  "navbar-vertical-safe-area": {
+    "packagePath": "components/navbar/navbar-vertical-safe-area",
+    "title": "Navbar Vertical with Safe Area",
+    "componentName": "NavbarVerticalSafeAreaExample",
+    "files": [
+      "navbar-vertical-safe-area-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "navbar-vertical-safe-area-example",
+    "primaryFile": "navbar-vertical-safe-area-example.ts",
     "importPath": "components/navbar"
   },
   "navbar-vertical": {
@@ -11100,11 +11100,11 @@ export type LiveExampleId =
   | 'navbar-item-custom-content'
   | 'navbar-item-suffix'
   | 'navbar-overview'
-  | 'navbar-safe-area'
   | 'navbar-template-outlet'
   | 'navbar-vertical-app-long-name'
   | 'navbar-vertical-item-suffix'
   | 'navbar-vertical-open-over'
+  | 'navbar-vertical-safe-area'
   | 'navbar-vertical'
   | 'notification-center-empty'
   | 'notification-center-error'
