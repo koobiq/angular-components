@@ -4,7 +4,6 @@ import { KBQ_WINDOW, kbqAnimationsDisabled } from '@koobiq/components/core';
 import { EasingNormal } from '@koobiq/design-tokens';
 
 const DEFAULT_DURATION = 100;
-const DEFAULT_EASING = EasingNormal;
 
 function parseCssTime(value: string): number | undefined {
     const match = value.trim().match(/^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(ms|s)$/i);
@@ -28,7 +27,7 @@ function readDefaultDuration(
     const milliseconds = parseCssTime(value);
 
     if (milliseconds !== undefined) return milliseconds;
-    if (!browserWindow?.getComputedStyle || !element.isConnected) return DEFAULT_DURATION;
+    if (!browserWindow || !element.isConnected) return DEFAULT_DURATION;
 
     const probe = element.ownerDocument.createElement('span');
 
@@ -50,12 +49,12 @@ function readNormalEasing(element: HTMLElement, styles: CSSStyleDeclaration | un
     const easing = styles?.getPropertyValue('--kbq-easing-normal').trim();
     const KeyframeEffect = element.ownerDocument.defaultView?.KeyframeEffect;
 
-    if (!easing || !KeyframeEffect) return DEFAULT_EASING;
+    if (!easing || !KeyframeEffect) return EasingNormal;
 
     try {
-        return new KeyframeEffect(null, null, { easing }).getTiming().easing ?? DEFAULT_EASING;
+        return new KeyframeEffect(null, null, { easing }).getTiming().easing ?? EasingNormal;
     } catch {
-        return DEFAULT_EASING;
+        return EasingNormal;
     }
 }
 
@@ -98,7 +97,7 @@ export function kbqInjectCollapseAnimation(): (
             return Promise.resolve();
         }
 
-        const styles = browserWindow?.getComputedStyle?.(element);
+        const styles = browserWindow?.getComputedStyle(element);
         const timing = {
             duration: duration ?? readDefaultDuration(browserWindow, element, styles),
             easing: readNormalEasing(element, styles)
