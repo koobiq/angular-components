@@ -5228,6 +5228,31 @@ describe('KbqTreeSelect', () => {
             expect(testInstance.control.value).toEqual(['rootNode_1', 'Documents', 'Applications']);
         });
 
+        it.each([
+            { key: 'UP', keyCode: UP_ARROW, neighbor: 'rootNode_1', index: 0 },
+            { key: 'DOWN', keyCode: DOWN_ARROW, neighbor: 'Documents', index: 2 }
+        ])('should extend the selection with Shift + $key', async ({ keyCode, neighbor, index }) => {
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options = overlayContainerElement.querySelectorAll<HTMLElement>('kbq-tree-option');
+
+            options[1].focus();
+            options[1].click();
+            fixture.detectChanges();
+
+            const event = createKeyboardEvent('keydown', keyCode);
+
+            Object.defineProperty(event, 'shiftKey', { value: true });
+            dispatchEvent(options[1], event);
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(options[index]);
+            expect(testInstance.control.value).toEqual(['Pictures', neighbor]);
+            expect(testInstance.select().panelOpen).toBe(true);
+        });
+
         it('should be able to toggle an option on and off', async () => {
             trigger.click();
             fixture.detectChanges();

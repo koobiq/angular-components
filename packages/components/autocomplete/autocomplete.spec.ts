@@ -838,17 +838,28 @@ describe('KbqAutocomplete', () => {
             expect(optionEls[1].classList).not.toContain('kbq-active');
         });
 
-        it('should fill the text field when an option is selected with ENTER', async () => {
+        it('should navigate with the arrow keys and select the active option on ENTER', async () => {
             vi.useFakeTimers();
 
-            fixture.componentInstance.trigger().handleKeydown(DOWN_ARROW_EVENT);
+            trigger.handleKeydown(DOWN_ARROW_EVENT);
             await vi.runOnlyPendingTimersAsync();
             fixture.detectChanges();
 
-            fixture.componentInstance.trigger().handleKeydown(ENTER_EVENT);
+            trigger.handleKeydown(DOWN_ARROW_EVENT);
+            trigger.handleKeydown(DOWN_ARROW_EVENT);
+            expect(trigger.activeOption).toBe(fixture.componentInstance.options()[2]);
+
+            trigger.handleKeydown(UP_ARROW_EVENT);
+            expect(trigger.activeOption).toBe(fixture.componentInstance.options()[1]);
+            expect(input.value).toBe('');
+            expect(trigger.panelOpen).toBe(true);
+
+            trigger.handleKeydown(ENTER_EVENT);
             fixture.detectChanges();
 
-            expect(input.value).toContain('Alabama');
+            expect(input.value).toBe('California');
+            expect(fixture.componentInstance.stateCtrl.value).toBe(fixture.componentInstance.states[1]);
+            expect(trigger.panelOpen).toBe(false);
         });
 
         it('should prevent the default enter key action', async () => {
@@ -1114,17 +1125,32 @@ describe('KbqAutocomplete', () => {
             expect(trigger.activeOption).toBeFalsy();
         });
 
-        it('should select the option immediately when Shift + DOWN moves focus', () => {
-            const componentInstance = fixture.componentInstance;
-            const shiftDown = createKeyboardEvent('keydown', DOWN_ARROW);
+        it.each([
+            { key: 'UP', keyCode: UP_ARROW, hasActiveOption: false },
+            { key: 'DOWN', keyCode: DOWN_ARROW, hasActiveOption: false },
+            { key: 'UP', keyCode: UP_ARROW, hasActiveOption: true },
+            { key: 'DOWN', keyCode: DOWN_ARROW, hasActiveOption: true }
+        ])(
+            'should leave Shift + $key to the input (active option: $hasActiveOption)',
+            ({ keyCode, hasActiveOption }) => {
+                if (hasActiveOption) {
+                    trigger.handleKeydown(DOWN_ARROW_EVENT);
+                    trigger.handleKeydown(DOWN_ARROW_EVENT);
+                }
 
-            Object.defineProperty(shiftDown, 'shiftKey', { value: true });
+                const event = createKeyboardEvent('keydown', keyCode);
 
-            trigger.handleKeydown(shiftDown);
-            fixture.detectChanges();
+                Object.defineProperty(event, 'shiftKey', { value: true });
 
-            expect(componentInstance.options().at(0)!.selected).toBe(true);
-        });
+                dispatchEvent(input, event);
+                fixture.detectChanges();
+
+                expect(event.defaultPrevented).toBe(false);
+                expect(trigger.activeOption).toBe(hasActiveOption ? fixture.componentInstance.options()[1] : null);
+                expect(fixture.componentInstance.options().some((option) => option.selected)).toBe(false);
+                expect(trigger.panelOpen).toBe(true);
+            }
+        );
 
         it('should expose setScrollTop / getScrollTop on the panel', () => {
             expect(panel.getScrollTop()).toBe(0);

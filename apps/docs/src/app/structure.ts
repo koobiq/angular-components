@@ -406,7 +406,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'autocomplete',
                     hasApi: true,
                     apiId: 'autocomplete',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-01')
                 },
                 {
                     id: DocsStructureItemId.Badge,
