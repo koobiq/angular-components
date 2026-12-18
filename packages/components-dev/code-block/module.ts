@@ -5,7 +5,10 @@ import {
     CodeBlockOverviewExample,
     CodeBlockWithCustomLocaleConfigurationExample,
     CodeBlockWithFilledExample,
+    CodeBlockWithLineLinkExample,
+    CodeBlockWithLineSelectionExample,
     CodeBlockWithLinkExample,
+    CodeBlockWithMarksExample,
     CodeBlockWithMaxHeightExample,
     CodeBlockWithNoBorderExample,
     CodeBlockWithSoftWrapExample,
@@ -25,6 +28,9 @@ import { DevThemeToggle } from '../theme-toggle';
         CodeBlockWithNoBorderExample,
         CodeBlockOverviewExample,
         CodeBlockLineNumbersExample,
+        CodeBlockWithMarksExample,
+        CodeBlockWithLineSelectionExample,
+        CodeBlockWithLineLinkExample,
         CodeBlockWithCustomLocaleConfigurationExample,
         CodeBlockWithTabsAndShadowExample,
         CodeBlockWithLinkExample,
@@ -38,6 +44,12 @@ import { DevThemeToggle } from '../theme-toggle';
         <code-block-with-max-height-example />
         <hr />
         <code-block-line-numbers-example />
+        <hr />
+        <code-block-with-marks-example />
+        <hr />
+        <code-block-with-line-selection-example />
+        <hr />
+        <code-block-with-line-link-example />
         <hr />
         <code-block-with-tabs-example />
         <hr />

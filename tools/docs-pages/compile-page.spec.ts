@@ -256,7 +256,7 @@ describe(compilePage.name, () => {
             [
                 '<docs-live-example-viewer example="alert-status" [component]="examples.AlertStatusExample" />',
                 '<docs-live-example-viewer example="alert-overview" [component]="examples.AlertOverviewExample" />',
-                '<docs-live-example-viewer example="alert-status" [component]="examples.AlertStatusExample" />'
+                '<docs-live-example-viewer example="alert-status" [occurrence]="2" [component]="examples.AlertStatusExample" />'
             ].join('\n')
         );
         expect(page.examples).toEqual([EXAMPLES['alert-status'], EXAMPLES['alert-overview']]);
@@ -273,6 +273,47 @@ describe(compilePage.name, () => {
         expect(page.browserExamples).toEqual([EXAMPLES['ag-grid-overview']]);
     });
 
+    describe('marks of an example', () => {
+        const SOURCES = ['<kbq-code-block [lineNumbers]="true" />', 'readonly files = [];'];
+        const compileWithSources = (source: string) =>
+            compilePage(source, {
+                path: 'alert.en.mdx',
+                examples: EXAMPLES,
+                readExampleSources: () => SOURCES,
+                url: '/en/components/alert/overview'
+            });
+
+        it('binds the code to mark by its index, so that code never becomes template text', () => {
+            const page = compileWithSources(
+                '<Example id="alert-status" marks="[lineNumbers]  files" />\n\n<Example id="alert-overview" marks=\'[lineNumbers]="true"\' />'
+            );
+
+            expect(page.template).toBe(
+                [
+                    '<docs-live-example-viewer example="alert-status" [marks]="exampleMarks[0]" [component]="examples.AlertStatusExample" />',
+                    '<docs-live-example-viewer example="alert-overview" [marks]="exampleMarks[1]" [component]="examples.AlertOverviewExample" />'
+                ].join('\n')
+            );
+            expect(page.exampleMarks).toEqual([['[lineNumbers]', 'files'], ['[lineNumbers]="true"']]);
+        });
+
+        it.each([
+            [
+                'code the source lacks',
+                '<Example id="alert-status" marks="[filled]" />',
+                'the source of the example "alert-status" has no "[filled]" to mark'
+            ],
+            ['no code', '<Example id="alert-status" marks=" " />', '<Example marks> names no code to mark'],
+            [
+                'marks twice',
+                '<Example id="alert-status" marks="files" marks="files" />',
+                '<Example> takes a string id and optional marks and source="markdown" attributes'
+            ]
+        ])('fails on marks of %s', (_name, source, message) => {
+            expect(() => compileWithSources(source)).toThrow(`alert.en.mdx:1:1: ${message}`);
+        });
+    });
+
     it('reports the position of what it cannot compile', () => {
         expect(() => compile('Intro.\n\n  <Example id="alert-missing" />')).toThrow(
             'alert.en.mdx:3:3: there is no example "alert-missing" in packages/docs-examples'
@@ -281,6 +322,17 @@ describe(compilePage.name, () => {
 
     it('reports the position of a syntax error', () => {
         expect(() => compile('Intro.\n\n<!-- a comment -->')).toThrow('alert.en.mdx:3:2: Unexpected character `!`');
+    });
+
+    it('keeps marks and the occurrence number when a repeated example requests Markdown source', () => {
+        const page = compile(
+            '<Example id="alert-overview" />\n\n<Example source="markdown" marks="files" id="alert-overview" />'
+        );
+
+        expect(page.exampleMarks).toEqual([['files']]);
+        expect(page.template).toContain(
+            '<docs-live-example-viewer example="alert-overview" [occurrence]="2" [marks]="exampleMarks[0]" [component]="examples.AlertOverviewExample" [showMarkdownSource]="true" />'
+        );
     });
 
     it('opts into Markdown source only when the page requests it', () => {
@@ -305,7 +357,7 @@ describe(compilePage.name, () => {
         '<Example {...props} id="alert-overview" />'
     ])('rejects invalid attributes in %s', (source) => {
         expect(() => compile(source)).toThrow(
-            '<Example> takes a string id and an optional source="markdown" attribute'
+            '<Example> takes a string id and optional marks and source="markdown" attributes'
         );
     });
 

@@ -130,7 +130,7 @@ The details of each area live in the rule files listed under [Agent Rules](#agen
 
 | Rule file                                              | Applies to                                                                       |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| [components.md](.claude/rules/components.md)           | TypeScript of `packages/components`: packaging, typings, JSDoc, Angular patterns |
+| [components.md](.claude/rules/components.md)           | Angular TS/HTML, packaging, typings, JSDoc, `scrollChanges`, and `LiveAnnouncer` |
 | [overlays.md](.claude/rules/overlays.md)               | Overlays, panels, lists and selection models                                     |
 | [styles.md](.claude/rules/styles.md)                   | SCSS and theming                                                                 |
 | [unit-tests.md](.claude/rules/unit-tests.md)           | Vitest specs                                                                     |

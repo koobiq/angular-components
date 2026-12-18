@@ -2,7 +2,7 @@
     @if (!tabsHidden()) {
         <div class="kbq-code-block__header-tabs">
             <div kbqTabNavBar transparent [tabNavPanel]="tabPanel">
-                @for (file of files(); track file) {
+                @for (file of files(); track tabLinkTemplate() ? file : $index) {
                     <!-- Mark tab-link as readonly if only single file present -->
                     <div
                         kbqTabLink
@@ -26,18 +26,16 @@
     <div class="kbq-code-block__actionbar">
         <div class="kbq-code-block__actionbar__button-stack">
             @if (canToggleSoftWrap()) {
+                @let softWrapLabel =
+                    softWrap() ? localeConfiguration().softWrapOffTooltip : localeConfiguration().softWrapOnTooltip;
                 <button
                     kbq-button
                     type="button"
                     class="kbq-code-block__actionbar__soft-wrap-button"
-                    [attr.aria-label]="
-                        softWrap() ? localeConfiguration().softWrapOffTooltip : localeConfiguration().softWrapOnTooltip
-                    "
+                    [attr.aria-label]="softWrapLabel"
                     [color]="componentColor.Contrast"
                     [kbqStyle]="buttonStyle.Transparent"
-                    [kbqTooltip]="
-                        softWrap() ? localeConfiguration().softWrapOffTooltip : localeConfiguration().softWrapOnTooltip
-                    "
+                    [kbqTooltip]="softWrapLabel"
                     (click)="toggleSoftWrap()"
                 >
                     @if (softWrap()) {
@@ -106,13 +104,43 @@
     kbqTabNavPanel
     class="kbq-code-block__main"
     tabindex="0"
+    [attr.aria-description]="navigationHint()"
     [style.max-height.px]="calculatedMaxHeight()"
+    (keydown)="onLineKeydown($event)"
+    (focusout)="onCodeBlur()"
+    (pointercancel)="leaveCode()"
+    (pointerleave)="$event.pointerType !== 'touch' && leaveCode()"
 >
     @if (activeFile(); as file) {
-        <pre
-            #codeBlockPre
-            class="kbq-code-block__pre"
-        ><code #codeBlockCode kbqCodeBlockHighlight class="kbq-code-block__code" [file]="file"></code></pre>
+        @if (lineLink()) {
+            <span class="kbq-code-block__line-action">
+                <button
+                    #lineButton
+                    #lineTooltip="kbqTooltip"
+                    type="button"
+                    class="kbq-code-block__line-link"
+                    tabindex="-1"
+                    kbqPlacement="top"
+                    [kbqPlacementPriority]="['top', 'bottom', 'topLeft', 'bottomLeft', 'topRight', 'bottomRight']"
+                    [kbqTooltip]="linkTooltipText()"
+                    [attr.aria-label]="linkTooltipText()"
+                    [hidden]="!actionLine()"
+                    (mousedown)="onCodeMousedown($event)"
+                    (click)="copyLineLink()"
+                >
+                    <i [kbq-icon]="copied() ? 'kbq-check_16' : 'kbq-link_16'"></i>
+                </button>
+            </span>
+        }
+        <pre #codeBlockPre class="kbq-code-block__pre"><code
+            #codeBlockCode
+            kbqCodeBlockHighlight
+            class="kbq-code-block__code"
+            [file]="file"
+            [selection]="selection()"
+            (click)="onCodeClick($event)"
+            (mousedown)="onCodeMousedown($event)"
+        ></code></pre>
     }
 
     @if (contentExceedsMaxHeight()) {

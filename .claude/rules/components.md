@@ -46,6 +46,7 @@ paths:
 
 ## DOM, SSR and motion
 
+- On a `KbqScrollbarViewport`, subscribe to `scrollChanges` with `takeUntilDestroyed` and avoid a second native `(scroll)` binding. The viewport already listens outside Angular's zone. Store only the state the view needs in a signal (e.g. `scrollLeft !== 0`) so scrolling within the same state does not trigger change detection on every event.
 - Measure the DOM (overflow, size) in `afterNextRender`, not in an effect, a Subject callback or `ngAfterContentInit`: those run before host bindings and `@if`-projected content are in place. Content projected inside an `@if` is created detached and measures 0, so measure at interaction time and never keep a size measured at init.
 - Without zone.js, use `afterNextRender({ injector })` where code waited for `NgZone.onStable`. A content query over views that a child inserts (tree nodes) refreshes only with the consumer's view, so the owner calls `markForCheck()` in `afterNextRender` after rendering them. What zone rendered inside the event now lands a frame later: write DOM state the next keypress relies on (a tab-out `tabindex`) directly.
 - Gate DOM measurement and direct `element.style` writes in the caller (`Platform.isBrowser`, `afterNextRender`): the server DOM has no `getBoundingClientRect`, and style writes made there serialize into the prerendered HTML.
@@ -54,6 +55,7 @@ paths:
 
 ## Focus and accessibility
 
+- For one-off screen reader announcements such as a keyboard selection or a successful copy, inject `LiveAnnouncer` from `@angular/cdk/a11y` with `inject(LiveAnnouncer)`. The service shares a live region across components and handles repeated messages.
 - Locale data lives in `packages/components/core/locales/<locale>.ts`; `ru-RU` provides the defaults. Each section has an `InjectionToken` (`KBQ_A11Y_LOCALE_CONFIGURATION`, `KBQ_SELECT_LOCALE_CONFIGURATION`, ...), a `kbqInject<Section>LocaleConfiguration()` helper that returns a signal following the active locale, and a `kbq<Section>LocaleConfigurationProvider()` for partial overrides.
 - Component-provided default ARIA text comes from `kbqInjectA11yLocaleConfiguration()`; do not hardcode strings.
 

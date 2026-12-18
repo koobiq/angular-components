@@ -88,6 +88,23 @@ export type KbqCodeBlockLocaleConfiguration = {
     viewAllText: string;
     viewLessText: string;
 
+    /** Tooltip for the button that copies a link to a line or range. */
+    copyLineLinkTooltip?: string;
+    /** Keyboard shortcut for starting line navigation. */
+    lineNavigationStartHint?: string;
+    /** Keyboard instructions for moving between lines and leaving navigation. */
+    lineNavigationHint?: string;
+    /** Keyboard shortcuts for selecting a line or range. */
+    lineSelectionHint?: string;
+    /** Keyboard shortcut for copying a link during line navigation. */
+    copyLineLinkHint?: string;
+    /** Text announced before the active line number. */
+    lineLabel?: string;
+    /** Announcement for a line marked by the author. */
+    markedLineLabel?: string;
+    /** Text announced before the number of selected lines. */
+    selectedLineCountLabel?: string;
+
     openExternalSystemTooltip: string;
 };
 

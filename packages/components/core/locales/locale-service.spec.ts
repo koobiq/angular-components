@@ -6,6 +6,7 @@ import { esLALocaleData } from './es-LA';
 import { enUSFormattersData, ruRUFormattersData } from './formatters';
 import {
     checkAndNormalizeLocalizedNumber,
+    KBQ_DEFAULT_LOCALE_DATA_FACTORY,
     KBQ_DEFAULT_LOCALE_ID,
     KBQ_LOCALE_DATA,
     KBQ_LOCALE_ID,
@@ -146,6 +147,26 @@ describe('KbqLocaleService', () => {
     });
 
     describe('shipped locale data', () => {
+        it.each(['en-US', 'es-LA', 'pt-BR', 'ru-RU', 'tk-TM'] as const)(
+            'isolates the shipped code block labels from edits to the factory result for %s',
+            (id) => {
+                const locale = KBQ_DEFAULT_LOCALE_DATA_FACTORY()[id].codeBlock;
+                const label = locale.copyLineLinkTooltip;
+
+                try {
+                    delete locale.copyLineLinkTooltip;
+                    expect(label).toBeTruthy();
+                    expect(KBQ_DEFAULT_LOCALE_DATA_FACTORY()[id].codeBlock.copyLineLinkTooltip).toBe(label);
+                    const service = createService();
+
+                    service.addLocale(id, {});
+                    expect(service.getParams('codeBlock').copyLineLinkTooltip).toBe(label);
+                } finally {
+                    locale.copyLineLinkTooltip = label;
+                }
+            }
+        );
+
         // Completing a locale from the default one must never reach the shipped locales themselves:
         // `formatters.number.decimal` exists for ru-RU only, and leaking it into en-US would silently
         // change the group separator of every en-US number.
