@@ -185,6 +185,16 @@
     }
 }
 
+// Parked outside the row until the overlay adopts it, so closing the panel does not destroy the editor.
+.kbq-inline-edit__edit-host-home {
+    display: contents;
+}
+
+// The control container supplies the edit chrome.
+.kbq-inline-edit__edit-host {
+    padding: 0;
+}
+
 .kbq-inline-edit__panel {
     width: 100%;
 
@@ -215,6 +225,82 @@
 
         background-color: var(--kbq-background-bg);
         box-shadow: var(--kbq-inline-edit-panel-shadow);
+    }
+
+    // Single date, time, and combined datetime presets: those form fields keep a fixed width outside the overlay.
+    .kbq-form-field-type-datepicker,
+    .kbq-form-field-type-timepicker,
+    .kbq-form-field-type-datetime {
+        width: 100%;
+    }
+}
+
+// One line in view mode. The row already pads itself; these classes only truncate.
+.kbq-inline-edit-input__text,
+.kbq-inline-edit-select__text,
+.kbq-inline-edit-date__text,
+.kbq-inline-edit-datetime__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Line breaks stay visible. A long token wraps instead of widening the row.
+.kbq-inline-edit-textarea__text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+// The file-upload row styles live under `.kbq-file-upload`, so the view copies the one-line layout itself.
+.kbq-inline-edit-file__item {
+    display: flex;
+    gap: var(--kbq-size-xs);
+    align-items: center;
+    min-width: 0;
+
+    .kbq-file-item__text-wrapper {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .kbq-file-item__text {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .kbq-file-item__size {
+        flex: none;
+        white-space: nowrap;
+    }
+}
+
+.kbq-inline-edit-select__badges,
+.kbq-inline-edit-tag-list__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kbq-size-xxs);
+    min-height: var(--kbq-badge-size-normal-height);
+
+    > .kbq-inline-edit__placeholder {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--kbq-badge-size-normal-height);
+    }
+}
+
+// The date takes half of the row and the time the rest, in place of the fixed width of each picker's form field.
+.kbq-inline-edit-datetime__fields {
+    display: flex;
+
+    .kbq-inline-edit-datetime__date {
+        width: 50%;
+    }
+
+    .kbq-inline-edit-datetime__time {
+        flex-grow: 1;
+        width: unset;
     }
 }
 

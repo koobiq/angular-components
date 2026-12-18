@@ -271,5 +271,8 @@ export const enUSLocaleData = {
         repeat: 'Try again',
         loadingMore: 'Loading notifications',
         unread: 'Unread'
+    },
+    inlineEdit: {
+        empty: 'Not filled'
     }
 } satisfies KbqLocaleStringsData;

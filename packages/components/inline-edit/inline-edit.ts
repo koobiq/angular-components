@@ -9,7 +9,7 @@ import {
     ScrollDispatcher,
     type ScrollStrategy
 } from '@angular/cdk/overlay';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -32,25 +32,28 @@ import {
     numberAttribute,
     output,
     PendingTasks,
+    type Signal,
     signal,
-    type TemplateRef,
+    TemplateRef,
     untracked,
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { AbstractControl, type ControlValueAccessor, NgControl } from '@angular/forms';
+import { AbstractControl, type ControlValueAccessor, NgControl, StatusChangeEvent } from '@angular/forms';
 import {
     catchError,
     concat,
     concatMap,
     debounceTime,
     defaultIfEmpty,
+    filter,
     ignoreElements,
     map,
     merge,
     type Observable,
     of,
     startWith,
+    type Subscription,
     take,
     takeUntil,
     takeWhile,
@@ -98,6 +101,19 @@ const VALIDATION_TOOLTIP_SCROLL_TIMEOUT = 800;
 /** Controls in edit mode that Enter activates on their own, so the default `canSaveOnEnter` leaves them alone. */
 const ENTER_ACTIVATED_SELECTORS =
     'button,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]';
+
+/**
+ * How a preset treats Enter. `save` commits, `modifier` commits only on Ctrl or Cmd+Enter, `ignore` never commits.
+ * Textarea keeps the `modifier` rule in the default, because it is not a preset.
+ */
+export type KbqInlineEditEnter = 'save' | 'modifier' | 'ignore';
+
+/** Default Enter rule when the consumer did not pass `canSaveOnEnter`. */
+const defaultCanSaveOnEnter = (event: KeyboardEvent): boolean => {
+    if (isElement(event.target) && event.target.closest(ENTER_ACTIVATED_SELECTORS)) return false;
+
+    return hasModifierKey(event, 'ctrlKey', 'metaKey') || !(event.target instanceof HTMLTextAreaElement);
+};
 
 /** Delay before the save progress state appears, so a fast response causes no flicker. */
 export const kbqInlineEditSaveProgressDelay = 100;
@@ -182,6 +198,40 @@ export class KbqInlineEditMenu {
     protected readonly dropdownTrigger = inject(KbqDropdownTrigger, { optional: true });
 }
 
+const defaultCompareWith = (left: unknown, right: unknown): boolean => left === right;
+
+/** Value a preset reads and writes. Kept concrete so the public surface does not grow `unknown`. */
+export type KbqInlineEditValue = string | number | boolean | object | null;
+
+/** Context of a preset View Mode template. */
+export interface KbqInlineEditViewContext {
+    /** Value View Mode renders. */
+    $implicit: KbqInlineEditValue | undefined;
+}
+
+/** How a preset reads and writes its controls, and how it treats Enter. */
+export interface KbqInlineEditPresetOptions {
+    /** Current control value. */
+    read: () => KbqInlineEditValue;
+    /** Writes a saved or restored value back into the control. */
+    write: (value: KbqInlineEditValue) => void;
+    /** Whether two values are the same. Falls back to `Object.is` when omitted. */
+    compare?: (left: KbqInlineEditValue, right: KbqInlineEditValue) => boolean;
+    /** Keeps Edit Mode open while the value is not ready to save. */
+    incomplete?: () => boolean;
+    /** `save` commits on Enter, `modifier` only with Ctrl/Cmd, `ignore` never. */
+    enter?: KbqInlineEditEnter;
+}
+
+/** View Mode template. `$implicit` is the value View Mode renders. */
+@Directive({
+    selector: 'ng-template[kbqInlineEditViewMode]'
+})
+export class KbqInlineEditViewMode {
+    /** Template rendered in View Mode. */
+    readonly template: TemplateRef<object> = inject(TemplateRef);
+}
+
 /**
  * Customizable component that enables edit-in-place logic for specified control and it's view.
  * This component is projecting edit/view mode templates and adds keyboard/pointer handlers.
@@ -191,6 +241,7 @@ export class KbqInlineEditMenu {
     selector: 'kbq-inline-edit',
     imports: [
         CdkConnectedOverlay,
+        NgTemplateOutlet,
         KbqButtonModule,
         KbqIcon,
         KbqTooltipTrigger,
@@ -293,7 +344,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
      * The default suits text and numbers; bind your own for arrays and objects, or `null` to send every time.
      * A failed save is always retried, however the values compare.
      */
-    readonly compareWith = input<((a: any, b: any) => boolean) | null>((a, b) => a === b);
+    readonly compareWith = input<((a: any, b: any) => boolean) | null>(defaultCompareWith);
 
     /**
      * Saves a valid value in the background: edit mode closes right away and view mode reports how the request
@@ -309,13 +360,11 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         inject(KBQ_INLINE_EDIT_SAVE_ERROR_HANDLER, { optional: true })
     );
 
-    /** Customizable function that checks if saving on enter available. */
-    readonly canSaveOnEnter = input((event: KeyboardEvent): boolean => {
-        // A control that runs its own action on Enter would otherwise fire it and save at the same time.
-        if (isElement(event.target) && event.target.closest(ENTER_ACTIVATED_SELECTORS)) return false;
-
-        return hasModifierKey(event, 'ctrlKey', 'metaKey') || !(event.target instanceof HTMLTextAreaElement);
-    });
+    /**
+     * Whether Enter saves. The default leaves buttons and a textarea alone, and follows the preset `enter` policy.
+     * Pass a function to replace that decision.
+     */
+    readonly canSaveOnEnter = input(defaultCanSaveOnEnter);
 
     /**
      * CSS selectors for elements in view mode that should handle clicks instead of opening edit mode.
@@ -347,6 +396,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected readonly menu = contentChild(KbqInlineEditMenu);
 
     /** @docs-private */
+    protected readonly viewTemplate = contentChild(KbqInlineEditViewMode);
+
+    /** @docs-private */
     protected readonly label = contentChild(KbqLabel);
 
     /** @docs-private */
@@ -369,6 +421,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** @docs-private */
     protected readonly overlayDir = viewChild.required(CdkConnectedOverlay);
+    private readonly editHost = viewChild<ElementRef<HTMLElement>>('editHost');
+    private readonly editHostHome = viewChild<ElementRef<HTMLElement>>('editHostHome');
+    private readonly controlContainer = viewChild<ElementRef<HTMLElement>>('controlContainer');
 
     private readonly saveStatusSource = signal<KbqInlineEditSaveStatus>('idle');
 
@@ -436,11 +491,35 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** Handle for an in-flight `showValidationTooltip()` scroll/settle request, if any. */
     private validationTooltipScrollHandle: { cancel: () => void } | null = null;
 
+    /** Status watch for the save attempt that found a pending async validator. */
+    private validationWait: Subscription | null = null;
+
     /** How edit mode was entered, so leaving it restores the same focus style. */
     private editModeOrigin: FocusOrigin = null;
 
     /** Set while Tab-chaining, where the next inline edit — not this one — has to end up focused. */
     private chainingToNextInlineEdit = false;
+
+    /** Reads the projected control while View Mode is idle. A bound `getValueHandler` wins over it. */
+    private readonly presetRead = signal<(() => KbqInlineEditValue) | null>(null);
+
+    /** Writes a cancelled or rolled-back value back into the preset's own controls. */
+    private readonly presetWrite = signal<((value: KbqInlineEditValue) => void) | null>(null);
+
+    /** Equality for a preset whose value is a new object on every read. An explicit `compareWith` wins. */
+    private readonly presetCompare = signal<((left: unknown, right: unknown) => boolean) | null>(null);
+
+    /** Keeps Edit Mode open when a preset value is not ready to save, without touching form validators. */
+    private readonly presetIncomplete = signal<(() => boolean) | null>(null);
+    private readonly presetEnter = signal<KbqInlineEditEnter>('save');
+    private presetToken: object | null = null;
+    private readonly displayedValueState = signal<KbqInlineEditValue | undefined>(undefined);
+
+    /** Value View Mode renders. Frozen while Edit Mode is open. */
+    readonly displayedValue: Signal<KbqInlineEditValue | undefined> = this.displayedValueState.asReadonly();
+
+    /** View template a preset directive registered. A projected `kbqInlineEditViewMode` template wins over it. */
+    readonly registeredView = signal<TemplateRef<KbqInlineEditViewContext> | null>(null);
 
     /** @docs-private */
     protected readonly isSaving = computed(() => this.saveStatus() === 'pending' || this.saveStatus() === 'progress');
@@ -514,6 +593,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             this.destroyed = true;
             inlineEditRegistry.delete(this.elementRef.nativeElement);
             this.validationTooltipScrollHandle?.cancel();
+            this.stopValidationWait();
         });
 
         // The panel is pulled up by exactly the height of the view it replaces. Measured on every entry
@@ -521,9 +601,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // and before the overlay is attached — reading it from a template binding would force a layout
         // flush on every tick.
         effect(() => {
-            if (this.mode() !== 'edit') return;
+            if (this.mode() === 'edit') {
+                untracked(() => this.overlayOffsetY.set(-this.overlayOrigin().offsetHeight));
 
-            untracked(() => this.overlayOffsetY.set(-this.overlayOrigin().offsetHeight));
+                return;
+            }
+
+            untracked(() => this.stopValidationWait());
         });
 
         effect((onCleanup) => {
@@ -541,6 +625,51 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
             onCleanup(() => subscription.unsubscribe());
         });
+
+        // Reading `getValue()` while Edit Mode is open would track the handler signal and publish the draft.
+        // Without a handler or a preset directive, `displayedValue` changes only in `save()` and `rollback()`.
+        effect(() => {
+            if (this.mode() !== 'view' || this.saveStatus() !== 'idle') return;
+
+            if (!this.getValueHandler() && !this.presetRead()) return;
+
+            this.displayedValueState.set(this.getValue() as KbqInlineEditValue);
+        });
+    }
+
+    /**
+     * Accepts the default View Mode of a preset directive and how to read and write its controls.
+     * The directive calls this and releases the registration when it is destroyed.
+     * `KbqInlineEdit` does not know which preset it was.
+     *
+     * @docs-private
+     */
+    registerPreset(template: TemplateRef<KbqInlineEditViewContext>, options: KbqInlineEditPresetOptions): () => void {
+        const token = {};
+
+        this.presetToken = token;
+        this.registeredView.set(template);
+        this.presetRead.set(options.read);
+        this.presetWrite.set(options.write);
+        this.presetCompare.set(
+            options.compare
+                ? (left, right) => options.compare!(left as KbqInlineEditValue, right as KbqInlineEditValue)
+                : null
+        );
+        this.presetIncomplete.set(options.incomplete ?? null);
+        this.presetEnter.set(options.enter ?? 'save');
+
+        return () => {
+            if (this.presetToken !== token) return;
+
+            this.presetToken = null;
+            this.registeredView.set(null);
+            this.presetRead.set(null);
+            this.presetWrite.set(null);
+            this.presetCompare.set(null);
+            this.presetIncomplete.set(null);
+            this.presetEnter.set('save');
+        };
     }
 
     /** Manually switch mode. Does nothing while a `saveHandler` request is in flight. */
@@ -587,6 +716,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             if (this.saveStatus() !== 'error') return;
 
             this.setValue(this.lastSavedValue);
+            this.displayedValueState.set(this.lastSavedValue as KbqInlineEditValue);
             this.initialValue = this.lastSavedValue;
             this.saveStatusSource.set('idle');
 
@@ -616,6 +746,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         this.overlayLayers.adopt(this.overlayDir().overlayRef, this.elementRef.nativeElement);
 
         this.setOverlayWidth();
+        this.attachEditHost();
 
         // Hides the validation tooltip once the controls accept their values. Ended with the session by hand: an
         // effect otherwise lives as long as its injector, and the tooltip only as long as the panel.
@@ -643,6 +774,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             .subscribe(() => {
                 validationTooltipWatcher.destroy();
                 this.validationTooltipScrollHandle?.cancel();
+                this.detachEditHost();
             });
 
         this.watchTabOutsideThePanel();
@@ -682,6 +814,22 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // caught up before the error styling is allowed to appear.
         this.markAllAsTouched();
 
+        // `invalid` is false while an async validator is still running, so a close here would publish the draft.
+        if (this.isPending()) {
+            $event?.stopPropagation();
+            this.watchPendingValidators();
+
+            return;
+        }
+
+        this.stopValidationWait();
+
+        if (this.presetIncomplete()?.()) {
+            $event?.stopPropagation();
+
+            return;
+        }
+
         if (this.isInvalid()) {
             $event?.stopPropagation();
 
@@ -710,6 +858,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // Client-side validation has passed, so editing is over either way: with a handler the request runs in the
         // background, and view mode reports how it went. Focus goes back with the mode, not with the response,
         // which lands long after the user has moved on.
+        this.displayedValueState.set(this.getValue() as KbqInlineEditValue);
         this.toggleMode();
         this.restoreFocus();
 
@@ -900,6 +1049,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** @docs-private */
     protected cancel(): void {
+        this.stopValidationWait();
         this.setValue(this.initialValue);
 
         const input = this.getInputNativeElement();
@@ -919,6 +1069,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // overlay layer, such as a modal, has handled them. A key spent in the panel cancels nothing more.
         if (event.defaultPrevented) return;
 
+        // A pending validator has not accepted the draft. Escape would discard it before that result arrives.
+        if (this.isPending() || this.isSaving()) {
+            event.preventDefault();
+
+            return;
+        }
+
         event.preventDefault();
         this.cancel();
     }
@@ -933,7 +1090,13 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
                 break;
             }
             case 'Enter': {
-                if (canSaveOnEnter(event)) {
+                // Popovers and panels render in a separate overlay; the control handles Enter there.
+                if (this.isEventInNestedControlOverlay(event.target)) break;
+
+                const saves =
+                    canSaveOnEnter === defaultCanSaveOnEnter ? this.presetAllowsEnter(event) : canSaveOnEnter(event);
+
+                if (saves) {
                     event.preventDefault();
                     this.defer(() => this.save(event));
                 }
@@ -965,7 +1128,30 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // The panel detaches before the browser resolves the key, and Tab from a detached element restarts at the top.
         event.preventDefault();
 
+        // A pending validator has not accepted the draft. Moving focus would open the next editor beside this one.
+        if (this.isPending()) {
+            this.watchPendingValidators();
+
+            return;
+        }
+
         this.saveAndFocusAdjacentTabStop(event, backwards);
+    }
+
+    /**
+     * Handles Tab that a projected control stopped before it reached the panel, e.g. `KbqTagInput`
+     * calls `stopPropagation()` for an empty input.
+     *
+     * @docs-private
+     */
+    handleTabOut(event: KeyboardEvent): void {
+        if (!this.isEditMode()) return;
+
+        const panel = this.overlayDir()?.overlayRef?.overlayElement;
+
+        if (!panel) return;
+
+        this.onPanelTab(event, panel, event.shiftKey);
     }
 
     /**
@@ -979,6 +1165,8 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             $event.preventDefault();
             $event.stopPropagation();
         }
+
+        if (this.isEventInNestedControlOverlay($event.target)) return;
 
         this.save($event);
     }
@@ -1128,6 +1316,39 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         this.hasInteractiveContent.set(!!selectors.length && !!viewContent.querySelector(selectors.join(',')));
     }
 
+    /**
+     * Whether the event landed in an overlay opened from a control still inside the edit overlay — autocomplete,
+     * select, tree-select, datepicker, and the like — rather than in a genuine outside click.
+     */
+    private isEventInNestedControlOverlay(eventTarget: EventTarget | null): boolean {
+        if (!isElement(eventTarget) || !this.isEditMode()) return false;
+
+        const editOverlayRef = this.overlayDir()?.overlayRef;
+        const editPane = editOverlayRef?.overlayElement;
+        const pane = eventTarget.closest('.cdk-overlay-pane');
+
+        if (!pane || pane === editPane) return false;
+
+        const host = this.elementRef.nativeElement;
+        const layer = pane.closest('.cdk-overlay-container.kbq-overlay-layer');
+
+        // `overlayLayers.adopt` keeps panels spawned inside the host in a scoped container under it.
+        if (layer && host.contains(layer)) return true;
+
+        return false;
+    }
+
+    /** Default Enter handling: buttons and textarea first, then the policy the preset registered. */
+    private presetAllowsEnter(event: KeyboardEvent): boolean {
+        if (!defaultCanSaveOnEnter(event)) return false;
+
+        if (this.presetEnter() === 'ignore') return false;
+
+        if (this.presetEnter() === 'modifier') return hasModifierKey(event, 'ctrlKey', 'metaKey');
+
+        return true;
+    }
+
     private isInteractiveElement(target: EventTarget | null): boolean {
         const selectors = this.interactiveSelectors();
 
@@ -1150,6 +1371,8 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         } finally {
             this.chainingToNextInlineEdit = false;
         }
+
+        if (this.isPending() || this.presetIncomplete()?.()) return;
 
         if (this.isInvalid()) {
             this.focusRejectedEditor();
@@ -1188,7 +1411,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** Whether saving would send back the value the editor opened with. */
     private isUnchanged(): boolean {
-        const compareWith = this.compareWith();
+        const compareWith = this.resolvedCompare();
 
         // A failed save left the server on a different value, so the same one is still worth sending.
         if (!compareWith || this.saveStatus() === 'error') return false;
@@ -1213,6 +1436,75 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
      * `KbqFormField.invalid`, which is the cached `ErrorStateMatcher` verdict — `touched || submitted` —
      * and so reports a pristine invalid control as valid. Error *styling* still follows the matcher.
      */
+    /** Async validators still running. A pending control is not `invalid`, but it has not accepted the draft either. */
+    private isPending(): boolean {
+        return this.formFieldRefList().some((ref) => this.getFormControl(ref)?.pending ?? false);
+    }
+
+    /**
+     * One watch per save attempt. A later attempt replaces it.
+     * `statusChanges` stays silent when Angular re-runs validators with `emitEvent: false`, which is how a
+     * control that is already `PENDING` at creation settles. `events` still emits `StatusChangeEvent`.
+     */
+    private watchPendingValidators(): void {
+        this.stopValidationWait();
+
+        const submitted = this.getValue();
+        const controls = this.formFieldRefList()
+            .map((ref) => this.getFormControl(ref))
+            .filter((control): control is AbstractControl => control !== null);
+
+        if (!controls.length) return;
+
+        this.validationWait = merge(...controls.map((control) => control.events))
+            .pipe(
+                filter((event): event is StatusChangeEvent => event instanceof StatusChangeEvent),
+                filter(() => !this.isPending()),
+                take(1)
+            )
+            .subscribe(() => {
+                this.validationWait = null;
+
+                if (!this.isEditMode() || !this.sameValue(submitted, this.getValue())) return;
+
+                this.save();
+            });
+    }
+
+    private stopValidationWait(): void {
+        this.validationWait?.unsubscribe();
+        this.validationWait = null;
+    }
+
+    /**
+     * Comparator for "would this save send a new value".
+     * `null` keeps the public contract of sending every time. The default `===` yields to a preset comparator,
+     * because a date-time read builds a new object for the same instant.
+     */
+    private resolvedCompare(): ((left: unknown, right: unknown) => boolean) | null {
+        const explicit = this.compareWith();
+
+        if (explicit === null) return null;
+
+        if (explicit !== defaultCompareWith) return explicit;
+
+        return this.presetCompare() ?? explicit;
+    }
+
+    /** Whether two drafts are the one the save attempt started with. Identity, not the consumer's `compareWith`. */
+    private sameValue(left: unknown, right: unknown): boolean {
+        const compareWith = this.presetCompare() ?? Object.is;
+
+        if (Array.isArray(left) && Array.isArray(right)) {
+            return (
+                left.length === right.length &&
+                left.every((value, index) => runCompareWith(compareWith, value, right[index]))
+            );
+        }
+
+        return runCompareWith(compareWith, left, right);
+    }
+
     private isInvalid(): boolean {
         const formFieldRefList = this.formFieldRefList();
 
@@ -1225,6 +1517,10 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         const getValueHandler = this.getValueHandler();
 
         if (getValueHandler) return getValueHandler();
+
+        const presetRead = this.presetRead();
+
+        if (presetRead) return presetRead();
 
         const formFieldRefList = this.formFieldRefList();
 
@@ -1246,9 +1542,27 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             return;
         }
 
+        const write = this.presetWrite();
+
+        // A preset owns its controls. An array value is the select's selection, not one entry per field.
+        if (write) {
+            write(value as KbqInlineEditValue);
+
+            return;
+        }
+
         const formFieldRefList = this.formFieldRefList();
 
-        if (!formFieldRefList.length || !Array.isArray(value)) return;
+        if (!formFieldRefList.length) return;
+
+        // A preset directive reads one control, so cancel and rollback hand back that one value.
+        if (!Array.isArray(value)) {
+            const formFieldRef = formFieldRefList[0];
+
+            if (formFieldRefList.length === 1 && formFieldRef) this.writeControl(formFieldRef, value);
+
+            return;
+        }
 
         value.forEach((controlValue, index) => {
             const formFieldRef = formFieldRefList[index];
@@ -1256,18 +1570,22 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             // `getValueHandler` can return more values than there are fields, and a field can leave the view mid-edit.
             if (!formFieldRef) return;
 
-            const control = this.coerceControl(formFieldRef);
-
-            if (control instanceof AbstractControl) {
-                control.setValue(controlValue);
-            } else if (isWritableSignal(control.value)) {
-                // A control without a form control can still hold a value code writes, as `kbqInput` does.
-                control.value.set(controlValue);
-            } else if (isValueAccessor(control)) {
-                // One holding its value read-only, as the pickers and the tree select do, takes it as from a form.
-                control.writeValue(controlValue);
-            }
+            this.writeControl(formFieldRef, controlValue);
         });
+    }
+
+    private writeControl(formFieldRef: KbqFormField, controlValue: unknown): void {
+        const control = this.coerceControl(formFieldRef);
+
+        if (control instanceof AbstractControl) {
+            control.setValue(controlValue);
+        } else if (isWritableSignal(control.value)) {
+            // A control without a form control can still hold a value code writes, as `kbqInput` does.
+            control.value.set(controlValue);
+        } else if (isValueAccessor(control)) {
+            // One holding its value read-only, as the pickers and the tree select do, takes it as from a form.
+            control.writeValue(controlValue);
+        }
     }
 
     private coerceControl(formFieldRef: KbqFormField) {
@@ -1281,6 +1599,38 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         if (ngControl instanceof AbstractControl) return ngControl;
 
         return ngControl instanceof NgControl ? ngControl.control : null;
+    }
+
+    /** Moves the always-mounted editor into the panel. The view query can still be empty on attach. */
+    private attachEditHost(): void {
+        const editHost = this.editHost()?.nativeElement;
+        const container = this.editHostContainer();
+
+        if (!editHost || !container) return;
+
+        container.appendChild(editHost);
+    }
+
+    /** Puts the editor back when the overlay detaches, including when that view has already been destroyed. */
+    private detachEditHost(): void {
+        if (this.destroyRef.destroyed) return;
+
+        const home = this.editHostHome()?.nativeElement;
+        const editHost = this.editHost()?.nativeElement;
+
+        if (!home || !editHost) return;
+
+        home.appendChild(editHost);
+    }
+
+    private editHostContainer(): HTMLElement | null {
+        const queried = this.controlContainer()?.nativeElement;
+
+        if (queried?.isConnected) return queried;
+
+        return this.overlayDir().overlayRef.overlayElement.querySelector<HTMLElement>(
+            '.kbq-inline-edit__control-container'
+        );
     }
 
     private setOverlayWidth(): void {

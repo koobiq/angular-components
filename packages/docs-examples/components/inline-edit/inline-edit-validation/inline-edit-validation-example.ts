@@ -29,37 +29,21 @@ const restSymbolsRegex = /[^0-9.]+/g;
         <kbq-inline-edit [validationTooltip]="t().errorMessage" [tooltipPlacement]="tooltipPlacement">
             <kbq-label>{{ t().notEmpty }}</kbq-label>
 
-            <div class="example-inline-text" kbqInlineEditViewMode>
-                @if (!inputControl.value) {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                } @else {
-                    <span>
-                        {{ inputControl.value }}
-                    </span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput placeholder="Placeholder" [formControl]="inputControl" />
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [placeholder]="placeholder" [formControl]="inputControl" />
             </kbq-form-field>
         </kbq-inline-edit>
 
         <kbq-inline-edit [validationTooltip]="t().invalidIpRfc" [tooltipPlacement]="tooltipPlacement">
             <kbq-label>{{ t().ipAddress }}</kbq-label>
 
-            <div class="example-inline-text" kbqInlineEditViewMode>
-                @if (!ipAddressControl.value) {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                } @else {
-                    <span>
-                        {{ ipAddressControl.value }}
-                    </span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
+            <kbq-form-field>
                 <input
                     kbqInput
+                    kbqInlineEditText
                     kbqTrigger="manual"
                     kbqTooltip="Numbers and dots only"
+                    [placeholder]="placeholder"
                     [formControl]="ipAddressControl"
                     [kbqEnterDelay]="10"
                     [kbqPlacement]="tooltipPlacement"
@@ -69,13 +53,6 @@ const restSymbolsRegex = /[^0-9.]+/g;
                 />
             </kbq-form-field>
         </kbq-inline-edit>
-    `,
-    styles: `
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {

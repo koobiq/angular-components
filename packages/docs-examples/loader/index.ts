@@ -549,14 +549,12 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/icon').then((m) => m.IconItemVariantExample);
         case 'inline-edit-content-alignment':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditContentAlignmentExample);
-        case 'inline-edit-controls':
-            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditControlsExample);
+        case 'inline-edit-custom-control':
+            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditCustomControlExample);
         case 'inline-edit-custom-handler':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditCustomHandlerExample);
         case 'inline-edit-customized-design':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditCustomizedDesignExample);
-        case 'inline-edit-date-time':
-            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditDateTimeExample);
         case 'inline-edit-disabled':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditDisabledExample);
         case 'inline-edit-editable-header':
@@ -571,14 +569,16 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditOnCleanExample);
         case 'inline-edit-overview':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditOverviewExample);
+        case 'inline-edit-preset-async':
+            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditPresetAsyncExample);
+        case 'inline-edit-presets':
+            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditPresetsExample);
         case 'inline-edit-save-error':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditSaveErrorExample);
         case 'inline-edit-save-invalid-items':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditSaveInvalidItemsExample);
         case 'inline-edit-save-progress':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditSaveProgressExample);
-        case 'inline-edit-select-basic':
-            return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditSelectBasicExample);
         case 'inline-edit-select-multiline':
             return import('@koobiq/docs-examples/components/inline-edit').then((m) => m.InlineEditSelectMultilineExample);
         case 'inline-edit-select':

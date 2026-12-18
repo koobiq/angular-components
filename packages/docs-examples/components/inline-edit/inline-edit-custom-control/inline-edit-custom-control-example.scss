@@ -1,0 +1,10 @@
+:host {
+    display: block;
+    width: 220px;
+}
+
+.example-custom-control__view {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

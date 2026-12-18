@@ -4141,19 +4141,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "inline-edit-content-alignment-example.ts",
     "importPath": "components/inline-edit"
   },
-  "inline-edit-controls": {
-    "packagePath": "components/inline-edit/inline-edit-controls",
-    "title": "Inline edit controls",
-    "componentName": "InlineEditControlsExample",
+  "inline-edit-custom-control": {
+    "packagePath": "components/inline-edit/inline-edit-custom-control",
+    "title": "Inline edit custom control",
+    "componentName": "InlineEditCustomControlExample",
     "files": [
-      "inline-edit-controls-example.ts"
+      "inline-edit-custom-control-example.ts",
+      "inline-edit-custom-control-example.html",
+      "inline-edit-custom-control-example.scss"
     ],
     "localImportFiles": [
       "../../../i18n/index.ts",
       "l10n.ts"
     ],
-    "selector": "inline-edit-controls-example",
-    "primaryFile": "inline-edit-controls-example.ts",
+    "selector": "inline-edit-custom-control-example",
+    "primaryFile": "inline-edit-custom-control-example.ts",
     "importPath": "components/inline-edit"
   },
   "inline-edit-custom-handler": {
@@ -4184,21 +4186,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "inline-edit-customized-design-example",
     "primaryFile": "inline-edit-customized-design-example.ts",
-    "importPath": "components/inline-edit"
-  },
-  "inline-edit-date-time": {
-    "packagePath": "components/inline-edit/inline-edit-date-time",
-    "title": "Inline edit date time",
-    "componentName": "InlineEditDateTimeExample",
-    "files": [
-      "inline-edit-date-time-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "inline-edit-date-time-example",
-    "primaryFile": "inline-edit-date-time-example.ts",
     "importPath": "components/inline-edit"
   },
   "inline-edit-disabled": {
@@ -4306,6 +4293,36 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "inline-edit-overview-example.ts",
     "importPath": "components/inline-edit"
   },
+  "inline-edit-preset-async": {
+    "packagePath": "components/inline-edit/inline-edit-preset-async",
+    "title": "Inline edit preset async validation",
+    "componentName": "InlineEditPresetAsyncExample",
+    "files": [
+      "inline-edit-preset-async-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "inline-edit-preset-async-example",
+    "primaryFile": "inline-edit-preset-async-example.ts",
+    "importPath": "components/inline-edit"
+  },
+  "inline-edit-presets": {
+    "packagePath": "components/inline-edit/inline-edit-presets",
+    "title": "Inline edit presets",
+    "componentName": "InlineEditPresetsExample",
+    "files": [
+      "inline-edit-presets-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "inline-edit-presets-example",
+    "primaryFile": "inline-edit-presets-example.ts",
+    "importPath": "components/inline-edit"
+  },
   "inline-edit-save-error": {
     "packagePath": "components/inline-edit/inline-edit-save-error",
     "title": "Inline edit save error",
@@ -4349,21 +4366,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "inline-edit-save-progress-example",
     "primaryFile": "inline-edit-save-progress-example.ts",
-    "importPath": "components/inline-edit"
-  },
-  "inline-edit-select-basic": {
-    "packagePath": "components/inline-edit/inline-edit-select-basic",
-    "title": "Inline edit select basic",
-    "componentName": "InlineEditSelectBasicExample",
-    "files": [
-      "inline-edit-select-basic-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "inline-edit-select-basic-example",
-    "primaryFile": "inline-edit-select-basic-example.ts",
     "importPath": "components/inline-edit"
   },
   "inline-edit-select-multiline": {
@@ -10965,10 +10967,9 @@ export type LiveExampleId =
   | 'icon-item-size'
   | 'icon-item-variant'
   | 'inline-edit-content-alignment'
-  | 'inline-edit-controls'
+  | 'inline-edit-custom-control'
   | 'inline-edit-custom-handler'
   | 'inline-edit-customized-design'
-  | 'inline-edit-date-time'
   | 'inline-edit-disabled'
   | 'inline-edit-editable-header'
   | 'inline-edit-horizontal-list'
@@ -10976,10 +10977,11 @@ export type LiveExampleId =
   | 'inline-edit-mixed-list'
   | 'inline-edit-on-clean'
   | 'inline-edit-overview'
+  | 'inline-edit-preset-async'
+  | 'inline-edit-presets'
   | 'inline-edit-save-error'
   | 'inline-edit-save-invalid-items'
   | 'inline-edit-save-progress'
-  | 'inline-edit-select-basic'
   | 'inline-edit-select-multiline'
   | 'inline-edit-select'
   | 'inline-edit-unfilled'
