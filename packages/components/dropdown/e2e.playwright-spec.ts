@@ -1,5 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eDisableResizeObserver, e2eEnableDarkTheme, e2eExpectNoScrollbarAfterFlash } from '../../e2e/utils';
+import {
+    e2eDisableResizeObserver,
+    e2eEnableDarkTheme,
+    e2eExpectNoScrollbarAfterFlash,
+    e2eExpectPanelSearchSurface
+} from '../../e2e/utils';
 
 // Mirrors NESTED_PANEL_LEFT_PADDING / NESTED_PANEL_TOP_PADDING from dropdown-trigger.directive.ts.
 // Inlined because the playwright runner is Node-only and cannot load the Angular bundle.
@@ -81,6 +86,98 @@ test.describe('KbqDropdownModule', () => {
             await expect(getPanel(page)).toHaveScreenshot('04-light.png');
             await e2eEnableDarkTheme(page);
             await expect(getPanel(page)).toHaveScreenshot('04-dark.png');
+        });
+
+        test('panel search extends edge-to-edge and edge click focuses input without closing', async ({ page }) => {
+            await page.goto('/E2eDropdownSearch');
+
+            await getTrigger(page).click();
+            const panel = getPanel(page);
+            const formField = panel.locator('.kbq-form-field');
+            const container = formField.locator('.kbq-form-field__container');
+            const input = formField.locator('input.kbq-input');
+
+            await expect(panel).toBeVisible();
+            await e2eExpectPanelSearchSurface(formField);
+            await expect(formField).toHaveCSS('margin-left', '-4px');
+            await expect(formField).toHaveCSS('margin-right', '-4px');
+            await expect(formField).toHaveCSS('margin-top', '-4px');
+            await expect(container).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+            await expect(container).toHaveCSS('padding-left', '9px');
+            await expect(container).toHaveCSS('padding-right', '9px');
+            await expect(container).toHaveCSS('padding-top', '4px');
+
+            const panelBox = (await panel.boundingBox())!;
+            const containerBox = (await container.boundingBox())!;
+
+            expect(Math.abs(containerBox.x - panelBox.x)).toBeLessThanOrEqual(1);
+            expect(Math.abs(containerBox.x + containerBox.width - (panelBox.x + panelBox.width))).toBeLessThanOrEqual(
+                1
+            );
+            expect(Math.abs(containerBox.y - panelBox.y)).toBeLessThanOrEqual(1);
+
+            await input.blur();
+            await expect(input).not.toBeFocused();
+            await container.click({ position: { x: 1, y: 1 } });
+
+            await expect(panel).toBeVisible();
+            await expect(input).toBeFocused();
+        });
+    });
+
+    test.describe('E2eDropdownSearchScoping', () => {
+        const getPanel = (page: Page) => page.locator('.kbq-dropdown__panel');
+
+        test('panel search does not expand borderless fields nested inside items or wrappers', async ({ page }) => {
+            await page.goto('/E2eDropdownSearchScoping');
+            await page.getByTestId('e2eDropdownNestedTrigger').click();
+            await expect(getPanel(page)).toBeVisible();
+
+            for (const testId of ['e2eNestedInItem', 'e2eNestedInWrapper']) {
+                const formField = getPanel(page).getByTestId(testId);
+                const container = formField.locator('.kbq-form-field__container');
+
+                await expect(formField).toHaveCSS('margin-left', '0px');
+                await expect(formField).toHaveCSS('margin-right', '0px');
+                await expect(formField).toHaveCSS('margin-top', '0px');
+                await expect(container).toHaveCSS('padding-top', '0px');
+                await expect(container).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+            }
+        });
+
+        test('panel search extends a top-level field with legacy kbq-form-field_without-borders', async ({ page }) => {
+            await page.goto('/E2eDropdownSearchScoping');
+            await page.getByTestId('e2eDropdownLegacyTrigger').click();
+
+            const panel = getPanel(page);
+            const formField = panel.getByTestId('e2eLegacySearch');
+            const container = formField.locator('.kbq-form-field__container');
+
+            await expect(panel).toBeVisible();
+            await expect(formField).toHaveClass(/kbq-form-field_without-borders/);
+            await expect(formField).not.toHaveClass(/kbq-form-field_no-borders/);
+            await e2eExpectPanelSearchSurface(formField);
+            await expect(formField).toHaveCSS('margin-left', '-4px');
+            await expect(formField).toHaveCSS('margin-right', '-4px');
+            await expect(formField).toHaveCSS('margin-top', '-4px');
+            await expect(container).toHaveCSS('padding-left', '9px');
+            await expect(container).toHaveCSS('padding-right', '9px');
+            await expect(container).toHaveCSS('padding-top', '4px');
+        });
+
+        test('panel search does not apply negative margin-top or absorbed padding-top to a non-first field', async ({
+            page
+        }) => {
+            await page.goto('/E2eDropdownSearchScoping');
+            await page.getByTestId('e2eDropdownNonFirstTrigger').click();
+
+            const panel = getPanel(page);
+            const formField = panel.getByTestId('e2eNonFirstSearch');
+            const container = formField.locator('.kbq-form-field__container');
+
+            await expect(panel).toBeVisible();
+            await expect(formField).toHaveCSS('margin-top', '0px');
+            await expect(container).toHaveCSS('padding-top', '0px');
         });
     });
 

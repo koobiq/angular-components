@@ -3,6 +3,7 @@ export * from './focus-scroll';
 export * from './fonts';
 export * from './launch-options';
 export * from './overflow-shadow';
+export * from './panel-search';
 export * from './scrollbar';
 export * from './settled-content';
 export * from './theme';
