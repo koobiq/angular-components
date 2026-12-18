@@ -695,7 +695,7 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         changes?.forEachIdentityChange((record: IterableChangeRecord<T>) => {
             const view = this.getNodeView(viewContainer, record.currentIndex!);
 
-            if (view) this.refreshNodeData(view.context, record.item);
+            if (view) this.refreshNodeData(view, record.item);
         });
 
         return changes !== null;
@@ -739,7 +739,7 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
                 this.createNodeView(nodeData, index, logicalIndex, definition, viewContainer);
             } else {
                 context.index = logicalIndex;
-                if (dataChanged) this.refreshNodeData(context, nodeData);
+                if (dataChanged) this.refreshNodeData(view, nodeData);
             }
 
             changed = true;
@@ -748,10 +748,15 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
         return changed;
     }
 
-    private refreshNodeData(context: KbqTreeNodeOutletContext<T>, nodeData: T): void {
+    private refreshNodeData(view: EmbeddedViewRef<KbqTreeNodeOutletContext<T>>, nodeData: T): void {
+        const { context } = view;
         const previousData = context.$implicit;
 
         context.$implicit = nodeData;
+
+        if (this.treeControl.getLevel) {
+            context.level = this.treeControl.getLevel(nodeData);
+        }
 
         this.levels.delete(previousData);
         this.levels.set(nodeData, context.level);
@@ -762,6 +767,8 @@ export class KbqTreeBase<T, C extends Omit<TreeControl<T>, 'expansionModel' | 't
             node.data = nodeData;
             node.refresh();
         }
+
+        view.markForCheck();
     }
 
     /**

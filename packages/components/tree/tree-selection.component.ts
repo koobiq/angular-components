@@ -1667,6 +1667,12 @@ export class KbqTreeSelection<T = any, K = T>
             this.updateRenderedOptions();
         }
 
+        // Rows updated in place through `trackBy` do not emit `renderedOptions.changes`, so reconcile the selection
+        // model whenever `dataNodes` changed.
+        if (this.treeControl.dataNodes !== this.lastSyncedDataNodes) {
+            this.syncSelectionModelToDataNodes();
+        }
+
         this.scheduleCheckboxSync(false);
 
         // The "select all" row is rendered ahead of what its state reads: new rows bind their inputs after it and join
@@ -1698,6 +1704,8 @@ export class KbqTreeSelection<T = any, K = T>
             if (this.destroyed || (!force && dataNodes === this.checkboxSyncedDataNodes)) return;
 
             this.checkboxSyncedDataNodes = dataNodes;
+            // Reconcile before recomputing checkboxes when a data source assigns `dataNodes` after emitting.
+            this.syncSelectionModelToDataNodes();
             this.unorderedOptions.forEach((option) => option.markForCheck());
         });
     }
@@ -1885,19 +1893,22 @@ export class KbqTreeSelection<T = any, K = T>
     }
 
     /**
-     * Rebinds orphan node references in selectionModel to current treeControl.dataNodes by value.
-     * Needed after dataSource.data is replaced — selectionModel holds references to old node
-     * objects, but options render with new ones, so toggle()/isSelected() break on identity.
+     * Rebinds orphan node references in selectionModel to current treeControl.dataNodes.
+     * Needed after dataSource.data is replaced or a node is updated in place — selectionModel holds
+     * references to old node objects, but options render with new ones, so toggle()/isSelected() break
+     * on identity. Orphans resolve by `trackBy` key, then positionally against the previous `dataNodes`,
+     * then by value, excluding candidates already claimed so value-sharing rows stay distinct.
      *
      * A value the form wrote ahead of its nodes is applied again instead, which resolves every node anew.
      * Either way the selection only follows the data, so nothing is reported.
      */
     private syncSelectionModelToDataNodes(): void {
+        const previousNodes = this.lastSyncedDataNodes;
         const currentNodes = this.treeControl.dataNodes;
 
         // Fast path: dataNodes ref hasn't changed since last sync → orphans impossible.
         // Skips work on filter / expand / selection-toggle re-renders where data ref is stable.
-        if (currentNodes === this.lastSyncedDataNodes) return;
+        if (currentNodes === previousNodes) return;
         this.lastSyncedDataNodes = currentNodes;
 
         if (this.unresolvedValue) {
@@ -1922,12 +1933,68 @@ export class KbqTreeSelection<T = any, K = T>
 
         if (!hasOrphans) return;
 
+        // Exclude nodes already in the reconciled selection so two selected value-sharers never collapse into one.
+        const claimed = new Set<T>();
+
+        for (const node of selected) {
+            if (currentNodesSet.has(node)) claimed.add(node);
+        }
+
+        const { trackBy } = this.treeControl;
+        let replacedIndex = -1;
+
+        if (previousNodes !== null && previousNodes.length === currentNodes.length) {
+            for (let i = 0; i < currentNodes.length; i++) {
+                if (previousNodes[i] !== currentNodes[i]) {
+                    if (replacedIndex !== -1) {
+                        replacedIndex = -1;
+                        break;
+                    }
+
+                    replacedIndex = i;
+                }
+            }
+        }
+
         const reconciled = selected.map((node) => {
             if (currentNodesSet.has(node)) return node;
 
-            const replacement = this.treeControl.hasValue(this.treeControl.getValue(node));
+            if (trackBy) {
+                const key = trackBy(node);
+                const byKey = currentNodes.find((candidate) => !claimed.has(candidate) && trackBy(candidate) === key);
 
-            return replacement ?? node;
+                if (byKey !== undefined) {
+                    claimed.add(byKey);
+
+                    return byKey;
+                }
+            }
+
+            if (replacedIndex !== -1 && previousNodes![replacedIndex] === node) {
+                const positional = currentNodes[replacedIndex]!;
+
+                // Reject surviving nodes from `previousNodes` so a removed row cannot bind to a shifted neighbor.
+                if (!claimed.has(positional) && !previousNodes!.includes(positional)) {
+                    claimed.add(positional);
+
+                    return positional;
+                }
+            }
+
+            const value = this.treeControl.getValue(node);
+            const byValue = currentNodes.find(
+                (candidate) =>
+                    !claimed.has(candidate) &&
+                    this.treeControl.compareValues(this.treeControl.getValue(candidate), value)
+            );
+
+            if (byValue !== undefined) {
+                claimed.add(byValue);
+
+                return byValue;
+            }
+
+            return node;
         });
 
         this.syncSelection(() => this.selectionModel.setSelection(...reconciled));

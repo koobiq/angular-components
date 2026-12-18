@@ -571,6 +571,77 @@ describe('FlatTreeControl', () => {
             expect(plain.expansionModel.selected).toEqual([byName(nodes, 'documents')]);
         });
     });
+
+    describe('replaceNode', () => {
+        it('should transfer expansionModel and expandedItemsBeforeFiltration without trackBy', async () => {
+            const plain = new FlatTreeControl<FlatNode>(
+                (node) => node.level,
+                (node) => node.expandable,
+                (node) => node.name,
+                (node) => node.name
+            );
+            const nodes = buildFlatNodes();
+
+            plain.dataNodes = nodes;
+
+            const documents = byName(nodes, 'documents');
+            const updatedDocuments: FlatNode = { ...documents };
+
+            plain.expand(documents);
+            plain.applyFilter('draft');
+            await Promise.resolve();
+
+            plain.replaceNode(documents, updatedDocuments);
+
+            expect(plain.expansionModel.selected).toContain(updatedDocuments);
+            expect(plain.expansionModel.selected).not.toContain(documents);
+            expect(plain.expandedItemsBeforeFiltration).toEqual([updatedDocuments]);
+            expect(plain.filterModel.selected.map((node) => node.name)).toEqual([
+                'root',
+                'documents',
+                'specs',
+                'draft'
+            ]);
+            expect(plain.filterModel.selected[1]).toBe(updatedDocuments);
+        });
+
+        it('should leave expansionModel untouched when trackBy key is unchanged and transfer when it changes', () => {
+            const keyed = new FlatTreeControl<FlatNode, string>(
+                (node) => node.level,
+                (node) => node.expandable,
+                (node) => node.name,
+                (node) => node.name,
+                undefined,
+                undefined,
+                undefined,
+                { trackBy: (node) => node.name }
+            );
+            const nodes = buildFlatNodes();
+            const expansionChanges = vi.fn();
+
+            keyed.dataNodes = nodes;
+
+            const documents = byName(nodes, 'documents');
+
+            keyed.expand(documents);
+            keyed.expansionModel.changed.subscribe(expansionChanges);
+
+            const sameKeyClone: FlatNode = { ...documents };
+
+            keyed.replaceNode(documents, sameKeyClone);
+
+            expect(expansionChanges).not.toHaveBeenCalled();
+            expect(keyed.isExpanded(sameKeyClone)).toBe(true);
+
+            const renamed: FlatNode = { ...documents, name: 'docs' };
+
+            keyed.replaceNode(sameKeyClone, renamed);
+
+            expect(expansionChanges).toHaveBeenCalledTimes(1);
+            expect(keyed.isExpanded(renamed)).toBe(true);
+            expect(keyed.expansionModel.selected).toEqual(['docs']);
+        });
+    });
 });
 
 /** Flat node in the depth-first order the flattener produces, with 0-based levels. */

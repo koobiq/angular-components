@@ -145,6 +145,7 @@ export class FlatTreeControl<T, K = T> extends BaseTreeControl<T, K> {
     isDisabled: (dataNode: T) => boolean;
     // (undocumented)
     isExpandable: (dataNode: T) => boolean;
+    replaceNode(previousNode: T, nextNode: T): void;
     resetFilter(): void;
     // (undocumented)
     setFilters(...filters: FlatTreeControlFilter<T>[]): void;
@@ -265,6 +266,7 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     filterHandler(): F[];
     // (undocumented)
     flattenedData: BehaviorSubject<F[]>;
+    updateNode(target: F | ((node: F) => boolean), updater: F | ((node: F) => F)): boolean;
 }
 
 // @public

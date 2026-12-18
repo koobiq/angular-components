@@ -1,6 +1,6 @@
 import { type CollectionViewer, DataSource, type SelectionChange } from '@angular/cdk/collections';
 import { signal } from '@angular/core';
-import { BehaviorSubject, map, merge, type Observable, take } from 'rxjs';
+import { BehaviorSubject, filter, map, merge, type Observable, take, tap } from 'rxjs';
 import type { FlatTreeControl } from '../control/flat-tree-control';
 import type { TreeControl } from '../control/tree-control';
 
@@ -149,6 +149,7 @@ enum KbqTreeDataSourceChangeTypes {
  */
 export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     private readonly _data = signal<T[]>([]);
+    private updatingNode = false;
 
     flattenedData = new BehaviorSubject<F[]>([]);
     expandedData = new BehaviorSubject<F[]>([]);
@@ -186,12 +187,21 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
     connect(_collectionViewer: CollectionViewer): Observable<F[]> {
         return merge(
             this.treeControl.expansionModel.changed.pipe(
+                filter(() => !this.updatingNode),
                 map((value) => ({ type: KbqTreeDataSourceChangeTypes.Expansion, value }))
             ),
             this.treeControl.filterModel.changed.pipe(
                 map(() => ({ type: KbqTreeDataSourceChangeTypes.Filter, value: this.treeControl.filterModel.selected }))
             ),
-            this.flattenedData
+            this.flattenedData.pipe(
+                filter(() => !this.updatingNode),
+                tap((nodes) => {
+                    // Keep `dataNodes` in sync when a consumer pushes to `flattenedData` directly.
+                    if (this.treeControl.dataNodes !== nodes) {
+                        this.treeControl.dataNodes = nodes;
+                    }
+                })
+            )
         ).pipe(
             map((changeObj: any): any => {
                 if (changeObj.type === KbqTreeDataSourceChangeTypes.Filter) {
@@ -205,6 +215,79 @@ export class KbqTreeFlatDataSource<T, F, K = F> extends DataSource<F> {
                 return this.expansionHandler(changeObj.value);
             })
         );
+    }
+
+    /**
+     * Replaces a single flattened node without re-flattening the tree, preserving its expanded state
+     * even when the tree control has no `trackBy`.
+     *
+     * Does not patch the nested `data` source: a subsequent write to `data` rebuilds the flattened list
+     * from the nested tree. The replacement must be a new object reference, otherwise the tree differ
+     * and `OnPush` views will not re-render the row.
+     *
+     * Structural fields (`level`, `expandable`, children) must remain unchanged: for structural edits,
+     * reassign `data` so the flattener rebuilds the tree. While a filter is active, filter membership is
+     * not re-evaluated — re-apply the filter if the update changes fields used by the filter predicates.
+     *
+     * Does not rewire `parent` back-references stored on other flattened nodes (for example, captured from
+     * `transformFunction`): use `treeControl.getParents()` instead of walking `node.parent`.
+     *
+     * @param target The flattened node to replace, or a predicate that matches it. A stale node reference only resolves
+     * when `trackBy` is configured on the tree control; without `trackBy`, pass the current reference or a predicate.
+     * @param updater The replacement node, or a function that derives a new node object from the matched node.
+     * @returns `true` when the node was found and updated, `false` otherwise.
+     */
+    updateNode(target: F | ((node: F) => boolean), updater: F | ((node: F) => F)): boolean {
+        const current = this.flattenedData.value;
+        let index =
+            typeof target === 'function' ? current.findIndex(target as (node: F) => boolean) : current.indexOf(target);
+
+        if (index === -1 && typeof target !== 'function' && this.treeControl.trackBy) {
+            const { trackBy } = this.treeControl;
+            const key = trackBy(target as F);
+
+            index = current.findIndex((node) => trackBy(node) === key);
+        }
+
+        if (index === -1) {
+            return false;
+        }
+
+        const previousNode = current[index]!;
+        const nextNode = typeof updater === 'function' ? (updater as (node: F) => F)(previousNode) : updater;
+        const nextFlattened = current.slice();
+
+        nextFlattened[index] = nextNode;
+        this.treeControl.dataNodes = nextFlattened;
+
+        if (this.treeControl.hasActiveFilter) {
+            // Suppress `flattenedData` and `expansionModel` emissions so the active filter stays intact;
+            // `replaceNode` emits through `filterModel` once if the matched node is in the filtered set.
+            this.updatingNode = true;
+
+            try {
+                this.flattenedData.next(nextFlattened);
+                this.treeControl.replaceNode(previousNode, nextNode);
+            } finally {
+                this.updatingNode = false;
+            }
+
+            return true;
+        }
+
+        // Transfer expansion atomically while suppressing `connect()`, then emit once through `flattenedData`
+        // so the branch never flashes collapsed and its child views are kept intact.
+        this.updatingNode = true;
+
+        try {
+            this.treeControl.replaceNode(previousNode, nextNode);
+        } finally {
+            this.updatingNode = false;
+        }
+
+        this.flattenedData.next(nextFlattened);
+
+        return true;
     }
 
     filterHandler(): F[] {
