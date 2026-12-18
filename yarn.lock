@@ -3675,10 +3675,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@koobiq/icons@npm:^12.5.0":
-  version: 12.5.0
-  resolution: "@koobiq/icons@npm:12.5.0"
-  checksum: 10c0/beba19dc8381ec6e7eecf60e13e5f0db27eae6df872408967696953f4dd7caa6e4c9654d6ebe24670a74cd4f35e6a9a433ecc7fe30041d3b6adf088acb27e7ab
+"@koobiq/icons@npm:^12.7.0":
+  version: 12.7.0
+  resolution: "@koobiq/icons@npm:12.7.0"
+  checksum: 10c0/71edd83ca59892ff90ac1839db8b7bf614a544ee84b06e957566dbb03d9b6b4227851e11665e05632fbe833b974e2cea2db7ab315147786494b67a87822c6f86
   languageName: node
   linkType: hard
 
@@ -10858,7 +10858,7 @@ __metadata:
     "@koobiq/date-adapter": "npm:^3.7.0"
     "@koobiq/date-formatter": "npm:^3.7.0"
     "@koobiq/design-tokens": "npm:^4.1.0"
-    "@koobiq/icons": "npm:^12.5.0"
+    "@koobiq/icons": "npm:^12.7.0"
     "@koobiq/luxon-date-adapter": "npm:^3.7.0"
     "@koobiq/moment-date-adapter": "npm:^3.7.0"
     "@koobiq/visuals": "npm:^12.7.0"
