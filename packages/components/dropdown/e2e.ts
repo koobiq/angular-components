@@ -542,3 +542,62 @@ export class E2eDropdownSafeArea {
     }
 })
 export class E2eDropdownPanelWidth {}
+
+@Component({
+    selector: 'e2e-dropdown-search-scoping',
+    imports: [KbqDropdownModule, KbqButtonModule, KbqFormFieldModule, KbqInputModule, ReactiveFormsModule],
+    template: `
+        <button kbq-button data-testid="e2eDropdownNestedTrigger" [kbqDropdownTriggerFor]="nestedDropdown">
+            Nested
+        </button>
+        <kbq-dropdown #nestedDropdown="kbqDropdown">
+            <button kbq-dropdown-item>
+                <kbq-form-field noBorders data-testid="e2eNestedInItem">
+                    <input kbqInput [formControl]="itemControl" />
+                </kbq-form-field>
+            </button>
+            <div class="e2e-nested-wrapper">
+                <kbq-form-field noBorders data-testid="e2eNestedInWrapper">
+                    <input kbqInput [formControl]="wrapperControl" />
+                </kbq-form-field>
+            </div>
+        </kbq-dropdown>
+
+        <button kbq-button data-testid="e2eDropdownLegacyTrigger" [kbqDropdownTriggerFor]="legacyDropdown">
+            Legacy
+        </button>
+        <kbq-dropdown #legacyDropdown="kbqDropdown">
+            <kbq-form-field class="kbq-form-field_without-borders" data-testid="e2eLegacySearch">
+                <input kbqInput placeholder="Search" [formControl]="legacyControl" />
+            </kbq-form-field>
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+
+        <button kbq-button data-testid="e2eDropdownNonFirstTrigger" [kbqDropdownTriggerFor]="nonFirstDropdown">
+            NonFirst
+        </button>
+        <kbq-dropdown #nonFirstDropdown="kbqDropdown">
+            <button kbq-dropdown-item>Header</button>
+            <kbq-form-field noBorders data-testid="e2eNonFirstSearch">
+                <input kbqInput placeholder="Filter" [formControl]="nonFirstControl" />
+            </kbq-form-field>
+        </kbq-dropdown>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            gap: var(--kbq-size-s);
+            padding: var(--kbq-size-s);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eDropdownSearchScoping'
+    }
+})
+export class E2eDropdownSearchScoping {
+    protected readonly itemControl = new FormControl('');
+    protected readonly wrapperControl = new FormControl('');
+    protected readonly legacyControl = new FormControl('');
+    protected readonly nonFirstControl = new FormControl('');
+}

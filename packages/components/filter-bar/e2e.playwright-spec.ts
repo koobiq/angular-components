@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
+import { e2eEnableDarkTheme, e2eExpectPanelSearchSurface } from '../../e2e/utils';
 
 test.describe('KbqFilterBarModule', () => {
     test.describe('E2eFilterBarStates', () => {
@@ -786,6 +786,51 @@ test.describe('KbqFilterBarModule', () => {
             expect(heightAfter).toBe(heightBefore);
             expect(heightAfter).toBe(32);
             await expectTriggersAre32px(bar);
+        });
+    });
+
+    test.describe('E2eFilterBarFilters panel search', () => {
+        test('panel search above divider absorbs outer padding and divider gap and stays open on edge clicks', async ({
+            page
+        }) => {
+            await page.goto('/E2eFilterBarFilters');
+
+            await page.locator('kbq-filters .kbq-dropdown-trigger').first().click();
+
+            const panel = page.locator('.kbq-filters__dropdown');
+            const formField = panel.locator('.kbq-form-field');
+            const container = formField.locator('.kbq-form-field__container');
+            const input = formField.locator('input.kbq-input');
+            const divider = panel.locator('.kbq-divider').first();
+
+            await expect(panel).toBeVisible();
+            await expect(divider).toHaveClass(/kbq-divider_horizontal/);
+            await expect(divider).toHaveClass(/kbq-divider_paddings/);
+
+            await e2eExpectPanelSearchSurface(formField);
+            await expect(formField).toHaveCSS('margin-left', '-4px');
+            await expect(formField).toHaveCSS('margin-right', '-4px');
+            await expect(formField).toHaveCSS('margin-top', '-4px');
+            await expect(formField).toHaveCSS('margin-bottom', '-4px');
+            await expect(container).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+            await expect(container).toHaveCSS('padding-left', '9px');
+            await expect(container).toHaveCSS('padding-right', '9px');
+            await expect(container).toHaveCSS('padding-top', '4px');
+            await expect(container).toHaveCSS('padding-bottom', '4px');
+
+            await input.blur();
+            await expect(input).not.toBeFocused();
+            await container.click({ position: { x: 2, y: 1 } });
+            await expect(panel).toBeVisible();
+            await expect(input).toBeFocused();
+
+            const containerBox = (await container.boundingBox())!;
+
+            await input.blur();
+            await expect(input).not.toBeFocused();
+            await container.click({ position: { x: 2, y: Math.max(1, containerBox.height - 2) } });
+            await expect(panel).toBeVisible();
+            await expect(input).toBeFocused();
         });
     });
 });

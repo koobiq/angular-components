@@ -1006,6 +1006,19 @@ describe('KbqAppSwitcher', () => {
             expect(searchContainer).toBeTruthy();
         });
 
+        it('applies overlay and borderless styling to the search form field', async () => {
+            trigger.show();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            const formField = overlayContainerElement.querySelector(
+                '.kbq-app-switcher__search-container .kbq-form-field'
+            );
+
+            expect(formField?.classList.contains('kbq-form-field_in-overlay')).toBe(true);
+            expect(formField?.classList.contains('kbq-form-field_no-borders')).toBe(true);
+        });
+
         it('shows empty state message when no apps match the search query', async () => {
             trigger.show();
             await vi.advanceTimersByTimeAsync(0);
