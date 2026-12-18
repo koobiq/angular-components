@@ -11,15 +11,20 @@ import {
     InjectionToken,
     Input,
     input,
+    linkedSignal,
     OnDestroy,
     Output,
     QueryList,
+    signal,
+    untracked,
     ViewChild,
-    ViewEncapsulation
+    ViewEncapsulation,
+    type Signal
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import { ActiveDescendantKeyManager } from '../a11y';
 import { ENTER, hasModifierKey, SPACE } from '../keycodes';
+import { runCompareWith } from '../select/compare-with';
 import { KbqPseudoCheckboxModule } from '../selection';
 import { KBQ_TITLE_TEXT_REF, KbqTitleTextRef } from '../title';
 import { kbqFocusAndReveal, kbqGetElementHeight } from '../utils';
@@ -49,6 +54,8 @@ export interface KbqOptionParentComponent {
     multiSelection?: boolean;
     withVirtualScroll?: boolean;
     keyManager?: ActiveDescendantKeyManager<KbqOption>;
+    compareWith?: Signal<<T>(o1: T, o2: T) => boolean>;
+
     setSelectedOptionsByClick: (option: KbqOption) => void;
 }
 
@@ -66,7 +73,16 @@ export interface KeyboardNavigationHandler {
 export const KBQ_OPTION_PARENT_COMPONENT = new InjectionToken<KbqOptionParentComponent>('KBQ_OPTION_PARENT_COMPONENT');
 
 export abstract class KbqOptionBase {
-    value: any;
+    get value(): any {
+        return this._value;
+    }
+
+    set value(value: any) {
+        this._value = value;
+    }
+
+    private _value: any;
+
     abstract get viewValue(): string;
     abstract get disabled(): boolean;
     abstract set disabled(value: any);
@@ -104,11 +120,12 @@ export class KbqVirtualOption extends KbqOptionBase {
     readonly onSelectionChange = new EventEmitter<KbqOptionSelectionChange<KbqVirtualOption>>();
 
     constructor(
-        public value: any,
+        value: any,
         private _disabled: boolean = false,
         private readonly _viewValue?: string
     ) {
         super();
+        this.value = value;
     }
 
     select(): void {
@@ -172,8 +189,17 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
 
     /** The form value of the option. */
     // TODO: Skipped for migration because:
-    //  Your application code writes to the input. This prevents migration.
-    @Input() value: any;
+    //  Accessor inputs cannot be migrated as they are too complex.
+    @Input()
+    get value(): any {
+        return this.valueState();
+    }
+
+    set value(value: any) {
+        this.valueState.set(value);
+    }
+
+    private readonly valueState = signal<any>(undefined);
 
     readonly selectable = input<boolean, unknown>(true, { transform: booleanAttribute });
 
@@ -253,10 +279,31 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
      * for components like autocomplete where focus must remain on the input.
      */
     get active(): boolean {
-        return this._active;
+        return this.activeState();
     }
 
-    private _active = false;
+    // Reset when `value` changes to a logically different item so a view recycled by
+    // `cdk-virtual-scroll` (or rebound in place) does not carry `.kbq-active` onto another item,
+    // while preserving active state across equal-value immutable object refreshes.
+    private readonly activeState = linkedSignal<unknown, boolean>({
+        source: () => this.valueState(),
+        computation: (nextValue, previous) => {
+            if (!previous?.value) return false;
+
+            const compareWith = untracked(() => this.parent?.compareWith?.());
+            const isSameValue = compareWith
+                ? runCompareWith(compareWith, previous.source, nextValue)
+                : Object.is(previous.source, nextValue);
+
+            if (isSameValue) return previous.value;
+
+            if (this.parent?.keyManager?.activeItem === this) {
+                this.parent.keyManager.updateActiveItem(-1);
+            }
+
+            return false;
+        }
+    });
 
     private mostRecentViewValue = '';
 
@@ -320,8 +367,8 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
      * events will display the proper options as active on arrow key events.
      */
     setActiveStyles(): void {
-        if (!this._active) {
-            this._active = true;
+        if (!this.activeState()) {
+            this.activeState.set(true);
             this.changeDetectorRef.markForCheck();
         }
     }
@@ -332,8 +379,8 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
      * events will display the proper options as active on arrow key events.
      */
     setInactiveStyles(): void {
-        if (this._active) {
-            this._active = false;
+        if (this.activeState()) {
+            this.activeState.set(false);
             this.changeDetectorRef.markForCheck();
         }
     }

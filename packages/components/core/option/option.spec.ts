@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { KbqOption, KbqOptionModule } from './index';
@@ -6,11 +6,12 @@ import { KbqOption, KbqOptionModule } from './index';
 @Component({
     imports: [KbqOptionModule],
     template: `
-        <kbq-option [disabled]="disabled" />
+        <kbq-option [disabled]="disabled" [value]="value()" />
     `
 })
 class OptionWithDisable {
     disabled: boolean;
+    readonly value = signal<string>('initial');
 }
 
 describe('KbqOption component', () => {
@@ -67,6 +68,34 @@ describe('KbqOption component', () => {
         expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
         // The option is already under the cursor; revealing it would shift the list out from under it.
         expect(scrollSpy).not.toHaveBeenCalled();
+    });
+
+    it('should reset active state when value changes', () => {
+        const fixture = TestBed.createComponent(OptionWithDisable);
+
+        fixture.detectChanges();
+
+        const debugElement = fixture.debugElement.query(By.directive(KbqOption));
+        const optionInstance = debugElement.componentInstance as KbqOption;
+        const optionEl: HTMLElement = debugElement.nativeElement;
+
+        optionInstance.setActiveStyles();
+        fixture.detectChanges();
+
+        expect(optionInstance.active).toBe(true);
+        expect(optionEl.classList).toContain('kbq-active');
+
+        fixture.componentInstance.value.set('recycled');
+        fixture.detectChanges();
+
+        expect(optionInstance.active).toBe(false);
+        expect(optionEl.classList).not.toContain('kbq-active');
+
+        optionInstance.setActiveStyles();
+        fixture.detectChanges();
+
+        expect(optionInstance.active).toBe(true);
+        expect(optionEl.classList).toContain('kbq-active');
     });
 
     it('should reveal again once the pointer has left, even if no focus happened in between', () => {
