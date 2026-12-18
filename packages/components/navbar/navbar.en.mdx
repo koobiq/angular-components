@@ -18,6 +18,12 @@ The vertical menu is convenient for long pages. When unfolded, it takes more pla
 
 The `--kbq-navbar-delay-content-reveal` property delays the appearance of item labels, suffixes, and arrows when the vertical menu expands. The default comes from `--kbq-duration-xs` (50 ms). Override the property on `kbq-vertical-navbar` to change it.
 
+### Dropdowns in the vertical menu
+
+First-level items can open dropdowns. With the `kbqSafeArea` directive, a dropdown opens on hover and stays open while the pointer moves towards it inside the Safe Triangle, even across neighboring items. The directive behavior is described in [Safe Area for any trigger](/en/components/dropdown#safe-area-for-any-trigger).
+
+<Example id="navbar-vertical-safe-area" />
+
 ### Unfolded menu that overlays content
 
 You can also make the vertical menu overlay page content.

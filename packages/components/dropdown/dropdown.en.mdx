@@ -57,6 +57,20 @@ movement stays within the designated area. It can be configured in two ways:
 
 <Example id="dropdown-safe-area" />
 
+#### Safe Area for any trigger
+
+The `kbqSafeArea` directive from `@koobiq/components/core` turns the trigger of a [popover](/en/components/popover) or of a top-level dropdown, including a `kbq-navbar-item`, into a Safe Area Trigger. The pop-up opens on mouse hover and stays open while the pointer moves towards it inside the Safe Triangle, even across neighboring triggers. Neighboring Safe Area Triggers wait: a neighbor under the pointer opens once the pointer leaves the Safe Triangle, or after the pointer rests on that neighbor for 50 ms. Only one pop-up of these triggers is open at a time, except that a pop-up opened from inside another stays open together with it.
+
+Leaving the Safe Triangle without reaching the pop-up closes it. Leaving the pop-up closes it after 500 ms, and returning cancels the closing. A touch screen has no hover: a tap opens the pop-up as a click does, also on a popover with `kbqTrigger="hover"`.
+
+A hover open never moves focus, and on close focus returns to the trigger only if it was inside the pop-up. A click on the trigger does not close a pop-up opened by hover: move the pointer away or press `Escape` inside the panel. On a dropdown trigger, `ArrowDown`, `Enter` and `Space` move focus into a panel opened by hover; `ArrowDown` does so while `openByArrowDown` is `true`, its default. A pop-up opened by hover has no backdrop. A pop-up opened by keyboard, click or program is left to its trigger.
+
+The directive throws an error in development mode when its element carries several Safe Area Triggers, such as a popover and a dropdown; a tooltip on the same element is fine. It does not work on nested dropdown triggers, which keep the `safeArea` of their panel, or on `kbqPopoverConfirm`: a confirmation must not open on hover.
+
+A trigger of your own becomes a Safe Area Trigger once it implements `KbqSafeAreaTrigger` and adds `kbqSafeAreaTriggerProvider` to its providers; the contract and the Safe Triangle geometry are listed in the [API](/en/components/core/api).
+
+See [Navbar](/en/components/navbar#dropdowns-in-the-vertical-menu) for an example of first-level dropdowns in the vertical menu.
+
 ### Navigation Wrap
 
 A "cyclic navigation" mode where reaching one end of the list loops back to the other end.

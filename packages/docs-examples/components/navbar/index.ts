@@ -9,6 +9,7 @@ import { NavbarVerticalExample } from './navbar-vertical/navbar-vertical-example
 import { NavbarVerticalAppLongNameExample } from './navbar-vertical-app-long-name/navbar-vertical-app-long-name-example';
 import { NavbarVerticalItemSuffixExample } from './navbar-vertical-item-suffix/navbar-vertical-item-suffix-example';
 import { NavbarVerticalOpenOverExample } from './navbar-vertical-open-over/navbar-vertical-open-over-example';
+import { NavbarVerticalSafeAreaExample } from './navbar-vertical-safe-area/navbar-vertical-safe-area-example';
 
 export {
     NavbarAppLongNameExample,
@@ -20,11 +21,13 @@ export {
     NavbarVerticalAppLongNameExample,
     NavbarVerticalExample,
     NavbarVerticalItemSuffixExample,
-    NavbarVerticalOpenOverExample
+    NavbarVerticalOpenOverExample,
+    NavbarVerticalSafeAreaExample
 };
 
 const EXAMPLES = [
     NavbarOverviewExample,
+    NavbarVerticalSafeAreaExample,
     NavbarTemplateOutletExample,
     NavbarVerticalExample,
     NavbarVerticalOpenOverExample,

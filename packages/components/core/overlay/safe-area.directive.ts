@@ -1,0 +1,343 @@
+import { normalizePassiveListenerOptions, Platform } from '@angular/cdk/platform';
+import { DOCUMENT } from '@angular/common';
+import {
+    DestroyRef,
+    Directive,
+    ElementRef,
+    inject,
+    Injectable,
+    isDevMode,
+    NgZone,
+    type Signal,
+    signal,
+    untracked
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, merge, type Observable, Subject, Subscription, take, tap, timer } from 'rxjs';
+import { getSafeTriangleVertices, isPointInRect, isPointInTriangle, type KbqPoint } from './safe-area';
+import { KBQ_SAFE_AREA_TRIGGER, type KbqSafeAreaTrigger } from './safe-area-trigger';
+
+/**
+ * How long the pointer may rest on a trigger inside another trigger's Safe Triangle before that Protected Pop-up
+ * closes and this one opens. Same value as the switch delay of nested dropdowns.
+ */
+const SWITCH_GRACE_PERIOD = 50;
+
+/** How long a Protected Pop-up stays open after the pointer has left it. Same value as the popover's hover delay. */
+const LEAVE_DELAY = 500;
+
+/**
+ * How long after a `touchstart` a mouse event counts as one the browser emulates for the touch. Same value as the
+ * CDK's touch buffer.
+ */
+const TOUCH_BUFFER = 650;
+
+const passiveEventListenerOptions = normalizePassiveListenerOptions({ passive: true }) as EventListenerOptions;
+
+const passiveCaptureEventListenerOptions = normalizePassiveListenerOptions({
+    passive: true,
+    capture: true
+}) as EventListenerOptions;
+
+/**
+ * Keeps the Active Safe Area, the one Safe Area tracked in the page at a time, and the Safe Area Triggers whose
+ * Protected Pop-up `kbqSafeArea` opened by hover and that are still open.
+ *
+ * @docs-private
+ */
+@Injectable({ providedIn: 'root' })
+export class KbqActiveSafeArea {
+    private readonly activeOwner = signal<KbqSafeArea | null>(null);
+    private readonly endedSubject = new Subject<KbqSafeArea>();
+    private readonly registered = new Set<KbqSafeArea>();
+    private lastTouchTime = 0;
+
+    /** The trigger that owns the Active Safe Area, `null` while none does. */
+    readonly owner: Signal<KbqSafeArea | null> = this.activeOwner.asReadonly();
+
+    /** Emits the trigger whose Safe Area has just ended. */
+    readonly ended: Observable<KbqSafeArea> = this.endedSubject.asObservable();
+
+    /** The triggers whose Protected Pop-up was opened by hover and is still open. */
+    readonly entries: ReadonlySet<KbqSafeArea> = this.registered;
+
+    constructor() {
+        if (!inject(Platform).isBrowser) return;
+
+        const document = inject(DOCUMENT);
+        const listener = () => (this.lastTouchTime = Date.now());
+
+        inject(NgZone).runOutsideAngular(() =>
+            document.addEventListener('touchstart', listener, passiveCaptureEventListenerOptions)
+        );
+        inject(DestroyRef).onDestroy(() =>
+            document.removeEventListener('touchstart', listener, passiveCaptureEventListenerOptions)
+        );
+    }
+
+    /** Whether a mouse event fired now would be one the browser emulates after a touch. */
+    followsTouch(): boolean {
+        return Date.now() - this.lastTouchTime < TOUCH_BUFFER;
+    }
+
+    /** Makes the Safe Area of `owner` the Active Safe Area, ending the one that was active. */
+    activate(owner: KbqSafeArea): void {
+        const current = untracked(this.activeOwner);
+
+        if (current === owner) return;
+
+        if (current) this.end(current);
+
+        this.activeOwner.set(owner);
+    }
+
+    /** Ends the Safe Area of `owner` if it is the Active Safe Area. */
+    end(owner: KbqSafeArea): void {
+        if (untracked(this.activeOwner) !== owner) return;
+
+        this.activeOwner.set(null);
+        this.endedSubject.next(owner);
+    }
+
+    /** Records a trigger whose Protected Pop-up was opened by hover. */
+    register(entry: KbqSafeArea): void {
+        this.registered.add(entry);
+    }
+
+    /** Forgets a trigger whose Protected Pop-up has closed. */
+    unregister(entry: KbqSafeArea): void {
+        this.registered.delete(entry);
+    }
+
+    /** Whether `entry` sits inside the Protected Pop-up of `ancestor` or of one of its descendants. */
+    isAncestor(ancestor: KbqSafeArea, entry: KbqSafeArea): boolean {
+        return ancestor !== entry && ancestor.contains(entry.element);
+    }
+
+    /** Closes the Protected Pop-up of every recorded trigger other than `entry` and its ancestors. */
+    closeOthers(entry: KbqSafeArea): void {
+        for (const other of [...this.registered]) {
+            if (other !== entry && !this.isAncestor(other, entry)) other.close();
+        }
+    }
+}
+
+/**
+ * Turns a pop-up trigger into a Safe Area Trigger: opens its Protected Pop-up when the pointer enters the trigger
+ * and keeps it open while the pointer travels to it inside the Safe Triangle. The pop-up closes when the pointer
+ * leaves the Safe Triangle before reaching it, or 500 ms after the pointer has left it. While the Safe Area of
+ * another trigger is active, opening waits until it ends.
+ *
+ * The directive only manages a Protected Pop-up it opened itself: one opened by keyboard, by a click or by program
+ * is left to its trigger. The trigger provides `KBQ_SAFE_AREA_TRIGGER` on the same element; without one the
+ * directive does nothing.
+ */
+@Directive({
+    selector: '[kbqSafeArea]',
+    host: {
+        '(mouseenter)': 'handleMouseEnter()',
+        '(mouseleave)': 'handleMouseLeave($event)'
+    },
+    exportAs: 'kbqSafeArea'
+})
+export class KbqSafeArea {
+    /** The element of the Safe Area Trigger. */
+    readonly element: HTMLElement = inject(ElementRef).nativeElement;
+    private readonly document = inject(DOCUMENT);
+    private readonly ngZone = inject(NgZone);
+    private readonly activeSafeArea = inject(KbqActiveSafeArea);
+
+    private readonly trigger: KbqSafeAreaTrigger | null;
+    private openedByHover = false;
+    private pendingOpen = Subscription.EMPTY;
+    private leaveTimer = Subscription.EMPTY;
+    private trackingCleanup: (() => void) | null = null;
+    private leaveWatchCleanup: (() => void) | null = null;
+
+    constructor() {
+        const triggers = inject(KBQ_SAFE_AREA_TRIGGER, { self: true, optional: true }) ?? [];
+
+        if (triggers.length > 1 && isDevMode()) {
+            throw new Error(
+                `kbqSafeArea supports one Safe Area Trigger per element, but found ${triggers.length} on this element.`
+            );
+        }
+
+        const [trigger] = triggers;
+
+        this.trigger = triggers.length === 1 && trigger?.setSafeAreaDriven(true) ? trigger : null;
+
+        if (!this.trigger) return;
+
+        const driven = this.trigger;
+        const destroyRef = inject(DestroyRef);
+
+        driven.openedChange
+            .pipe(
+                filter((opened) => !opened),
+                takeUntilDestroyed(destroyRef)
+            )
+            .subscribe(() => this.reset());
+
+        this.activeSafeArea.ended
+            .pipe(
+                filter((owner) => owner === this),
+                takeUntilDestroyed(destroyRef)
+            )
+            .subscribe(() => {
+                this.stopTracking();
+
+                if (this.openedByHover) this.startLeaveWatch();
+            });
+
+        destroyRef.onDestroy(() => {
+            this.pendingOpen.unsubscribe();
+            this.reset();
+            driven.setSafeAreaDriven(false);
+        });
+    }
+
+    /** Whether `target` is the trigger, its Protected Pop-up, or the trigger or pop-up of a nested Safe Area Trigger. */
+    contains(target: Node): boolean {
+        if (this.containsDirectly(target)) return true;
+
+        for (const entry of this.activeSafeArea.entries) {
+            if (entry !== this && this.containsDirectly(entry.element) && entry.contains(target)) return true;
+        }
+
+        return false;
+    }
+
+    /** Closes the Protected Pop-up if the directive opened it, and ends its Safe Area. */
+    close(): void {
+        if (this.openedByHover) this.trigger?.closeProtectedPopup();
+
+        this.reset();
+    }
+
+    protected handleMouseEnter(): void {
+        if (!this.trigger || this.activeSafeArea.followsTouch()) return;
+
+        // Opened by keyboard, by a click or by program: the pop-up stays its trigger's business.
+        if (this.trigger.isAttached && !this.openedByHover) return;
+
+        if (untracked(this.activeSafeArea.owner) === this) {
+            this.activeSafeArea.end(this);
+
+            return;
+        }
+
+        if (!this.openedByHover) this.openOrDefer(this.trigger);
+    }
+
+    protected handleMouseLeave(event: MouseEvent): void {
+        this.pendingOpen.unsubscribe();
+
+        if (!this.openedByHover || !this.trigger?.getProtectedPopup()) return;
+
+        // Straight into the Protected Pop-up: there is no way left to protect.
+        if (event.relatedTarget instanceof Node && this.contains(event.relatedTarget)) return;
+
+        this.startSafeArea({ x: event.clientX, y: event.clientY });
+    }
+
+    private containsDirectly(target: Node): boolean {
+        return this.element.contains(target) || !!this.trigger?.isWithinProtectedPopup(target);
+    }
+
+    private openOrDefer(trigger: KbqSafeAreaTrigger): void {
+        const owner = untracked(this.activeSafeArea.owner);
+
+        if (owner && owner !== this && !this.activeSafeArea.isAncestor(owner, this)) {
+            this.deferOpen(owner, trigger);
+
+            return;
+        }
+
+        this.activeSafeArea.closeOthers(this);
+        trigger.openProtectedPopup();
+
+        if (!trigger.isAttached) return;
+
+        this.openedByHover = true;
+        this.activeSafeArea.register(this);
+        this.startLeaveWatch();
+    }
+
+    private deferOpen(owner: KbqSafeArea, trigger: KbqSafeAreaTrigger): void {
+        this.pendingOpen.unsubscribe();
+
+        // Closing the owner ends its Safe Area, so after the grace period the pop-up opens through `ended` as well.
+        const gracePeriod = timer(SWITCH_GRACE_PERIOD).pipe(tap(() => owner.close()));
+
+        this.pendingOpen = merge(this.activeSafeArea.ended, gracePeriod)
+            .pipe(take(1))
+            .subscribe(() => this.openOrDefer(trigger));
+    }
+
+    private startSafeArea(origin: KbqPoint): void {
+        this.stopLeaveWatch();
+        this.activeSafeArea.activate(this);
+        this.stopTracking();
+
+        this.trackingCleanup = this.ngZone.runOutsideAngular(() => {
+            const listener = (event: MouseEvent) => {
+                const popup = this.trigger?.getProtectedPopup();
+
+                if (!popup) return;
+
+                const point: KbqPoint = { x: event.clientX, y: event.clientY };
+                // Measured on every move: the pop-up can still be moving into place or resizing.
+                const popupRect = popup.getBoundingClientRect();
+
+                if (isPointInRect(point, popupRect)) {
+                    this.ngZone.run(() => this.activeSafeArea.end(this));
+                } else if (!isPointInTriangle(point, getSafeTriangleVertices(origin, popupRect))) {
+                    this.ngZone.run(() => this.close());
+                }
+            };
+
+            this.document.addEventListener('mousemove', listener, passiveEventListenerOptions);
+
+            return () => this.document.removeEventListener('mousemove', listener, passiveEventListenerOptions);
+        });
+    }
+
+    private stopTracking(): void {
+        this.trackingCleanup?.();
+        this.trackingCleanup = null;
+    }
+
+    /** Closes the Protected Pop-up once the pointer has stayed outside it and its trigger for the leave delay. */
+    private startLeaveWatch(): void {
+        if (this.leaveWatchCleanup) return;
+
+        this.leaveWatchCleanup = this.ngZone.runOutsideAngular(() => {
+            const listener = (event: MouseEvent) => {
+                if (event.target instanceof Node && this.contains(event.target)) {
+                    this.leaveTimer.unsubscribe();
+                } else if (this.leaveTimer.closed) {
+                    this.leaveTimer = timer(LEAVE_DELAY).subscribe(() => this.ngZone.run(() => this.close()));
+                }
+            };
+
+            this.document.addEventListener('mouseover', listener, passiveEventListenerOptions);
+
+            return () => this.document.removeEventListener('mouseover', listener, passiveEventListenerOptions);
+        });
+    }
+
+    private stopLeaveWatch(): void {
+        this.leaveWatchCleanup?.();
+        this.leaveWatchCleanup = null;
+        this.leaveTimer.unsubscribe();
+    }
+
+    private reset(): void {
+        this.stopTracking();
+        this.stopLeaveWatch();
+        this.openedByHover = false;
+        this.activeSafeArea.unregister(this);
+        this.activeSafeArea.end(this);
+    }
+}

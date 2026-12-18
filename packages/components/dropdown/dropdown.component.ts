@@ -373,6 +373,9 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
     /** Watches for a forced switch to a sibling trigger while a safe area is active. */
     private switchTargetSubscription = Subscription.EMPTY;
 
+    /** The submenu open from one of this panel's items, see `setOpenedChild`. */
+    private openedChild: { readonly overlayElement: HTMLElement; readonly dropdown: KbqDropdownPanel } | null = null;
+
     /** Config object passed into the dropdown panel's `[class]` binding. */
     protected readonly classList = computed<Record<string, boolean>>(() => {
         const { posX, posY } = this.positionOverride() ?? { posX: this.xPosition(), posY: this.yPosition() };
@@ -604,6 +607,7 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
         this.directDescendantItems.destroy();
         this.tabSubscription.unsubscribe();
         this.deactivateSafeArea();
+        this.openedChild = null;
         this.panelReached.complete();
         this.switchTarget.complete();
     }
@@ -947,6 +951,32 @@ export class KbqDropdown implements AfterContentInit, KbqDropdownPanel, OnDestro
                 this.scrollbarViewport()?.flashScrollIndicators();
             },
             { injector: this.injector }
+        );
+    }
+
+    /**
+     * Records the submenu a nested trigger of this panel has open, or `null` once it closes, so that the Safe Area
+     * Trigger of the top-level panel counts the submenus as part of its Protected Pop-up.
+     *
+     * @docs-private
+     */
+    setOpenedChild(child: { overlayElement: HTMLElement; dropdown: KbqDropdownPanel } | null): void {
+        this.openedChild = child;
+    }
+
+    /**
+     * Whether `target` is inside the submenu open from this panel, or inside one open from that submenu.
+     *
+     * @docs-private
+     */
+    containsOpenedChildTarget(target: Node): boolean {
+        const child = this.openedChild;
+
+        if (!child) return false;
+
+        return (
+            child.overlayElement.contains(target) ||
+            (child.dropdown instanceof KbqDropdown && child.dropdown.containsOpenedChildTarget(target))
         );
     }
 
