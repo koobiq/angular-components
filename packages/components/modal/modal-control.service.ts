@@ -91,7 +91,10 @@ export class KbqModalControlService {
     // Register a modal to listen its open/close
     registerModal(modalRef: KbqModalRef): void {
         if (!this.hasRegistered(modalRef)) {
-            const afterOpenSubscription = modalRef.afterOpen.subscribe(() => this.openModals.push(modalRef));
+            const afterOpenSubscription = modalRef.afterOpen.subscribe(() => {
+                // Reopening during exit emits again without an intervening afterClose.
+                if (!this.openModals.includes(modalRef)) this.openModals.push(modalRef);
+            });
             const afterCloseSubscription = modalRef.afterClose.subscribe(() => this.removeOpenModal(modalRef));
 
             this.registeredMetaMap.set(modalRef, { modalRef, afterOpenSubscription, afterCloseSubscription });

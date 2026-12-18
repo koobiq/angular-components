@@ -21,5 +21,5 @@ export class KbqAccordionContent {
      *
      * @docs-private
      */
-    protected readonly animationsDisabled = kbqAnimationsDisabled(false);
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 }

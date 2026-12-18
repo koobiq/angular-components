@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, effect, Injectable, signal, type Ty
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type Observable, Subject } from 'rxjs';
 import { dispatchKeyboardEvent } from '@koobiq/components/core';
+import { EasingNormal } from '@koobiq/design-tokens';
 import { KbqClampedText } from './clamped-text';
 
 const AXE_TIMEOUT = 15000;
@@ -429,7 +430,7 @@ describe('KbqClampedText', () => {
                         overflow: ['clip', 'clip'],
                         alignContent: ['flex-start', 'flex-start']
                     },
-                    { duration: 100, easing: 'cubic-bezier(.2, 0, .38, .9)' }
+                    { duration: 100, easing: EasingNormal }
                 );
             });
 
@@ -448,7 +449,7 @@ describe('KbqClampedText', () => {
                         overflow: ['clip', 'clip'],
                         alignContent: ['flex-start', 'flex-start']
                     },
-                    { duration: 100, easing: 'cubic-bezier(.2, 0, .38, .9)' }
+                    { duration: 100, easing: EasingNormal }
                 );
             });
 

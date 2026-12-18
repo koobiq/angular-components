@@ -1458,28 +1458,27 @@ export class KbqSelect
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.emptyValue.set(selectionModel.isEmpty()));
 
-        // Only the latest report of a frame is delivered, so a close and a reopen within one frame repeat the
-        // state delivered before; `distinctUntilChanged` keeps `openedChange` from emitting it twice.
+        // A reopened panel needs focus even when its queued close report was replaced before rendering.
         this.panelDoneAnimatingStream
-            .pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => {
-                if (this.panelOpen) {
-                    this.scrollTop = 0;
+            .pipe(
+                tap(() => {
+                    if (this.panelOpen) {
+                        this.scrollTop = 0;
 
-                    const search = this.search();
+                        const search = this.search();
 
-                    if (search) {
-                        search.focus();
+                        if (search) {
+                            search.focus();
+                        }
+
+                        this.scrollbarViewport()?.flashScrollIndicators();
+                        this.projectedScrollbarViewport()?.flashScrollIndicators();
                     }
-
-                    this.scrollbarViewport()?.flashScrollIndicators();
-                    this.projectedScrollbarViewport()?.flashScrollIndicators();
-
-                    this.openedChange.emit(true);
-                } else {
-                    this.openedChange.emit(false);
-                }
-            });
+                }),
+                distinctUntilChanged(),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe(() => this.openedChange.emit(this.panelOpen));
 
         // `debounceTime(0)` rather than a `setTimeout` per event: a burst (Ctrl + A over a long list) then
         // costs one measurement instead of one per option, and the pending work is owned by the pipe —

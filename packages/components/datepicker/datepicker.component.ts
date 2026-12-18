@@ -120,7 +120,7 @@ export class KbqDatepickerContent<D> implements OnDestroy {
     private readonly currentAnimationState = signal<'enter' | 'void'>('enter');
 
     /** Whether the panel opens and closes without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled(false);
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 
     /** Emits when the exit animation has finished. */
     readonly animationDone = new Subject<void>();

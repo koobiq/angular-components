@@ -917,6 +917,8 @@ export class KbqModalComponent<T = any, R = any>
     // Do rest things when visible state changed
     private handleVisibleStateChange(visible: boolean, animation: boolean = true, closeResult?: R): Promise<void> {
         if (visible) {
+            // A completed close unregisters the dialog, but a declarative instance can open again.
+            this.modalControl.registerModal(this);
             this.captureFocus();
             this.modalControl.setVisible(this, true);
             // Hide scrollbar at the first time when shown up

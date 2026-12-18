@@ -358,7 +358,7 @@ describe('KbqDatepicker', () => {
                 expect(testComponent.datepicker().opened).toBe(false);
             });
 
-            it('should reset the browsed month when reopened during exit', () => {
+            it('should reset the browsed month when reopened during exit', async () => {
                 const datepicker = testComponent.datepicker();
 
                 datepicker.open();
@@ -372,15 +372,38 @@ describe('KbqDatepicker', () => {
                 fixture.detectChanges();
                 expect(month.textContent).not.toBe(selectedMonth);
 
-                Object.defineProperty(popup, 'getAnimations', { value: () => [{ finished: Promise.resolve() }] });
+                let finish!: () => void;
+                const finished = new Promise<void>((resolve) => (finish = resolve));
+
+                Object.defineProperty(popup, 'getAnimations', { value: () => [{ finished }] });
                 datepicker.close();
+                expect(popup.isConnected).toBe(true);
                 datepicker.open();
                 fixture.detectChanges();
 
-                expect(month.textContent).toBe(selectedMonth);
+                finish();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                const reopened = document.querySelector<HTMLElement>('.kbq-datepicker__content')!;
+
+                expect(reopened.isConnected).toBe(true);
+                expect(reopened.querySelector('.kbq-calendar-header__select-group button')!.textContent).toBe(
+                    selectedMonth
+                );
+                reopened.querySelector<HTMLElement>('.kbq-calendar-header__next-button')!.click();
+                fixture.detectChanges();
+                expect(reopened.querySelector('.kbq-calendar-header__select-group button')!.textContent).not.toBe(
+                    selectedMonth
+                );
+                dispatchKeyboardEvent(reopened, 'keydown', ESCAPE);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                expect(datepicker.opened).toBe(false);
+                expect(reopened.isConnected).toBe(false);
             });
 
-            it('should apply a changed backdrop when reopened during exit', () => {
+            it('should apply a changed backdrop when reopened during exit', async () => {
                 const datepicker = testComponent.datepicker();
 
                 datepicker.hasBackdrop = false;
@@ -389,13 +412,38 @@ describe('KbqDatepicker', () => {
 
                 const popup = document.querySelector('.kbq-datepicker__content')!;
 
-                Object.defineProperty(popup, 'getAnimations', { value: () => [{ finished: Promise.resolve() }] });
+                let finish!: () => void;
+                const finished = new Promise<void>((resolve) => (finish = resolve));
+
+                Object.defineProperty(popup, 'getAnimations', { value: () => [{ finished }] });
                 datepicker.close();
+                expect(popup.isConnected).toBe(true);
                 datepicker.hasBackdrop = true;
                 datepicker.open();
                 fixture.detectChanges();
 
+                finish();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                const reopened = document.querySelector<HTMLElement>('.kbq-datepicker__content')!;
+                const pane = datepicker.popupRef!.overlayElement;
+
+                expect(reopened.isConnected).toBe(true);
+                expect(pane.inert).not.toBe(true);
+                expect(pane.classList.contains('kbq-connected-overlay_closing')).toBe(false);
                 expect(datepicker.popupRef?.backdropElement).toBeTruthy();
+                const month = reopened.querySelector('.kbq-calendar-header__select-group button')!;
+                const selectedMonth = month.textContent;
+
+                reopened.querySelector<HTMLElement>('.kbq-calendar-header__next-button')!.click();
+                fixture.detectChanges();
+                expect(month.textContent).not.toBe(selectedMonth);
+                dispatchKeyboardEvent(reopened, 'keydown', ESCAPE);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                expect(datepicker.opened).toBe(false);
+                expect(reopened.isConnected).toBe(false);
             });
 
             it('should stay open when opened again before the closing has finished', async () => {

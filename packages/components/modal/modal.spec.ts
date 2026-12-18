@@ -1659,6 +1659,58 @@ describe('KbqModal', () => {
 
         const query = <T extends Element>(selector: string) => overlayContainerElement.querySelector<T>(selector)!;
 
+        it('should track one open modal when reopened during exit and after a completed close', async () => {
+            await open();
+
+            const service = TestBed.inject(KbqModalService);
+            const modal = fixture.debugElement.query(By.directive(KbqModalComponent))
+                .componentInstance as KbqModalComponent;
+            const closed = vi.fn();
+            const allClosed = vi.fn();
+            const opened = vi.fn();
+
+            modal.afterClose.subscribe(closed);
+            modal.afterOpen.subscribe(opened);
+            service.afterAllClose.subscribe(allClosed);
+            expect(service.openModals).toEqual([modal]);
+
+            let finishExit!: () => void;
+            const finished = new Promise<void>((resolve) => (finishExit = resolve));
+            const animations = vi.fn(() => [{ finished }]);
+
+            Object.defineProperty(query('.kbq-modal-container'), 'getAnimations', { value: animations });
+            fixture.componentInstance.visible = false;
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+
+            expect(closed).not.toHaveBeenCalled();
+
+            animations.mockReturnValue([]);
+            fixture.componentInstance.visible = true;
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+            finishExit();
+            await vi.advanceTimersByTimeAsync(1);
+
+            expect(opened).toHaveBeenCalledTimes(1);
+            expect(closed).not.toHaveBeenCalled();
+            expect(service.openModals).toEqual([modal]);
+
+            for (let cycle = 1; cycle <= 2; cycle++) {
+                if (cycle === 2) await open();
+
+                expect(service.openModals).toEqual([modal]);
+
+                fixture.componentInstance.visible = false;
+                fixture.detectChanges();
+                await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
+
+                expect(service.openModals).toEqual([]);
+                expect(closed).toHaveBeenCalledTimes(cycle);
+                expect(allClosed).toHaveBeenCalledTimes(cycle);
+            }
+        });
+
         it('should close on the close button', async () => {
             await open();
 

@@ -957,7 +957,58 @@ describe('KbqDropdown', () => {
             finish();
             await vi.advanceTimersByTimeAsync(500);
 
-            expect(panel.querySelector(ITEM_SELECTOR)?.textContent?.trim()).toBe('updated');
+            fixture.detectChanges();
+            const item = panel.querySelector<HTMLElement>(ITEM_SELECTOR)!;
+
+            expect(panel.isConnected).toBe(true);
+            expect(panel.closest<HTMLElement>('.cdk-overlay-pane')!.inert).not.toBe(true);
+            expect(item.textContent?.trim()).toBe('updated');
+            item.focus();
+            expect(document.activeElement).toBe(item);
+            dispatchKeyboardEvent(item, 'keydown', ESCAPE);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(500);
+            expect(instance.triggerOne().opened).toBe(false);
+            expect(panel.isConnected).toBe(false);
+        });
+
+        it('should preserve shared lazy content after an exiting trigger changes panels', async () => {
+            vi.useFakeTimers();
+            const fixture = createComponent(LazyDropdownWithContext);
+            const instance = fixture.componentInstance;
+
+            fixture.detectChanges();
+            instance.triggerOne().open();
+            fixture.detectChanges();
+            const panel = overlayContainerElement.querySelector<HTMLElement>(PANEL_SELECTOR)!;
+            let finish!: () => void;
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            panel.getAnimations = () => [{ finished } as unknown as Animation];
+            instance.triggerOne().close();
+            expect(panel.isConnected).toBe(true);
+            instance.useAlternate.set(true);
+            fixture.detectChanges();
+            instance.triggerTwo().open();
+            fixture.detectChanges();
+
+            finish();
+            await vi.advanceTimersByTimeAsync(500);
+            fixture.detectChanges();
+
+            const reopened = overlayContainerElement.querySelector<HTMLElement>(PANEL_SELECTOR)!;
+            const item = reopened.querySelector<HTMLElement>(ITEM_SELECTOR)!;
+
+            expect(reopened.isConnected).toBe(true);
+            expect(reopened.closest<HTMLElement>('.cdk-overlay-pane')!.inert).not.toBe(true);
+            expect(item.textContent?.trim()).toBe('two');
+            item.focus();
+            expect(document.activeElement).toBe(item);
+            dispatchKeyboardEvent(item, 'keydown', ESCAPE);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(500);
+            expect(instance.triggerTwo().opened).toBe(false);
+            expect(reopened.isConnected).toBe(false);
         });
 
         it('should focus the first dropdown item when opening a lazy dropdown via keyboard', async () => {
@@ -5770,7 +5821,7 @@ class SimpleLazyDropdown {
     template: `
         <button
             #triggerOne="kbqDropdownTrigger"
-            [kbqDropdownTriggerFor]="dropdown"
+            [kbqDropdownTriggerFor]="useAlternate() ? alternate : dropdown"
             [kbqDropdownTriggerData]="{ label: firstLabel() }"
         >
             One
@@ -5787,6 +5838,9 @@ class SimpleLazyDropdown {
                 <button kbq-dropdown-item>{{ label }}</button>
             </ng-template>
         </kbq-dropdown>
+        <kbq-dropdown #alternate="kbqDropdown">
+            <button kbq-dropdown-item>Alternate</button>
+        </kbq-dropdown>
     `
 })
 class LazyDropdownWithContext {
@@ -5794,6 +5848,7 @@ class LazyDropdownWithContext {
     readonly triggerTwo = viewChild.required<KbqDropdownTrigger>('triggerTwo');
 
     readonly firstLabel = signal('one');
+    readonly useAlternate = signal(false);
 }
 
 @Component({

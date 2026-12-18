@@ -5084,6 +5084,40 @@ describe('KbqSelect', () => {
             expect(input.getAttribute('autocomplete')).toBe('off');
         });
 
+        it('should focus search again when reopened before exit finishes', async () => {
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const select = fixture.componentInstance.select();
+            const opened = vi.fn();
+
+            select.openedChange.subscribe(opened);
+            const input = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+            const panel = overlayContainerElement.querySelector<HTMLElement>('.kbq-select__panel')!;
+            let finish!: () => void;
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            panel.getAnimations = () => [{ finished } as unknown as Animation];
+            dispatchKeyboardEvent(input, 'keydown', ESCAPE);
+            fixture.detectChanges();
+            expect(select.panelOpen).toBe(false);
+            expect(panel.isConnected).toBe(true);
+
+            dispatchKeyboardEvent(trigger, 'keydown', ENTER);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(1);
+            fixture.detectChanges();
+
+            finish();
+            await vi.advanceTimersByTimeAsync(500);
+            fixture.detectChanges();
+
+            expect(select.panelOpen).toBe(true);
+            expect(document.activeElement).toBe(fixture.debugElement.query(By.css('input')).nativeElement);
+            expect(opened).not.toHaveBeenCalled();
+        });
+
         it('should focus search field after open', async () => {
             trigger.click();
             fixture.detectChanges();

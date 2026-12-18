@@ -377,6 +377,8 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         triggers.add(trigger);
 
         return () => {
+            // Its exit still owns this panel's lazy content until it detaches.
+            trigger.overlayExit.finish();
             triggers.delete(trigger);
 
             if (triggers.size) return;

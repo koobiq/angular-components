@@ -153,7 +153,7 @@ export class KbqTooltipComponent extends KbqPopUp implements AfterViewInit {
     private readonly tooltipElement = viewChild<ElementRef<HTMLElement>>('tooltip');
 
     /** @docs-private */
-    protected override readonly animationsDisabled = kbqAnimationsDisabled(false);
+    protected override readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
     override prefix = 'kbq-tooltip';
 
     // Safe arrow inset from tooltip.scss: ($arrow-footprint + $trigger-margin) / 2 with the default arrow token.

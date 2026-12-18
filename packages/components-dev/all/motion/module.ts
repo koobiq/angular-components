@@ -506,7 +506,12 @@ export class DevMotionApp {
                     if ('key' in event) {
                         if (event.key === 'Escape') {
                             if (this.popupInteraction?.kind !== 'dropdown') {
-                                for (const kind of kinds) this.closePopupPair(kind);
+                                // Browser input runs microtasks between listeners; wait for the full key event.
+                                setTimeout(() => {
+                                    if (destroyRef.destroyed) return;
+
+                                    for (const kind of kinds) this.closePopupPair(kind);
+                                });
                             }
 
                             return;

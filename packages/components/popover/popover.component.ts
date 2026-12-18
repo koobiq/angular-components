@@ -42,7 +42,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { merge, NEVER } from 'rxjs';
+import { merge, NEVER, take } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     applyPopupMargins,
@@ -142,7 +142,7 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     private dismissedWithEscape = false;
 
     /** @docs-private */
-    protected override readonly animationsDisabled = kbqAnimationsDisabled(false);
+    protected override readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 
     /** Debounce shared by the mutation observer and the scroll-shadow container (both expose `debounce`). */
     protected readonly contentObserverDebounce = contentObserverDebounce;
@@ -585,6 +585,7 @@ export class KbqPopoverTrigger
     private deliberateOpen = true;
     private motionDisabled = false;
     private handlingEscapeKeydown = false;
+    private overlayInvalidationPending = false;
 
     /** Input (`kbqPopoverDefaultPaddings`) — sets {@link defaultPaddings}. */
     set popoverDefaultPaddings(value: boolean) {
@@ -1052,6 +1053,12 @@ export class KbqPopoverTrigger
 
     /** @docs-private */
     override show(delay: number = this.enterDelay): void {
+        if (this.disabled) return;
+
+        if (this.overlayInvalidationPending && untracked(() => this.instance?.visibility === PopUpVisibility.Hidden)) {
+            this.detach();
+        }
+
         const event = this.mouseEvent;
         const pointerEvent =
             this.relativeToPointer && this.triggerName === PopUpTriggers.Click && event?.detail ? event : null;
@@ -1312,13 +1319,29 @@ export class KbqPopoverTrigger
 
     /**
      * Drops a closed overlay so the next `show()` rebuilds it. The backdrop and its class are baked into the
-     * overlay when it is created, and CDK does not re-render them from the config afterwards.
+     * overlay when it is created, and CDK does not re-render them from the config afterwards. Input changes
+     * during the exit animation must wait until the still-attached panel has detached.
      */
     private invalidateOverlay(): void {
-        if (!this.overlayRef || this.overlayRef.hasAttached()) return;
+        const overlayRef = this.overlayRef;
 
-        this.overlayRef.dispose();
+        if (!overlayRef || this.overlayInvalidationPending) return;
+
+        if (overlayRef.hasAttached()) {
+            this.overlayInvalidationPending = true;
+            overlayRef
+                .detachments()
+                .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+                .subscribe(() => {
+                    this.overlayInvalidationPending = false;
+                    this.invalidateOverlay();
+                });
+
+            return;
+        }
+
         this.overlayRef = null;
+        overlayRef.dispose();
     }
 
     /** Closes the popover once it has scrolled out of its nearest scrollable ancestor. */

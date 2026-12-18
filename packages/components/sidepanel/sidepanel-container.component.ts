@@ -3,7 +3,6 @@ import { BasePortalOutlet, CdkPortalOutlet, type ComponentPortal, type TemplateP
 import {
     afterNextRender,
     type AfterRenderRef,
-    ANIMATION_MODULE_TYPE,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
@@ -23,9 +22,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, fromEvent, type Observable, Subject, type Subscription } from 'rxjs';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
-    KBQ_ANIMATIONS_CONFIG,
     KBQ_WINDOW,
     kbqAfterAnimations,
+    kbqAnimationsDisabled,
     KbqLocaleOverridesDirective
 } from '@koobiq/components/core';
 import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobiq/components/resizer';
@@ -96,11 +95,6 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
         KBQ_A11Y_LOCALE_CONFIGURATION
     );
 
-    /** Whether the sidepanel moves without motion. */
-    protected readonly animationsDisabled =
-        inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled === true ||
-        inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations';
-
     /** The portal outlet inside of this container into which the content will be loaded. */
     readonly portalOutlet = viewChild.required(CdkPortalOutlet);
 
@@ -135,6 +129,9 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     });
     private readonly widthWrites = new Subject<number>();
     private pendingWidth: number | undefined;
+
+    /** Whether the sidepanel moves without motion. */
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 
     /** ID for the container DOM element, assigned by the `KbqSidepanelRef` created along with the container. */
     id = '';

@@ -1069,35 +1069,32 @@ export class KbqTreeSelect<T = any, K = T>
     }
 
     ngOnInit() {
-        // Only the latest report of a frame is delivered, so a close and a reopen within one frame repeat the
-        // state delivered before; `distinctUntilChanged` keeps `openedChange` from emitting it twice.
+        // A reopened panel needs focus even when its queued close report was replaced before rendering.
         this.panelDoneAnimatingStream
-            .pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => {
-                if (this.panelOpen) {
-                    this.scheduleTimeout(() => {
-                        if (!this.panelOpen) return;
+            .pipe(
+                tap(() => {
+                    if (this.panelOpen) {
+                        this.scheduleTimeout(() => {
+                            if (!this.panelOpen) return;
 
-                        this.highlightCorrectOption();
+                            this.highlightCorrectOption();
+                            if (this.shouldShowSearch()) this.search()?.focus();
+                        });
 
-                        if (this.shouldShowSearch()) {
-                            this.search()?.focus();
+                        if (this.virtualScrollViewport()) {
+                            this.virtualScrollbarViewport()?.flashScrollIndicators();
+                        } else {
+                            this.scrollbarViewport()?.flashScrollIndicators();
                         }
-                    });
-
-                    if (this.virtualScrollViewport()) {
-                        this.virtualScrollbarViewport()?.flashScrollIndicators();
                     } else {
-                        this.scrollbarViewport()?.flashScrollIndicators();
+                        this.overlayDir.offsetX = 0;
+                        this.changeDetectorRef.markForCheck();
                     }
-
-                    this.openedChange.emit(true);
-                } else {
-                    this.openedChange.emit(false);
-                    this.overlayDir.offsetX = 0;
-                    this.changeDetectorRef.markForCheck();
-                }
-            });
+                }),
+                distinctUntilChanged(),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe(() => this.openedChange.emit(this.panelOpen));
     }
 
     ngDoCheck() {

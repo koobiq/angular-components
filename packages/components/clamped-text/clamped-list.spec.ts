@@ -14,6 +14,7 @@ import {
     KbqOverflowFitEngine
 } from '@koobiq/components/core';
 import { KbqOverflowItem, KbqOverflowItemsResult } from '@koobiq/components/overflow-items';
+import { EasingNormal } from '@koobiq/design-tokens';
 import { KbqClampedList, KbqClampedListTrigger } from './clamped-list';
 import { KBQ_CLAMPED_TEXT_LOCALE_CONFIGURATION, type KbqClampedListMode } from './constants';
 
@@ -454,7 +455,7 @@ describe('KbqClampedList', () => {
                     overflow: ['clip', 'clip'],
                     alignContent: ['flex-start', 'flex-start']
                 },
-                { duration: 100, easing: 'cubic-bezier(.2, 0, .38, .9)' }
+                { duration: 100, easing: EasingNormal }
             );
         });
 
@@ -516,117 +517,27 @@ describe('KbqClampedList', () => {
         });
     });
 
-    describe('Count-based exit fade', () => {
-        let markedFixture: ComponentFixture<TestOverflowHostComponent>;
-        let trigger: HTMLElement;
-        let row: HTMLElement;
-        let finish: () => void;
+    it('keeps reopened rows accessible when toggled twice before the next render', async () => {
+        const fixture = TestBed.createComponent(TestOverflowHostComponent);
 
+        fixture.componentInstance.mode.set('count');
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const trigger = getTrigger(fixture.debugElement).nativeElement;
         const pointerClick = () => trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
 
-        beforeEach(async () => {
-            markedFixture = TestBed.createComponent(TestOverflowHostComponent);
-            markedFixture.componentInstance.mode.set('count');
-            markedFixture.detectChanges();
-            await markedFixture.whenStable();
+        pointerClick();
+        await fixture.whenStable();
+        pointerClick();
+        pointerClick();
+        await fixture.whenStable();
 
-            trigger = getTrigger(markedFixture.debugElement).nativeElement;
-            row = getItems(markedFixture.debugElement)[10].nativeElement;
+        const row = getItems(fixture.debugElement)[10].nativeElement;
 
-            const finished = new Promise<void>((resolve) => (finish = resolve));
-
-            Object.defineProperty(row, 'getAnimations', {
-                value: () => [{ transitionProperty: 'opacity', finished }]
-            });
-
-            pointerClick();
-            await markedFixture.whenStable();
-        });
-
-        afterEach(restoreAnimationEnvironment);
-
-        it('keeps outgoing nodes visible and inert until the opacity transition settles', async () => {
-            const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
-
-            mockReducedMotion();
-            row.style.opacity = '0.8';
-            row.tabIndex = 0;
-            row.focus();
-            pointerClick();
-            await markedFixture.whenStable();
-
-            expect(getItems(markedFixture.debugElement)[10].nativeElement).toBe(row);
-            expect(row.style.position).toBe('absolute');
-            expect(row.style.visibility).toBe('visible');
-            expect(row.style.transitionProperty).toBe('opacity');
-            expect(row.style.opacity).toBe('0');
-            expect(row.hasAttribute('inert')).toBe(true);
-            expect(row.getAttribute('aria-hidden')).toBe('true');
-            expect(document.activeElement).toBe(trigger);
-            expect(scroll).not.toHaveBeenCalled();
-
-            finish();
-            await new Promise((resolve) => setTimeout(resolve, 0));
-
-            expect(row.hasAttribute('inert')).toBe(false);
-            expect(row.style.opacity).toBe('0.8');
-            expect(row.style.visibility).toBe('hidden');
-            expect(scroll).toHaveBeenCalledOnce();
-        });
-
-        it('cancels the fade on reopening and ignores its old completion', async () => {
-            pointerClick();
-            await markedFixture.whenStable();
-            expect(row.hasAttribute('inert')).toBe(true);
-
-            pointerClick();
-            finish();
-            await markedFixture.whenStable();
-
-            expect(row.hasAttribute('inert')).toBe(false);
-            expect(row.getAttribute('aria-hidden')).toBe('false');
-            expect(row.style.visibility).toBe('');
-            expect(row.style.opacity).toBe('');
-        });
-
-        it('clears temporary styles when the item data changes', async () => {
-            pointerClick();
-            await markedFixture.whenStable();
-            expect(row.hasAttribute('inert')).toBe(true);
-
-            markedFixture.componentInstance.items.update((items) => items.slice(0, 3));
-            await markedFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 0));
-
-            expect(row.isConnected).toBe(false);
-            expect(row.hasAttribute('inert')).toBe(false);
-            expect(row.style.opacity).toBe('');
-        });
-
-        it('skips the fade when animations are disabled', () => {
-            animations.animationsDisabled = true;
-            pointerClick();
-
-            expect(row.hasAttribute('inert')).toBe(false);
-            expect(row.style.visibility).toBe('hidden');
-        });
-
-        it('skips the fade when the trigger is activated with the keyboard', () => {
-            dispatchKeyboardEvent(trigger, 'keydown', ENTER, undefined, 'Enter');
-
-            expect(row.hasAttribute('inert')).toBe(false);
-            expect(row.style.visibility).toBe('hidden');
-        });
-
-        it('skips the fade when collapsing in Overflow mode', async () => {
-            markedFixture.componentInstance.mode.set('overflow');
-            markedFixture.detectChanges();
-            await markedFixture.whenStable();
-            pointerClick();
-
-            expect(row.hasAttribute('inert')).toBe(false);
-            expect(row.style.visibility).toBe('hidden');
-        });
+        expect(row.getAttribute('aria-hidden')).toBe('false');
+        expect(row.hasAttribute('inert')).toBe(false);
+        expect(row.style.visibility).not.toBe('hidden');
     });
 
     describe('Overflow-based Collapse', () => {

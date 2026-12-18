@@ -603,7 +603,7 @@ describe('KbqPopover', () => {
             componentInstance.cancelButtonText = 'Cancel';
             fixture.detectChanges();
             trigger.focus();
-            dispatchMouseEvent(trigger, 'click');
+            dispatchEvent(trigger, new MouseEvent('click', { bubbles: true, detail: 1 }));
             await runDueTimers();
             fixture.detectChanges();
 
@@ -611,8 +611,19 @@ describe('KbqPopover', () => {
 
             expect(document.activeElement).toBe(cancel);
 
-            if (action === 'cancel') cancel.click();
-            else dispatchKeyboardEvent(cancel, 'keydown', ESCAPE, undefined, 'Escape');
+            const panel = overlayContainerElement.querySelector<HTMLElement>('.kbq-popover')!;
+
+            expect(panel.classList).not.toContain('kbq-popover_motion-disabled');
+
+            if (action === 'cancel') {
+                cancel.click();
+            } else {
+                dispatchKeyboardEvent(cancel, 'keydown', ESCAPE, undefined, 'Escape');
+            }
+
+            fixture.detectChanges();
+            expect(panel.isConnected).toBe(true);
+            expect(panel.classList.contains('kbq-popover_motion-disabled')).toBe(action === 'escape');
 
             await settleClose(fixture);
 
@@ -803,8 +814,8 @@ describe('KbqPopover', () => {
         let closingInstance: PopoverClosingBehavior;
         let trigger: HTMLElement;
 
-        const open = async () => {
-            dispatchMouseEvent(trigger, 'click');
+        const open = async (detail = 0) => {
+            dispatchEvent(trigger, new MouseEvent('click', { bubbles: true, detail }));
             await runDueTimers();
             closingFixture.detectChanges();
         };
@@ -871,6 +882,73 @@ describe('KbqPopover', () => {
             await open();
 
             expect(overlayContainerElement.querySelector('.cdk-overlay-backdrop')).toBeTruthy();
+        });
+
+        it.each([false, true])(
+            'should rebuild a backdrop configured during exit (reopen early: %s)',
+            async (reopenEarly) => {
+                vi.useFakeTimers();
+
+                await open(1);
+                const panel = overlayContainerElement.querySelector<HTMLElement>('.kbq-popover')!;
+                let finish!: () => void;
+                const finished = new Promise<void>((resolve) => (finish = resolve));
+
+                panel.getAnimations = () => [
+                    { finished, effect: { getComputedTiming: () => ({ endTime: 300 }) } } as unknown as Animation
+                ];
+                vi.spyOn(closingInstance, 'onVisibleChange').mockImplementation((visible) => {
+                    if (!visible) closingInstance.hasBackdrop = true;
+                });
+
+                dispatchMouseEvent(document.body, 'click');
+                await settleClose(closingFixture);
+
+                expect(panel.isConnected).toBe(true);
+                expect(panel.classList).not.toContain('kbq-popover_visible');
+
+                if (!reopenEarly) {
+                    finish();
+                    await settleClose(closingFixture);
+                }
+
+                await open(1);
+                expect(panel.isConnected).toBe(false);
+                const backdrop = overlayContainerElement.querySelector<HTMLElement>('.cdk-overlay-backdrop')!;
+
+                expect(backdrop).toBeTruthy();
+                finish();
+                backdrop.click();
+                await settleClose(closingFixture);
+                expect(isOpen()).toBe(false);
+            }
+        );
+
+        it('should not reopen a disabled popover while its exit animation runs', async () => {
+            vi.useFakeTimers();
+
+            await open(1);
+            const panel = overlayContainerElement.querySelector<HTMLElement>('.kbq-popover')!;
+            let finish!: () => void;
+            const finished = new Promise<void>((resolve) => (finish = resolve));
+
+            panel.getAnimations = () => [
+                { finished, effect: { getComputedTiming: () => ({ endTime: 300 }) } } as unknown as Animation
+            ];
+            closingInstance.disabled = true;
+            closingFixture.detectChanges();
+            await settleClose(closingFixture);
+
+            expect(panel.isConnected).toBe(true);
+            expect(panel.classList).not.toContain('kbq-popover_visible');
+
+            await open(1);
+            expect(panel.classList).not.toContain('kbq-popover_visible');
+            expect(closingInstance.popoverTrigger().isOpen).toBe(false);
+
+            finish();
+            await settleClose(closingFixture);
+            expect(isOpen()).toBe(false);
         });
 
         it('should keep the popover open while kbqPopoverPreventClose is set', async () => {

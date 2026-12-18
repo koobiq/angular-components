@@ -1,9 +1,10 @@
 import { Platform } from '@angular/cdk/platform';
 import { afterNextRender, DestroyRef, inject, Injector, runInInjectionContext } from '@angular/core';
 import { KBQ_WINDOW, kbqAnimationsDisabled } from '@koobiq/components/core';
+import { EasingNormal } from '@koobiq/design-tokens';
 
 const DEFAULT_DURATION = 100;
-const DEFAULT_EASING = 'cubic-bezier(.2, 0, .38, .9)';
+const DEFAULT_EASING = EasingNormal;
 
 function parseCssTime(value: string): number | undefined {
     const match = value.trim().match(/^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(ms|s)$/i);

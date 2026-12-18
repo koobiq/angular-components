@@ -2858,7 +2858,9 @@ export interface KbqAnimationsConfig {
 }
 
 // @public
-export function kbqAnimationsDisabled(includeReducedMotion?: boolean): boolean;
+export function kbqAnimationsDisabled(input?: {
+    includeReducedMotion?: boolean;
+}): boolean;
 
 // @public
 export function kbqAnimationsSettled(element: Element | null | undefined, timeout?: number): Promise<void> | null;

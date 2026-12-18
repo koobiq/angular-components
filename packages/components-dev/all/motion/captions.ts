@@ -26,7 +26,7 @@ const toastExitBefore = 'Закрытие со сдвигом влево и по
 const actionsPanelOffset = 'translateY(calc(100% + var(--kbq-size-l)))';
 const actionsPanelProperties = 'translateY(3px), scaleY(0.97), opacity';
 const actionsPanelEasing = 'cubic-bezier(0.4, 0, 0.2, 1)';
-const overlayProperties = 'translateY(-3px), scale(0.96), opacity';
+const overlayProperties = 'translateY(-3px) снизу / translateY(3px) сверху, scale(0.96), opacity';
 const overlayEnterDuration = '100ms';
 const instantMenu = [{ title: 'Открытие меню' }, { title: 'Закрытие меню' }];
 const instantPanel = [{ title: 'Открытие панели' }, { title: 'Закрытие панели' }];
@@ -184,7 +184,7 @@ export const devMotionCaptions = {
     },
     clampedList: {
         before: clampedBefore,
-        after: [...clampedAfter, animate('Затухание скрываемых строк', 'opacity', '50ms', 'Exit', 'xs')]
+        after: clampedAfter
     },
     tabs: {
         before: [
