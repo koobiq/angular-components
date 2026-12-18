@@ -281,6 +281,25 @@ test.describe('Slider interactions', () => {
         });
     }
 
+    test('keeps the grabbing cursor without the Popover API', async ({ page }) => {
+        const slider = page.getByTestId('stepped-marks');
+
+        await slider.scrollIntoViewIfNeeded();
+        const thumb = (await slider.getByRole('slider').boundingBox())!;
+        const surface = (await slider.locator('.kbq-slider__surface').boundingBox())!;
+        const y = thumb.y + thumb.height / 2;
+        const beyondEnd = { x: surface.x + surface.width + 40, y };
+
+        await page.evaluate(() => Reflect.deleteProperty(HTMLElement.prototype, 'showPopover'));
+        await page.mouse.move(thumb.x + thumb.width / 2, y);
+        await page.mouse.down();
+        await page.mouse.move(beyondEnd.x, beyondEnd.y);
+        await expect.poll(() => cursorAt(page, beyondEnd)).toBe('grabbing');
+        await page.mouse.up();
+        await expect(page.locator('.kbq-slider__drag-cursor')).toHaveCount(0);
+        await expect.poll(() => cursorAt(page, beyondEnd)).not.toBe('grabbing');
+    });
+
     test('keeps the cursor over Shadow DOM and preserves pointer capture over an iframe', async ({ page }) => {
         await page.setViewportSize({ width: 1200, height: 3000 });
         const input = page.getByTestId('single').getByRole('slider');
@@ -300,6 +319,14 @@ test.describe('Slider interactions', () => {
         await expect.poll(() => cursorAt(page, acrossShadow)).toBe('grabbing');
         await page.mouse.move(acrossFrame.x, acrossFrame.y);
         await expect.poll(() => cursorAt(page, acrossFrame)).toBe('grabbing');
+        await expect
+            .poll(() =>
+                page
+                    .getByTestId('single')
+                    .locator('.kbq-slider__surface')
+                    .evaluate((el) => el.hasPointerCapture(1))
+            )
+            .toBe(true);
         await page.mouse.up();
         await expect.poll(() => cursorAt(page, acrossFrame)).toBe(frameCursor);
         await expect(page.getByTestId('commits')).toHaveText('1');
@@ -368,6 +395,8 @@ test.describe('Slider interactions', () => {
             buttons: 5,
             clientX: pointer.clientX + 60
         });
+        await expect(slider).toHaveClass(/kbq-slider_dragging/);
+        await expect(page.getByTestId('commits')).toHaveText('0');
         await surface.dispatchEvent('pointermove', { ...pointer, buttons: 4, clientX: pointer.clientX + 60 });
         await expect(slider).not.toHaveClass(/kbq-slider_dragging/);
         await expect(page.locator('.kbq-slider__drag-cursor')).toHaveCount(0);

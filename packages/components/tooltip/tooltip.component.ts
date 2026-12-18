@@ -827,6 +827,18 @@ export class KbqTooltipTrigger
     }
 
     /**
+     * Whether the overlay pane lets pointer events through.
+     *
+     * A tooltip without an interactive trigger opts out regardless of the input: hovering its pane
+     * neither keeps it open nor closes it, so the hoverability the default protects does not exist here,
+     * and a pointer-capturing pane only blocks what it floats over. The validation hints of datepicker,
+     * timepicker and inline-edit sit above their own field for `validationTooltipHideDelay` (3s).
+     */
+    private get shouldIgnorePointerEvents(): boolean {
+        return this.ignoreTooltipPointerEvents() || !this.hasInteractiveTrigger;
+    }
+
+    /**
      * Sets up an effect that mirrors a `forDisabledComponent`'s disabled signal: when that component is disabled it
      * makes the host focusable (so the tooltip can still be triggered) and enables the tooltip, otherwise disables it.
      *
@@ -912,6 +924,25 @@ export class KbqTooltipTrigger
             // Derived, not assigned: an explicit `kbqTooltipDisabled` binding still wins, whichever of the
             // two runs first.
             this.setDerivedDisabled(!disabled);
+        });
+
+        // The overlay pane is created once and reused, so a change of the input after the first show —
+        // the slider switching it on for the duration of a drag — must reach the live pane, not just the
+        // creation-time class list.
+        effect(() => {
+            const ignorePointerEvents = this.shouldIgnorePointerEvents;
+
+            untracked(() => {
+                const overlayElement = this.overlayRef?.overlayElement;
+
+                if (!overlayElement) return;
+
+                if (ignorePointerEvents) {
+                    this.renderer.addClass(overlayElement, IGNORE_POINTER_EVENTS_PANEL_CLASS);
+                } else {
+                    this.renderer.removeClass(overlayElement, IGNORE_POINTER_EVENTS_PANEL_CLASS);
+                }
+            });
         });
     }
 
@@ -1394,13 +1425,7 @@ export class KbqTooltipTrigger
             (name) => name !== IGNORE_POINTER_EVENTS_PANEL_CLASS
         );
 
-        // A tooltip without an interactive trigger opts out regardless of the input: hovering its pane
-        // neither keeps it open nor closes it, so the hoverability the default protects does not exist here,
-        // and a pointer-capturing pane only blocks what it floats over. The validation hints of datepicker,
-        // timepicker and inline-edit sit above their own field for `validationTooltipHideDelay` (3s).
-        const ignorePointerEvents = this.ignoreTooltipPointerEvents() || !this.hasInteractiveTrigger;
-
-        return ignorePointerEvents ? [...classes, IGNORE_POINTER_EVENTS_PANEL_CLASS] : classes;
+        return this.shouldIgnorePointerEvents ? [...classes, IGNORE_POINTER_EVENTS_PANEL_CLASS] : classes;
     }
 
     /**
