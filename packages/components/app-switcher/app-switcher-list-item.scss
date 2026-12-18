@@ -82,6 +82,19 @@
             transform: rotate(180deg);
         }
     }
+
+    // When a group header has no leading icon to replace on hover/focus, keep the toggle in the flex row
+    // before the title so the chevron never overlays the text.
+    &.kbq-app-switcher-list-item__toggle_inline {
+        position: static;
+
+        display: flex;
+        flex-shrink: 0;
+        align-self: center;
+        order: -1;
+
+        margin-inline-end: var(--kbq-size-m);
+    }
 }
 
 // The toggle is revealed by hover or keyboard focus (see the theme mixin below). A pointer-less device

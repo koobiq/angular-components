@@ -232,4 +232,27 @@ test.describe('KbqAppSwitcherModule', () => {
             await expect(listItem(page).first()).toBeVisible();
         });
     });
+
+    test.describe('E2eAppSwitcherIconlessGroup', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eAppSwitcherIconlessGroup');
+        const getScreenshotTarget = (locator: Locator) => locator.getByTestId('e2eScreenshotTarget');
+
+        test('states', async ({ page }) => {
+            await page.goto('/E2eAppSwitcherIconlessGroup');
+            const locator = getComponent(page);
+            const target = getScreenshotTarget(locator);
+            const groupHeader = target.locator('.kbq-app-switcher-list-item[aria-expanded]').first();
+
+            await expect(groupHeader).toBeVisible();
+            await groupHeader.evaluate((el) => el.classList.add('kbq-hover'));
+
+            const viewport = page.viewportSize()!;
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+
+            await expect(target).toHaveScreenshot('03-iconless-group-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(target).toHaveScreenshot('03-iconless-group-dark.png');
+        });
+    });
 });

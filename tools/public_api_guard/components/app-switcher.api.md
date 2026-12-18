@@ -155,6 +155,7 @@ export class KbqAppSwitcherListItem extends KbqDropdownItem {
     readonly app: _angular_core.InputSignal<KbqAppSwitcherApp>;
     clickHandler(event: MouseEvent): void;
     readonly collapsed: _angular_core.ModelSignal<boolean>;
+    protected readonly hasIcon: _angular_core.Signal<boolean>;
     readonly highlightText: _angular_core.InputSignal<string>;
     protected readonly safeIcon: _angular_core.Signal<_angular_platform_browser.SafeHtml | null>;
     readonly toggle: _angular_core.InputSignalWithTransform<boolean, unknown>;

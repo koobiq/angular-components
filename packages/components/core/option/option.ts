@@ -11,7 +11,9 @@ import {
     inject,
     InjectionToken,
     input,
+    linkedSignal,
     type OnDestroy,
+    type Signal,
     signal,
     untracked,
     viewChild,
@@ -21,6 +23,7 @@ import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import type { ActiveDescendantKeyManager } from '../a11y';
 import { hasModifierKey } from '../keycodes';
+import { runCompareWith } from '../select/compare-with';
 import { KbqPseudoCheckboxModule } from '../selection';
 import { KBQ_TITLE_TEXT_REF, type KbqTitleTextRef } from '../title';
 import { kbqFocusAndReveal, kbqGetElementHeight } from '../utils';
@@ -52,6 +55,7 @@ export interface KbqOptionParentComponent {
     multiSelection?: boolean;
     withVirtualScroll?: boolean;
     keyManager?: ActiveDescendantKeyManager<KbqOption>;
+    compareWith?: Signal<<T>(o1: T, o2: T) => boolean>;
 
     /**
      * Handles a Shift+click on `option`, e.g. by selecting the range up to it. Without it, the click selects the
@@ -234,7 +238,29 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
 
     // The selected state for `aria-selected`, apart from the one `kbq-selected` reads.
     private readonly ariaSelected = computed(() => this.selected);
-    private readonly activeState = signal(false);
+
+    // Reset when `value` changes to a logically different item so a view recycled by
+    // `cdk-virtual-scroll` (or rebound in place) does not carry `.kbq-active` onto another item,
+    // while preserving active state across equal-value immutable object refreshes.
+    private readonly activeState = linkedSignal<unknown, boolean>({
+        source: () => this.valueInput(),
+        computation: (nextValue, previous) => {
+            if (!previous?.value) return false;
+
+            const compareWith = untracked(() => this.parent?.compareWith?.());
+            const isSameValue = compareWith
+                ? runCompareWith(compareWith, previous.source, nextValue)
+                : Object.is(previous.source, nextValue);
+
+            if (isSameValue) return previous.value;
+
+            if (this.parent?.keyManager?.activeItem === this) {
+                this.parent.keyManager.updateActiveItem(-1);
+            }
+
+            return false;
+        }
+    });
     private mostRecentViewValue = '';
 
     /**

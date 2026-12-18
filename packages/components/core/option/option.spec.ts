@@ -14,11 +14,12 @@ import {
 @Component({
     imports: [KbqOptionModule],
     template: `
-        <kbq-option [disabled]="disabled" />
+        <kbq-option [disabled]="disabled" [value]="value()" />
     `
 })
 class OptionWithDisable {
     disabled: boolean;
+    readonly value = signal<string>('initial');
 }
 
 @Component({
@@ -180,6 +181,34 @@ describe('KbqOption component', () => {
             expect(option.classList).toContain('kbq-selected');
             expect(option.classList).toContain('kbq-active');
             expect(option.classList).toContain('kbq-disabled');
+        });
+
+        it('should reset active state when value changes', () => {
+            const fixture = TestBed.createComponent(OptionWithDisable);
+
+            fixture.detectChanges();
+
+            const debugElement = fixture.debugElement.query(By.directive(KbqOption));
+            const optionInstance = debugElement.componentInstance as KbqOption;
+            const optionEl: HTMLElement = debugElement.nativeElement;
+
+            optionInstance.setActiveStyles();
+            fixture.detectChanges();
+
+            expect(optionInstance.active).toBe(true);
+            expect(optionEl.classList).toContain('kbq-active');
+
+            fixture.componentInstance.value.set('recycled');
+            fixture.detectChanges();
+
+            expect(optionInstance.active).toBe(false);
+            expect(optionEl.classList).not.toContain('kbq-active');
+
+            optionInstance.setActiveStyles();
+            fixture.detectChanges();
+
+            expect(optionInstance.active).toBe(true);
+            expect(optionEl.classList).toContain('kbq-active');
         });
 
         it('should follow the disabled state of its group', () => {
