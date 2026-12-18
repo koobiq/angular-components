@@ -73,3 +73,28 @@ export const e2eExpectNoScrollbarAfterFlash = async (viewport: Locator, settledS
     await expect(track.locator('.kbq-scrollbar-track__bar')).toHaveCount(0);
     await expect(track.locator('.kbq-scrollbar-track__thumb')).toHaveCount(0);
 };
+
+export interface E2eScrollbarPartCursors {
+    scrollbar: string;
+    track: string;
+    trackPiece: string;
+    thumb: string;
+    corner: string;
+}
+
+export const e2eDefaultScrollbarPartCursors: E2eScrollbarPartCursors = {
+    scrollbar: 'default',
+    track: 'default',
+    trackPiece: 'default',
+    thumb: 'default',
+    corner: 'default'
+};
+
+export const e2eReadScrollbarPartCursors = (locator: Locator): Promise<E2eScrollbarPartCursors> =>
+    locator.evaluate((el) => ({
+        scrollbar: getComputedStyle(el, '::-webkit-scrollbar').cursor,
+        track: getComputedStyle(el, '::-webkit-scrollbar-track').cursor,
+        trackPiece: getComputedStyle(el, '::-webkit-scrollbar-track-piece').cursor,
+        thumb: getComputedStyle(el, '::-webkit-scrollbar-thumb').cursor,
+        corner: getComputedStyle(el, '::-webkit-scrollbar-corner').cursor
+    }));

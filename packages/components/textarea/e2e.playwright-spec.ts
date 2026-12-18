@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { e2eEnableDarkTheme } from '../../e2e/utils';
+import { e2eDefaultScrollbarPartCursors, e2eEnableDarkTheme, e2eReadScrollbarPartCursors } from '../../e2e/utils';
 
 const getHeight = async (locator: Locator): Promise<number> => {
     await expect(locator).toBeVisible();
@@ -97,6 +97,61 @@ test.describe('KbqTextareaModule', () => {
             const rows = await visibleRows(textarea);
 
             expect(rows).toBe(3);
+        });
+
+        test('should keep the default arrow cursor on scrollbar parts instead of inheriting the textarea text cursor', async ({
+            page
+        }) => {
+            await page.goto('/E2eTextareaDefault');
+            const textarea = page.getByTestId('resizable_textarea');
+
+            await textarea.fill('line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8');
+            await expect
+                .poll(() =>
+                    textarea.evaluate((el: HTMLTextAreaElement) => ({
+                        overflowsY: el.scrollHeight > el.clientHeight,
+                        overflowY: getComputedStyle(el).overflowY,
+                        scrollbarWidth: getComputedStyle(el, '::-webkit-scrollbar').width
+                    }))
+                )
+                .toEqual({ overflowsY: true, overflowY: 'auto', scrollbarWidth: '14px' });
+
+            const readCursors = async () => {
+                const [parts, own] = await Promise.all([
+                    e2eReadScrollbarPartCursors(textarea),
+                    textarea.evaluate((el) => ({
+                        host: getComputedStyle(el).cursor,
+                        resizer: getComputedStyle(el, '::-webkit-resizer').cursor
+                    }))
+                ]);
+
+                return { ...own, ...parts };
+            };
+
+            const expected = {
+                host: 'text',
+                resizer: 'text',
+                ...e2eDefaultScrollbarPartCursors
+            };
+
+            const box = (await textarea.boundingBox())!;
+            const scrollbarX = box.x + box.width - 7;
+            const scrollbarY = box.y + box.height / 2;
+
+            await page.mouse.move(scrollbarX, scrollbarY);
+            const hoveredCursors = await readCursors();
+
+            expect(hoveredCursors).toEqual(expected);
+
+            await page.mouse.down();
+
+            try {
+                const activeCursors = await readCursors();
+
+                expect(activeCursors).toEqual(expected);
+            } finally {
+                await page.mouse.up();
+            }
         });
     });
 
