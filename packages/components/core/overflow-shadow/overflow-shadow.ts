@@ -6,12 +6,14 @@ import {
     inject,
     InjectionToken,
     input,
+    NgZone,
     numberAttribute,
     type OnInit,
     signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, fromEvent, type Observable } from 'rxjs';
+import { KBQ_WINDOW } from '../tokens/window';
 import { kbqInjectNativeElement } from '../utils';
 
 /** Shadow visibility state — which of the two shadows should be rendered. */
@@ -52,8 +54,10 @@ export const KBQ_OVERFLOW_SHADOW_SOURCE = new InjectionToken<KbqOverflowShadowSo
  * In addition to scroll events, the directive observes the scroll source's box-size changes
  * via CDK's `SharedResizeObserver` — this covers layout changes that happen without a scroll
  * and alter the viewport size (modal open/close animation, window resize, reflow that resizes
- * the element). Content that only grows `scrollHeight` without changing the element's box size
- * is not detected by the resize observer; call `checkOverflow()` manually for those cases.
+ * the element). A resize can fire while the layout is still settling (the box has already
+ * shrunk, `scrollHeight` still counts content that is leaving), so the directive checks again
+ * on the next frame. Content that changes `scrollHeight` without resizing the box — a node
+ * added or removed, text, a class, the end of a transition — is observed directly.
  */
 @Directive({
     selector: '[kbqOverflowShadowContainer]',
@@ -64,9 +68,14 @@ export class KbqOverflowShadowContainer implements OnInit {
     private readonly hostElement = kbqInjectNativeElement();
     private readonly externalSource = inject(KBQ_OVERFLOW_SHADOW_SOURCE, { optional: true, self: true });
     private readonly sharedResizeObserver = inject(SharedResizeObserver);
+    private readonly ngZone = inject(NgZone);
+    private readonly window = inject(KBQ_WINDOW);
 
     /** Optional debounce for scroll events, in milliseconds. Default is 0. */
     readonly debounce = input(0, { transform: numberAttribute });
+
+    /** Coalesces the follow-up check. `0` means none is waiting. */
+    private settledFrame = 0;
 
     /** Current shadow state. Re-checked on every scroll event and resize; changes only when an edge does. */
     readonly overflow = signal<KbqOverflowShadowState>(
@@ -80,8 +89,11 @@ export class KbqOverflowShadowContainer implements OnInit {
             read: () => {
                 this.checkOverflow();
                 this.observeResize();
+                this.observeContent();
             }
         });
+
+        this.destroyRef.onDestroy(() => this.cancelSettledCheck());
     }
 
     ngOnInit(): void {
@@ -95,10 +107,9 @@ export class KbqOverflowShadowContainer implements OnInit {
     }
 
     /**
-     * Force-rechecks overflow and updates the signal. Calling this manually is normally not
-     * necessary — scroll events plus `SharedResizeObserver` cover the standard scenarios. Kept
-     * for rare cases when external code knows about a layout change more precisely than the
-     * browser observers (e.g. content that only grows `scrollHeight`).
+     * Force-rechecks overflow and updates the signal. Scroll, resize and content changes cover
+     * the standard scenarios; call this when external code changes the scroll metrics without
+     * touching the DOM.
      */
     checkOverflow(): void {
         const source = this.getScrollSource();
@@ -128,7 +139,99 @@ export class KbqOverflowShadowContainer implements OnInit {
         this.sharedResizeObserver
             .observe(source)
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => this.checkOverflow());
+            .subscribe(() => {
+                this.checkOverflow();
+                // The callback can run on a transitional layout: the box has shrunk, but
+                // `scrollHeight` still includes content that is leaving. The next frame sees
+                // the settled metrics, and nothing else fires for that change.
+                this.scheduleSettledCheck();
+            });
+    }
+
+    /**
+     * `scrollHeight` changes that do not resize the scrollport: DOM edits inside it, and the end
+     * of a transition or animation that only then drops the leftover height.
+     */
+    private observeContent(): void {
+        const source = this.getScrollSource();
+
+        if (!source || typeof MutationObserver === 'undefined') return;
+
+        const observer = new MutationObserver((records) => {
+            if (records.some((record) => this.affectsScrollHeight(record))) {
+                this.checkOverflow();
+            }
+        });
+
+        observer.observe(source, {
+            attributes: true,
+            characterData: true,
+            childList: true,
+            subtree: true
+        });
+
+        const onMotionEnd = (event: Event) => {
+            if (!this.isInsideScrollbarTrack(event.target as Node)) {
+                this.scheduleSettledCheck();
+            }
+        };
+
+        source.addEventListener('transitionend', onMotionEnd, { capture: true });
+        source.addEventListener('animationend', onMotionEnd, { capture: true });
+
+        this.destroyRef.onDestroy(() => {
+            observer.disconnect();
+            source.removeEventListener('transitionend', onMotionEnd, { capture: true });
+            source.removeEventListener('animationend', onMotionEnd, { capture: true });
+        });
+    }
+
+    /** Skips comment anchors and the scrollbar track, which moves on every scroll and never changes the content size. */
+    private affectsScrollHeight(record: MutationRecord): boolean {
+        if (this.isInsideScrollbarTrack(record.target) || record.target.nodeType === Node.COMMENT_NODE) {
+            return false;
+        }
+
+        if (record.type !== 'childList') {
+            return true;
+        }
+
+        return [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].some(
+            (node) => node.nodeType !== Node.COMMENT_NODE && !this.isInsideScrollbarTrack(node)
+        );
+    }
+
+    private isInsideScrollbarTrack(node: Node | null): boolean {
+        let current = node;
+
+        while (current) {
+            if (current instanceof Element && current.localName === 'kbq-scrollbar-track') {
+                return true;
+            }
+
+            current = current.parentNode;
+        }
+
+        return false;
+    }
+
+    /** One check on the next frame. Outside the zone, so the wait does not keep the application unstable. */
+    private scheduleSettledCheck(): void {
+        if (this.settledFrame) return;
+
+        this.ngZone.runOutsideAngular(() => {
+            this.settledFrame = this.window.requestAnimationFrame(() => {
+                this.settledFrame = 0;
+                this.checkOverflow();
+            });
+        });
+    }
+
+    private cancelSettledCheck(): void {
+        if (!this.settledFrame) return;
+
+        this.window.cancelAnimationFrame(this.settledFrame);
+        this.settledFrame = 0;
     }
 }
 
