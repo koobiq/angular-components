@@ -63,6 +63,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected readonly formFieldRefList: Signal<readonly KbqFormField[]>;
     getConnectedOverlayOrigin(): ElementRef | undefined;
     readonly getValueHandler: i0.InputSignal<(() => unknown) | undefined>;
+    handleTabOut(event: KeyboardEvent): void;
     protected readonly hasInteractiveContent: i0.WritableSignal<boolean>;
     readonly interactiveSelectors: i0.InputSignal<string[]>;
     protected readonly isEditMode: Signal<boolean>;
@@ -254,7 +255,7 @@ export class KbqInlineEditTagList extends KbqInlineEditPresetDirective implement
     // (undocumented)
     ngOnInit(): void;
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqInlineEditTagList, "kbq-tag-list[kbqInlineEditTagList]", never, {}, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqInlineEditTagList, "kbq-tag-list[kbqInlineEditTagList]", never, {}, {}, ["tagInput"], never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqInlineEditTagList, never>;
 }

@@ -1,8 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { KbqBadgeModule } from '@koobiq/components/badge';
 import { KbqCleaner } from '@koobiq/components/form-field';
-import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -17,23 +15,14 @@ import { TRANSLATIONS } from './l10n';
         FormsModule,
         KbqInlineEditModule,
         KbqSelectModule,
-        KbqCleaner,
-        KbqBadgeModule,
-        KbqIconModule
+        KbqCleaner
     ],
     template: `
-        <kbq-inline-edit showActions (saved)="update()">
+        <kbq-inline-edit showActions>
             <kbq-label>{{ t().label }}</kbq-label>
 
-            <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
-                @for (badge of displayValue(); track badge) {
-                    <kbq-badge>{{ badge }}</kbq-badge>
-                } @empty {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <kbq-select multiple [placeholder]="placeholder" [(ngModel)]="value">
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect multiple [placeholder]="placeholder" [(ngModel)]="value">
                     @for (option of options; track option) {
                         <kbq-option [value]="option">{{ option }}</kbq-option>
                     }
@@ -48,13 +37,8 @@ export class InlineEditOverviewExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly options = Array.from({ length: 10 }, (_, i) => 'Option #' + i);
     protected value: string[] = this.options.slice(0, 1);
-    protected readonly displayValue = signal(this.value);
 
     protected get placeholder(): string {
         return this.t().placeholder;
-    }
-
-    protected update(): void {
-        this.displayValue.set(this.value);
     }
 }

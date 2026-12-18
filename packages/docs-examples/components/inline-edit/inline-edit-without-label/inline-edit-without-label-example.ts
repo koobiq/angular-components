@@ -17,24 +17,10 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <kbq-inline-edit>
-            <div class="example-inline-text" kbqInlineEditViewMode>
-                @if (!!control.value) {
-                    <span>{{ control.value }}</span>
-                } @else {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [placeholder]="placeholder" [formControl]="control" />
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [placeholder]="placeholder" [formControl]="control" />
             </kbq-form-field>
         </kbq-inline-edit>
-    `,
-    styles: `
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })

@@ -55,9 +55,8 @@ class ExampleSaveError extends Error {
         <kbq-inline-edit #nameEdit showActions [saveHandler]="saveName" (modeChange)="onModeChange($event, nameEdit)">
             <kbq-label>{{ t().name }}</kbq-label>
 
-            <div class="example-inline-text" kbqInlineEditViewMode>{{ nameControl.value }}</div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [formControl]="nameControl" />
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [formControl]="nameControl" />
             </kbq-form-field>
         </kbq-inline-edit>
 
@@ -69,9 +68,8 @@ class ExampleSaveError extends Error {
         >
             <kbq-label>{{ t().description }}</kbq-label>
 
-            <div class="example-inline-text" kbqInlineEditViewMode>{{ descriptionControl.value }}</div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [formControl]="descriptionControl" />
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [formControl]="descriptionControl" />
             </kbq-form-field>
         </kbq-inline-edit>
 
@@ -113,12 +111,6 @@ class ExampleSaveError extends Error {
         /* Lines the text up with the inline edit content, which its own horizontal padding indents. */
         .example-intro {
             padding-inline: var(--kbq-size-s);
-        }
-
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
     `,
     providers: [

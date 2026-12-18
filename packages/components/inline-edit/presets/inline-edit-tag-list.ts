@@ -3,11 +3,13 @@ import { DOCUMENT } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
+    contentChild,
     Directive,
     effect,
     ElementRef,
     inject,
     type OnInit,
+    Renderer2,
     signal,
     type TemplateRef,
     viewChild
@@ -17,7 +19,7 @@ import { NgControl } from '@angular/forms';
 import { fromEvent } from 'rxjs';
 import { KbqBadge } from '@koobiq/components/badge';
 import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
-import { KbqTagList } from '@koobiq/components/tags';
+import { KbqTagInput, KbqTagList } from '@koobiq/components/tags';
 import { KbqInlineEditPlaceholder, type KbqInlineEditValue } from '../inline-edit';
 import {
     KbqInlineEditPresetDirective,
@@ -81,12 +83,27 @@ export class KbqInlineEditTagList extends KbqInlineEditPresetDirective implement
     private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly document = inject(DOCUMENT);
     private readonly ngControl = inject(NgControl, { optional: true, self: true });
+    private readonly renderer = inject(Renderer2);
+
+    private readonly tagInput = contentChild(KbqTagInput, { descendants: true, read: ElementRef });
 
     constructor() {
         super();
 
         effect(() => {
             this.state.placeholder.set(this.tagList.placeholder() ?? '');
+        });
+
+        effect((onCleanup) => {
+            const input = this.tagInput()?.nativeElement as HTMLInputElement | undefined;
+
+            if (!input) return;
+
+            const cleanup = this.renderer.listen(input, 'keydown', (event: KeyboardEvent) =>
+                this.onTagInputKeydown(event, input)
+            );
+
+            onCleanup(cleanup);
         });
     }
 
@@ -121,5 +138,16 @@ export class KbqInlineEditTagList extends KbqInlineEditPresetDirective implement
             compare: sameTags,
             enter: 'modifier'
         });
+    }
+
+    private onTagInputKeydown(event: KeyboardEvent, input: HTMLInputElement): void {
+        if (this.inlineEdit.mode() !== 'edit') return;
+
+        if (event.key !== 'Tab' || hasModifierKey(event, 'ctrlKey', 'metaKey', 'altKey')) return;
+
+        // Only the empty input stops propagation in `KbqTagInput`; a non-empty one bubbles to the panel's own Tab handler.
+        if (input.value !== '') return;
+
+        this.inlineEdit.handleTabOut(event);
     }
 }

@@ -36,23 +36,26 @@ const USERS: KbqUserInfo[] = [
     ],
     template: `
         <div style="width: 250px">
-            <kbq-inline-edit #inlineEdit="kbqInlineEdit">
+            <kbq-inline-edit>
                 <kbq-label>{{ t().assignee }}</kbq-label>
 
-                <div kbqInlineEditViewMode class="example-inline-select__view">
-                    @if (control.value) {
-                        <kbq-username isCompact [userInfo]="control.value" />
-                    } @else {
-                        <span kbqInlineEditPlaceholder>{{ notSetLabel }}</span>
-                    }
-                </div>
-                <kbq-form-field kbqInlineEditEditMode [noBorders]="true">
+                <ng-template let-value kbqInlineEditViewMode>
+                    <div class="example-inline-select__view">
+                        @if (value) {
+                            <kbq-username isCompact [userInfo]="value" />
+                        } @else {
+                            <span kbqInlineEditPlaceholder>{{ notSetLabel }}</span>
+                        }
+                    </div>
+                </ng-template>
+
+                <kbq-form-field>
                     <kbq-select
+                        kbqInlineEditSelect
                         panelWidth="auto"
                         panelClass="example-inline-select__options"
                         [placeholder]="notSetLabel"
                         [formControl]="control"
-                        (selectionChange)="inlineEdit.commit()"
                     >
                         <kbq-option class="example-inline-select__empty-option" [value]="null">
                             {{ notSetLabel }}

@@ -1,5 +1,7 @@
 Inline editing can replace a traditional form when the user only needs to update a few fields among many available parameters.
 
+<Example id="inline-edit-overview" />
+
 ### Vertical list
 
 <Example id="inline-edit-vertical-list" />
@@ -22,17 +24,21 @@ A single list can combine horizontal fields with fields whose labels appear abov
 
 ### Input controls
 
-<Example id="inline-edit-controls" />
-
-### Presets
-
 A preset is a ready inline edit for one field: text, textarea, select, date, date and time, tree select, timezone, tags, time, or time range. View mode shows the value after a valid close, including while the save request is in flight.
 
 <Example id="inline-edit-presets" />
 
-An async validator on the form control is copied into the editor and checked on close. The editor stays open while the control status is `PENDING`, and closes only after the check accepts the value.
+### Preset with custom view and custom control
 
-<Example id="inline-edit-preset-async" />
+Presets have a default view, but you can replace it with an `<ng-template let-value kbqInlineEditViewMode>`. Without a preset, the same result is assembled from the primitive pattern: a view template and an edit control.
+
+#### Preset with custom view
+
+<Example id="inline-edit-select" />
+
+#### Custom control without a preset
+
+<Example id="inline-edit-custom-control" />
 
 ### Empty state
 
@@ -118,29 +124,11 @@ Inline-editable elements should remain aligned with their appearance in view mod
 
 <Example id="inline-edit-customized-design" />
 
-#### Select-style editor
-
-On selection, open only the dropdown menu — don't show a bordered input field like Select's. The field doesn't need a border of its own, the dropdown alone is enough.
-
-<Example id="inline-edit-select-basic" />
-
-After picking an option, the field returns to view mode.
-
 #### Multiline field
 
 Sometimes it's worth making the dropdown options multiline. It's recommended to match the dropdown's width to the field's width.
 
 <Example id="inline-edit-select-multiline" />
-
-#### Reset
-
-Place the clear element inside the dropdown menu — since the select field itself isn't visible, there's no other suitable place for a reset button.
-
-Also recommended: add an option whose label makes it clear that no value is set. This echoes the wording used for the empty field in view mode.
-
-<Example id="inline-edit-select" />
-
-After picking an option, the field returns to view mode.
 
 ### Keyboard
 

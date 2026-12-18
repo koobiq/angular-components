@@ -28,6 +28,11 @@ import { TRANSLATIONS } from './l10n';
             width: 280px;
         }
 
+        kbq-inline-edit {
+            width: calc(100% + 2 * var(--kbq-size-m));
+            margin-left: calc(-1 * var(--kbq-size-m));
+        }
+
         .example-preset-async__status {
             margin: var(--kbq-size-xs) 0 0;
         }

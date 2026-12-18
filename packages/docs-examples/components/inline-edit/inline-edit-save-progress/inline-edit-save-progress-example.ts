@@ -34,31 +34,21 @@ import { TRANSLATIONS } from './l10n';
         <kbq-inline-edit showActions [saveHandler]="save">
             <kbq-label>{{ t().name }}</kbq-label>
 
-            <!-- View mode renders the control itself: editing closes before the server answers. -->
-            <div class="example-inline-text" kbqInlineEditViewMode>
-                @if (nameControl.value) {
-                    {{ nameControl.value }}
-                } @else {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [placeholder]="placeholder" [formControl]="nameControl" />
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [placeholder]="placeholder" [formControl]="nameControl" />
             </kbq-form-field>
         </kbq-inline-edit>
 
         <kbq-inline-edit [saveHandler]="save">
             <kbq-label>{{ t().description }}</kbq-label>
 
-            <div class="example-inline-text" kbqInlineEditViewMode>
-                @if (descriptionControl.value) {
-                    {{ descriptionControl.value }}
-                } @else {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <textarea kbqTextarea [placeholder]="placeholder" [formControl]="descriptionControl"></textarea>
+            <kbq-form-field>
+                <textarea
+                    kbqTextarea
+                    kbqInlineEditTextarea
+                    [placeholder]="placeholder"
+                    [formControl]="descriptionControl"
+                ></textarea>
             </kbq-form-field>
         </kbq-inline-edit>
     `,
@@ -66,12 +56,6 @@ import { TRANSLATIONS } from './l10n';
         /* Without this the group stretches to the column width and the four buttons huddle on the left. */
         .example-delay {
             align-self: flex-start;
-        }
-
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1139,6 +1139,22 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     }
 
     /**
+     * Handles Tab that a projected control stopped before it reached the panel, e.g. `KbqTagInput`
+     * calls `stopPropagation()` for an empty input.
+     *
+     * @docs-private
+     */
+    handleTabOut(event: KeyboardEvent): void {
+        if (!this.isEditMode()) return;
+
+        const panel = this.overlayDir()?.overlayRef?.overlayElement;
+
+        if (!panel) return;
+
+        this.onPanelTab(event, panel, event.shiftKey);
+    }
+
+    /**
      * Block propagation of overlay outside click.
      * Used to prevent reopening when target is inline edit itself.
      *

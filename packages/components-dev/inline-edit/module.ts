@@ -47,15 +47,13 @@ class DevInlineEditTextDirective {
         <inline-edit-custom-handler-example />
         <inline-edit-vertical-list-example />
         <inline-edit-without-label-example />
-        <inline-edit-controls-example />
         <inline-edit-presets-example />
         <inline-edit-preset-async-example />
-        <inline-edit-select-basic-example />
         <inline-edit-select-multiline-example />
         <inline-edit-select-example />
+        <inline-edit-custom-control-example />
         <inline-edit-editable-header-example />
         <inline-edit-customized-design-example />
-        <inline-edit-date-time-example />
         <inline-edit-content-alignment-example />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
