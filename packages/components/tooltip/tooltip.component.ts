@@ -926,24 +926,7 @@ export class KbqTooltipTrigger
             this.setDerivedDisabled(!disabled);
         });
 
-        // The overlay pane is created once and reused, so a change of the input after the first show —
-        // the slider switching it on for the duration of a drag — must reach the live pane, not just the
-        // creation-time class list.
-        effect(() => {
-            const ignorePointerEvents = this.shouldIgnorePointerEvents;
-
-            untracked(() => {
-                const overlayElement = this.overlayRef?.overlayElement;
-
-                if (!overlayElement) return;
-
-                if (ignorePointerEvents) {
-                    this.renderer.addClass(overlayElement, IGNORE_POINTER_EVENTS_PANEL_CLASS);
-                } else {
-                    this.renderer.removeClass(overlayElement, IGNORE_POINTER_EVENTS_PANEL_CLASS);
-                }
-            });
-        });
+        effect(() => this.syncPointerEvents());
     }
 
     /**
@@ -1354,16 +1337,14 @@ export class KbqTooltipTrigger
             return this.overlayRef;
         }
 
-        // Rebuilt here rather than pushed into `overlayConfig` from a lifecycle hook: five subclasses skip
-        // `super.ngAfterViewInit()`, and appending to the array made the class impossible to take back off.
-        this.overlayConfig = { ...this.overlayConfig, panelClass: this.getPanelClasses() };
-
         const overlayRef = super.createOverlay();
 
         overlayRef
             .attachments()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
+                // CDK reapplies the initial panel classes on every attach, even if the input hasn't changed.
+                untracked(() => this.syncPointerEvents());
                 this.listenForEscape();
                 this.startTrackingCaret();
             });
@@ -1418,14 +1399,17 @@ export class KbqTooltipTrigger
         this.unbindEscapeListener = null;
     }
 
-    /** Panel classes of the tooltip overlay, including the pointer-events opt-out while it is enabled. */
-    private getPanelClasses(): string[] {
-        const configured = this.overlayConfig.panelClass;
-        const classes = (Array.isArray(configured) ? configured : configured ? [configured] : []).filter(
-            (name) => name !== IGNORE_POINTER_EVENTS_PANEL_CLASS
-        );
+    private syncPointerEvents(): void {
+        // Track the input even before the first overlay is created.
+        const ignorePointerEvents = this.shouldIgnorePointerEvents;
 
-        return this.shouldIgnorePointerEvents ? [...classes, IGNORE_POINTER_EVENTS_PANEL_CLASS] : classes;
+        if (!this.overlayRef?.hasAttached()) return;
+
+        if (ignorePointerEvents) {
+            this.overlayRef.addPanelClass(IGNORE_POINTER_EVENTS_PANEL_CLASS);
+        } else {
+            this.overlayRef.removePanelClass(IGNORE_POINTER_EVENTS_PANEL_CLASS);
+        }
     }
 
     /**

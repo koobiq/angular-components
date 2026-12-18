@@ -2843,6 +2843,35 @@ describe('KbqTooltip', () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
+        it('should keep the pane hoverable on reopen after the first show ignored pointer events', async () => {
+            vi.useFakeTimers();
+
+            const trigger = component.reactiveTooltip();
+            const element = component.reactive().nativeElement;
+
+            component.pointerEventsIgnored.set(true);
+            fixture.detectChanges();
+            await showByHover(fixture, element);
+            const overlay = trigger.overlayRef!;
+
+            expect(paneClasses(trigger)).toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            component.pointerEventsIgnored.set(false);
+            fixture.detectChanges();
+            expect(paneClasses(trigger)).not.toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            trigger.hide(0);
+            await vi.advanceTimersByTimeAsync(defaultLeaveDelay);
+            fixture.detectChanges();
+            expect(overlay.hasAttached()).toBe(false);
+
+            await showByHover(fixture, element);
+            expect(overlay.hasAttached()).toBe(true);
+            expect(paneClasses(trigger)).not.toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
         it('should update the class of an existing overlay when the input changes', async () => {
             vi.useFakeTimers();
 
