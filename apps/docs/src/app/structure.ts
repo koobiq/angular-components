@@ -155,6 +155,7 @@ export enum DocsStructureTokensTab {
     Shadows = 'shadows',
     BorderRadius = 'border-radius',
     Sizes = 'sizes',
+    Motion = 'motion',
     Palette = 'palette',
     Semantic = 'semantic'
 }
@@ -291,7 +292,8 @@ const structure: DocsStructure = makeStructure({
                     },
                     svgPreview: 'tokens',
                     hasApi: false,
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2026-12-28')
                 },
                 {
                     id: DocsStructureItemId.Icons,
@@ -537,7 +539,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'core',
                     hasApi: true,
                     apiId: 'core',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2026-12-11')
                 },
                 {
                     id: DocsStructureItemId.Datepicker,

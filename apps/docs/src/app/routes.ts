@@ -104,6 +104,14 @@ export const DOCS_ROUTES: Routes = [
                     { path: DocsStructureTokensTab.Shadows, loadComponent: loadTokensOverview, pathMatch: 'full' },
                     { path: DocsStructureTokensTab.BorderRadius, loadComponent: loadTokensOverview, pathMatch: 'full' },
                     { path: DocsStructureTokensTab.Sizes, loadComponent: loadTokensOverview, pathMatch: 'full' },
+                    {
+                        path: DocsStructureTokensTab.Motion,
+                        loadComponent: () =>
+                            import('./components/design-tokens-viewers/motion-overview').then(
+                                (m) => m.DocsMotionOverview
+                            ),
+                        pathMatch: 'full'
+                    },
                     { path: DocsStructureTokensTab.Semantic, loadComponent: loadTokensOverview, pathMatch: 'full' },
                     { path: DocsStructureTokensTab.Palette, loadComponent: loadTokensOverview, pathMatch: 'full' },
                     { path: '**', redirectTo: DocsStructureTokensTab.Colors }

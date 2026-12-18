@@ -3,6 +3,7 @@ import {
     ConfigurableFocusTrapFactory,
     FOCUS_TRAP_INERT_STRATEGY,
     FocusMonitor,
+    type FocusOrigin,
     FocusTrapFactory
 } from '@angular/cdk/a11y';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
@@ -41,12 +42,14 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { merge, NEVER } from 'rxjs';
+import { merge, NEVER, take } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     applyPopupMargins,
     EmptyFocusTrapStrategy,
+    ESCAPE,
     KBQ_OVERLAY_LAYERS,
+    kbqAnimationsDisabled,
     type KbqCaretRect,
     KbqComponentColors,
     kbqCreateCaretOrigin,
@@ -67,6 +70,7 @@ import {
     PopUpPlacements,
     PopUpSizes,
     PopUpTriggers,
+    PopUpVisibility,
     POSITION_TO_CSS_MAP
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -135,6 +139,11 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     readonly overflowContainer = viewChild(KbqOverflowShadowContainer);
     private readonly scrollbarViewport = viewChild(KbqScrollbarViewport);
 
+    private dismissedWithEscape = false;
+
+    /** @docs-private */
+    protected override readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
+
     /** Debounce shared by the mutation observer and the scroll-shadow container (both expose `debounce`). */
     protected readonly contentObserverDebounce = contentObserverDebounce;
     override prefix = 'kbq-popover';
@@ -181,6 +190,8 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     }
 
     ngAfterViewInit() {
+        let reopening = false;
+
         this.visibleChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((state) => {
             if (this.offset !== null && state && this.elementRef) {
                 applyPopupMargins(
@@ -196,19 +207,27 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
             if (state) {
                 this.detectChanges();
                 this.updateArrowPosition();
+
+                if (reopening && this.trigger?.capturesFocusOnOpen) {
+                    this.cdkTrapFocus().focusTrap.focusInitialElement();
+                }
+
+                reopening = false;
             }
 
             // Every closing path ends here, and the panel is still in the DOM at this point, so this is the
             // one place where focus can be handed back to the trigger instead of falling to `<body>`.
             if (!state) {
-                this.trigger?.restoreFocus();
+                this.trigger?.restoreFocus(this.dismissedWithEscape ? 'keyboard' : 'program');
+                this.dismissedWithEscape = false;
+                reopening = true;
             }
         });
 
         // A hover- or focus-triggered popover is dismissed by the pointer leaving it, so capturing the
         // keyboard would strand focus on `<body>` when it auto-hides.
         if (this.trigger?.capturesFocusOnOpen ?? true) {
-            this.cdkTrapFocus().focusTrap.focusFirstTabbableElement();
+            this.cdkTrapFocus().focusTrap.focusInitialElement();
         }
     }
 
@@ -226,6 +245,14 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
 
         // Spent, so that a container closing on Escape, such as a modal around an overlay layer, stays open.
         event?.preventDefault();
+        this.dismissedWithEscape = !!event;
+
+        if (this.trigger) {
+            this.trigger.suppressMotion();
+        } else {
+            this.classMap = { ...this.classMap, 'kbq-popover_motion-disabled': true };
+        }
+
         this.requestClose();
     }
 
@@ -556,6 +583,9 @@ export class KbqPopoverTrigger
      * pointer and focus listeners reach with the name they have just written.
      */
     private deliberateOpen = true;
+    private motionDisabled = false;
+    private handlingEscapeKeydown = false;
+    private overlayInvalidationPending = false;
 
     /** Input (`kbqPopoverDefaultPaddings`) — sets {@link defaultPaddings}. */
     set popoverDefaultPaddings(value: boolean) {
@@ -1023,10 +1053,20 @@ export class KbqPopoverTrigger
 
     /** @docs-private */
     override show(delay: number = this.enterDelay): void {
+        if (this.disabled) return;
+
+        if (this.overlayInvalidationPending && untracked(() => this.instance?.visibility === PopUpVisibility.Hidden)) {
+            this.detach();
+        }
+
         const event = this.mouseEvent;
         const pointerEvent =
             this.relativeToPointer && this.triggerName === PopUpTriggers.Click && event?.detail ? event : null;
+        const keyboardInitiated =
+            this.triggerName === PopUpTriggers.Keydown ||
+            (this.triggerName === PopUpTriggers.Click && event?.detail === 0);
         const wasAttached = !!this.instance;
+        const wasHiding = untracked(() => this.instance?.visibility === PopUpVisibility.Hidden);
 
         this.mouseEvent = undefined;
 
@@ -1034,15 +1074,12 @@ export class KbqPopoverTrigger
             const { left, top } = this.getNativeElement().getBoundingClientRect();
 
             this.pointerOffset = { x: pointerEvent.clientX - left, y: pointerEvent.clientY - top };
-
-            // The click that opens a closed popover is dropped by CDK's outside-click dispatcher
-            // (the overlay is not attached yet), so only the re-click that repositions an
-            // already-open popover reaches closingActions and needs the mark.
-            if (wasAttached) {
-                kbqMarkEventPreventHide(pointerEvent);
-            }
         } else if (!wasAttached) {
             this.pointerOffset = null;
+        }
+
+        if (event && this.triggerName === PopUpTriggers.Click && (wasHiding || (pointerEvent && wasAttached))) {
+            kbqMarkEventPreventHide(event);
         }
 
         if (pointerEvent || !wasAttached) {
@@ -1050,17 +1087,49 @@ export class KbqPopoverTrigger
         }
 
         this.deliberateOpen = !passiveOpenEvents.includes(this.triggerName);
+        this.motionDisabled = keyboardInitiated;
 
         super.show(delay);
 
+        if ((wasHiding && this.triggerName !== 'mouseenter') || (pointerEvent && wasAttached)) {
+            this.ngZone.run(() => this.instance?.show(delay));
+        }
+
         if (pointerEvent && wasAttached) {
-            this.ngZone.run(() => this.instance.show(delay));
             this.updatePosition();
             this.strategy?.withLockedPosition(false);
             this.overlayRef?.updatePosition();
             this.strategy?.withLockedPosition(true);
             this.instance?.updateArrowPosition();
         }
+
+        this.updateMotionDisabledClass();
+
+        if (keyboardInitiated) this.triggerName = PopUpTriggers.Program;
+    }
+
+    /** @docs-private */
+    suppressMotion(): void {
+        this.motionDisabled = true;
+        this.updateMotionDisabledClass();
+    }
+
+    /** @docs-private */
+    override keydownHandler(event: KeyboardEvent): void {
+        this.handlingEscapeKeydown = event.keyCode === ESCAPE && !event.defaultPrevented;
+
+        try {
+            super.keydownHandler(event);
+        } finally {
+            this.handlingEscapeKeydown = false;
+        }
+    }
+
+    /** @docs-private */
+    override hide(delay: number = this.leaveDelay): void {
+        if (this.handlingEscapeKeydown) this.suppressMotion();
+
+        super.hide(delay);
     }
 
     /** Current click point in viewport coordinates, or `null` when the host or an explicit origin is used. @docs-private */
@@ -1164,6 +1233,20 @@ export class KbqPopoverTrigger
         }
 
         this.instance.updateClassMap(POSITION_TO_CSS_MAP[newPlacement], this.customClass, this.size);
+        this.updateMotionDisabledClass();
+    }
+
+    private updateMotionDisabledClass(): void {
+        const instance = this.instance;
+
+        if (!instance) return;
+
+        const classes = untracked(() => instance.classMap);
+        const motionDisabledClass = 'kbq-popover_motion-disabled';
+
+        if (!!classes[motionDisabledClass] !== this.motionDisabled) {
+            instance.classMap = { ...classes, [motionDisabledClass]: this.motionDisabled };
+        }
     }
 
     /** @docs-private */
@@ -1194,13 +1277,12 @@ export class KbqPopoverTrigger
     /**
      * Returns focus to the trigger when the popover is closed while focus is still inside its panel.
      *
-     * Goes through `FocusMonitor` rather than a native `focus()` call: the kbq focus ring is only rendered
-     * for a monitored origin, and a `program` origin keeps a tooltip on the same element from re-opening.
+     * The focus origin lets the trigger display the keyboard focus indicator after Escape.
      */
-    restoreFocus(): void {
+    restoreFocus(origin: FocusOrigin = 'program'): void {
         if (!this.overlayRef?.overlayElement?.contains(this.document.activeElement)) return;
 
-        this.focusMonitor.focusVia(this.getNativeElement(), 'program');
+        this.focusMonitor.focusVia(this.getNativeElement(), origin);
     }
 
     /**
@@ -1237,13 +1319,29 @@ export class KbqPopoverTrigger
 
     /**
      * Drops a closed overlay so the next `show()` rebuilds it. The backdrop and its class are baked into the
-     * overlay when it is created, and CDK does not re-render them from the config afterwards.
+     * overlay when it is created, and CDK does not re-render them from the config afterwards. Input changes
+     * during the exit animation must wait until the still-attached panel has detached.
      */
     private invalidateOverlay(): void {
-        if (!this.overlayRef || this.overlayRef.hasAttached()) return;
+        const overlayRef = this.overlayRef;
 
-        this.overlayRef.dispose();
+        if (!overlayRef || this.overlayInvalidationPending) return;
+
+        if (overlayRef.hasAttached()) {
+            this.overlayInvalidationPending = true;
+            overlayRef
+                .detachments()
+                .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+                .subscribe(() => {
+                    this.overlayInvalidationPending = false;
+                    this.invalidateOverlay();
+                });
+
+            return;
+        }
+
         this.overlayRef = null;
+        overlayRef.dispose();
     }
 
     /** Closes the popover once it has scrolled out of its nearest scrollable ancestor. */

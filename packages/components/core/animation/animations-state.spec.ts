@@ -1,6 +1,12 @@
-import { ApplicationRef, Injector, MAX_ANIMATION_TIMEOUT, PLATFORM_ID } from '@angular/core';
+import { ANIMATION_MODULE_TYPE, ApplicationRef, Injector, MAX_ANIMATION_TIMEOUT, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { kbqAfterAnimations, kbqAnimationsSettled } from './animations-state';
+import { KBQ_WINDOW } from '../tokens/window';
+import {
+    KBQ_ANIMATIONS_CONFIG,
+    kbqAfterAnimations,
+    kbqAnimationsDisabled,
+    kbqAnimationsSettled
+} from './animations-state';
 
 /** An element running one paused animation: a finite end, but `finished` never settles. */
 const elementWithPausedAnimation = (): HTMLElement => {
@@ -93,5 +99,27 @@ describe('kbqAfterAnimations', () => {
 
         await Promise.resolve();
         expect(callback).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('kbqAnimationsDisabled', () => {
+    it.each([
+        { configured: false, noop: false, reduced: false, disabled: false, withoutReduced: false },
+        { configured: false, noop: false, reduced: true, disabled: true, withoutReduced: false },
+        { configured: true, noop: false, reduced: true, disabled: true, withoutReduced: true },
+        { configured: false, noop: true, reduced: true, disabled: true, withoutReduced: true }
+    ])('respects explicit disablement when reduced motion is handled by CSS: %j', (test) => {
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: KBQ_ANIMATIONS_CONFIG, useValue: { animationsDisabled: test.configured } },
+                { provide: ANIMATION_MODULE_TYPE, useValue: test.noop ? 'NoopAnimations' : 'BrowserAnimations' },
+                { provide: KBQ_WINDOW, useValue: { matchMedia: () => ({ matches: test.reduced }) } }
+            ]
+        });
+
+        expect(TestBed.runInInjectionContext(() => kbqAnimationsDisabled())).toBe(test.disabled);
+        expect(TestBed.runInInjectionContext(() => kbqAnimationsDisabled({ includeReducedMotion: false }))).toBe(
+            test.withoutReduced
+        );
     });
 });

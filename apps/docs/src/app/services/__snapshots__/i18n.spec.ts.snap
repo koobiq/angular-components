@@ -250,6 +250,10 @@ exports[`DOCS_TRANSLATIONS > matches the exact strings previously inlined across
     "en": "Colors",
     "ru": "Цвета",
   },
+  "tokensTabMotion": {
+    "en": "Motion",
+    "ru": "Анимации",
+  },
   "tokensTabPalette": {
     "en": "Engineer palette",
     "ru": "Инженерная палитра",

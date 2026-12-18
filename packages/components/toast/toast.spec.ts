@@ -22,6 +22,7 @@ import {
     InjectionToken,
     Injector,
     NgZone,
+    PLATFORM_ID,
     type TemplateRef,
     type ValueProvider,
     viewChild
@@ -868,6 +869,34 @@ describe('KbqToastService', () => {
             overlayRef.dispose();
         });
 
+        it('resumes an exit transition that the move cancelled without restarting', () => {
+            const toast = showRendered();
+            const overlayRef = openOverlay();
+            const host = toastHost();
+            const transition = {
+                transitionProperty: 'opacity',
+                effect: { target: hostOf(toast) },
+                currentTime: 70,
+                playState: 'running',
+                play: vi.fn()
+            };
+
+            host.getAnimations = () => {
+                if (host.nextSibling) return [transition as unknown as CSSTransition];
+
+                transition.currentTime = 0;
+                transition.playState = 'idle';
+
+                return [];
+            };
+
+            showRendered();
+
+            expect(transition.play).toHaveBeenCalledTimes(1);
+            expect(transition.currentTime).toBe(70);
+            overlayRef.dispose();
+        });
+
         it('removes a leaving toast once the exit animation a move of the stack started over has ended', async () => {
             const toast = showRendered();
             const element = hostOf(toast);
@@ -1182,6 +1211,41 @@ describe('KbqToastService configuration', () => {
         expect(first.useValue.indent).not.toBe(second.useValue.indent);
         expect(first.useValue.indent).not.toBe(defaultToastConfig.indent);
         expect(first.useValue.indent).toEqual(defaultToastConfig.indent);
+    });
+});
+
+describe('KbqToastComponent on the server', () => {
+    it('finishes leaving without reading geometry or writing styles', () => {
+        TestBed.configureTestingModule({
+            imports: [KbqToastComponent],
+            providers: [
+                { provide: PLATFORM_ID, useValue: 'server' },
+                { provide: KbqToastData, useValue: createToastData() },
+                {
+                    provide: KBQ_TOAST_STACK,
+                    useValue: { read: new Subject(), setHovered: vi.fn(), setFocused: vi.fn() }
+                }
+            ]
+        });
+
+        const fixture = TestBed.createComponent(KbqToastComponent);
+
+        fixture.detectChanges();
+
+        const element = fixture.nativeElement as HTMLElement;
+        const height = vi.spyOn(element, 'offsetHeight', 'get');
+        const rect = vi.spyOn(element, 'getBoundingClientRect');
+        const writeStyle = vi.spyOn(element.style, 'setProperty');
+        const done = vi.fn();
+
+        fixture.componentInstance.leave(done);
+        fixture.detectChanges();
+
+        expect(height).not.toHaveBeenCalled();
+        expect(rect).not.toHaveBeenCalled();
+        expect(writeStyle).not.toHaveBeenCalled();
+        expect(element.style.getPropertyValue('--kbq-toast-leaving-height')).toBe('');
+        expect(done).toHaveBeenCalledTimes(1);
     });
 });
 

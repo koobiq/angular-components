@@ -48,3 +48,7 @@
     --kbq-navbar-item-states-disabled-content-icon-left: var(--kbq-states-icon-disabled);
     --kbq-navbar-item-states-disabled-content-icon-right: var(--kbq-states-icon-disabled);
 }
+
+.kbq-vertical-navbar {
+    --kbq-navbar-delay-content-reveal: var(--kbq-duration-xs);
+}

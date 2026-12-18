@@ -28,6 +28,7 @@ import {
     ActiveDescendantKeyManager,
     KBQ_OPTION_PARENT_COMPONENT,
     KBQ_PANEL_DEFAULT_MIN_WIDTH,
+    kbqAnimationsDisabled,
     kbqInjectNativeElement,
     KbqOptgroup,
     KbqOption,
@@ -177,6 +178,7 @@ export class KbqAutocomplete implements AfterContentChecked, AfterContentInit, K
     private readonly optionsQuery = contentChildren(KbqOption, { descendants: true });
     readonly optionGroups = contentChildren(KbqOptgroup);
 
+    private readonly animationsDisabled = kbqAnimationsDisabled();
     private readonly optionsList = kbqQueryListFrom(this.optionsQuery);
 
     /** Whether the trigger's form field currently holds keyboard focus. */
@@ -227,6 +229,7 @@ export class KbqAutocomplete implements AfterContentChecked, AfterContentInit, K
 
     /** @docs-private */
     protected readonly classList = computed<Record<string, boolean>>(() => ({
+        'kbq-animations-disabled': this.animationsDisabled,
         ...Object.fromEntries(
             this.hostClass()
                 .split(' ')

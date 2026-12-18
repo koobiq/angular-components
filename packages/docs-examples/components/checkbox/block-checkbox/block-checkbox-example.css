@@ -15,7 +15,7 @@
 
     cursor: pointer;
 
-    transition: border-color 150ms ease-in-out;
+    transition: border-color var(--kbq-duration-s) var(--kbq-easing-normal);
 }
 
 .example-block-checkbox__input {

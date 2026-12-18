@@ -1,7 +1,7 @@
 <ng-content select="[kbq-icon]:not([kbqNavbarItemSuffix]), [kbqNavbarItemContent]" />
 
 @if (title() || inMorePanel()) {
-    <div class="kbq-navbar-item__container">
+    <div class="kbq-navbar-item__container" [class.kbq-animations-disabled]="animationsDisabled">
         <div class="kbq-navbar-item__title" [class.kbq-animations-disabled]="animationsDisabled">
             <ng-content select="kbq-navbar-title, [kbq-navbar-title]" />
             @if (!title() && morePanelText; as panelText) {

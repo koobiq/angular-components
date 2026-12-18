@@ -72,6 +72,8 @@ const config: Config = {
             }
         ],
         'selector-pseudo-element-no-unknown': [true, { ignorePseudoElements: ['ng-deep'] }],
+        // CSS Overflow Level 5 scroll marker state is not in Stylelint's selector list yet.
+        'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['target-current'] }],
         // The packages add their prefixes below
         'selector-class-pattern': makeSelectorClassPatternOptions(),
         'keyframes-name-pattern': makeKeyframesNamePattern(),

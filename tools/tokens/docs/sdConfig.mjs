@@ -1,3 +1,4 @@
+import { isPrivate } from '@koobiq/tokens-builder/filters/private.js';
 import { BASE_PATH, OUTPUT_PATH } from './config.mjs';
 
 const isDeprecated = (token) => Boolean(token.$deprecated ?? token.deprecated);
@@ -7,7 +8,7 @@ export default {
     // Typography presets are DTCG composites; the docs data lists one variable per sub-property,
     // so they are expanded back into a token each. md-typography references those sub-properties,
     // which is why the expansion has to happen before Style Dictionary resolves references.
-    preprocessors: ['kbq/expand-typography'],
+    preprocessors: ['kbq/expand-typography', 'kbq/private'],
     platforms: {
         css: {
             buildPath: OUTPUT_PATH,
@@ -54,7 +55,10 @@ export default {
                     destination: 'shadows.ts',
                     format: 'docs/shadows-ts'
                 }
-            ]
+            ].map((file) => ({
+                ...file,
+                filter: (token) => !isPrivate(token) && file.filter(token)
+            }))
         }
     }
 };

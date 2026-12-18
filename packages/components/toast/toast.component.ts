@@ -1,4 +1,5 @@
 import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
+import { Platform } from '@angular/cdk/platform';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
@@ -81,6 +82,7 @@ const assertiveStyles: string[] = [KbqToastStyle.Warning, KbqToastStyle.Error];
 export class KbqToastComponent implements OnInit, OnDestroy {
     readonly data = inject(KbqToastData);
     private readonly stack = inject(KBQ_TOAST_STACK);
+    private readonly platform = inject(Platform);
     private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly focusMonitor = inject(FocusMonitor);
     private readonly injector = inject(Injector);
@@ -92,7 +94,7 @@ export class KbqToastComponent implements OnInit, OnDestroy {
     private readonly _focused = signal(false);
 
     /** Whether the toast appears and leaves without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 
     /** Height the exit animation collapses from, set once the toast leaves. */
     protected readonly leavingHeight = signal<number | null>(null);
@@ -162,11 +164,21 @@ export class KbqToastComponent implements OnInit, OnDestroy {
      * @docs-private
      */
     leave(done: () => void): void {
+        if (!this.platform.isBrowser) {
+            done();
+
+            return;
+        }
+
         const element = this.elementRef.nativeElement;
         const destroyRef = this.injector.get(DestroyRef);
 
-        // `auto` does not animate, so the collapse starts from the measured height.
-        this.leavingHeight.set(element.offsetHeight);
+        const height = element.offsetHeight;
+
+        element.style.setProperty('--kbq-toast-leaving-height', `${height}px`);
+
+        void element.offsetHeight;
+        this.leavingHeight.set(height);
 
         // Raising the stack without `moveBefore()` takes it out of the DOM, which cancels the exit animation and
         // starts it over: the one that runs then is waited for as well.

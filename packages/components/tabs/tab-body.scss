@@ -1,7 +1,5 @@
 @use '../core/styles/common/animation';
 
-$easing: cubic-bezier(0.35, 0, 0.25, 1);
-
 .kbq-tab-body__content {
     @include animation.kbq-animations-off();
 
@@ -10,7 +8,7 @@ $easing: cubic-bezier(0.35, 0, 0.25, 1);
 
     // `none` rather than a zero translation, which some browsers render blurred.
     transform: none;
-    transition: transform var(--kbq-tab-body-animation-duration) $easing;
+    transition: transform var(--kbq-tab-body-animation-duration) var(--kbq-easing-normal);
 
     .kbq-tab-group_dynamic-height & {
         overflow: hidden;
@@ -28,11 +26,11 @@ $easing: cubic-bezier(0.35, 0, 0.25, 1);
     }
 
     &.kbq-tab-body__content_left-origin-center {
-        animation: kbq-tab-body-from-left var(--kbq-tab-body-animation-duration) $easing;
+        animation: kbq-tab-body-from-left var(--kbq-tab-body-animation-duration) var(--kbq-easing-enter);
     }
 
     &.kbq-tab-body__content_right-origin-center {
-        animation: kbq-tab-body-from-right var(--kbq-tab-body-animation-duration) $easing;
+        animation: kbq-tab-body-from-right var(--kbq-tab-body-animation-duration) var(--kbq-easing-enter);
     }
 
     &.kbq-tab-body__content_left,

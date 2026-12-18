@@ -26,11 +26,14 @@ export const KBQ_ANIMATIONS_CONFIG = new InjectionToken<KbqAnimationsConfig>('KB
 /**
  * Whether Koobiq components render state changes without motion: turned off by `KBQ_ANIMATIONS_CONFIG`,
  * by `provideNoopAnimations()`, or by the user's `prefers-reduced-motion` setting. Reads the setting once,
- * so a component calls it in its injection context.
+ * so a component calls it in its injection context. Set `includeReducedMotion` to `false` when CSS
+ * handles reduced motion separately, for example to keep an opacity transition without movement.
  *
  * @docs-private
  */
-export function kbqAnimationsDisabled(): boolean {
+export function kbqAnimationsDisabled({
+    includeReducedMotion = true
+}: { includeReducedMotion?: boolean } = {}): boolean {
     if (
         inject(KBQ_ANIMATIONS_CONFIG, { optional: true })?.animationsDisabled ||
         inject(ANIMATION_MODULE_TYPE, { optional: true }) === 'NoopAnimations'
@@ -38,7 +41,9 @@ export function kbqAnimationsDisabled(): boolean {
         return true;
     }
 
-    return inject(KBQ_WINDOW).matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    return (
+        includeReducedMotion && (inject(KBQ_WINDOW).matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+    );
 }
 
 /**

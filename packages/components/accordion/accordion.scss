@@ -54,17 +54,39 @@
     }
 
     &[data-state='open'] {
-        @include animation.kbq-animations-off();
+        @include animation.kbq-animations-off(false);
 
         height: var(--kbq-accordion-content-height, auto);
-        transition: height 300ms ease-out;
+        opacity: 1;
+        transition:
+            height var(--kbq-duration-l) var(--kbq-easing-enter),
+            opacity var(--kbq-duration-l) var(--kbq-easing-enter);
     }
 
     &[data-state='closed'] {
-        @include animation.kbq-animations-off();
+        @include animation.kbq-animations-off(false);
 
         height: 0;
-        transition: height 300ms ease-out;
+        opacity: 0;
+        transition:
+            height var(--kbq-duration-s) var(--kbq-easing-exit),
+            opacity var(--kbq-duration-s) var(--kbq-easing-exit);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:not(.kbq-animations-disabled) {
+            &[data-state='open'] {
+                transition:
+                    height 1ms linear,
+                    opacity var(--kbq-duration-xs) var(--kbq-easing-enter);
+            }
+
+            &[data-state='closed'] {
+                transition:
+                    height 1ms linear var(--kbq-duration-xs),
+                    opacity var(--kbq-duration-xs) var(--kbq-easing-exit);
+            }
+        }
     }
 }
 

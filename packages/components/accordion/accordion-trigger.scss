@@ -11,7 +11,7 @@
         align-self: flex-start;
         box-sizing: initial;
         padding: var(--kbq-size-xxs);
-        transition: transform 300ms ease-out;
+        transition: transform var(--kbq-duration-s) var(--kbq-easing-normal);
     }
 
     & .kbq-accordion-trigger__badge,

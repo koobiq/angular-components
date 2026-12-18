@@ -6,7 +6,22 @@
     padding-left: var(--kbq-size-xl);
 
     & .kbq-navbar-item__container {
+        @include animation.kbq-animations-off();
+
         gap: var(--kbq-size-m);
+
+        max-width: 0;
+        overflow: hidden;
+
+        opacity: 0;
+        visibility: hidden;
+
+        transform: translateX(-8px);
+        transition:
+            max-width var(--kbq-duration-l) var(--kbq-easing-normal),
+            opacity var(--kbq-duration-l) var(--kbq-easing-exit),
+            transform var(--kbq-duration-l) var(--kbq-easing-exit),
+            visibility 0s linear var(--kbq-duration-xl);
     }
 
     // Pinned to the right edge, in the column of the dropdown chevron.
@@ -47,6 +62,18 @@
         gap: var(--kbq-size-m);
         align-items: center;
 
+        & .kbq-navbar-item__container {
+            max-width: calc(var(--kbq-navbar-vertical-size-expanded-width) - var(--kbq-size-6xl));
+
+            opacity: 1;
+            visibility: visible;
+
+            transform: translateX(0);
+            transition-timing-function:
+                var(--kbq-easing-normal), var(--kbq-easing-enter), var(--kbq-easing-enter), linear;
+            transition-delay: 0ms, var(--kbq-navbar-delay-content-reveal), var(--kbq-navbar-delay-content-reveal), 0ms;
+        }
+
         // The shared `.kbq-navbar-item .kbq-badge` rule takes the badge out of flow for the icon-corner
         // overlay used when collapsed; expanded, a badge that is a direct child stays a normal flex child
         // laid out after the title. Nested badges (inside a custom trigger) keep their own positioning.
@@ -75,8 +102,8 @@
             margin-left: calc(-1 * var(--kbq-size-s));
             opacity: 0;
             transition:
-                opacity 150ms ease-out,
-                margin-left 150ms ease-out;
+                opacity var(--kbq-duration-s) var(--kbq-easing-normal),
+                margin-left var(--kbq-duration-s) var(--kbq-easing-normal);
         }
 
         &.kbq-navbar-bento:hover,
@@ -132,10 +159,6 @@
         & .kbq-badge {
             top: calc(-1 * var(--kbq-size-3xs));
             right: var(--kbq-size-xs);
-        }
-
-        & .kbq-navbar-item__container {
-            display: none;
         }
     }
 

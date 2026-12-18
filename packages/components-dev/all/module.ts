@@ -1,13 +1,26 @@
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { isActive, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { KbqHighlightModule } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
-import { DevLocaleSelector } from '../locale-selector';
+import { KbqList, KbqListItem } from '@koobiq/components/list';
+import { KbqScrollbar } from '@koobiq/components/scrollbar';
+import { docsGetItems, DocsStructureItemId } from '../../../apps/docs/src/app/structure';
 import { DevThemeToggle } from '../theme-toggle';
 import { devAppNames } from './routes';
+
+const docsNames = new Map<string, string>(docsGetItems().map(({ id, name }) => [id, name.en]));
+const devAppEntries = devAppNames.map((path) => ({
+    path,
+    label:
+        docsNames.get(path === 'flex-layout' ? DocsStructureItemId.LayoutFlex : path) ??
+        path
+            .split('-')
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ')
+}));
 
 /**
  * Navigation shell over the sibling dev apps: every one of them is a lazy route, so this catalogue
@@ -28,18 +41,26 @@ import { devAppNames } from './routes';
         KbqInputModule,
         KbqIconModule,
         KbqHighlightModule,
-        DevThemeToggle,
-        DevLocaleSelector
+        KbqList,
+        KbqListItem,
+        KbqScrollbar,
+        DevThemeToggle
     ],
     templateUrl: './template.html',
     styleUrl: './styles.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevAllApp {
+    protected readonly isMotionPage = isActive('/motion', inject(Router), { paths: 'exact' });
     protected readonly searchQuery = signal<string | null>('');
-    protected readonly filteredAppNames = computed(() => {
-        const query = this.searchQuery()?.trim().toLowerCase() ?? '';
+    protected readonly normalizedSearchQuery = computed(() => (this.searchQuery()?.trim() ?? '').replaceAll('-', ' '));
+    protected readonly filteredApps = computed(() => {
+        const query = this.normalizedSearchQuery().toLowerCase();
 
-        return query ? devAppNames.filter((name) => name.includes(query)) : devAppNames;
+        return query
+            ? devAppEntries.filter(
+                  ({ path, label }) => label.toLowerCase().includes(query) || path.replaceAll('-', ' ').includes(query)
+              )
+            : devAppEntries;
     });
 }

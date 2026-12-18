@@ -69,6 +69,7 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
         '[attr.aria-label]': 'sidepanelConfig.ariaLabel ?? null',
         '[attr.aria-labelledby]': 'ariaLabelledBy',
         '[class.kbq-animations-disabled]': 'animationsDisabled',
+        '[class.kbq-sidepanel-container_exiting]': 'isExiting()',
         '[style.transform]': 'stateTransform()',
         '[style.opacity]': 'stateOpacity()',
         '[class.kbq-sidepanel_width-managed]': 'widthManaged()',
@@ -130,7 +131,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private pendingWidth: number | undefined;
 
     /** Whether the sidepanel moves without motion. */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 
     /** ID for the container DOM element, assigned by the `KbqSidepanelRef` created along with the container. */
     id = '';
@@ -228,6 +229,9 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private readonly viewportResize: Subscription = fromEvent(this.window, 'resize').subscribe(() =>
         this.onWindowResize()
     );
+
+    /** @docs-private */
+    protected readonly isExiting = computed(() => this.animationState() === KbqSidepanelAnimationState.Hidden);
 
     /** Whether the panel exposes the clickable indent strip of the sidepanel stacked underneath it. */
     get withIndent(): boolean {

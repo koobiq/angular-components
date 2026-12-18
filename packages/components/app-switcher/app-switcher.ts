@@ -272,6 +272,8 @@ export function kbqAppSwitcherProvider(): Provider[] {
     encapsulation: ViewEncapsulation.None,
     host: {
         class: 'kbq-app-switcher',
+        '[class]': 'classMap',
+        '[class.kbq-animations-disabled]': 'animationsDisabled',
         '(keydown)': 'keydownHandler($event)',
         '(focusin)': 'focusinHandler($event)',
         '(focusout)': 'focusoutHandler($event)'

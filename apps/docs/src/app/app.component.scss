@@ -54,7 +54,7 @@
         width: 100%;
         height: calc(100% - 64px);
 
-        transition: right 300ms ease-out;
+        transition: right var(--kbq-duration-xl) var(--kbq-easing-enter);
     }
 
     // Hidden once it has slid out, so that nothing in it stays focusable.
@@ -62,8 +62,8 @@
         right: -100%;
         visibility: hidden;
         transition:
-            right 300ms ease-out,
-            visibility 0s 300ms;
+            right var(--kbq-duration-xl) var(--kbq-easing-exit),
+            visibility 0s var(--kbq-duration-xl);
     }
 
     .docs-overlay {
@@ -71,14 +71,14 @@
         opacity: 0;
         visibility: hidden;
         transition:
-            opacity 300ms ease-out,
-            visibility 0s 300ms;
+            opacity var(--kbq-duration-xl) var(--kbq-easing-exit),
+            visibility 0s var(--kbq-duration-xl);
     }
 
     .docs-overlay.docs-overlay_visible {
         opacity: 1;
         visibility: visible;
-        transition: opacity 300ms ease-out;
+        transition: opacity var(--kbq-duration-xl) var(--kbq-easing-enter);
     }
 }
 

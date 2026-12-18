@@ -130,6 +130,13 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
     private destroyed?: boolean;
 
     /**
+     * Whether the actions panel moves without motion.
+     *
+     * @docs-private
+     */
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
+
+    /**
      * The state of the actions panel animations.
      *
      * @docs-private
@@ -142,13 +149,6 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
      * @docs-private
      */
     readonly animationDone = new Subject<'visible' | 'hidden'>();
-
-    /**
-     * Whether the actions panel moves without motion.
-     *
-     * @docs-private
-     */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
 
     override ngOnDestroy() {
         super.ngOnDestroy();

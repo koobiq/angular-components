@@ -2,7 +2,7 @@ import { Directionality } from '@angular/cdk/bidi';
 import { ChangeDetectionStrategy, Component, EventEmitter } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqOptionModule } from '@koobiq/components/core';
+import { KBQ_ANIMATIONS_CONFIG, KbqOptionModule } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -126,6 +126,16 @@ import { KbqDropdownModule } from './dropdown.module';
     }
 })
 export class E2eDropdownStates {}
+
+@Component({
+    selector: 'e2e-dropdown-motion',
+    imports: [E2eDropdownStates],
+    template: '<e2e-dropdown-states />',
+    providers: [{ provide: KBQ_ANIMATIONS_CONFIG, useValue: { animationsDisabled: false } }],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-testid': 'e2eDropdownMotion' }
+})
+export class E2eDropdownMotion {}
 
 @Component({
     selector: 'e2e-dropdown-nested-ltr',

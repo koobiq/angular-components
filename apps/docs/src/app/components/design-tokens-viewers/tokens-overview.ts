@@ -29,8 +29,8 @@ import { docsData as sematic } from './data/semantic';
 import { docsData as shadows } from './data/shadows';
 import { docsData as sizes } from './data/sizes';
 
-// Typography has a page of its own.
-type DocsTokensTab = Exclude<DocsStructureTokensTab, DocsStructureTokensTab.Typography>;
+// Typography and motion have pages of their own.
+type DocsTokensTab = Exclude<DocsStructureTokensTab, DocsStructureTokensTab.Typography | DocsStructureTokensTab.Motion>;
 
 interface DocsTokensSectionInfo {
     type: string;

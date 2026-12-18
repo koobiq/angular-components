@@ -30,6 +30,7 @@ export const DOCS_TRANSLATIONS = {
     tokensTabShadows: { ru: 'Тени', en: 'Shadows' },
     tokensTabBorderRadius: { ru: 'Скругления', en: 'Border radius' },
     tokensTabSizes: { ru: 'Размеры', en: 'Sizes' },
+    tokensTabMotion: { ru: 'Анимации', en: 'Motion' },
     tokensTabPalette: { ru: 'Инженерная палитра', en: 'Engineer palette' },
     tokensTabSemantic: { ru: 'Семантическая палитра', en: 'Semantic palette' },
 

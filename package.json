@@ -72,7 +72,7 @@
         "@cspell/dict-ru_ru": "^2.3.4",
         "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
         "@eslint/js": "^10.0.1",
-        "@koobiq/design-tokens": "^4.1.0",
+        "@koobiq/design-tokens": "^4.3.0",
         "@koobiq/luxon-date-adapter": "^3.7.0",
         "@koobiq/moment-date-adapter": "^3.7.0",
         "@messageformat/core": "^3.4.0",

@@ -395,6 +395,9 @@ export class KbqContentPanelContainer implements OnInit {
      */
     private readonly resized = new Subject<void>();
 
+    /** @docs-private */
+    protected readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
+
     /**
      * Whether the content panel is opened.
      */
@@ -416,9 +419,6 @@ export class KbqContentPanelContainer implements OnInit {
      * @docs-private
      */
     protected readonly contentAnimating = signal(false);
-
-    /** @docs-private */
-    protected readonly animationsDisabled = kbqAnimationsDisabled();
 
     /**
      * Whether state is currently persisted for this panel — restored on init, or written since.

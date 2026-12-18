@@ -21,8 +21,10 @@ export default (StyleDictionary) => {
 
             // Sort by font-size
             filtered.sort((a, b) => {
-                const aFontSize = parseInt(tokenValue(a));
-                const bFontSize = parseInt(tokenValue(b));
+                const aValue = tokenValue(a);
+                const bValue = tokenValue(b);
+                const aFontSize = typeof aValue === 'object' ? aValue.value : parseFloat(aValue);
+                const bFontSize = typeof bValue === 'object' ? bValue.value : parseFloat(bValue);
 
                 if (aFontSize < bFontSize) return 1;
                 if (aFontSize > bFontSize) return -1;

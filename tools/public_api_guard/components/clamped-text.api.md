@@ -13,8 +13,10 @@ import { KbqDeepPartial } from '@koobiq/components/core';
 import { KbqFlexWrap } from '@koobiq/components/core';
 import { KbqOrientation } from '@koobiq/components/core';
 import * as _koobiq_components_core from '@koobiq/components/core';
+import { OnChanges } from '@angular/core';
 import { Provider } from '@angular/core';
 import { Signal } from '@angular/core';
+import { SimpleChanges } from '@angular/core';
 
 // @public
 export const KBQ_CLAMPED_TEXT_LOCALE_CONFIGURATION: InjectionToken<KbqClampedTextLocaleConfiguration>;
@@ -29,7 +31,7 @@ export interface KbqClamped {
 }
 
 // @public
-export class KbqClampedList<T> implements KbqClamped, AfterViewInit {
+export class KbqClampedList<T> implements KbqClamped, AfterViewInit, OnChanges {
     readonly collapsedVisibleCount: _angular_core.InputSignalWithTransform<number, unknown>;
     readonly contentId: string;
     readonly duration: _angular_core.InputSignalWithTransform<number, string | number | null | undefined>;
@@ -41,6 +43,7 @@ export class KbqClampedList<T> implements KbqClamped, AfterViewInit {
     readonly localeConfiguration: _angular_core.Signal<_koobiq_components_core.KbqClampedTextLocaleConfiguration>;
     readonly mode: _angular_core.InputSignal<KbqClampedListMode>;
     ngAfterViewInit(): void;
+    ngOnChanges(changes: SimpleChanges): void;
     readonly orientation: _angular_core.InputSignal<KbqOrientation>;
     readonly scrollOnCollapse: _angular_core.InputSignalWithTransform<boolean, string | boolean>;
     readonly showMoreCompactCountText: _angular_core.Signal<string>;
@@ -74,7 +77,7 @@ export class KbqClampedListTrigger {
 export const KbqClampedRoot: InjectionToken<KbqClamped>;
 
 // @public
-export class KbqClampedText implements KbqClamped, AfterViewInit {
+export class KbqClampedText implements KbqClamped, AfterViewInit, OnChanges {
     protected readonly collapsedState: Signal<boolean>;
     readonly contentId: string;
     readonly debounceTime: _angular_core.InputSignalWithTransform<number, unknown>;
@@ -84,6 +87,7 @@ export class KbqClampedText implements KbqClamped, AfterViewInit {
     readonly localeConfiguration: Signal<_koobiq_components_core.KbqClampedTextLocaleConfiguration>;
     // (undocumented)
     ngAfterViewInit(): void;
+    ngOnChanges(changes: SimpleChanges): void;
     readonly rows: _angular_core.InputSignalWithTransform<number, unknown>;
     readonly scrollOnCollapse: _angular_core.InputSignalWithTransform<boolean, unknown>;
     protected readonly text: Signal<ElementRef<HTMLSpanElement>>;

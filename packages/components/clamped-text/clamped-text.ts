@@ -13,8 +13,10 @@ import {
     input,
     model,
     numberAttribute,
+    type OnChanges,
     type Signal,
     signal,
+    type SimpleChanges,
     untracked,
     viewChild,
     ViewEncapsulation
@@ -81,7 +83,7 @@ import {
     ],
     exportAs: 'kbqClampedText'
 })
-export class KbqClampedText implements KbqClamped, AfterViewInit {
+export class KbqClampedText implements KbqClamped, AfterViewInit, OnChanges {
     /** Id of the clamped region, published by the toggle as its `aria-controls`. */
     readonly contentId = inject(_IdGenerator).getId('kbq-clamped-text-content-');
 
@@ -137,6 +139,8 @@ export class KbqClampedText implements KbqClamped, AfterViewInit {
      */
     readonly localeConfiguration = kbqInjectClampedTextLocaleConfiguration();
 
+    private durationWasSupplied = false;
+
     /** Whether the content has been measured at least once. */
     private readonly measured = signal(false);
 
@@ -153,6 +157,11 @@ export class KbqClampedText implements KbqClamped, AfterViewInit {
 
         return this.measured() ? this.hasToggle() && collapsed : collapsed;
     });
+
+    /** @docs-private */
+    ngOnChanges(changes: SimpleChanges): void {
+        if (changes['duration']) this.durationWasSupplied = true;
+    }
 
     ngAfterViewInit(): void {
         if (!this.platform.isBrowser) return;
@@ -176,7 +185,8 @@ export class KbqClampedText implements KbqClamped, AfterViewInit {
         // Untracked: called from a consumer's `effect()`, the collapsed state read here would make the effect toggle
         // again on every change it makes.
         untracked(() => {
-            const settled = this.animateCollapse(this.textContainer().nativeElement, this.duration(), () =>
+            const duration = this.durationWasSupplied ? this.duration() : undefined;
+            const settled = this.animateCollapse(this.textContainer().nativeElement, duration, () =>
                 this.isCollapsed.update((state) => !(state ?? true))
             );
 

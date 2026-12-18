@@ -6,6 +6,7 @@ import { bootstrapApplication, By } from '@angular/platform-browser';
 import { renderApplication } from '@angular/platform-server';
 import {
     dispatchKeyboardEvent,
+    KBQ_ANIMATIONS_CONFIG,
     type KbqFlexWrap,
     kbqLocaleIDProvider,
     kbqLocaleServiceProvider,
@@ -13,6 +14,7 @@ import {
     KbqOverflowFitEngine
 } from '@koobiq/components/core';
 import { KbqOverflowItem, KbqOverflowItemsResult } from '@koobiq/components/overflow-items';
+import { EasingNormal } from '@koobiq/design-tokens';
 import { KbqClampedList, KbqClampedListTrigger } from './clamped-list';
 import { KBQ_CLAMPED_TEXT_LOCALE_CONFIGURATION, type KbqClampedListMode } from './constants';
 
@@ -223,15 +225,18 @@ class TestOverflowDuplicateIndexHostComponent {
 describe('KbqClampedList', () => {
     let fixture: ComponentFixture<TestHostComponent>;
     let debugElement: DebugElement;
+    const animations = { animationsDisabled: false };
 
     beforeEach(() => {
+        animations.animationsDisabled = false;
         // Before any Clamped List constructs its recalculation triggers and subscribes the shared resize observer,
         // so the overflow specs can emit resizes through `emitResize`.
         installResizeObserverMock();
         // jsdom does not implement scrollIntoView; collapsing through the toggle scrolls after the animation.
         vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
         TestBed.configureTestingModule({
-            imports: [TestHostComponent]
+            imports: [TestHostComponent],
+            providers: [{ provide: KBQ_ANIMATIONS_CONFIG, useValue: animations }]
         });
 
         fixture = TestBed.createComponent(TestHostComponent);
@@ -450,7 +455,7 @@ describe('KbqClampedList', () => {
                     overflow: ['clip', 'clip'],
                     alignContent: ['flex-start', 'flex-start']
                 },
-                { duration: 100, easing: 'ease-in-out' }
+                { duration: 100, easing: EasingNormal }
             );
         });
 
@@ -510,6 +515,29 @@ describe('KbqClampedList', () => {
             expect(animate).not.toHaveBeenCalled();
             expect(getItems(debugElement).length).toBe(fixture.componentInstance.items().length);
         });
+    });
+
+    it('keeps reopened rows accessible when toggled twice before the next render', async () => {
+        const fixture = TestBed.createComponent(TestOverflowHostComponent);
+
+        fixture.componentInstance.mode.set('count');
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const trigger = getTrigger(fixture.debugElement).nativeElement;
+        const pointerClick = () => trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+        pointerClick();
+        await fixture.whenStable();
+        pointerClick();
+        pointerClick();
+        await fixture.whenStable();
+
+        const row = getItems(fixture.debugElement)[10].nativeElement;
+
+        expect(row.getAttribute('aria-hidden')).toBe('false');
+        expect(row.hasAttribute('inert')).toBe(false);
+        expect(row.style.visibility).not.toBe('hidden');
     });
 
     describe('Overflow-based Collapse', () => {

@@ -43,6 +43,7 @@ const TAB_TITLE: Record<DocsStructureItemTab | DocsStructureTokensTab, Record<Do
     [DocsStructureTokensTab.Shadows]: DOCS_TRANSLATIONS.tokensTabShadows,
     [DocsStructureTokensTab.BorderRadius]: DOCS_TRANSLATIONS.tokensTabBorderRadius,
     [DocsStructureTokensTab.Sizes]: DOCS_TRANSLATIONS.tokensTabSizes,
+    [DocsStructureTokensTab.Motion]: DOCS_TRANSLATIONS.tokensTabMotion,
     [DocsStructureTokensTab.Palette]: DOCS_TRANSLATIONS.tokensTabPalette,
     [DocsStructureTokensTab.Semantic]: DOCS_TRANSLATIONS.tokensTabSemantic
 };

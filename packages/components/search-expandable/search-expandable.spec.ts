@@ -17,9 +17,6 @@ import {
 } from '@koobiq/components/search-expandable';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 
-// The modal's own animation timeout, which is internal to its entry point.
-const MODAL_ANIMATE_DURATION = 300;
-
 /** Types into the expanded field the way a user does, through a real DOM event. */
 const typeIntoInput = (fixture: ComponentFixture<unknown>, debugElement: DebugElement, value: string): void => {
     const inputElement: HTMLInputElement = debugElement.query(By.css('input')).nativeElement;
@@ -1198,7 +1195,7 @@ describe('KbqSearchExpandable', () => {
             const modalClosing = vi.fn();
 
             modalRef.beforeClose.subscribe(modalClosing);
-            await vi.advanceTimersByTimeAsync(MODAL_ANIMATE_DURATION);
+            TestBed.tick();
 
             const modal = modalRef.getElement();
 
