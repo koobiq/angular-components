@@ -1,4 +1,4 @@
-﻿import { _IdGenerator } from '@angular/cdk/a11y';
+import { _IdGenerator } from '@angular/cdk/a11y';
 import {
     BACKSPACE,
     DELETE,
@@ -59,11 +59,14 @@ import {
     isLetterKey,
     isVerticalMovement,
     kbqAdaptControlDate,
+    kbqCreateDateTimeMask,
+    type KbqDateTimeMask,
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
+    kbqResolveTimeFormat,
     kbqRevealSelection,
     kbqSetSelectionRange,
     type KbqTimepickerLocaleConfiguration,
@@ -162,6 +165,7 @@ const timeFormatAttribute = (value: TimeFormats | null | undefined): TimeFormats
         '[attr.autocomplete]': '"off"',
         '(blur)': 'onBlur()',
         '(focus)': 'focusChanged(true)',
+        '(click)': 'onClick()',
         '(paste)': 'onPaste($event)',
         '(drop)': 'onDrop($event)',
         '(dragstart)': 'draggingOwnText = true',
@@ -303,6 +307,7 @@ export class KbqTimepicker<D>
     private lastValueValid = false;
     private control?: AbstractControl;
     private separator = ':';
+    private mask: KbqDateTimeMask = kbqCreateDateTimeMask(this.timeInputFormat, 'time', this.placeholder());
 
     /** Start of the part a caret key selects on a timer, until the selection lands there. */
     private pendingCaret: { start: number } | null = null;
@@ -315,6 +320,10 @@ export class KbqTimepicker<D>
      * @docs-private
      */
     protected draggingOwnText = false;
+
+    private get timeInputFormat(): string {
+        return kbqResolveTimeFormat(this.dateAdapter.config.variables, this.isFullFormat);
+    }
 
     // TODO: nothing in the library uses it; kept as public API at the DS-2196 review. Document or deprecate it.
     get hasSelection(): boolean {
@@ -378,6 +387,8 @@ export class KbqTimepicker<D>
         this.onChange = noop;
         this.onTouched = noop;
 
+        this.updateView();
+
         // A bound value is applied whenever the binding changes; an unbound one leaves the value to the form.
         let bound = false;
 
@@ -394,14 +405,26 @@ export class KbqTimepicker<D>
         effect(() => {
             this.localeConfiguration();
             this.format();
+            // The template localizes its segment characters from the placeholder, so a new one
+            // has to rebuild the mask even when the format itself stays the same.
+            this.placeholderInput();
 
             // Re-assigning the value re-runs it through the date adapter, which formats on the new locale
-            // and the new format. Only a complete value: with none, `updateView()` would render `''` over
-            // whatever the user has half typed, and `setValue` would clear a pending parse error with it.
+            // and the new format. Only a complete value: with none, partial digits are carried to the new
+            // mask so the user can keep typing; `setValue` would clear a pending parse error with it.
             untracked(() => {
+                const digits = this.mask.getDigits(this.viewValue);
                 const value = this.valueState();
 
-                if (value) this.setValue(value);
+                this.setTimeFormat(this.timeInputFormat);
+
+                if (value === null && digits.length > 0) {
+                    this.setViewValue(this.mask.getDisplayValue(digits));
+                    this.lastValueValid = false;
+                    this.valueState.set(null);
+                } else {
+                    this.setValue(value);
+                }
             });
         });
 
@@ -527,6 +550,21 @@ export class KbqTimepicker<D>
         if (isFocused !== this.focused()) {
             this.focusedValue.set(isFocused);
             this.onTouched();
+
+            if (isFocused && this.isEmpty()) {
+                this.selectFirstSegment();
+            }
+        }
+    }
+
+    /**
+     * Normalizes the caret to the first segment when an empty input is clicked.
+     *
+     * @docs-private
+     */
+    onClick(): void {
+        if (this.isEmpty()) {
+            this.selectFirstSegment();
         }
     }
 
@@ -548,7 +586,7 @@ export class KbqTimepicker<D>
             return;
         }
 
-        const edited = this.viewValue !== this.getTimeStringFromDate(this.value(), this.format());
+        const edited = this.viewValue !== this.getTimeStringFromDate(this.value());
 
         if (edited) {
             this.setViewValue(this.formatUserPaste(this.viewValue));
@@ -566,6 +604,10 @@ export class KbqTimepicker<D>
         if (unparsedText !== reportedText && (unparsedText || !this.viewValue)) {
             this.valueState.set(null);
             this.onChange(null);
+
+            if (!this.viewValue) {
+                this.updateView();
+            }
         }
 
         if (wasFocused) this.onTouched();
@@ -600,7 +642,9 @@ export class KbqTimepicker<D>
     }
 
     onInput = () => {
-        const formattedValue = this.formatUserInput(this.viewValue);
+        const formattedValue = this.hasPlaceholder(this.viewValue)
+            ? this.formatMaskedInput(this.viewValue)
+            : this.formatUserInput(this.viewValue);
 
         const newTimeObj = this.getDateFromTimeString(formattedValue);
 
@@ -608,7 +652,7 @@ export class KbqTimepicker<D>
 
         const selectionStart = this.selectionStart;
         const selectionEnd = this.selectionEnd;
-        const nextViewValue = newTimeObj ? this.getTimeStringFromDate(newTimeObj, this.format()) : formattedValue;
+        const nextViewValue = newTimeObj ? this.getTimeStringFromDate(newTimeObj) : formattedValue;
         // A complete time is always rewritten, so that the caret keeps walking between the time parts.
         // An incomplete one (e.g. `23:1`) is rewritten only when normalization trimmed it — otherwise
         // the extra digits stay in the input and the value grows unbounded.
@@ -627,7 +671,7 @@ export class KbqTimepicker<D>
         }
 
         if (!newTimeObj) {
-            if (!this.viewValue) {
+            if (this.isEmpty()) {
                 this.valueState.set(null);
                 this.onChange(null);
             }
@@ -663,7 +707,7 @@ export class KbqTimepicker<D>
             (hasModifierKey(event) && (isVerticalMovement(event) || isHorizontalMovement(event))) ||
             event.ctrlKey ||
             event.metaKey ||
-            [DELETE, BACKSPACE, TAB].includes(keyCode)
+            keyCode === TAB
         ) {
             noop();
         } else if (keyCode === SPACE) {
@@ -678,18 +722,50 @@ export class KbqTimepicker<D>
             this.verticalArrowKeyHandler(keyCode);
         } else if ([LEFT_ARROW, RIGHT_ARROW].includes(keyCode)) {
             this.horizontalArrowKeyHandler(keyCode);
+        } else if (/^\d$/.test(event.key)) {
+            event.preventDefault();
+
+            this.insertDigit(event.key);
+        } else if (keyCode === BACKSPACE) {
+            event.preventDefault();
+
+            this.handleBackspace();
+        } else if (keyCode === DELETE) {
+            event.preventDefault();
+
+            this.handleDelete();
         } else if (/^\D$/.test(event.key)) {
             event.preventDefault();
 
-            const newValue = this.getNewValue(event.key, this.selectionStart as number);
-            const formattedValue = this.replaceSymbols(newValue);
+            const value = this.viewValue || this.mask.template;
+            const selectionStart = this.selectionStart ?? 0;
+            const selectionEnd = this.selectionEnd ?? 0;
 
-            if (newValue !== formattedValue) {
-                this.setViewValue(formattedValue);
-
+            if (
+                event.key === this.separator &&
+                selectionStart === selectionEnd &&
+                !this.mask.getSegmentAt(selectionStart)
+            ) {
+                // The caret is on a literal separator already: the key moves on to the segment after
+                // it instead of being inserted as a second character or wrapped back to the start.
+                this.advanceToNextSegment(selectionStart);
                 setTimeout(this.onInput);
-            } else {
+            } else if (selectionStart !== selectionEnd) {
                 this.incorrectInput.emit();
+            } else {
+                const compactValue = this.mask.getDigits(value);
+                const compactCursor = this.mask.getDigitIndexAt(selectionStart);
+                const newCompactValue =
+                    compactValue.slice(0, compactCursor) + event.key + compactValue.slice(compactCursor);
+                const formattedCompactValue = this.replaceSymbols(newCompactValue);
+
+                if (newCompactValue !== formattedCompactValue) {
+                    this.setViewValue(this.mask.getDisplayValue(formattedCompactValue));
+
+                    setTimeout(this.onInput);
+                } else {
+                    this.incorrectInput.emit();
+                }
             }
         } else {
             setTimeout(this.onInput);
@@ -758,6 +834,32 @@ export class KbqTimepicker<D>
         return this.replaceNumbers(this.replaceSymbols(value));
     }
 
+    private hasPlaceholder(value: string): boolean {
+        return this.mask.segments.some((segment) => value.includes(segment.placeholder[0]!));
+    }
+
+    private formatMaskedInput(value: string): string {
+        const digits = this.mask.getDigits(value);
+        let normalized = '';
+        let index = 0;
+
+        for (const segment of this.mask.segments) {
+            const length = segment.end - segment.start;
+            const part = digits.slice(index, index + length);
+            const max =
+                segment.kind === 'hours'
+                    ? HOURS_PER_DAY
+                    : segment.kind === 'minutes'
+                      ? MINUTES_PER_HOUR
+                      : SECONDS_PER_MINUTE;
+
+            normalized += part.length ? this.normalizeTimePart(part, max) : '';
+            index += length;
+        }
+
+        return this.mask.getDisplayValue(normalized);
+    }
+
     private replaceSymbols(value: string): string {
         let formattedValue: string = value;
 
@@ -814,18 +916,22 @@ export class KbqTimepicker<D>
 
     /** Whether the input renders no text, read from the element rather than from the last change detection. */
     private isEmpty(): boolean {
-        return !this.viewValue && !this.isBadInput();
+        return (!this.viewValue || this.viewValue === this.mask.template) && !this.isBadInput();
     }
 
     private spaceKeyHandler(event: KeyboardEvent) {
         event.preventDefault();
 
         if (this.selectionStart === this.selectionEnd) {
-            const value = this.getNewValue(event.key, this.selectionStart as number);
-            const formattedValue = this.replaceSymbols(value);
+            const value = this.viewValue || this.mask.template;
+            const compactValue = this.mask.getDigits(value);
+            const compactCursor = this.mask.getDigitIndexAt(this.selectionStart ?? 0);
+            const newCompactValue =
+                compactValue.slice(0, compactCursor) + event.key + compactValue.slice(compactCursor);
+            const formattedCompactValue = this.replaceSymbols(newCompactValue);
 
-            if (value !== formattedValue) {
-                this.setViewValue(formattedValue);
+            if (newCompactValue !== formattedCompactValue) {
+                this.setViewValue(this.mask.getDisplayValue(formattedCompactValue));
 
                 setTimeout(this.onInput);
             }
@@ -840,8 +946,153 @@ export class KbqTimepicker<D>
         }
     }
 
-    private getNewValue(key: string, position: number) {
-        return [this.viewValue.slice(0, position), key, this.viewValue.slice(position)].join('');
+    private setTimeFormat(format: string): void {
+        this.mask = kbqCreateDateTimeMask(format, 'time', this.placeholder());
+    }
+
+    private advanceToNextSegment(position: number): void {
+        const segment = this.mask.getSegmentAt(position);
+
+        // A caret that sits on a separator belongs to the segment before it: the next segment is
+        // the one that follows the separator, not the one the fallback would wrap around to.
+        const nextSegment = segment
+            ? this.mask.getNextSegment(segment)
+            : this.mask.segments.find((candidate) => candidate.start > position);
+
+        if (nextSegment) {
+            this.setSelection(nextSegment.start, nextSegment.end);
+        }
+    }
+
+    private selectFirstSegment(): void {
+        const firstSegment = this.mask.segments[0];
+
+        if (firstSegment) {
+            this.setSelection(firstSegment.start, firstSegment.end);
+        }
+    }
+
+    private insertDigit(digit: string): void {
+        let value = this.viewValue || this.mask.template;
+        const selectionStart = this.selectionStart ?? 0;
+        const selectionEnd = this.selectionEnd ?? 0;
+
+        let targetDigitIndex: number;
+
+        if (selectionStart !== selectionEnd) {
+            const selected = this.getSelectedDigitIndices(selectionStart, selectionEnd);
+
+            value = this.clearDigitSlots(value, selected.start, selected.end);
+            targetDigitIndex = selected.start;
+        } else {
+            targetDigitIndex = this.mask.getDigitIndexAt(selectionStart);
+        }
+
+        targetDigitIndex = Math.max(0, Math.min(targetDigitIndex, this.mask.digitCapacity - 1));
+
+        const position = this.mask.getPositionAtDigitIndex(targetDigitIndex);
+        const chars = value.split('');
+
+        chars[position] = digit;
+        value = chars.join('');
+
+        this.setViewValue(value);
+
+        const segment = this.mask.getSegmentAt(position);
+        const nextPosition = this.mask.getPositionAtDigitIndex(targetDigitIndex + 1);
+
+        if (segment && position === segment.end - 1) {
+            const nextSegment = this.mask.getNextSegment(segment);
+
+            if (nextSegment) {
+                this.setSelection(nextSegment.start, nextSegment.end);
+            } else {
+                this.setSelection(nextPosition, nextPosition);
+            }
+        } else {
+            this.setSelection(nextPosition, nextPosition);
+        }
+
+        setTimeout(this.onInput);
+    }
+
+    private handleBackspace(): void {
+        let value = this.viewValue || this.mask.template;
+        const selectionStart = this.selectionStart ?? 0;
+        const selectionEnd = this.selectionEnd ?? 0;
+
+        if (selectionStart !== selectionEnd) {
+            const selected = this.getSelectedDigitIndices(selectionStart, selectionEnd);
+
+            value = this.clearDigitSlots(value, selected.start, selected.end);
+
+            const position = this.mask.getPositionAtDigitIndex(selected.start);
+
+            this.setViewValue(value);
+            this.setSelection(position, position);
+        } else {
+            const targetDigitIndex = this.mask.getDigitIndexAt(selectionStart) - 1;
+
+            if (targetDigitIndex >= 0) {
+                value = this.clearDigitSlots(value, targetDigitIndex, targetDigitIndex + 1);
+            }
+
+            const position = this.mask.getPositionAtDigitIndex(Math.max(targetDigitIndex, 0));
+
+            this.setViewValue(value);
+            this.setSelection(position, position);
+        }
+
+        setTimeout(this.onInput);
+    }
+
+    private handleDelete(): void {
+        let value = this.viewValue || this.mask.template;
+        const selectionStart = this.selectionStart ?? 0;
+        const selectionEnd = this.selectionEnd ?? 0;
+
+        if (selectionStart !== selectionEnd) {
+            const selected = this.getSelectedDigitIndices(selectionStart, selectionEnd);
+
+            value = this.clearDigitSlots(value, selected.start, selected.end);
+
+            const position = this.mask.getPositionAtDigitIndex(selected.start);
+
+            this.setViewValue(value);
+            this.setSelection(position, position);
+        } else {
+            const targetDigitIndex = this.mask.getDigitIndexAt(selectionEnd);
+
+            if (targetDigitIndex < this.mask.digitCapacity) {
+                value = this.clearDigitSlots(value, targetDigitIndex, targetDigitIndex + 1);
+            }
+
+            const position = this.mask.getPositionAtDigitIndex(Math.min(targetDigitIndex, this.mask.digitCapacity));
+
+            this.setViewValue(value);
+            this.setSelection(position, position);
+        }
+
+        setTimeout(this.onInput);
+    }
+
+    private getSelectedDigitIndices(selectionStart: number, selectionEnd: number): { start: number; end: number } {
+        const startDigit = this.mask.getDigitIndexAt(selectionStart);
+        const endDigit = this.mask.getDigitIndexAt(selectionEnd);
+
+        return { start: Math.min(startDigit, endDigit), end: Math.max(startDigit, endDigit) };
+    }
+
+    private clearDigitSlots(value: string, startDigit: number, endDigit: number): string {
+        const chars = value.split('');
+
+        for (let digitIndex = startDigit; digitIndex < endDigit; digitIndex++) {
+            const position = this.mask.getPositionAtDigitIndex(digitIndex);
+
+            chars[position] = this.mask.template[position]!;
+        }
+
+        return chars.join('');
     }
 
     private verticalArrowKeyHandler(keyCode: number): void {
@@ -1043,12 +1294,12 @@ export class KbqTimepicker<D>
     /**
      * Create time string for displaying inside input element of UI
      */
-    private getTimeStringFromDate(value: D | null, timeFormat: TimeFormats): string {
+    private getTimeStringFromDate(value: D | null): string {
         if (!value || !this.dateAdapter.isValid(value)) {
-            return '';
+            return this.mask.template;
         }
 
-        return this.dateAdapter.format(value, timeFormat);
+        return this.dateAdapter.format(value, this.timeInputFormat);
     }
 
     private getDateFromTimeString(timeString: string): D | null {
@@ -1154,9 +1405,7 @@ export class KbqTimepicker<D>
     }
 
     private updateView() {
-        const formattedValue = this.getTimeStringFromDate(this.value(), this.format());
-
-        this.setViewValue(formattedValue);
+        this.setViewValue(this.getTimeStringFromDate(this.value()));
     }
 
     /** @docs-private */

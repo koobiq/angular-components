@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal, ViewEncapsulation } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DateTime } from 'luxon';
 import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import { KbqButtonModule } from '@koobiq/components/button';
 import type { ErrorStateMatcher } from '@koobiq/components/core';
@@ -8,7 +9,7 @@ import { KbqInputModule } from '@koobiq/components/input';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqTagsModule } from '@koobiq/components/tags';
 import { KbqTextareaModule } from '@koobiq/components/textarea';
-import { KbqTimepickerModule } from '@koobiq/components/timepicker';
+import { KbqTimepickerModule, TimeFormats } from '@koobiq/components/timepicker';
 
 @Component({
     selector: 'e2e-form-field-group',
@@ -397,7 +398,7 @@ type AutofillControl =
                                         <input kbqNumberInput [ngModel]="123456" />
                                     }
                                     @case ('timepicker') {
-                                        <input kbqTimepicker [attr.value]="'11:12:13'" />
+                                        <input kbqTimepicker [value]="timeValue" [format]="timeFormats.HHmmss" />
                                     }
                                     @case ('tagInput') {
                                         <!--
@@ -476,6 +477,8 @@ type AutofillControl =
     }
 })
 export class E2eFormFieldAutofill {
+    protected readonly timeFormats = TimeFormats;
+    protected readonly timeValue = DateTime.local(1970, 1, 1, 11, 12, 13);
     protected readonly controls: AutofillControl[] = [
         'input',
         'password',

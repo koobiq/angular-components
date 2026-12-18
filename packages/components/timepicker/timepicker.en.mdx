@@ -16,6 +16,10 @@ The input mask comes in two variations, with different time formats:
 
 <Example id="timepicker-variations" />
 
+#### Input mask
+
+The displayed masks `HH:mm` and `HH:mm:ss` are taken from the `TIME` and `SECONDS` formats of the active date adapter. Separators are inserted automatically, characters that do not fit the mask are rejected, and pasted values are formatted against the adapter.
+
 ### Read-only
 
 In `readonly` mode, the value of the field cannot be changed, but the text can be selected and copied to the clipboard, and the field receives focus. Typing, pasting and clearing change nothing, and the cleaner is switched off.
@@ -41,6 +45,8 @@ For more details on input, see the section <a target="_self" href="#focus-and-ke
 In most cases, the field is empty, showing only the input mask. In other cases, when specifying time is not important for the user but important for the system, it will be useful to pre-fill the field with the current time (current time is understood as the time when the page was opened; it does not change dynamically).
 
 ### Validation
+
+An empty field shows the mask template as its DOM value, so native HTML5 `required` validation does not report it as missing. Add `Validators.required` to the form control to validate an empty time.
 
 #### Validation during input
 
