@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { KbqSafeArea } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
+import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqNavbarModule } from '@koobiq/components/navbar';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
@@ -10,7 +11,7 @@ import { TRANSLATIONS } from './l10n';
  */
 @Component({
     selector: 'navbar-vertical-safe-area-example',
-    imports: [KbqDropdownModule, KbqNavbarModule, KbqSafeArea],
+    imports: [KbqDropdownModule, KbqIconModule, KbqNavbarModule, KbqSafeArea],
     template: `
         <div style="height: 480px" class="layout-row">
             <kbq-vertical-navbar>
