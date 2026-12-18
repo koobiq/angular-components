@@ -14,6 +14,7 @@ import {
 } from '@angular/cdk/keycodes';
 import { Overlay } from '@angular/cdk/overlay';
 import { Platform } from '@angular/cdk/platform';
+import { DOCUMENT } from '@angular/common';
 import {
     afterNextRender,
     afterRenderEffect,
@@ -57,6 +58,8 @@ type SliderPointerGesture = {
     start: KbqSliderValue | null;
     offset: number;
     overlapped: boolean;
+    surface: HTMLElement;
+    cleanup: () => void;
 };
 
 type SliderMarkSnapshot = { element: HTMLElement; before: DOMRect };
@@ -116,6 +119,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
     private readonly modality = inject(InputModalityDetector);
     private readonly overlay = inject(Overlay);
     private readonly directionality = inject(Directionality, { optional: true });
+    private readonly document = inject(DOCUMENT);
     private readonly renderer = inject(Renderer2);
     private readonly window = inject(KBQ_WINDOW);
 
@@ -292,7 +296,7 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         this.finishMarkAnimation();
         this.clearTooltip();
         this.tooltipHover?.unlisten();
-        this.pointer = null;
+        this.releasePointer();
     }
 
     /** Focuses a thumb by its stable lower/upper index. Defaults to the first thumb. */
@@ -416,20 +420,33 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
         }
 
         this.finishKeyboard();
+        const surface = this.surface()?.nativeElement;
+
+        if (!surface?.isConnected) return;
+
+        surface.setPointerCapture(event.pointerId);
         this.pointer = {
             id: event.pointerId,
             start: this.formValue,
             overlapped: !!thumb && this.values().length === 2 && this.thumbValue(0) === this.thumbValue(1),
-            offset: thumb ? this.position(this.thumbValue(index)) - this.pointerPosition(event) : 0
+            offset: thumb ? this.position(this.thumbValue(index)) - this.pointerPosition(event) : 0,
+            surface,
+            cleanup: this.trackPointerEnd(surface, origin === 'mouse')
         };
         this.dragging.set(true);
         this.revealTooltip(index, 'pointer');
-        this.surface()?.nativeElement.setPointerCapture(event.pointerId);
         if (!thumb) this.updateFromPointer(next, origin);
     }
 
     protected onPointerMove(event: PointerEvent): void {
         if (this.pointer?.id !== event.pointerId) return;
+
+        if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+            this.onPointerUp(event);
+
+            return;
+        }
+
         const next = this.valueAt(event, this.pointer.offset);
         const origin = event.pointerType === 'touch' ? 'touch' : 'mouse';
 
@@ -625,8 +642,50 @@ export class KbqSlider<T extends KbqSliderValue = KbqSliderValue>
 
         this.pointer = null;
         this.dragging.set(false);
-        if (pointer && this.surface()?.nativeElement.hasPointerCapture(pointer.id))
-            this.surface()?.nativeElement.releasePointerCapture(pointer.id);
+        if (!pointer) return;
+
+        pointer.cleanup();
+        if (pointer.surface.hasPointerCapture(pointer.id)) pointer.surface.releasePointerCapture(pointer.id);
+    }
+
+    private trackPointerEnd(surface: HTMLElement, showCursor: boolean): () => void {
+        // After the surface is detached, capture loss targets the document. An early detach can also prevent capture.
+        const unlisten = ['lostpointercapture', 'pointerup', 'pointercancel'].map((type) =>
+            this.renderer.listen(
+                this.document,
+                type,
+                (event: PointerEvent) => {
+                    if (event.target === this.document || !surface.isConnected) this.onPointerCancel(event);
+                },
+                { capture: true }
+            )
+        );
+        const cursorLayer = showCursor ? this.showDragCursor(surface) : undefined;
+
+        return () => {
+            for (const stop of unlisten) stop();
+            cursorLayer?.remove();
+            if (cursorLayer) surface.classList.remove('kbq-slider__surface_drag-cursor');
+        };
+    }
+
+    private showDragCursor(surface: HTMLElement): HTMLElement {
+        // Keep hit testing above shadow trees and iframes while pointer capture routes the drag to the surface.
+        const layer = this.document.createElement('div');
+
+        layer.className = 'kbq-slider__drag-cursor';
+        layer.setAttribute('aria-hidden', 'true');
+        surface.classList.add('kbq-slider__surface_drag-cursor');
+
+        if (typeof layer.showPopover === 'function') {
+            layer.setAttribute('popover', 'manual');
+            surface.append(layer);
+            layer.showPopover();
+        } else {
+            this.document.body.append(layer);
+        }
+
+        return layer;
     }
 
     private cancelGesture(): void {

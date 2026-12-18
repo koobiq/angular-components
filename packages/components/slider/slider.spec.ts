@@ -477,6 +477,56 @@ describe('KbqSlider', () => {
             expect(commits).toHaveBeenCalledExactlyOnceWith({ value: 50, source: 'keyboard' });
         });
 
+        it('keeps the drag-cursor overlay out of a touch drag', () => {
+            fixture.componentRef.setInput('value', 30);
+            fixture.detectChanges();
+            const surface: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__surface');
+            const rail: HTMLElement = fixture.nativeElement.querySelector('.kbq-slider__rail');
+
+            vi.spyOn(rail, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 10));
+            surface.setPointerCapture = vi.fn();
+            surface.hasPointerCapture = () => true;
+            surface.releasePointerCapture = vi.fn();
+            surface.dispatchEvent(
+                new PointerEvent('pointerdown', {
+                    bubbles: true,
+                    isPrimary: true,
+                    pointerId: 1,
+                    pointerType: 'touch',
+                    clientX: 40
+                })
+            );
+            expect(fixture.componentInstance.value()).toBe(40);
+            fixture.detectChanges();
+            expect(fixture.nativeElement.classList.contains('kbq-slider_dragging')).toBe(true);
+            expect(document.querySelectorAll('.kbq-slider__drag-cursor')).toHaveLength(0);
+
+            surface.dispatchEvent(
+                new PointerEvent('pointermove', {
+                    bubbles: true,
+                    pointerId: 1,
+                    pointerType: 'touch',
+                    buttons: 1,
+                    clientX: 70
+                })
+            );
+            expect(fixture.componentInstance.value()).toBe(70);
+            fixture.detectChanges();
+            expect(document.querySelectorAll('.kbq-slider__drag-cursor')).toHaveLength(0);
+
+            surface.dispatchEvent(
+                new PointerEvent('pointerup', {
+                    bubbles: true,
+                    pointerId: 1,
+                    pointerType: 'touch',
+                    clientX: 70
+                })
+            );
+            fixture.detectChanges();
+            expect(fixture.nativeElement.classList.contains('kbq-slider_dragging')).toBe(false);
+            expect(document.querySelectorAll('.kbq-slider__drag-cursor')).toHaveLength(0);
+        });
+
         it('keeps dragging when marks are replaced with the same discrete stops', () => {
             fixture.componentRef.setInput('step', null);
             fixture.componentRef.setInput('marks', [{ value: 10 }, { value: 40 }, { value: 70 }]);

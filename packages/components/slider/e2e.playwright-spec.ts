@@ -14,6 +14,20 @@ const keyName = {
     [ESCAPE]: 'Escape'
 };
 
+const cursorAt = (page: Page, point: { x: number; y: number }) =>
+    page.evaluate(({ x, y }) => {
+        let target = document.elementFromPoint(x, y);
+
+        while (target?.shadowRoot) {
+            const inner = target.shadowRoot.elementFromPoint(x, y);
+
+            if (!inner || inner === target) break;
+            target = inner;
+        }
+
+        return target && getComputedStyle(target).cursor;
+    }, point);
+
 test.describe('Slider appearance', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/E2eSliderStateAndStyle');
@@ -231,15 +245,90 @@ test.describe('Slider interactions', () => {
         await expect(page.getByTestId('commits')).toHaveText('2');
     });
 
-    test('keeps pointer capture when releasing over an iframe', async ({ page }) => {
+    for (const [id, limit] of [
+        ['stepped-marks', '100'],
+        ['range', '65']
+    ]) {
+        test(`keeps the grabbing cursor outside the ${id} slider thumb`, async ({ page }) => {
+            const slider = page.getByTestId(id);
+            const input = slider.getByRole('slider').first();
+
+            await input.scrollIntoViewIfNeeded();
+            const thumb = await input.boundingBox();
+            const surface = await slider.locator('.kbq-slider__surface').boundingBox();
+            const y = thumb!.y + thumb!.height / 2;
+            const onTrack = { x: surface!.x + surface!.width - 31, y };
+            const beyondEnd = { x: surface!.x + surface!.width + 40, y };
+            const belowTrack = { x: onTrack.x, y: y + 40 };
+            const outsideCursor = await cursorAt(page, belowTrack);
+
+            await page.mouse.move(thumb!.x + thumb!.width / 2, y);
+            await page.mouse.down();
+            await page.mouse.move(onTrack.x, onTrack.y);
+            await expect(input).toHaveAttribute('aria-valuenow', limit);
+            const movedThumb = (await input.boundingBox())!;
+
+            expect(Math.abs(onTrack.x - (movedThumb.x + movedThumb.width / 2))).toBeGreaterThan(movedThumb.width / 2);
+            await expect.poll(() => cursorAt(page, onTrack)).toBe('grabbing');
+            await page.mouse.move(beyondEnd.x, beyondEnd.y);
+            await expect(input).toHaveAttribute('aria-valuenow', limit);
+            await expect.poll(() => cursorAt(page, beyondEnd)).toBe('grabbing');
+            await page.mouse.move(belowTrack.x, belowTrack.y);
+            await expect.poll(() => cursorAt(page, belowTrack)).toBe('grabbing');
+            await page.mouse.up();
+            await expect.poll(() => cursorAt(page, belowTrack)).toBe(outsideCursor);
+            await expect(input).toHaveCSS('cursor', 'grab');
+        });
+    }
+
+    test('keeps the grabbing cursor without the Popover API', async ({ page }) => {
+        const slider = page.getByTestId('stepped-marks');
+
+        await slider.scrollIntoViewIfNeeded();
+        const thumb = (await slider.getByRole('slider').boundingBox())!;
+        const surface = (await slider.locator('.kbq-slider__surface').boundingBox())!;
+        const y = thumb.y + thumb.height / 2;
+        const beyondEnd = { x: surface.x + surface.width + 40, y };
+
+        await page.evaluate(() => Reflect.deleteProperty(HTMLElement.prototype, 'showPopover'));
+        await page.mouse.move(thumb.x + thumb.width / 2, y);
+        await page.mouse.down();
+        await page.mouse.move(beyondEnd.x, beyondEnd.y);
+        await expect.poll(() => cursorAt(page, beyondEnd)).toBe('grabbing');
+        await page.mouse.up();
+        await expect(page.locator('.kbq-slider__drag-cursor')).toHaveCount(0);
+        await expect.poll(() => cursorAt(page, beyondEnd)).not.toBe('grabbing');
+    });
+
+    test('keeps the cursor over Shadow DOM and preserves pointer capture over an iframe', async ({ page }) => {
+        await page.setViewportSize({ width: 1200, height: 3000 });
         const input = page.getByTestId('single').getByRole('slider');
         const box = await input.boundingBox();
-        const frame = await page.locator('iframe').boundingBox();
+        const shadowThumb = page.getByTestId('shadow-range').getByRole('slider').first();
+        const frameButton = page.locator('iframe').contentFrame().getByRole('button');
+        const shadow = await shadowThumb.boundingBox();
+        const frame = await frameButton.boundingBox();
+        const acrossShadow = { x: shadow!.x + shadow!.width / 2, y: shadow!.y + shadow!.height / 2 };
+        const acrossFrame = { x: frame!.x + frame!.width / 2, y: frame!.y + frame!.height / 2 };
+        const frameCursor = await cursorAt(page, acrossFrame);
 
+        await expect.poll(() => cursorAt(page, acrossShadow)).toBe('grab');
         await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
         await page.mouse.down();
-        await page.mouse.move(frame!.x + 200, frame!.y + 20);
+        await page.mouse.move(acrossShadow.x, acrossShadow.y);
+        await expect.poll(() => cursorAt(page, acrossShadow)).toBe('grabbing');
+        await page.mouse.move(acrossFrame.x, acrossFrame.y);
+        await expect.poll(() => cursorAt(page, acrossFrame)).toBe('grabbing');
+        await expect
+            .poll(() =>
+                page
+                    .getByTestId('single')
+                    .locator('.kbq-slider__surface')
+                    .evaluate((el) => el.hasPointerCapture(1))
+            )
+            .toBe(true);
         await page.mouse.up();
+        await expect.poll(() => cursorAt(page, acrossFrame)).toBe(frameCursor);
         await expect(page.getByTestId('commits')).toHaveText('1');
         const value = await input.getAttribute('aria-valuenow');
 
@@ -247,9 +336,78 @@ test.describe('Slider interactions', () => {
         await expect(input).toHaveAttribute('aria-valuenow', value!);
     });
 
+    for (const { captureState, move, value } of [
+        { captureState: 'active', move: (page: Page, x: number, y: number) => page.mouse.move(x + 60, y), value: '46' },
+        { captureState: 'pending', move: () => Promise.resolve(), value: '30' }
+    ]) {
+        test(`cleans up a detached slider with ${captureState} pointer capture`, async ({ page }) => {
+            const slider = page.getByTestId('single');
+            const input = slider.getByRole('slider');
+            const thumb = await input.boundingBox();
+            const x = thumb!.x + thumb!.width / 2;
+            const y = thumb!.y + thumb!.height / 2;
+
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await move(page, x, y);
+            await expect(input).toHaveAttribute('aria-valuenow', value);
+            await expect(slider).toHaveClass(/kbq-slider_dragging/);
+            await slider.evaluate((element) => {
+                const anchor = document.createComment('slider');
+
+                element.before(anchor);
+                element.remove();
+                document.addEventListener('reattach-slider', () => anchor.replaceWith(element), { once: true });
+            });
+            await page.mouse.up();
+            await page.locator('html').dispatchEvent('reattach-slider', { bubbles: true });
+            await expect(slider).not.toHaveClass(/kbq-slider_dragging/);
+            await expect(page.locator('.kbq-slider__drag-cursor')).toHaveCount(0);
+            await expect(input).toHaveAttribute('aria-valuenow', '30');
+            await expect(page.getByTestId('commits')).toHaveText('0');
+        });
+    }
+
+    test('restores the cursor when the primary mouse button is released first', async ({ page }) => {
+        const slider = page.getByTestId('single');
+        const surface = slider.locator('.kbq-slider__surface');
+        const thumb = (await slider.getByRole('slider').boundingBox())!;
+        const pointer = {
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons: 1,
+            clientX: thumb.x + thumb.width / 2,
+            clientY: thumb.y + thumb.height / 2
+        };
+
+        // A native middle press may start autoscroll and blur the slider before the primary release.
+        await surface.evaluate((element) => {
+            element.setPointerCapture = () => {};
+        });
+        await surface.dispatchEvent('pointerdown', pointer);
+        await surface.dispatchEvent('pointermove', { ...pointer, button: -1, clientX: pointer.clientX + 60 });
+        await expect(slider).toHaveClass(/kbq-slider_dragging/);
+        await surface.dispatchEvent('pointermove', {
+            ...pointer,
+            button: 1,
+            buttons: 5,
+            clientX: pointer.clientX + 60
+        });
+        await expect(slider).toHaveClass(/kbq-slider_dragging/);
+        await expect(page.getByTestId('commits')).toHaveText('0');
+        await surface.dispatchEvent('pointermove', { ...pointer, buttons: 4, clientX: pointer.clientX + 60 });
+        await expect(slider).not.toHaveClass(/kbq-slider_dragging/);
+        await expect(page.locator('.kbq-slider__drag-cursor')).toHaveCount(0);
+        await surface.dispatchEvent('pointerup', { ...pointer, button: 1, buttons: 0 });
+        await expect(page.getByTestId('commits')).toHaveText('1');
+    });
+
     test('rolls back pointercancel and filters a second pointer', async ({ page }) => {
         const surface = page.getByTestId('single').locator('.kbq-slider__surface');
         const input = page.getByTestId('single').getByRole('slider');
+        const cursor = page.locator('.kbq-slider__drag-cursor');
 
         await surface.evaluate((element) => {
             const rect = element.getBoundingClientRect();
@@ -263,6 +421,8 @@ test.describe('Slider interactions', () => {
                         button: 0,
                         isPrimary: true,
                         pointerId,
+                        pointerType: 'mouse',
+                        buttons: type === 'pointerup' ? 0 : 1,
                         clientX: rect.left + x,
                         clientY: rect.top + 16
                     })
@@ -274,8 +434,10 @@ test.describe('Slider interactions', () => {
             send('pointerup', 2, 0);
         });
         await expect(input).toHaveAttribute('aria-valuenow', '77');
+        await expect(cursor).toHaveCSS('cursor', 'grabbing');
         await surface.dispatchEvent('pointercancel', { pointerId: 1 });
         await expect(input).toHaveAttribute('aria-valuenow', '30');
+        await expect(cursor).toHaveCount(0);
         await expect(page.getByTestId('commits')).toHaveText('0');
     });
 
@@ -631,10 +793,12 @@ test.describe('Slider interactions', () => {
             await expect.poll(focusRingOpacity).toBe('1');
 
             const area = await thumb.boundingBox();
+            const point = { x: area!.x + area!.width / 2 - 25, y: area!.y + area!.height / 2 };
 
             await page.mouse.move(area!.x + area!.width / 2, area!.y + area!.height / 2);
             await page.mouse.down();
-            await page.mouse.move(area!.x + area!.width / 2 - 25, area!.y + area!.height / 2);
+            await page.mouse.move(point.x, point.y);
+            await expect.poll(() => cursorAt(page, point)).toBe('grabbing');
             await expect.poll(focusRingOpacity).toBe('1');
             await page.mouse.up();
 

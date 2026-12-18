@@ -8,7 +8,7 @@ import {
     OverlayContainer
 } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
-import { Component, Directive, ElementRef, viewChild } from '@angular/core';
+import { Component, Directive, ElementRef, signal, viewChild } from '@angular/core';
 import { type ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
@@ -2842,6 +2842,52 @@ describe('KbqTooltip', () => {
 
             await vi.runOnlyPendingTimersAsync();
         });
+
+        it('should keep the pane hoverable on reopen after the first show ignored pointer events', async () => {
+            vi.useFakeTimers();
+
+            const trigger = component.reactiveTooltip();
+            const element = component.reactive().nativeElement;
+
+            component.pointerEventsIgnored.set(true);
+            fixture.detectChanges();
+            await showByHover(fixture, element);
+            const overlay = trigger.overlayRef!;
+
+            expect(paneClasses(trigger)).toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            component.pointerEventsIgnored.set(false);
+            fixture.detectChanges();
+            expect(paneClasses(trigger)).not.toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            trigger.hide(0);
+            await vi.advanceTimersByTimeAsync(defaultLeaveDelay);
+            fixture.detectChanges();
+            expect(overlay.hasAttached()).toBe(false);
+
+            await showByHover(fixture, element);
+            expect(overlay.hasAttached()).toBe(true);
+            expect(paneClasses(trigger)).not.toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
+        it('should update the class of an existing overlay when the input changes', async () => {
+            vi.useFakeTimers();
+
+            await showByHover(fixture, component.reactive().nativeElement);
+            expect(paneClasses(component.reactiveTooltip())).not.toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            component.pointerEventsIgnored.set(true);
+            fixture.detectChanges();
+            expect(paneClasses(component.reactiveTooltip())).toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            component.pointerEventsIgnored.set(false);
+            fixture.detectChanges();
+            expect(paneClasses(component.reactiveTooltip())).not.toContain('cdk-overlay-pane_ignore-pointer-events');
+
+            await vi.runOnlyPendingTimersAsync();
+        });
     });
 
     describe('lifecycle', () => {
@@ -3760,6 +3806,7 @@ class TooltipInsideParentPopup {
         <span #hoverable kbqTooltip="HOVERABLE">Show</span>
         <span #clickThrough kbqTooltip="CLICK-THROUGH" [ignoreTooltipPointerEvents]="true">Show</span>
         <span #manual kbqTooltip="MANUAL" kbqTrigger="manual">Show</span>
+        <span #reactive kbqTooltip="REACTIVE" [ignoreTooltipPointerEvents]="pointerEventsIgnored()">Show</span>
     `
 })
 class TooltipPointerEvents {
@@ -3768,6 +3815,10 @@ class TooltipPointerEvents {
     readonly clickThrough = viewChild.required<ElementRef>('clickThrough');
     readonly clickThroughTooltip = viewChild.required('clickThrough', { read: KbqTooltipTrigger });
     readonly manualTooltip = viewChild.required('manual', { read: KbqTooltipTrigger });
+    readonly reactive = viewChild.required<ElementRef>('reactive');
+    readonly reactiveTooltip = viewChild.required('reactive', { read: KbqTooltipTrigger });
+
+    readonly pointerEventsIgnored = signal(false);
 }
 
 @Component({
