@@ -41,6 +41,12 @@ const setScrollMetrics = (
     }
 };
 
+const defineMetrics = (el: HTMLElement, getScrollHeight: () => number): void => {
+    Object.defineProperty(el, 'scrollTop', { configurable: true, value: 0 });
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 });
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: getScrollHeight });
+};
+
 /**
  * Minimal `SharedResizeObserver` stand-in: records observed elements and lets a test emit a
  * resize for a specific element to trigger the directive's `checkOverflow()`.
@@ -169,9 +175,10 @@ class TestHostExternalSourceComponent {
 
 class MockNullSource implements KbqOverflowShadowSource {
     readonly onScroll = new Subject<unknown>();
+    element: HTMLElement | null = null;
 
     getScrollElement(): HTMLElement | null {
-        return null;
+        return this.element;
     }
 }
 
@@ -324,24 +331,33 @@ describe(KbqOverflowShadowContainer.name, () => {
 
         it('should drop the bottom shadow on the frame after a resize that still saw the leaving content', async () => {
             const resizeObserver = new MockSharedResizeObserver();
+            let frame: FrameRequestCallback | undefined;
+            const requestAnimationFrame = vi.fn((callback: FrameRequestCallback) => {
+                frame = callback;
+
+                return 1;
+            });
             const fixture = createComponent(TestHostComponent, [
-                { provide: SharedResizeObserver, useValue: resizeObserver }
+                { provide: SharedResizeObserver, useValue: resizeObserver },
+                {
+                    provide: KBQ_WINDOW,
+                    useValue: { requestAnimationFrame, cancelAnimationFrame: vi.fn() }
+                }
             ]);
             const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
             let scrollHeight = 500;
 
-            Object.defineProperty(body, 'scrollTop', { configurable: true, value: 0 });
-            Object.defineProperty(body, 'clientHeight', { configurable: true, value: 100 });
-            Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => scrollHeight });
+            defineMetrics(body, () => scrollHeight);
 
             resizeObserver.emit(body);
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
 
             // The box has settled; `scrollHeight` no longer counts the content that was leaving.
-            // No second resize and no scroll — only the follow-up frame.
+            // No second resize and no scroll — only the follow-up frame, not a microtask.
+            await Promise.resolve();
             scrollHeight = 100;
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            frame?.(0);
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
         });
@@ -380,29 +396,20 @@ describe(KbqOverflowShadowContainer.name, () => {
             const extra = body.querySelector('[data-testid="extra"]') as HTMLElement;
             let scrollHeight = 500;
 
-            Object.defineProperty(body, 'scrollTop', { configurable: true, value: 0 });
-            Object.defineProperty(body, 'clientHeight', { configurable: true, value: 100 });
-            Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => scrollHeight });
-
+            defineMetrics(body, () => scrollHeight);
             fixture.componentInstance.container().checkOverflow();
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
 
             scrollHeight = 100;
             extra.remove();
-            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
         });
     });
 
     describe('content observation', () => {
-        const defineMetrics = (body: HTMLElement, getScrollHeight: () => number): void => {
-            Object.defineProperty(body, 'scrollTop', { configurable: true, value: 0 });
-            Object.defineProperty(body, 'clientHeight', { configurable: true, value: 100 });
-            Object.defineProperty(body, 'scrollHeight', { configurable: true, get: getScrollHeight });
-        };
-
         it('should ignore comment-only mutations', async () => {
             const fixture = createComponent(TestHostShrinkComponent);
             const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
@@ -414,7 +421,7 @@ describe(KbqOverflowShadowContainer.name, () => {
 
             scrollHeight = 100;
             body.appendChild(document.createComment('anchor'));
-            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
         });
@@ -433,7 +440,7 @@ describe(KbqOverflowShadowContainer.name, () => {
             body.appendChild(track);
             track.appendChild(document.createElement('div'));
             track.setAttribute('style', 'top: 0');
-            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
         });
@@ -449,12 +456,12 @@ describe(KbqOverflowShadowContainer.name, () => {
 
             scrollHeight = 100;
             extra.setAttribute('data-changed', 'true');
-            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
 
             scrollHeight = 500;
             (extra.firstChild as Text).data = 'changed';
-            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
         });
 
@@ -469,7 +476,7 @@ describe(KbqOverflowShadowContainer.name, () => {
 
             scrollHeight = 500;
             body.appendChild(document.createElement('div'));
-            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
         });
@@ -524,6 +531,25 @@ describe(KbqOverflowShadowContainer.name, () => {
             resizeObserver.emit(body);
             body.dispatchEvent(new Event('transitionend'));
             body.dispatchEvent(new Event('animationend'));
+
+            expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+
+            fixture.destroy();
+        });
+
+        it('should coalesce mutation checks into one frame', async () => {
+            const requestAnimationFrame = vi.fn(() => 1);
+            const cancelAnimationFrame = vi.fn();
+            const fixture = createComponent(TestHostShrinkComponent, [
+                { provide: KBQ_WINDOW, useValue: { requestAnimationFrame, cancelAnimationFrame } }
+            ]);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            const extra = body.querySelector('[data-testid="extra"]') as HTMLElement;
+
+            extra.setAttribute('data-first', 'true');
+            await Promise.resolve();
+            extra.setAttribute('data-second', 'true');
+            await Promise.resolve();
 
             expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
 
@@ -592,12 +618,38 @@ describe(KbqOverflowShadowContainer.name, () => {
     });
 
     describe('source without a scroll element', () => {
+        afterEach(() => {
+            nullSource.element = null;
+        });
+
         it('should leave overflow untouched when getScrollElement() returns null', () => {
             const fixture = createComponent(TestHostNullSourceComponent);
             const container = fixture.componentInstance.container();
 
             expect(() => container.checkOverflow()).not.toThrow();
             expect(container.overflow()).toEqual({ top: false, bottom: false });
+        });
+
+        it('should attach observers once the scroll element becomes available', async () => {
+            const resizeObserver = new MockSharedResizeObserver();
+            const fixture = createComponent(TestHostNullSourceComponent, [
+                { provide: SharedResizeObserver, useValue: resizeObserver }
+            ]);
+            const element = document.createElement('div');
+            let scrollHeight = 500;
+
+            defineMetrics(element, () => scrollHeight);
+            nullSource.element = element;
+            fixture.detectChanges();
+
+            expect(resizeObserver.observed).toContain(element);
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+
+            scrollHeight = 100;
+            element.setAttribute('data-changed', 'true');
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
         });
     });
 });

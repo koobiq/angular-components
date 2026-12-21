@@ -675,15 +675,11 @@ class KbqScrollbarThumb {
         )
             .pipe(takeUntilDestroyed())
             .subscribe(([top, left]) => {
-                this.viewportElement.style.scrollBehavior = 'auto';
-
                 if (this.orientation() === 'horizontal') {
-                    this.viewportElement.scrollLeft = left;
+                    this.viewportElement.scrollTo({ left, behavior: 'instant' });
                 } else {
-                    this.viewportElement.scrollTop = top;
+                    this.viewportElement.scrollTo({ top, behavior: 'instant' });
                 }
-
-                this.viewportElement.style.scrollBehavior = '';
             });
 
         merge(this.contentChanges, this.viewport.scrollChanges)

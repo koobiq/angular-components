@@ -1,11 +1,14 @@
 import { MutationObserverFactory } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import {
+    afterEveryRender,
     afterNextRender,
+    type AfterRenderRef,
     DestroyRef,
     Directive,
     inject,
     InjectionToken,
+    Injector,
     input,
     NgZone,
     numberAttribute,
@@ -72,12 +75,19 @@ export class KbqOverflowShadowContainer implements OnInit {
     private readonly mutationObserverFactory = inject(MutationObserverFactory);
     private readonly ngZone = inject(NgZone);
     private readonly window = inject(KBQ_WINDOW);
+    private readonly injector = inject(Injector);
 
     /** Optional debounce for scroll events, in milliseconds. Default is 0. */
     readonly debounce = input(0, { transform: numberAttribute });
 
     /** Coalesces the follow-up check. `0` means none is waiting. */
     private settledFrame = 0;
+
+    /** Whether the resize and content observers are attached to the resolved scroll source. */
+    private sourceObserved = false;
+
+    /** Waits for a scroll source that is not ready on the first render. */
+    private sourceRender?: AfterRenderRef;
 
     /** Current shadow state. Re-checked on scroll, resize, content and motion changes; changes only when an edge does. */
     readonly overflow = signal<KbqOverflowShadowState>(
@@ -90,8 +100,7 @@ export class KbqOverflowShadowContainer implements OnInit {
         afterNextRender({
             read: () => {
                 this.checkOverflow();
-                this.observeResize();
-                this.observeContent();
+                this.observeSource();
             }
         });
 
@@ -133,11 +142,35 @@ export class KbqOverflowShadowContainer implements OnInit {
         return this.externalSource ? this.externalSource.getScrollElement() : this.hostElement;
     }
 
-    private observeResize(): void {
+    private observeSource(): void {
+        if (this.sourceObserved) return;
+
         const source = this.getScrollSource();
 
-        if (!source) return;
+        if (!source) {
+            this.sourceRender ??= afterEveryRender(
+                {
+                    read: () => {
+                        if (!this.getScrollSource()) return;
 
+                        this.sourceRender?.destroy();
+                        this.sourceRender = undefined;
+                        this.observeSource();
+                        this.checkOverflow();
+                    }
+                },
+                { injector: this.injector }
+            );
+
+            return;
+        }
+
+        this.sourceObserved = true;
+        this.observeResize(source);
+        this.observeContent(source);
+    }
+
+    private observeResize(source: HTMLElement): void {
         this.sharedResizeObserver
             .observe(source)
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -154,14 +187,10 @@ export class KbqOverflowShadowContainer implements OnInit {
      * `scrollHeight` changes that do not resize the scrollport: DOM edits inside it, and the end
      * of a transition or animation that only then drops the leftover height.
      */
-    private observeContent(): void {
-        const source = this.getScrollSource();
-
-        if (!source) return;
-
+    private observeContent(source: HTMLElement): void {
         const observer = this.mutationObserverFactory.create((records) => {
             if (records.some((record) => this.affectsScrollHeight(record))) {
-                this.checkOverflow();
+                this.scheduleSettledCheck();
             }
         });
 
