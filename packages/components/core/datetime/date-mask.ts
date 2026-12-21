@@ -1,3 +1,4 @@
+import type { NgZone, Renderer2 } from '@angular/core';
 import { kbqSetSelectionRange } from '../form-field/text-field-selection';
 
 /**
@@ -129,7 +130,30 @@ function isDigit(char: string): boolean {
 }
 
 function toHalfWidth(text: string): string {
-    return text.replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0)).replace(/：/g, ':');
+    return text
+        .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+        .replace(/：/g, ':')
+        .replace(/．/g, '.')
+        .replace(/／/g, '/');
+}
+
+function isInputEvent(event: Event): event is InputEvent {
+    return 'inputType' in event;
+}
+
+function isNumericTimeFormat(format: string): boolean {
+    if (/\p{L}/u.test(format.replace(/[HhMmSs]/g, ''))) {
+        return false;
+    }
+
+    const tokenRuns = format.match(/[Hh]+|[Mm]+|[Ss]+/g) ?? [];
+
+    return (
+        tokenRuns.length >= 2 &&
+        tokenRuns.every((run) => run.length >= 2) &&
+        tokenRuns.some((run) => run[0] === 'H' || run[0] === 'h') &&
+        tokenRuns.some((run) => run[0] === 'M' || run[0] === 'm')
+    );
 }
 
 function isMaskLikeRun(run: string): boolean {
@@ -324,6 +348,15 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
 
     constructor(format: string, mode: KbqDateTimeMaskMode, placeholder?: string, fallbackPlaceholder?: string) {
         const parsed = parseFormat(format, mode);
+
+        for (const segment of parsed.segments) {
+            if (segment.end - segment.start < 2) {
+                throw new Error(
+                    `KbqDateTimeMask: unsupported single-character segment "${format.slice(segment.start, segment.end)}" in format "${format}".`
+                );
+            }
+        }
+
         const built = buildTemplate(format, mode, parsed.segments, placeholder, fallbackPlaceholder);
 
         this.template = built.template;
@@ -790,9 +823,9 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         // Fast path: already a valid prefix or template-tailed string (e.g. Playwright fill('11:1') or cut from end).
         if (this.isMaskedValue(normalizedRaw)) {
             const clean = this.removePlaceholder(normalizedRaw);
-            const { clean: validated, caretShift } = this.validateCleanPrefix(clean);
+            const { clean: validated, caretShift, rejected: validateRejected } = this.validateCleanPrefix(clean);
 
-            return finalize(validated, selection[0] + caretShift, false);
+            return finalize(validated, selection[0] + caretShift, validateRejected);
         }
 
         // Cut of a middle segment leaves consecutive/leading separators without placeholder letters (e.g. '24..2024', ':30').
@@ -806,9 +839,10 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
                 parts.some((part) => part.length > 0) &&
                 parts.every((part, idx) => part.length <= this.segments[idx]!.end - this.segments[idx]!.start)
             ) {
-                const { clean: rebuilt, caretShift } = this.validateCleanPrefix(this.rebuildFromParts(parts));
+                const { clean: rebuilt, rejected: rebuildRejected } = this.rebuildFromParts(parts);
+                const { clean: validated, caretShift, rejected: validateRejected } = this.validateCleanPrefix(rebuilt);
 
-                return finalize(rebuilt, selection[0] + caretShift, false);
+                return finalize(validated, selection[0] + caretShift, rebuildRejected || validateRejected);
             }
         }
 
@@ -942,9 +976,10 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         return result;
     }
 
-    private validateCleanPrefix(clean: string): { clean: string; caretShift: number } {
+    private validateCleanPrefix(clean: string): { clean: string; caretShift: number; rejected: boolean } {
         let result = clean;
         let caretShift = 0;
+        let rejected = false;
 
         for (const segment of this.segments) {
             if (segment.start >= result.length) {
@@ -962,10 +997,11 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
             const { min, max } = this.getSegmentBounds(segment);
 
             if (part.length === segmentLength) {
-                const clamped = this.clamp(Number(part), min, max);
-                const formatted = String(clamped).padStart(segmentLength, '0');
+                const numericValue = Number(part);
 
-                result = `${result.slice(0, segment.start)}${formatted}${result.slice(end)}`;
+                if (numericValue < min || numericValue > max) {
+                    rejected = true;
+                }
             } else {
                 const paddedMax = String(max).padStart(segmentLength, '0');
                 const { validatedSegmentValue, prefixedZeroesCount } = padWithZeroesUntilValid(part, paddedMax);
@@ -983,7 +1019,7 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
             }
         }
 
-        return { clean: result, caretShift };
+        return { clean: result, caretShift, rejected };
     }
 
     private splitBySeparators(value: string): string[] {
@@ -1004,7 +1040,7 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         return parts;
     }
 
-    private rebuildFromParts(parts: string[]): string {
+    private rebuildFromParts(parts: string[]): { clean: string; rejected: boolean } {
         let lastNonEmpty = parts.length - 1;
 
         while (lastNonEmpty >= 0 && parts[lastNonEmpty] === '') {
@@ -1012,10 +1048,11 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         }
 
         if (lastNonEmpty < 0) {
-            return '';
+            return { clean: '', rejected: false };
         }
 
         let clean = '';
+        let rejected = false;
 
         for (let i = 0; i <= Math.min(lastNonEmpty, this.segments.length - 1); i++) {
             const segment = this.segments[i]!;
@@ -1030,23 +1067,29 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
             }
 
             if (i < lastNonEmpty) {
-                part = part.length > 0 ? part.padStart(segmentLength, '0') : String(min).padStart(segmentLength, '0');
-
-                if (Number(part) < min) {
+                if (part.length === 0) {
                     part = String(min).padStart(segmentLength, '0');
-                } else if (Number(part) > max) {
-                    part = String(max).padStart(segmentLength, '0');
+                } else {
+                    part = part.padStart(segmentLength, '0');
+
+                    const numericValue = Number(part);
+
+                    if (numericValue < min || numericValue > max) {
+                        rejected = true;
+                    }
                 }
             } else if (part.length === segmentLength) {
-                const clamped = this.clamp(Number(part), min, max);
+                const numericValue = Number(part);
 
-                part = String(clamped).padStart(segmentLength, '0');
+                if (numericValue < min || numericValue > max) {
+                    rejected = true;
+                }
             }
 
             clean += part;
         }
 
-        return this.removePlaceholder(clean);
+        return { clean: this.removePlaceholder(clean), rejected };
     }
 
     private getSegmentBounds(segment: KbqDateTimeMaskSegment): { min: number; max: number } {
@@ -1080,11 +1123,13 @@ export function kbqCreateDateTimeMask(
 
 /**
  * Resolves the effective time format from adapter variables.
+ * Falls back to `HH:mm` when the adapter provides a non-numeric or unsupported format (for example, `h:mm a` or `H:mm`).
  *
  * @docs-private
  */
 export function kbqResolveTimeFormat(variables: { [name: string]: string } | undefined, withSeconds: boolean): string {
-    const time = variables?.['TIME'] || 'HH:mm';
+    const rawTime = variables?.['TIME'];
+    const time = rawTime && isNumericTimeFormat(rawTime) ? rawTime : 'HH:mm';
 
     if (!withSeconds) {
         return time;
@@ -1094,7 +1139,8 @@ export function kbqResolveTimeFormat(variables: { [name: string]: string } | und
         return time;
     }
 
-    const seconds = variables?.['SECONDS'] || 'ss';
+    const rawSeconds = variables?.['SECONDS'];
+    const seconds = rawSeconds && /^[Ss]{2,}$/.test(rawSeconds) ? rawSeconds : 'ss';
     const separatorIndex = time.search(/[^HhMmSs]/);
     const separator = separatorIndex !== -1 ? time[separatorIndex]! : ':';
 
@@ -1103,11 +1149,11 @@ export function kbqResolveTimeFormat(variables: { [name: string]: string } | und
 
 /**
  * Attaches a caret guard that clamps the selection of `element` to `[0, getMaxCaret()]` while
- * focused, mirroring Maskito's `maskitoCaretGuard` (`selectionchange`, `focus`, `mouseup`).
+ * focused, attaching `document` listeners only while the element is focused or a pointer drag is active.
  *
  * Returns a teardown callback that detaches all event listeners.
  *
- * @docs-private
+ * @internal
  */
 export function kbqAttachDateTimeMaskCaretGuard(
     element: HTMLInputElement,
@@ -1116,6 +1162,8 @@ export function kbqAttachDateTimeMaskCaretGuard(
 ): () => void {
     const doc = element.ownerDocument;
     let isPointerDown = false;
+    let selectionListenerAttached = false;
+    let pointerListenersAttached = false;
 
     const clampSelection = (): void => {
         if (!isActive() || doc.activeElement !== element) {
@@ -1139,11 +1187,63 @@ export function kbqAttachDateTimeMaskCaretGuard(
         clampSelection();
     };
 
+    const attachSelectionListener = (): void => {
+        if (selectionListenerAttached) {
+            return;
+        }
+
+        selectionListenerAttached = true;
+        doc.addEventListener('selectionchange', onSelectionChange, { passive: true });
+    };
+
+    const detachSelectionListener = (): void => {
+        if (!selectionListenerAttached) {
+            return;
+        }
+
+        selectionListenerAttached = false;
+        doc.removeEventListener('selectionchange', onSelectionChange);
+    };
+
+    const attachPointerListeners = (): void => {
+        if (pointerListenersAttached) {
+            return;
+        }
+
+        pointerListenersAttached = true;
+        doc.addEventListener('mouseup', resetPointerAndClamp, { passive: true });
+        doc.addEventListener('pointercancel', resetPointerAndClamp, { passive: true });
+    };
+
+    const detachPointerListeners = (): void => {
+        if (!pointerListenersAttached) {
+            return;
+        }
+
+        pointerListenersAttached = false;
+        doc.removeEventListener('mouseup', resetPointerAndClamp);
+        doc.removeEventListener('pointercancel', resetPointerAndClamp);
+    };
+
+    const onFocus = (): void => {
+        attachSelectionListener();
+        clampSelection();
+    };
+
+    const onBlur = (): void => {
+        isPointerDown = false;
+        detachSelectionListener();
+        detachPointerListeners();
+    };
+
     const onPointerDown = (): void => {
         isPointerDown = true;
+        attachPointerListeners();
     };
 
     const resetPointerAndClamp = (): void => {
+        detachPointerListeners();
+
         if (!isPointerDown) {
             return;
         }
@@ -1154,23 +1254,256 @@ export function kbqAttachDateTimeMaskCaretGuard(
 
     const resetPointer = (): void => {
         isPointerDown = false;
+        detachPointerListeners();
     };
 
-    doc.addEventListener('selectionchange', onSelectionChange, { passive: true });
-    element.addEventListener('focus', clampSelection, { passive: true });
+    element.addEventListener('focus', onFocus, { passive: true });
     element.addEventListener('mousedown', onPointerDown, { passive: true });
     element.addEventListener('dragstart', resetPointer, { passive: true });
-    element.addEventListener('blur', resetPointer, { passive: true });
-    doc.addEventListener('mouseup', resetPointerAndClamp, { passive: true });
-    doc.addEventListener('pointercancel', resetPointerAndClamp, { passive: true });
+    element.addEventListener('blur', onBlur, { passive: true });
+
+    if (doc.activeElement === element) {
+        attachSelectionListener();
+    }
 
     return () => {
-        doc.removeEventListener('selectionchange', onSelectionChange);
-        element.removeEventListener('focus', clampSelection);
+        detachSelectionListener();
+        detachPointerListeners();
+        element.removeEventListener('focus', onFocus);
         element.removeEventListener('mousedown', onPointerDown);
         element.removeEventListener('dragstart', resetPointer);
-        element.removeEventListener('blur', resetPointer);
-        doc.removeEventListener('mouseup', resetPointerAndClamp);
-        doc.removeEventListener('pointercancel', resetPointerAndClamp);
+        element.removeEventListener('blur', onBlur);
     };
+}
+
+/**
+ * Host callbacks used by {@link KbqDateTimeMaskController}.
+ *
+ * @docs-private
+ */
+export interface KbqDateTimeMaskControllerOptions {
+    readonly element: HTMLInputElement;
+    readonly renderer: Renderer2;
+    readonly ngZone: NgZone;
+    readonly isFocused: () => boolean;
+    readonly isReadOnly: () => boolean;
+    readonly isDisabled: () => boolean;
+    readonly setViewValue: (value: string) => void;
+    readonly setSelection: (start: number, end: number) => void;
+    readonly onInput: () => void;
+    readonly onIncorrectInput: () => void;
+    readonly restoreReadOnly: () => void;
+    readonly defer: (work: () => void) => void;
+    readonly runDeferred: () => void;
+}
+
+/**
+ * Shared controller encapsulating masked input handling, composition events, placeholder
+ * visibility, and outside-Angular caret guarding for datepicker and timepicker directives.
+ *
+ * @docs-private
+ */
+export class KbqDateTimeMaskController {
+    private isComposing = false;
+
+    constructor(
+        public mask: KbqDateTimeMask,
+        private readonly options: KbqDateTimeMaskControllerOptions
+    ) {}
+
+    /** Attaches input, composition, and caret-guard listeners and returns a teardown callback. */
+    attach(): () => void {
+        const { element, renderer, ngZone, isFocused, isReadOnly, isDisabled } = this.options;
+        const detachCaretGuard = ngZone.runOutsideAngular(() =>
+            kbqAttachDateTimeMaskCaretGuard(
+                element,
+                () => this.mask.getCleanLength(element.value),
+                () => isFocused() && !isReadOnly() && !isDisabled()
+            )
+        );
+        const unlistenInput = renderer.listen(element, 'input', (event: Event) => this.handleNativeInput(event));
+        const unlistenCompositionStart = renderer.listen(element, 'compositionstart', () => {
+            this.isComposing = true;
+        });
+        const unlistenCompositionEnd = renderer.listen(element, 'compositionend', (event: Event) => {
+            this.isComposing = false;
+            this.handleNativeInput(event);
+        });
+
+        return () => {
+            detachCaretGuard();
+            unlistenInput();
+            unlistenCompositionStart();
+            unlistenCompositionEnd();
+        };
+    }
+
+    /** Returns whether a pressed key matches the mask separator, including full-width variants. */
+    isSeparatorKey(key: string, separator: string): boolean {
+        return toHalfWidth(key) === toHalfWidth(separator);
+    }
+
+    /** Reveals the trailing placeholder on focus and clamps the caret inside the clean prefix. */
+    applyOnFocus(): void {
+        const { element, isReadOnly, isDisabled, setViewValue, setSelection } = this.options;
+
+        if (isReadOnly() || isDisabled()) {
+            return;
+        }
+
+        const withPlaceholder = this.mask.applyPlaceholder(element.value);
+
+        if (withPlaceholder !== element.value) {
+            setViewValue(withPlaceholder);
+        }
+
+        const cleanLength = this.mask.getCleanLength(element.value);
+        const start = element.selectionStart ?? 0;
+        const end = element.selectionEnd ?? 0;
+
+        if (cleanLength === 0) {
+            setSelection(0, 0);
+        } else if (start > cleanLength || end > cleanLength) {
+            setSelection(Math.min(start, cleanLength), Math.min(end, cleanLength));
+        }
+    }
+
+    /** Removes any trailing template placeholder characters currently rendered in the input. */
+    stripPlaceholder(): void {
+        const { element, setViewValue } = this.options;
+        const clean = this.mask.removePlaceholder(element.value);
+
+        if (clean !== element.value) {
+            setViewValue(clean);
+        }
+    }
+
+    insertDigit(digit: string): void {
+        const { element, isFocused, setViewValue, setSelection, onInput, onIncorrectInput, defer } = this.options;
+        const baseValue = element.value || (isFocused() ? this.mask.template : '');
+        const result = this.mask.insertDigit(
+            baseValue,
+            [element.selectionStart ?? 0, element.selectionEnd ?? 0],
+            digit
+        );
+
+        if (result.rejected) {
+            onIncorrectInput();
+
+            return;
+        }
+
+        setViewValue(result.value);
+        setSelection(result.selection[0], result.selection[1]);
+        defer(onInput);
+    }
+
+    handleBackspace(): void {
+        const { element, isFocused, setViewValue, setSelection, onInput, defer } = this.options;
+        const baseValue = element.value || (isFocused() ? this.mask.template : '');
+        const result = this.mask.deleteBackward(baseValue, [element.selectionStart ?? 0, element.selectionEnd ?? 0]);
+
+        setViewValue(result.value);
+        setSelection(result.selection[0], result.selection[1]);
+        defer(onInput);
+    }
+
+    handleDelete(): void {
+        const { element, isFocused, setViewValue, setSelection, onInput, defer } = this.options;
+        const baseValue = element.value || (isFocused() ? this.mask.template : '');
+        const result = this.mask.deleteForward(baseValue, [element.selectionStart ?? 0, element.selectionEnd ?? 0]);
+
+        setViewValue(result.value);
+        setSelection(result.selection[0], result.selection[1]);
+        defer(onInput);
+    }
+
+    handleSeparator(): void {
+        const { element, isFocused, setViewValue, setSelection, onInput, onIncorrectInput, defer } = this.options;
+        const baseValue = element.value || (isFocused() ? this.mask.template : '');
+        const result = this.mask.insertSeparator(baseValue, [element.selectionStart ?? 0, element.selectionEnd ?? 0]);
+
+        if (result.rejected) {
+            onIncorrectInput();
+
+            return;
+        }
+
+        setViewValue(result.value);
+
+        const nextSegment = this.mask.getSegmentAt(result.selection[0]);
+
+        if (this.mask.isComplete(result.value) && nextSegment && result.selection[0] === nextSegment.start) {
+            setSelection(nextSegment.start, nextSegment.end);
+        } else {
+            setSelection(result.selection[0], result.selection[1]);
+        }
+
+        defer(onInput);
+    }
+
+    handleNativeInput(event: Event): void {
+        const {
+            element,
+            isFocused,
+            isReadOnly,
+            setViewValue,
+            setSelection,
+            onInput,
+            onIncorrectInput,
+            restoreReadOnly,
+            runDeferred
+        } = this.options;
+
+        if (isReadOnly()) {
+            restoreReadOnly();
+
+            return;
+        }
+
+        if (
+            this.isComposing ||
+            (isInputEvent(event) && (event.isComposing || event.inputType === 'insertCompositionText'))
+        ) {
+            return;
+        }
+
+        const isNativeInputEvent = (isInputEvent(event) && !!event.inputType) || event.type === 'compositionend';
+
+        if (isNativeInputEvent) {
+            runDeferred();
+
+            const result = this.mask.normalizeInput(
+                element.value,
+                [element.selectionStart ?? 0, element.selectionEnd ?? 0],
+                isFocused()
+            );
+
+            if (result.rejected) {
+                onIncorrectInput();
+            }
+
+            setViewValue(result.value);
+
+            if (isFocused()) {
+                setSelection(result.selection[0], result.selection[1]);
+            }
+
+            onInput();
+
+            return;
+        }
+
+        if (isFocused() && this.mask.isMaskedValue(element.value)) {
+            const result = this.mask.normalizeInput(
+                element.value,
+                [element.selectionStart ?? 0, element.selectionEnd ?? 0],
+                true
+            );
+
+            setViewValue(result.value);
+            setSelection(result.selection[0], result.selection[1]);
+            onInput();
+        }
+    }
 }

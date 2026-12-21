@@ -29,6 +29,7 @@ import {
     Injector,
     input,
     linkedSignal,
+    NgZone,
     type OnChanges,
     output,
     type Provider,
@@ -59,9 +60,9 @@ import {
     isLetterKey,
     isVerticalMovement,
     kbqAdaptControlDate,
-    kbqAttachDateTimeMaskCaretGuard,
     kbqCreateDateTimeMask,
     type KbqDateTimeMask,
+    KbqDateTimeMaskController,
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
@@ -183,6 +184,7 @@ export class KbqTimepicker<D>
     private readonly uid = inject(_IdGenerator).getId('kbq-timepicker-');
     private elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
     private readonly renderer = inject(Renderer2);
+    private readonly ngZone = inject(NgZone);
     private dateAdapter = inject<DateAdapter<any>>(DateAdapter, { optional: true })!;
     private readonly timezoneService = inject(KbqDateTimezoneService);
     private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
@@ -308,7 +310,7 @@ export class KbqTimepicker<D>
     private control?: AbstractControl;
     private separator = ':';
     private mask: KbqDateTimeMask;
-    private isComposing = false;
+    private readonly maskController: KbqDateTimeMaskController;
 
     /** Work the keys left to timers, in the order the timers run. */
     private readonly deferred = new Map<ReturnType<typeof setTimeout>, () => void>();
@@ -397,26 +399,25 @@ export class KbqTimepicker<D>
 
         this.mask = this.setTimeFormat(this.timeInputFormat);
 
-        const element = this.elementRef.nativeElement;
-        const detachCaretGuard = kbqAttachDateTimeMaskCaretGuard(
-            element,
-            () => this.mask.getCleanLength(this.viewValue),
-            () => this.focused() && !this.isReadOnly && !this.disabled()
-        );
-        const unlistenInput = this.renderer.listen(element, 'input', (event: Event) => this.handleNativeInput(event));
-        const unlistenCompositionStart = this.renderer.listen(element, 'compositionstart', () => {
-            this.isComposing = true;
+        this.maskController = new KbqDateTimeMaskController(this.mask, {
+            element: this.elementRef.nativeElement,
+            renderer: this.renderer,
+            ngZone: this.ngZone,
+            isFocused: () => this.focused(),
+            isReadOnly: () => this.isReadOnly,
+            isDisabled: () => this.disabled(),
+            setViewValue: (value) => this.setViewValue(value),
+            setSelection: (start, end) => this.setSelection(start, end),
+            onInput: () => this.onInput(),
+            onIncorrectInput: () => this.incorrectInput.emit(),
+            restoreReadOnly: () => this.updateView(),
+            defer: (work) => this.defer(work),
+            runDeferred: () => this.runDeferred()
         });
-        const unlistenCompositionEnd = this.renderer.listen(element, 'compositionend', (event: Event) => {
-            this.isComposing = false;
-            this.handleNativeInput(event);
-        });
+        const detachMask = this.maskController.attach();
 
         this.destroyRef.onDestroy(() => {
-            detachCaretGuard();
-            unlistenInput();
-            unlistenCompositionStart();
-            unlistenCompositionEnd();
+            detachMask();
 
             for (const timer of this.deferred.keys()) {
                 clearTimeout(timer);
@@ -508,12 +509,7 @@ export class KbqTimepicker<D>
             if (this.disabled()) {
                 untracked(() => {
                     this.focusedValue.set(false);
-
-                    const clean = this.mask.removePlaceholder(this.viewValue);
-
-                    if (clean !== this.viewValue) {
-                        this.setViewValue(clean);
-                    }
+                    this.maskController.stripPlaceholder();
                 });
             }
         });
@@ -534,13 +530,7 @@ export class KbqTimepicker<D>
             this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
 
             if (readonly) {
-                untracked(() => {
-                    const clean = this.mask.removePlaceholder(this.viewValue);
-
-                    if (clean !== this.viewValue) {
-                        this.setViewValue(clean);
-                    }
-                });
+                untracked(() => this.maskController.stripPlaceholder());
             }
         });
 
@@ -643,22 +633,8 @@ export class KbqTimepicker<D>
             this.focusedValue.set(isFocused);
             this.onTouched();
 
-            if (isFocused && !this.isReadOnly && !this.disabled()) {
-                const withPlaceholder = this.mask.applyPlaceholder(this.viewValue);
-
-                if (withPlaceholder !== this.viewValue) {
-                    this.setViewValue(withPlaceholder);
-                }
-
-                const cleanLength = this.mask.getCleanLength(this.viewValue);
-                const start = this.selectionStart ?? 0;
-                const end = this.selectionEnd ?? 0;
-
-                if (cleanLength === 0) {
-                    this.setSelection(0, 0);
-                } else if (start > cleanLength || end > cleanLength) {
-                    this.setSelection(Math.min(start, cleanLength), Math.min(end, cleanLength));
-                }
+            if (isFocused) {
+                this.maskController.applyOnFocus();
             }
         }
     }
@@ -858,20 +834,20 @@ export class KbqTimepicker<D>
         } else if (/^[\d０-９]$/.test(event.key)) {
             event.preventDefault();
 
-            this.insertDigit(event.key);
+            this.maskController.insertDigit(event.key);
         } else if (keyCode === BACKSPACE) {
             event.preventDefault();
 
-            this.handleBackspace();
+            this.maskController.handleBackspace();
         } else if (keyCode === DELETE) {
             event.preventDefault();
 
-            this.handleDelete();
+            this.maskController.handleDelete();
         } else if (/^\D$/.test(event.key)) {
             event.preventDefault();
 
-            if (event.key === this.separator || event.key === '：') {
-                this.handleSeparator();
+            if (this.maskController.isSeparatorKey(event.key, this.separator)) {
+                this.maskController.handleSeparator();
             } else {
                 this.incorrectInput.emit();
             }
@@ -1043,6 +1019,10 @@ export class KbqTimepicker<D>
     private setTimeFormat(format: string): KbqDateTimeMask {
         this.mask = kbqCreateDateTimeMask(format, 'time', this.placeholder(), this.timeFormatPlaceholder);
 
+        if (this.maskController) {
+            this.maskController.mask = this.mask;
+        }
+
         const firstSegment = this.mask.segments[0];
         const secondSegment = this.mask.segments[1];
 
@@ -1052,119 +1032,6 @@ export class KbqTimepicker<D>
                 : ':';
 
         return this.mask;
-    }
-
-    private insertDigit(digit: string): void {
-        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
-        const result = this.mask.insertDigit(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0], digit);
-
-        if (result.rejected) {
-            this.incorrectInput.emit();
-
-            return;
-        }
-
-        this.setViewValue(result.value);
-        this.setSelection(result.selection[0], result.selection[1]);
-        this.defer(this.onInput);
-    }
-
-    private handleBackspace(): void {
-        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
-        const result = this.mask.deleteBackward(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
-
-        this.setViewValue(result.value);
-        this.setSelection(result.selection[0], result.selection[1]);
-        this.defer(this.onInput);
-    }
-
-    private handleDelete(): void {
-        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
-        const result = this.mask.deleteForward(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
-
-        this.setViewValue(result.value);
-        this.setSelection(result.selection[0], result.selection[1]);
-        this.defer(this.onInput);
-    }
-
-    private handleSeparator(): void {
-        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
-        const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
-
-        if (result.rejected) {
-            this.incorrectInput.emit();
-
-            return;
-        }
-
-        this.setViewValue(result.value);
-
-        const nextSegment = this.mask.getSegmentAt(result.selection[0]);
-
-        if (this.mask.isComplete(result.value) && nextSegment && result.selection[0] === nextSegment.start) {
-            this.setSelection(nextSegment.start, nextSegment.end);
-        } else {
-            this.setSelection(result.selection[0], result.selection[1]);
-        }
-
-        this.defer(this.onInput);
-    }
-
-    private handleNativeInput(event: Event): void {
-        if (this.isReadOnly) {
-            this.updateView();
-
-            return;
-        }
-
-        if (
-            this.isComposing ||
-            (typeof InputEvent !== 'undefined' &&
-                event instanceof InputEvent &&
-                (event.isComposing || event.inputType === 'insertCompositionText'))
-        ) {
-            return;
-        }
-
-        const isNativeInputEvent =
-            (typeof InputEvent !== 'undefined' && event instanceof InputEvent && !!event.inputType) ||
-            event.type === 'compositionend';
-
-        if (isNativeInputEvent) {
-            this.runDeferred();
-
-            const result = this.mask.normalizeInput(
-                this.viewValue,
-                [this.selectionStart ?? 0, this.selectionEnd ?? 0],
-                this.focused()
-            );
-
-            if (result.rejected) {
-                this.incorrectInput.emit();
-            }
-
-            this.setViewValue(result.value);
-
-            if (this.focused()) {
-                this.setSelection(result.selection[0], result.selection[1]);
-            }
-
-            this.onInput();
-
-            return;
-        }
-
-        if (this.focused() && this.mask.isMaskedValue(this.viewValue)) {
-            const result = this.mask.normalizeInput(
-                this.viewValue,
-                [this.selectionStart ?? 0, this.selectionEnd ?? 0],
-                true
-            );
-
-            this.setViewValue(result.value);
-            this.setSelection(result.selection[0], result.selection[1]);
-            this.onInput();
-        }
     }
 
     private isAtSegmentEnd(position: number): boolean {

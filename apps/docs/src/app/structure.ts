@@ -553,7 +553,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'datepicker',
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-23')
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.Datetime,
@@ -1131,7 +1131,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'timepicker',
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-23')
+                    isUpdated: expiresAt('2027-01-04')
                 },
 
                 {

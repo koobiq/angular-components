@@ -117,8 +117,8 @@ test.describe('KbqDatepickerModule', () => {
             await input.click();
             await page.keyboard.press('Control+a');
             // Typing is what scrolls the field: the browser follows the caret to the end of the value. Each
-            // part goes in once the input has parsed the previous one and selected the next, since keys that
-            // outrun those timers are the unit specs' concern, not this test's.
+            // part goes in once the previous segment is filled and the caret has advanced past its separator,
+            // since keys that outrun those timers are the unit specs' concern, not this test's.
             await page.keyboard.type('24');
             await expect.poll(readSelection).toBe('2,2');
             await page.keyboard.type('01');
@@ -150,7 +150,7 @@ test.describe('KbqDatepickerModule', () => {
         });
     });
 
-    test.describe('input mask focusedOnly and caret guard', () => {
+    test.describe('input mask visibility and caret guard', () => {
         test('shows template only while focused, clamps clicks in the placeholder tail, and normalizes cut/paste', async ({
             page
         }) => {
@@ -190,7 +190,7 @@ test.describe('KbqDatepickerModule', () => {
             await input.focus();
             await expect(input).toHaveValue('24.0м.гггг');
 
-            // Complete the date, then select all and clear to empty unfocused value.
+            // Select all and clear to empty unfocused value.
             await page.keyboard.press('Control+a');
             await page.keyboard.press('Backspace');
             await input.blur();

@@ -18,7 +18,7 @@ The input mask comes in two variations, with different time formats:
 
 #### Input mask
 
-While focused, the displayed masks `HH:mm` and `HH:mm:ss` are taken from the `TIME` and `SECONDS` formats of the active date adapter. Separators are inserted automatically, characters that do not fit the mask are rejected, and pasted values are formatted against the adapter.
+While focused, the displayed masks `HH:mm` and `HH:mm:ss` are taken from the `TIME` and `SECONDS` formats of the active date adapter. The segment letters are taken from the `placeholder` when it matches the format (repeated letters per segment without spaces), or from the locale default when `placeholder` is free text or does not match. Separators are inserted automatically, characters that do not fit the mask are rejected, and pasted values are formatted against the adapter.
 
 ### Read-only
 

@@ -16,7 +16,12 @@ import {
     tkTM as momentTkTM,
     zhCN as momentZhCN
 } from '@koobiq/moment-date-adapter';
-import { kbqAttachDateTimeMaskCaretGuard, kbqCreateDateTimeMask, kbqResolveTimeFormat } from './date-mask';
+import {
+    kbqAttachDateTimeMaskCaretGuard,
+    kbqCreateDateTimeMask,
+    KbqDateTimeMaskController,
+    kbqResolveTimeFormat
+} from './date-mask';
 
 describe('kbqCreateDateTimeMask', () => {
     it.each([
@@ -307,6 +312,86 @@ describe('kbqCreateDateTimeMask', () => {
         const crossSepCut = mask.normalizeInput('21.2024', [1, 1], true);
 
         expect(crossSepCut.cleanValue).toBe('21.02.024');
+
+        // Full-width separators are normalized for both date and time masks
+        expect(mask.normalizeInput('24．01．2024', [10, 10], true)).toEqual({
+            value: '24.01.2024',
+            cleanValue: '24.01.2024',
+            selection: [10, 10],
+            rejected: false
+        });
+
+        const slashMask = kbqCreateDateTimeMask('dd/MM/yyyy', 'date', 'dd/mm/yyyy');
+
+        expect(slashMask.normalizeInput('24／01／2024', [10, 10], true)).toEqual({
+            value: '24/01/2024',
+            cleanValue: '24/01/2024',
+            selection: [10, 10],
+            rejected: false
+        });
+    });
+
+    it('rejects out-of-range complete segments in normalizeInput without silently clamping them', () => {
+        const timeMask = kbqCreateDateTimeMask('HH:mm', 'time', 'чч:мм');
+
+        expect(timeMask.normalizeInput('99:99', [5, 5], true)).toEqual({
+            value: '99:99',
+            cleanValue: '99:99',
+            selection: [5, 5],
+            rejected: true
+        });
+
+        const dateMask = kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'дд.мм.гггг');
+
+        expect(dateMask.normalizeInput('31.13.2026', [10, 10], true)).toEqual({
+            value: '31.13.2026',
+            cleanValue: '31.13.2026',
+            selection: [10, 10],
+            rejected: true
+        });
+
+        expect(dateMask.normalizeInput('00.01.2026', [10, 10], true)).toEqual({
+            value: '00.01.2026',
+            cleanValue: '00.01.2026',
+            selection: [10, 10],
+            rejected: true
+        });
+
+        expect(dateMask.normalizeInput('24.13.', [6, 6], true)).toEqual({
+            value: '24.13.гггг',
+            cleanValue: '24.13',
+            selection: [5, 5],
+            rejected: true
+        });
+    });
+
+    it('throws for unsupported single-character segments', () => {
+        expect(() => kbqCreateDateTimeMask('d.M.yyyy', 'date')).toThrow(/single-character segment/);
+        expect(() => kbqCreateDateTimeMask('H:mm', 'time')).toThrow(/single-character segment/);
+    });
+
+    it('matches full-width separator keys in KbqDateTimeMaskController', () => {
+        const mask = kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'дд.мм.гггг');
+        const controller = new KbqDateTimeMaskController(mask, {
+            element: document.createElement('input'),
+            renderer: {} as never,
+            ngZone: { runOutsideAngular: <T>(fn: () => T) => fn() } as never,
+            isFocused: () => false,
+            isReadOnly: () => false,
+            isDisabled: () => false,
+            setViewValue: () => undefined,
+            setSelection: () => undefined,
+            onInput: () => undefined,
+            onIncorrectInput: () => undefined,
+            restoreReadOnly: () => undefined,
+            defer: (work) => work(),
+            runDeferred: () => undefined
+        });
+
+        expect(controller.isSeparatorKey('．', '.')).toBe(true);
+        expect(controller.isSeparatorKey('／', '/')).toBe(true);
+        expect(controller.isSeparatorKey('：', ':')).toBe(true);
+        expect(controller.isSeparatorKey('/', '.')).toBe(false);
     });
 
     it('finds segments and next segment', () => {
@@ -352,6 +437,38 @@ describe('kbqAttachDateTimeMaskCaretGuard', () => {
         detach();
         input.remove();
     });
+
+    it('attaches document listeners only while focused or during a pointer drag', () => {
+        const addSpy = vi.spyOn(document, 'addEventListener');
+        const removeSpy = vi.spyOn(document, 'removeEventListener');
+        const input = document.createElement('input');
+
+        document.body.appendChild(input);
+        const detach = kbqAttachDateTimeMaskCaretGuard(input, () => 0);
+
+        expect(addSpy).not.toHaveBeenCalledWith('selectionchange', expect.any(Function), expect.anything());
+        expect(addSpy).not.toHaveBeenCalledWith('mouseup', expect.any(Function), expect.anything());
+        expect(addSpy).not.toHaveBeenCalledWith('pointercancel', expect.any(Function), expect.anything());
+
+        input.focus();
+        expect(addSpy).toHaveBeenCalledWith('selectionchange', expect.any(Function), expect.anything());
+
+        input.dispatchEvent(new MouseEvent('mousedown'));
+        expect(addSpy).toHaveBeenCalledWith('mouseup', expect.any(Function), expect.anything());
+        expect(addSpy).toHaveBeenCalledWith('pointercancel', expect.any(Function), expect.anything());
+
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        expect(removeSpy).toHaveBeenCalledWith('mouseup', expect.any(Function));
+        expect(removeSpy).toHaveBeenCalledWith('pointercancel', expect.any(Function));
+
+        input.blur();
+        expect(removeSpy).toHaveBeenCalledWith('selectionchange', expect.any(Function));
+
+        detach();
+        input.remove();
+        addSpy.mockRestore();
+        removeSpy.mockRestore();
+    });
 });
 
 describe('kbqResolveTimeFormat', () => {
@@ -382,5 +499,13 @@ describe('kbqResolveTimeFormat', () => {
 
     it('does not duplicate seconds when TIME already contains a seconds segment', () => {
         expect(kbqResolveTimeFormat({ TIME: 'HH:mm:ss' }, true)).toBe('HH:mm:ss');
+    });
+
+    it('falls back to HH:mm and ss for non-numeric or single-character formats', () => {
+        expect(kbqResolveTimeFormat({ TIME: 'h:mm a' }, false)).toBe('HH:mm');
+        expect(kbqResolveTimeFormat({ TIME: 'hh:mm a' }, true)).toBe('HH:mm:ss');
+        expect(kbqResolveTimeFormat({ TIME: 'H:mm' }, false)).toBe('HH:mm');
+        expect(kbqResolveTimeFormat({ TIME: 'HH:mm', SECONDS: 's' }, true)).toBe('HH:mm:ss');
+        expect(kbqResolveTimeFormat({ TIME: 'HH:mm', SECONDS: 'sec' }, true)).toBe('HH:mm:ss');
     });
 });

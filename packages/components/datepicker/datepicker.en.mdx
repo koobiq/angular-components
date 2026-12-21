@@ -4,7 +4,7 @@ A date field (datepicker) is a special input field with a widget for selecting a
 
 ### Input mask
 
-While focused, the field shows a localized template derived from the active date adapter, for example `dd.mm.yyyy`. Separators are inserted automatically, characters that do not fit the template are rejected, and pasted values are formatted against the adapter.
+While focused, the field shows a localized template derived from the active date adapter, for example `dd.mm.yyyy`. The segment letters are taken from the `placeholder` when it matches the format (repeated letters per segment without spaces), or from the locale default when `placeholder` is free text or does not match. Separators are inserted automatically, characters that do not fit the template are rejected, and pasted values are formatted against the adapter.
 
 ### States
 

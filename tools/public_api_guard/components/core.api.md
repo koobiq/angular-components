@@ -2883,9 +2883,6 @@ export type KbqAppSwitcherLocaleConfiguration = {
 };
 
 // @public
-export function kbqAttachDateTimeMaskCaretGuard(element: HTMLInputElement, getMaxCaret: () => number, isActive?: () => boolean): () => void;
-
-// @public
 export class KbqAutoHideScrollStrategy implements ScrollStrategy {
     constructor(scrollDispatcher: ScrollDispatcher, viewportRuler: ViewportRuler, ngZone: NgZone, config?: KbqAutoHideScrollStrategyConfig, hooks?: KbqAutoHideScrollStrategyHooks | undefined);
     attach(overlayRef: OverlayRef): void;
@@ -3101,6 +3098,57 @@ export interface KbqDateTimeMask {
     removePlaceholder(value: string): string;
     readonly segments: readonly KbqDateTimeMaskSegment[];
     readonly template: string;
+}
+
+// @public
+export class KbqDateTimeMaskController {
+    constructor(mask: KbqDateTimeMask, options: KbqDateTimeMaskControllerOptions);
+    applyOnFocus(): void;
+    attach(): () => void;
+    // (undocumented)
+    handleBackspace(): void;
+    // (undocumented)
+    handleDelete(): void;
+    // (undocumented)
+    handleNativeInput(event: Event): void;
+    // (undocumented)
+    handleSeparator(): void;
+    // (undocumented)
+    insertDigit(digit: string): void;
+    isSeparatorKey(key: string, separator: string): boolean;
+    // (undocumented)
+    mask: KbqDateTimeMask;
+    stripPlaceholder(): void;
+}
+
+// @public
+export interface KbqDateTimeMaskControllerOptions {
+    // (undocumented)
+    readonly defer: (work: () => void) => void;
+    // (undocumented)
+    readonly element: HTMLInputElement;
+    // (undocumented)
+    readonly isDisabled: () => boolean;
+    // (undocumented)
+    readonly isFocused: () => boolean;
+    // (undocumented)
+    readonly isReadOnly: () => boolean;
+    // (undocumented)
+    readonly ngZone: NgZone;
+    // (undocumented)
+    readonly onIncorrectInput: () => void;
+    // (undocumented)
+    readonly onInput: () => void;
+    // (undocumented)
+    readonly renderer: Renderer2;
+    // (undocumented)
+    readonly restoreReadOnly: () => void;
+    // (undocumented)
+    readonly runDeferred: () => void;
+    // (undocumented)
+    readonly setSelection: (start: number, end: number) => void;
+    // (undocumented)
+    readonly setViewValue: (value: string) => void;
 }
 
 // @public
