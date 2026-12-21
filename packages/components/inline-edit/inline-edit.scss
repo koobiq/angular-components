@@ -281,12 +281,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--kbq-size-xxs);
-    min-height: var(--kbq-badge-size-normal-height);
+    min-height: var(--kbq-size-xxl);
 
     > .kbq-inline-edit__placeholder {
         display: inline-flex;
         align-items: center;
-        min-height: var(--kbq-badge-size-normal-height);
+        min-height: var(--kbq-size-xxl);
     }
 }
 
