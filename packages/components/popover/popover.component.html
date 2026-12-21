@@ -47,7 +47,6 @@
                 [attr.aria-labelledby]="isScrollableRegion(popoverContent) && labelledByHeader ? headerId : null"
                 [class.kbq-popover__content_default-paddings]="defaultPaddings"
                 [debounce]="contentObserverDebounce"
-                (cdkObserveContent)="popoverContent.checkOverflow()"
             >
                 @if (isTemplateRef(content)) {
                     <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="context" />

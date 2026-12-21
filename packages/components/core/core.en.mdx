@@ -288,7 +288,7 @@ The **Overflow Shadow** directives show the edges of a scrollable area. A shadow
 
 The default tokens are `--kbq-shadow-overflow-normal-bottom` and `--kbq-shadow-overflow-normal-top`.
 
-The container tracks scrolling and element dimensions. If the content grows only through `scrollHeight`, the observer does not detect the change. Call `checkOverflow()` to update the state.
+The container tracks scrolling, element dimensions, DOM changes inside it, and the end of transitions and animations. Call `checkOverflow()` when `scrollHeight` changes without any of those signals, for example after an image or a font loads.
 
 ### Selecting all items
 

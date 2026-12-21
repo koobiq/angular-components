@@ -1,3 +1,4 @@
+import { MutationObserverFactory } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import {
     afterNextRender,
@@ -68,6 +69,7 @@ export class KbqOverflowShadowContainer implements OnInit {
     private readonly hostElement = kbqInjectNativeElement();
     private readonly externalSource = inject(KBQ_OVERFLOW_SHADOW_SOURCE, { optional: true, self: true });
     private readonly sharedResizeObserver = inject(SharedResizeObserver);
+    private readonly mutationObserverFactory = inject(MutationObserverFactory);
     private readonly ngZone = inject(NgZone);
     private readonly window = inject(KBQ_WINDOW);
 
@@ -77,7 +79,7 @@ export class KbqOverflowShadowContainer implements OnInit {
     /** Coalesces the follow-up check. `0` means none is waiting. */
     private settledFrame = 0;
 
-    /** Current shadow state. Re-checked on every scroll event and resize; changes only when an edge does. */
+    /** Current shadow state. Re-checked on scroll, resize, content and motion changes; changes only when an edge does. */
     readonly overflow = signal<KbqOverflowShadowState>(
         { top: false, bottom: false },
         { equal: (a, b) => a.top === b.top && a.bottom === b.bottom }
@@ -107,9 +109,9 @@ export class KbqOverflowShadowContainer implements OnInit {
     }
 
     /**
-     * Force-rechecks overflow and updates the signal. Scroll, resize and content changes cover
-     * the standard scenarios; call this when external code changes the scroll metrics without
-     * touching the DOM.
+     * Force-rechecks overflow and updates the signal. Scroll, resize, content and motion changes
+     * cover the standard scenarios; call this when external code changes the scroll metrics
+     * without any of those signals, for example after an image or a font loads.
      */
     checkOverflow(): void {
         const source = this.getScrollSource();
@@ -155,15 +157,15 @@ export class KbqOverflowShadowContainer implements OnInit {
     private observeContent(): void {
         const source = this.getScrollSource();
 
-        if (!source || typeof MutationObserver === 'undefined') return;
+        if (!source) return;
 
-        const observer = new MutationObserver((records) => {
+        const observer = this.mutationObserverFactory.create((records) => {
             if (records.some((record) => this.affectsScrollHeight(record))) {
                 this.checkOverflow();
             }
         });
 
-        observer.observe(source, {
+        observer?.observe(source, {
             attributes: true,
             characterData: true,
             childList: true,
@@ -180,7 +182,7 @@ export class KbqOverflowShadowContainer implements OnInit {
         source.addEventListener('animationend', onMotionEnd, { capture: true });
 
         this.destroyRef.onDestroy(() => {
-            observer.disconnect();
+            observer?.disconnect();
             source.removeEventListener('transitionend', onMotionEnd, { capture: true });
             source.removeEventListener('animationend', onMotionEnd, { capture: true });
         });

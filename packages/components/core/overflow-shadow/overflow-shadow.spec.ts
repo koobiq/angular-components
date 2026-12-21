@@ -1,7 +1,9 @@
+import { MutationObserverFactory } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { ChangeDetectionStrategy, Component, Directive, type Provider, type Type, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type Observable, Subject } from 'rxjs';
+import { KBQ_WINDOW } from '../tokens/window';
 import {
     KBQ_OVERFLOW_SHADOW_SOURCE,
     KbqOverflowShadowBottom,
@@ -391,6 +393,201 @@ describe(KbqOverflowShadowContainer.name, () => {
             await new Promise<void>((resolve) => queueMicrotask(resolve));
 
             expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
+        });
+    });
+
+    describe('content observation', () => {
+        const defineMetrics = (body: HTMLElement, getScrollHeight: () => number): void => {
+            Object.defineProperty(body, 'scrollTop', { configurable: true, value: 0 });
+            Object.defineProperty(body, 'clientHeight', { configurable: true, value: 100 });
+            Object.defineProperty(body, 'scrollHeight', { configurable: true, get: getScrollHeight });
+        };
+
+        it('should ignore comment-only mutations', async () => {
+            const fixture = createComponent(TestHostShrinkComponent);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            let scrollHeight = 500;
+
+            defineMetrics(body, () => scrollHeight);
+            fixture.componentInstance.container().checkOverflow();
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+
+            scrollHeight = 100;
+            body.appendChild(document.createComment('anchor'));
+            await new Promise<void>((resolve) => queueMicrotask(resolve));
+
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+        });
+
+        it('should ignore mutations inside the scrollbar track', async () => {
+            const fixture = createComponent(TestHostShrinkComponent);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            let scrollHeight = 500;
+
+            defineMetrics(body, () => scrollHeight);
+            fixture.componentInstance.container().checkOverflow();
+
+            scrollHeight = 100;
+            const track = document.createElement('kbq-scrollbar-track');
+
+            body.appendChild(track);
+            track.appendChild(document.createElement('div'));
+            track.setAttribute('style', 'top: 0');
+            await new Promise<void>((resolve) => queueMicrotask(resolve));
+
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+        });
+
+        it('should re-check on attribute and text mutations', async () => {
+            const fixture = createComponent(TestHostShrinkComponent);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            const extra = body.querySelector('[data-testid="extra"]') as HTMLElement;
+            let scrollHeight = 500;
+
+            defineMetrics(body, () => scrollHeight);
+            fixture.componentInstance.container().checkOverflow();
+
+            scrollHeight = 100;
+            extra.setAttribute('data-changed', 'true');
+            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
+
+            scrollHeight = 500;
+            (extra.firstChild as Text).data = 'changed';
+            await new Promise<void>((resolve) => queueMicrotask(resolve));
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+        });
+
+        it('should re-check when a node is added', async () => {
+            const fixture = createComponent(TestHostShrinkComponent);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            let scrollHeight = 100;
+
+            defineMetrics(body, () => scrollHeight);
+            fixture.componentInstance.container().checkOverflow();
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
+
+            scrollHeight = 500;
+            body.appendChild(document.createElement('div'));
+            await new Promise<void>((resolve) => queueMicrotask(resolve));
+
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+        });
+
+        it.each(['transitionend', 'animationend'])('should re-check on the frame after %s', async (eventName) => {
+            const fixture = createComponent(TestHostShrinkComponent);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            let scrollHeight = 500;
+
+            defineMetrics(body, () => scrollHeight);
+            fixture.componentInstance.container().checkOverflow();
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+
+            scrollHeight = 100;
+            body.dispatchEvent(new Event(eventName));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
+        });
+
+        it('should ignore motion events inside the scrollbar track', async () => {
+            const fixture = createComponent(TestHostShrinkComponent);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            let scrollHeight = 500;
+
+            defineMetrics(body, () => scrollHeight);
+            fixture.componentInstance.container().checkOverflow();
+
+            const track = document.createElement('kbq-scrollbar-track');
+
+            body.appendChild(track);
+            scrollHeight = 100;
+            track.dispatchEvent(new Event('transitionend', { bubbles: true }));
+            track.dispatchEvent(new Event('animationend', { bubbles: true }));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+        });
+
+        it('should coalesce follow-up checks into one frame', () => {
+            const resizeObserver = new MockSharedResizeObserver();
+            const requestAnimationFrame = vi.fn(() => 1);
+            const cancelAnimationFrame = vi.fn();
+            const fixture = createComponent(TestHostComponent, [
+                { provide: SharedResizeObserver, useValue: resizeObserver },
+                { provide: KBQ_WINDOW, useValue: { requestAnimationFrame, cancelAnimationFrame } }
+            ]);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+
+            setScrollMetrics(body, { scrollTop: 0, clientHeight: 100, scrollHeight: 500 });
+            resizeObserver.emit(body);
+            resizeObserver.emit(body);
+            body.dispatchEvent(new Event('transitionend'));
+            body.dispatchEvent(new Event('animationend'));
+
+            expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+
+            fixture.destroy();
+        });
+
+        it('should keep working when MutationObserver is unavailable', async () => {
+            const create = vi.fn(() => null);
+            const fixture = createComponent(TestHostShrinkComponent, [
+                { provide: MutationObserverFactory, useValue: { create } }
+            ]);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+            let scrollHeight = 500;
+
+            defineMetrics(body, () => scrollHeight);
+            expect(create).toHaveBeenCalledTimes(1);
+            fixture.componentInstance.container().checkOverflow();
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: true });
+
+            scrollHeight = 100;
+            body.dispatchEvent(new Event('transitionend'));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            expect(fixture.componentInstance.container().overflow()).toEqual({ top: false, bottom: false });
+
+            const removeSpy = vi.spyOn(body, 'removeEventListener');
+
+            expect(() => fixture.destroy()).not.toThrow();
+            expect(removeSpy).toHaveBeenCalledWith('transitionend', expect.any(Function), { capture: true });
+            expect(removeSpy).toHaveBeenCalledWith('animationend', expect.any(Function), { capture: true });
+        });
+
+        it('should disconnect observers, remove motion listeners and cancel the follow-up frame on destroy', () => {
+            const resizeObserver = new MockSharedResizeObserver();
+            const observe = vi.fn();
+            const disconnect = vi.fn();
+            const create = vi.fn(() => ({ observe, disconnect }) as unknown as MutationObserver);
+            const requestAnimationFrame = vi.fn(() => 42);
+            const cancelAnimationFrame = vi.fn();
+            const fixture = createComponent(TestHostComponent, [
+                { provide: SharedResizeObserver, useValue: resizeObserver },
+                { provide: MutationObserverFactory, useValue: { create } },
+                { provide: KBQ_WINDOW, useValue: { requestAnimationFrame, cancelAnimationFrame } }
+            ]);
+            const body = fixture.debugElement.nativeElement.querySelector('[data-testid="body"]') as HTMLElement;
+
+            expect(create).toHaveBeenCalledTimes(1);
+            expect(observe).toHaveBeenCalledWith(body, {
+                attributes: true,
+                characterData: true,
+                childList: true,
+                subtree: true
+            });
+
+            const removeSpy = vi.spyOn(body, 'removeEventListener');
+
+            resizeObserver.emit(body);
+            expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+
+            fixture.destroy();
+
+            expect(disconnect).toHaveBeenCalledTimes(1);
+            expect(removeSpy).toHaveBeenCalledWith('transitionend', expect.any(Function), { capture: true });
+            expect(removeSpy).toHaveBeenCalledWith('animationend', expect.any(Function), { capture: true });
+            expect(cancelAnimationFrame).toHaveBeenCalledWith(42);
         });
     });
 
