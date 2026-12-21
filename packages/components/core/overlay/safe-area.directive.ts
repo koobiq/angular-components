@@ -126,11 +126,23 @@ export class KbqActiveSafeArea {
  * Turns a pop-up trigger into a Safe Area Trigger: opens its Protected Pop-up when the pointer enters the trigger
  * and keeps it open while the pointer travels to it inside the Safe Triangle. The pop-up closes when the pointer
  * leaves the Safe Triangle before reaching it, or 500 ms after the pointer has left it. While the Safe Area of
- * another trigger is active, opening waits until it ends.
+ * another trigger is active, opening waits until it ends; a neighbor under the pointer opens after 50 ms or once
+ * the pointer leaves the Safe Triangle. Only one Protected Pop-up of these triggers is open at a time, except a
+ * pop-up opened from inside another, which stays open with it.
  *
- * The directive only manages a Protected Pop-up it opened itself: one opened by keyboard, by a click or by program
- * is left to its trigger. The trigger provides `KBQ_SAFE_AREA_TRIGGER` on the same element; without one the
- * directive does nothing.
+ * A hover open does not move focus, and on close focus returns to the trigger only if it was inside the Protected
+ * Pop-up. A click on the trigger does not close a pop-up opened by hover: move the pointer away or press `Escape`
+ * inside the panel. On a dropdown trigger, `ArrowDown`, `Enter` and `Space` move focus into a panel opened by hover;
+ * `ArrowDown` does so while `openByArrowDown` is `true`. A pop-up opened by hover has no backdrop. A pop-up opened
+ * by keyboard, click or program is left to its trigger.
+ *
+ * A touch screen has no hover: a tap opens the pop-up as a click does, also on a popover with `kbqTrigger="hover"`.
+ * In development mode the directive throws when the element carries several Safe Area Triggers, such as a popover
+ * and a dropdown; a tooltip on the same element is fine. It does not work on nested dropdown triggers, which keep
+ * the `safeArea` of their panel, or on `kbqPopoverConfirm`: a confirmation must not open on hover.
+ *
+ * The trigger provides `KBQ_SAFE_AREA_TRIGGER` on the same element; without one the directive does nothing. A
+ * custom trigger implements `KbqSafeAreaTrigger` and adds `kbqSafeAreaTriggerProvider` to its providers.
  */
 @Directive({
     selector: '[kbqSafeArea]',

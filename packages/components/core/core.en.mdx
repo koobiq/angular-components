@@ -290,6 +290,10 @@ The default tokens are `--kbq-shadow-overflow-normal-bottom` and `--kbq-shadow-o
 
 The container tracks scrolling, element dimensions, DOM changes inside it, and the end of transitions and animations. Call `checkOverflow()` when `scrollHeight` changes without any of those signals, for example after an image or a font loads.
 
+### Safe Area
+
+The `kbqSafeArea` directive from `@koobiq/components/core` enables a Safe Area for a popover, top-level dropdown, or `kbq-navbar-item` trigger: the pop-up opens on hover and stays open while the pointer moves towards it inside the Safe Triangle, even across neighboring triggers. Only one such pop-up is open at a time: a neighbor opens after 50 ms or once the pointer leaves the Safe Triangle, and a pop-up the pointer has left closes after 500 ms; a tap on a touch screen works like a click, and opening on hover does not move focus. The directive does not work on nested dropdown triggers or on `kbqPopoverConfirm`; for a custom trigger, implement `KbqSafeAreaTrigger` and add `kbqSafeAreaTriggerProvider`, and see the [API](/en/components/core/api) for the contract.
+
 ### Selecting all items
 
 `getSelectAllState` and `toggleSelectAll` work through an adapter. The library does not prescribe how selected items are stored.
