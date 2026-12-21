@@ -1,7 +1,13 @@
-import { ChangeDetectionStrategy, Component, type DebugElement, signal, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type DebugElement, Injectable, signal, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { KbqMarkdown, type KbqMarkdownSize } from '@koobiq/components/markdown';
+import { Renderer } from 'marked';
+import {
+    KbqMarkdown,
+    kbqMarkdownMarkedOptionsProvider,
+    KbqMarkdownService,
+    type KbqMarkdownSize
+} from '@koobiq/components/markdown';
 
 const createComponent = <T>(component: Type<T>): ComponentFixture<T> => {
     TestBed.configureTestingModule({ imports: [component] }).compileComponents();
@@ -355,6 +361,84 @@ describe(KbqMarkdown.name, () => {
 
         expect(output.querySelector('.kbq-markdown__h1')!.textContent).toBe('later');
     });
+
+    describe('XSS protection', () => {
+        const xssPayload = [
+            '# Title',
+            '<script>window.__xss = true</script>',
+            '<img src="x" onerror="window.__xss = true" alt="Image">',
+            '[bad js](javascript:alert(1))',
+            '[bad data](data:text/html,<script>alert(1)</script>)',
+            '<svg onload="window.__xss = true"></svg>',
+            '- [x] Safe task'
+        ].join('\n\n');
+
+        const expectSanitizedOutput = (output: HTMLElement): void => {
+            const links = output.querySelectorAll('a');
+
+            expect(output.querySelector('script, svg')).toBeNull();
+            expect(output.querySelector('img')?.getAttribute('onerror')).toBeNull();
+            expect(links[0]?.getAttribute('href')).toBeNull();
+            expect(links[1]?.getAttribute('href')).toBeNull();
+            expect(output.querySelector('h1.kbq-markdown__h1')?.textContent).toBe('Title');
+        };
+
+        it('sanitizes untrusted markdownText input', async () => {
+            const fixture = createComponent(MarkdownWithChangingText);
+
+            fixture.componentInstance.markdownText.set(xssPayload);
+            await fixture.whenStable();
+
+            const output: HTMLElement = fixture.nativeElement.querySelector('.kbq-markdown__output');
+            const checkbox = output.querySelector<HTMLInputElement>('input[type="checkbox"]');
+
+            expectSanitizedOutput(output);
+            expect(checkbox?.checked).toBe(true);
+            expect(checkbox?.disabled).toBe(true);
+        });
+
+        it('sanitizes untrusted projected content and dynamic updates', async () => {
+            const fixture = createComponent(MarkdownWithChangingProjection);
+
+            fixture.componentInstance.projected.set(xssPayload);
+            await renderProjectedChange(fixture);
+
+            const output: HTMLElement = fixture.nativeElement.querySelector('.kbq-markdown__output');
+
+            expectSanitizedOutput(output);
+            expect(output.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true);
+        });
+
+        it('sanitizes HTML produced by custom marked options provider', async () => {
+            const fixture = createComponent(MarkdownWithCustomMarkedProvider);
+
+            await fixture.whenStable();
+
+            const output: HTMLElement = fixture.nativeElement.querySelector('.kbq-markdown__output');
+
+            expect(output.querySelector('script')).toBeNull();
+            expect(output.querySelector('p')?.getAttribute('onclick')).toBeNull();
+            expect(output.querySelector('p > strong')?.textContent).toBe('Custom text');
+        });
+
+        it('sanitizes unfiltered HTML returned by an overridden KbqMarkdownService', async () => {
+            TestBed.configureTestingModule({
+                imports: [MarkdownWithChangingText],
+                providers: [{ provide: KbqMarkdownService, useClass: UnsafeMarkdownServiceOverride }]
+            }).compileComponents();
+
+            const fixture = TestBed.createComponent(MarkdownWithChangingText);
+
+            fixture.autoDetectChanges();
+            await fixture.whenStable();
+
+            const output: HTMLElement = fixture.nativeElement.querySelector('.kbq-markdown__output');
+
+            expect(output.querySelector('script')).toBeNull();
+            expect(output.querySelector('img')?.getAttribute('onerror')).toBeNull();
+            expect(output.querySelector('p')?.textContent).toBe('Injected');
+        });
+    });
 });
 
 @Component({
@@ -381,4 +465,30 @@ class MarkdownWithChangingProjection {
 })
 class MarkdownWithDeferredProjection {
     readonly ready = signal(false);
+}
+
+const createUnsafeRenderer = (): Renderer => {
+    const renderer = new Renderer();
+
+    renderer.paragraph = ({ text }) => `<p onclick="alert(1)"><strong>${text}</strong></p><script>alert(2)</script>`;
+
+    return renderer;
+};
+
+@Component({
+    selector: 'markdown-with-custom-marked-provider',
+    imports: [KbqMarkdown],
+    template: `
+        <kbq-markdown markdownText="Custom text" />
+    `,
+    providers: [kbqMarkdownMarkedOptionsProvider({ renderer: createUnsafeRenderer() })],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class MarkdownWithCustomMarkedProvider {}
+
+@Injectable()
+class UnsafeMarkdownServiceOverride extends KbqMarkdownService {
+    override parseToHtml(markdown: string): string {
+        return `${super.parseToHtml(markdown)}<p>Injected</p><img src="x" onerror="alert(1)"><script>alert(2)</script>`;
+    }
 }

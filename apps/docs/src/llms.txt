@@ -68,7 +68,7 @@ Rules for code that uses Koobiq:
 - [Layout flex](https://koobiq.io/en/components/layout-flex.md): Layout utilities arrange elements in flex rows or columns and set spacing with design tokens.
 - [Link](https://koobiq.io/en/components/link.md): `KbqLink` is a link that takes the user to another page, a document, or an external site. Entry point: `@koobiq/components/link`.
 - [List](https://koobiq.io/en/components/list.md): A list shows a set of related items and lets the user select one or several of them. Entry point: `@koobiq/components/list`.
-- [Markdown](https://koobiq.io/en/components/markdown.md): `KbqMarkdown` - component that allows converting text written in _Markdown_ markup language into _HTML_. Entry point: `@koobiq/components/markdown`.
+- [Markdown](https://koobiq.io/en/components/markdown.md): `KbqMarkdown` converts Markdown text into safe HTML, stripping unsafe tags, attributes and URLs. Entry point: `@koobiq/components/markdown`.
 - [Modal](https://koobiq.io/en/components/modal.md): A modal dialog opens as a window on top of the page, dims the underlying layer, and blocks all interaction with it. Entry point: `@koobiq/components/modal`.
 - [Navbar](https://koobiq.io/en/components/navbar.md): The main menu allows for product navigation. Entry point: `@koobiq/components/navbar`.
 - [Notification Center](https://koobiq.io/en/components/notification-center.md): Notification center — a panel for application notifications. Entry point: `@koobiq/components/notification-center`.

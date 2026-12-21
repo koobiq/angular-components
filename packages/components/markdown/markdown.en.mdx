@@ -1,4 +1,4 @@
-`KbqMarkdown` - component that allows converting text written in _Markdown_ markup language into _HTML_.
+`KbqMarkdown` converts Markdown text into safe HTML, stripping unsafe tags, attributes and URLs. It works for articles, guides and in-app help, including content from external sources.
 
 <div class="kbq-callout kbq-callout_theme">
 <div class="kbq-callout__header">Note</div>
@@ -151,7 +151,7 @@ Koobiq provides additional styles for keyboard shortcuts.
 
 ### Prepared HTML
 
-If a server or content management system (CMS) returns an article as HTML, it can use Koobiq article styles without the `<kbq-markdown>` component.
+If a server or content management system (CMS) returns an article as HTML, it can use Koobiq article styles without the `<kbq-markdown>` component. Sanitize prepared HTML from external sources in the application before inserting it into the DOM.
 
 ```html
 <div class="kbq-markdown kbq-markdown_size_big">
