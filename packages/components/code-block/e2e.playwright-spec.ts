@@ -171,6 +171,30 @@ test.describe('KbqCodeBlockModule', () => {
             });
         });
 
+        test('keeps the line link under the pointer at the tooltip edge', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const lines = block.locator('.kbq-code-block__line');
+            const link = block.locator('.kbq-code-block__line-link');
+
+            await expectHighlighted(block, 1);
+            await lines.nth(1).hover();
+            await link.hover();
+            await expect(page.locator('.kbq-tooltip_visible')).toBeVisible();
+
+            // At a fractional coordinate Chromium can hit both the tooltip and its trigger.
+            const { x, y, width } = (await link.boundingBox())!;
+            const center = x + width / 2;
+            const hitsLink = await link.evaluate(
+                (button, point) => button.contains(document.elementFromPoint(point.x, point.y)),
+                { x: center, y: y - 0.5 }
+            );
+
+            expect(hitsLink).toBe(true);
+            await page.mouse.move(center, y - 1);
+            await expect(lines.first()).toHaveClass(/kbq-code-block__line_hovered/);
+        });
+
         test('restarts navigation at the first line after clicking a hovered line link', async ({ page }) => {
             await page.goto('/E2eCodeBlockLineSelection');
             const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
