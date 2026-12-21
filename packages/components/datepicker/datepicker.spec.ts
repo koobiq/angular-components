@@ -1,5 +1,18 @@
 ﻿import { Directionality } from '@angular/cdk/bidi';
-import { BACKSPACE, DOWN_ARROW, ENTER, ESCAPE, LEFT_ARROW, ONE, SPACE, UP_ARROW } from '@angular/cdk/keycodes';
+import {
+    BACKSPACE,
+    DELETE,
+    DOWN_ARROW,
+    END,
+    ENTER,
+    ESCAPE,
+    HOME,
+    LEFT_ARROW,
+    ONE,
+    RIGHT_ARROW,
+    SPACE,
+    UP_ARROW
+} from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import {
     ChangeDetectionStrategy,
@@ -716,7 +729,7 @@ describe('KbqDatepicker', () => {
         });
 
         describe('input mask', () => {
-            it('should show the adapter mask template while the value is empty', () => {
+            it('should stay empty unfocused and show the adapter mask template on focus (focusedOnly)', () => {
                 const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
 
                 fixture.componentInstance.date = null;
@@ -724,10 +737,35 @@ describe('KbqDatepicker', () => {
 
                 const input = getDatepickerInputElement(fixture);
 
-                expect(input.value).toBe('дд.мм.гггг');
+                expect(input.value).toBe('');
                 expect(input.placeholder).toBe('дд.мм.гггг');
                 expect(fixture.componentInstance.datepickerInput().empty()).toBe(true);
                 expect(fixture.componentInstance.datepickerInput().value()).toBeNull();
+
+                input.focus();
+                expect(input.value).toBe('дд.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+                expect(fixture.componentInstance.datepickerInput().empty()).toBe(true);
+
+                input.blur();
+                expect(input.value).toBe('');
+                expect(fixture.componentInstance.datepickerInput().empty()).toBe(true);
+            });
+
+            it('should not show the mask template while readonly even when focused', () => {
+                const fixture = createComponent(DatepickerReadonly, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.readonly = true;
+                fixture.componentInstance.selected = null;
+                fixture.componentInstance.control.setValue(null);
+                fixture.detectChanges();
+
+                const input = getDatepickerInputElement(fixture);
+
+                expect(input.value).toBe('');
+
+                input.focus();
+                expect(input.value).toBe('');
             });
 
             it('should replace placeholders with typed digits and keep separators fixed', async () => {
@@ -742,11 +780,11 @@ describe('KbqDatepicker', () => {
                 const input = getDatepickerInputElement(fixture);
 
                 input.focus();
-                input.select();
 
                 pressKey(input, '2');
                 await vi.advanceTimersByTimeAsync(0);
                 expect(input.value).toBe('2д.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
 
                 for (const key of '4012024') {
                     pressKey(input, key);
@@ -757,7 +795,7 @@ describe('KbqDatepicker', () => {
                 expect(fixture.componentInstance.datepickerInput().value()?.toISODate()).toBe('2024-01-24');
             });
 
-            it('selects the next segment when a typed digit completes the current one', async () => {
+            it('keeps the caret clamped at cleanLength on incomplete input and skips separators on next digit', async () => {
                 vi.useFakeTimers();
 
                 const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
@@ -769,7 +807,6 @@ describe('KbqDatepicker', () => {
                 const input = getDatepickerInputElement(fixture);
 
                 input.focus();
-                input.select();
 
                 pressKey(input, '2');
                 await vi.advanceTimersByTimeAsync(0);
@@ -779,10 +816,15 @@ describe('KbqDatepicker', () => {
                 pressKey(input, '4');
                 await vi.advanceTimersByTimeAsync(0);
                 expect(input.value).toBe('24.мм.гггг');
-                expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+                expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+
+                pressKey(input, '0');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('24.0м.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
             });
 
-            it('moves the caret to the segment after a separator instead of back to the first one', async () => {
+            it('auto-pads single digits that exceed segment tens bounds and rejects invalid values', async () => {
                 vi.useFakeTimers();
 
                 const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
@@ -792,19 +834,67 @@ describe('KbqDatepicker', () => {
                 await vi.runOnlyPendingTimersAsync();
 
                 const input = getDatepickerInputElement(fixture);
+                const incorrectInput = vi.fn();
+
+                fixture.componentInstance.datepickerInput().incorrectInput.subscribe(incorrectInput);
 
                 input.focus();
-                input.setSelectionRange(2, 2);
 
-                // A real period key reports VK_OEM_PERIOD rather than the character code the digit
-                // helper uses, and must be taken as the separator it is.
-                dispatchKeyboardEvent(input, 'keydown', 190, undefined, '.');
+                pressKey(input, '9');
                 await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('09.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
 
-                expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+                pressKey(input, '5');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('09.05.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([5, 5]);
+
+                // Backspace to empty and try typing invalid day 35
+                input.setSelectionRange(0, 5);
+                dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('дд.мм.гггг');
+
+                pressKey(input, '3');
+                pressKey(input, '5');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('3д.мм.гггг');
+                expect(incorrectInput).toHaveBeenCalledTimes(1);
             });
 
-            it('rebuilds the template when the placeholder input changes', async () => {
+            it('pads a single-digit segment on separator and rejects separator on an empty segment', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+                const incorrectInput = vi.fn();
+
+                fixture.componentInstance.datepickerInput().incorrectInput.subscribe(incorrectInput);
+
+                input.focus();
+
+                // Separator on empty segment is rejected
+                dispatchKeyboardEvent(input, 'keydown', 190, undefined, '.');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('дд.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+                expect(incorrectInput).toHaveBeenCalledTimes(1);
+
+                // Separator after single digit pads with leading zero
+                pressKey(input, '2');
+                dispatchKeyboardEvent(input, 'keydown', 190, undefined, '.');
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('02.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+            });
+
+            it('rebuilds the focused template when the placeholder input changes and ignores free-text placeholders', async () => {
                 vi.useFakeTimers();
 
                 const fixture = createComponent(DatepickerWithDynamicPlaceholder, [KbqLuxonDateModule]);
@@ -814,6 +904,9 @@ describe('KbqDatepicker', () => {
 
                 const input = getDatepickerInputElement(fixture);
 
+                expect(input.value).toBe('');
+
+                input.focus();
                 expect(input.value).toBe('дд.мм.гггг');
 
                 fixture.componentInstance.placeholder.set('yy.mm.dd');
@@ -822,25 +915,130 @@ describe('KbqDatepicker', () => {
 
                 expect(input.placeholder).toBe('yy.mm.dd');
                 expect(input.value).toBe('yy.mm.dddd');
+
+                fixture.componentInstance.placeholder.set('Select start date');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(input.placeholder).toBe('Select start date');
+                expect(input.value).toBe('dd.mm.yyyy');
             });
 
-            it('selects the first segment when the empty mask is focused or clicked', () => {
+            it('clamps the caret and selection to cleanLength via the caret guard', async () => {
+                vi.useFakeTimers();
+
                 const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
 
                 fixture.componentInstance.date = null;
                 fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
 
                 const input = getDatepickerInputElement(fixture);
 
                 input.focus();
                 expect(input.value).toBe('дд.мм.гггг');
-                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
 
-                // Simulate a click placing the caret in the middle of the template and assert it is
-                // normalized back to the first segment.
+                // Clicking into placeholder on empty input clamps back to [0, 0]
                 input.setSelectionRange(5, 5);
-                dispatchFakeEvent(input, 'click');
-                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+                document.dispatchEvent(new Event('selectionchange'));
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+                // Clicking/selecting into placeholder on partial input clamps to [0, cleanLength]
+                for (const key of '240') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(0);
+                }
+
+                expect(input.value).toBe('24.0м.гггг');
+
+                input.setSelectionRange(0, 10);
+                document.dispatchEvent(new Event('selectionchange'));
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
+            });
+
+            it('allows arrow navigation within cleanLength on partial input without entering placeholders', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                for (const key of '240') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(0);
+                }
+
+                expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+
+                dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+                expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+
+                dispatchKeyboardEvent(input, 'keydown', LEFT_ARROW);
+                expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
+
+                dispatchKeyboardEvent(input, 'keydown', HOME);
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+                dispatchKeyboardEvent(input, 'keydown', END);
+                expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+            });
+
+            it('strips placeholder tail on blur so short years expand properly and parse errors stay clean', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(DatepickerWithFormControl, [KbqLuxonDateModule]);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                for (const key of '240124') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(0);
+                }
+
+                expect(input.value).toBe('24.01.24гг');
+
+                input.blur();
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(input.value).toBe('24.01.2024');
+                expect(fixture.componentInstance.formControl.value?.toISODate()).toBe('2024-01-24');
+
+                // Partial date blurs to clean text without placeholder letters
+                input.focus();
+                input.setSelectionRange(0, input.value.length);
+                dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+
+                for (const key of '240') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(0);
+                }
+
+                expect(input.value).toBe('24.0м.гггг');
+
+                input.blur();
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(input.value).toBe('24.0');
+                expect(fixture.componentInstance.formControl.errors).toEqual({
+                    kbqDatepickerParse: { text: '24.0' }
+                });
+
+                // Refocusing restores the placeholder tail
+                input.focus();
+                expect(input.value).toBe('24.0м.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
             });
 
             it('rejects letters without changing the masked value', async () => {
@@ -858,7 +1056,6 @@ describe('KbqDatepicker', () => {
                 fixture.componentInstance.datepickerInput().incorrectInput.subscribe(incorrectInput);
 
                 input.focus();
-                input.select();
 
                 pressKey(input, 'a');
                 await vi.advanceTimersByTimeAsync(0);
@@ -867,7 +1064,7 @@ describe('KbqDatepicker', () => {
                 expect(incorrectInput).toHaveBeenCalledTimes(1);
             });
 
-            it('restores placeholders when digits are deleted', async () => {
+            it('handles Backspace across separators, middle deletion with zero-fill, and Delete at boundary', async () => {
                 vi.useFakeTimers();
 
                 const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
@@ -879,7 +1076,6 @@ describe('KbqDatepicker', () => {
                 const input = getDatepickerInputElement(fixture);
 
                 input.focus();
-                input.select();
 
                 for (const key of '24012024') {
                     pressKey(input, key);
@@ -888,12 +1084,57 @@ describe('KbqDatepicker', () => {
 
                 expect(input.value).toBe('24.01.2024');
 
+                // Middle Backspace replaces digit with 0 without creating placeholder holes
+                input.setSelectionRange(2, 2);
+                dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('20.01.2024');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+
+                // Trailing Backspace clears back to template and skips separator
                 input.setSelectionRange(input.value.length, input.value.length);
                 dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
                 await vi.advanceTimersByTimeAsync(0);
-
-                expect(input.value).toBe('24.01.202г');
+                expect(input.value).toBe('20.01.202г');
                 expect(fixture.componentInstance.datepickerInput().value()).toBeNull();
+
+                // Delete at cleanLength boundary never enters the placeholder
+                dispatchKeyboardEvent(input, 'keydown', DELETE);
+                await vi.advanceTimersByTimeAsync(0);
+                expect(input.value).toBe('20.01.202г');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([9, 9]);
+            });
+
+            it('normalizes native cut and mobile input events', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                // Simulate mobile keyboard inserting '2' into template -> '2дд.мм.гггг'
+                input.value = '2дд.мм.гггг';
+                input.setSelectionRange(1, 1);
+                input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '2', bubbles: true }));
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(input.value).toBe('2д.мм.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+
+                // Simulate Ctrl+X cutting the trailing segment from a complete date
+                input.value = '24.01.';
+                input.setSelectionRange(6, 6);
+                input.dispatchEvent(new InputEvent('input', { inputType: 'deleteByCut', bubbles: true }));
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(input.value).toBe('24.01.гггг');
+                expect([input.selectionStart, input.selectionEnd]).toEqual([5, 5]);
             });
 
             it('fills the mask from paste', async () => {
@@ -930,11 +1171,11 @@ describe('KbqDatepicker', () => {
 
                 const input = getDatepickerInputElement(fixture);
 
-                expect(input.value).toBe('yyyy-mm-dd');
+                expect(input.value).toBe('');
                 expect(input.placeholder).toBe('yyyy-mm-dd');
 
                 input.focus();
-                input.select();
+                expect(input.value).toBe('yyyy-mm-dd');
 
                 for (const key of '20240124') {
                     pressKey(input, key);
@@ -957,7 +1198,6 @@ describe('KbqDatepicker', () => {
                 const datepickerInput = fixture.componentInstance.datepickerInput();
 
                 input.focus();
-                input.select();
 
                 for (const key of '2401') {
                     pressKey(input, key);
@@ -2908,7 +3148,7 @@ describe('KbqDatepicker', () => {
     });
 
     describe('placeholder', () => {
-        const renderPlaceholder = (providers: Provider[]): { placeholder: string; value: string } => {
+        const renderPlaceholder = (providers: Provider[]): { placeholder: string; focusedValue: string } => {
             TestBed.configureTestingModule({ imports: [LuxonDateModule, DatepickerWithDefaultPlaceholder], providers });
 
             const fixture = TestBed.createComponent(DatepickerWithDefaultPlaceholder);
@@ -2917,38 +3157,41 @@ describe('KbqDatepicker', () => {
 
             const input = getDatepickerInputElement(fixture);
 
-            return { placeholder: input.placeholder, value: input.value };
+            expect(input.value).toBe('');
+            input.focus();
+
+            return { placeholder: input.placeholder, focusedValue: input.value };
         };
 
         it('should follow LOCALE_ID without a locale service', () => {
-            const { placeholder, value } = renderPlaceholder([{ provide: LOCALE_ID, useValue: 'en-US' }]);
+            const { placeholder, focusedValue } = renderPlaceholder([{ provide: LOCALE_ID, useValue: 'en-US' }]);
 
             expect(placeholder).toBe('yyyy-mm-dd');
-            expect(value).toBe('yyyy-mm-dd');
+            expect(focusedValue).toBe('yyyy-mm-dd');
         });
 
         it('should follow KBQ_DATE_LOCALE without a locale service', () => {
-            const { placeholder, value } = renderPlaceholder([{ provide: KBQ_DATE_LOCALE, useValue: 'es-LA' }]);
+            const { placeholder, focusedValue } = renderPlaceholder([{ provide: KBQ_DATE_LOCALE, useValue: 'es-LA' }]);
 
             expect(placeholder).toBe('dd/mm/aaaa');
-            expect(value).toBe('dd/mm/aaaa');
+            expect(focusedValue).toBe('dd/mm/aaaa');
         });
 
         it('should name the format the input takes for a date locale the library ships no strings for', () => {
-            const { placeholder, value } = renderPlaceholder([{ provide: KBQ_DATE_LOCALE, useValue: 'zh-CN' }]);
+            const { placeholder, focusedValue } = renderPlaceholder([{ provide: KBQ_DATE_LOCALE, useValue: 'zh-CN' }]);
 
             expect(placeholder).toBe('yyyy/mm/dd');
-            expect(value).toBe('yyyy/mm/dd');
+            expect(focusedValue).toBe('yyyy/mm/dd');
         });
 
         it('should name the format KBQ_DATE_FORMATS sets rather than the one of the date locale', () => {
-            const { placeholder, value } = renderPlaceholder([
+            const { placeholder, focusedValue } = renderPlaceholder([
                 { provide: LOCALE_ID, useValue: 'en-US' },
                 { provide: KBQ_DATE_FORMATS, useValue: { dateInput: 'dd.MM.yyyy' } }
             ]);
 
             expect(placeholder).toBe('dd.mm.yyyy');
-            expect(value).toBe('dd.mm.yyyy');
+            expect(focusedValue).toBe('dd.mm.yyyy');
         });
 
         it('should follow the date locale of a date adapter provided on a component', () => {
@@ -2964,38 +3207,41 @@ describe('KbqDatepicker', () => {
             const input = getDatepickerInputElement(fixture);
 
             expect(input.placeholder).toBe('yyyy-mm-dd');
+            expect(input.value).toBe('');
+
+            input.focus();
             expect(input.value).toBe('yyyy-mm-dd');
         });
 
         it('should keep the strings provided for the token', () => {
-            const { placeholder, value } = renderPlaceholder([
+            const { placeholder, focusedValue } = renderPlaceholder([
                 { provide: KBQ_DATE_LOCALE, useValue: 'zh-CN' },
                 { provide: KBQ_DATEPICKER_LOCALE_CONFIGURATION, useValue: { placeholder: 'date' } }
             ]);
 
             expect(placeholder).toBe('date');
-            expect(value).toBe('yyyy/mm/dd');
+            expect(focusedValue).toBe('yyyy/mm/dd');
         });
 
         it('should apply kbqDatepickerLocaleConfigurationProvider over the date locale', () => {
-            const { placeholder, value } = renderPlaceholder([
+            const { placeholder, focusedValue } = renderPlaceholder([
                 { provide: KBQ_DATE_LOCALE, useValue: 'zh-CN' },
                 kbqDatepickerLocaleConfigurationProvider({ placeholder: 'date' })
             ]);
 
             expect(placeholder).toBe('date');
-            expect(value).toBe('yyyy/mm/dd');
+            expect(focusedValue).toBe('yyyy/mm/dd');
         });
 
         it('should follow the locale service over KBQ_DATE_LOCALE', () => {
-            const { placeholder, value } = renderPlaceholder([
+            const { placeholder, focusedValue } = renderPlaceholder([
                 { provide: KBQ_DATE_LOCALE, useValue: 'en-US' },
                 kbqLocaleIDProvider('pt-BR'),
                 kbqLocaleServiceProvider()
             ]);
 
             expect(placeholder).toBe('dd/mm/yyyy');
-            expect(value).toBe('dd/mm/yyyy');
+            expect(focusedValue).toBe('dd/mm/yyyy');
         });
     });
 
@@ -3017,7 +3263,7 @@ describe('KbqDatepicker', () => {
             expect(input.checkValidity()).toBe(true);
         });
 
-        it('should follow the required input and keep native validity true for the empty mask template', () => {
+        it('should follow the required input', () => {
             const fixture = render(DatepickerWithRequired);
             const input = getDatepickerInputElement(fixture);
 
@@ -3029,9 +3275,7 @@ describe('KbqDatepicker', () => {
             fixture.detectChanges();
 
             expect(input.hasAttribute('required')).toBe(true);
-            // The empty input displays the adapter's mask template as its real DOM value, so the native
-            // `required` constraint is satisfied. Use Angular `Validators.required` to validate the model.
-            expect(input.checkValidity()).toBe(true);
+            expect(input.checkValidity()).toBe(false);
 
             fixture.componentInstance.required = false;
             fixture.detectChanges();

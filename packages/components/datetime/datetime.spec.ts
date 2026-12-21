@@ -46,11 +46,6 @@ const press = async (fixture: ComponentFixture<unknown>, key: string, keyCode: n
     const input = fixture.nativeElement.ownerDocument.activeElement as HTMLInputElement;
     const printable = key.length === 1;
 
-    // A masked input shows its template as the value; typing must start from the first slot, not the end.
-    if (printable && /^\D+$/.test(input.value)) {
-        input.select();
-    }
-
     if (!dispatchKeyboardEvent(input, 'keydown', keyCode, undefined, key).defaultPrevented && printable) {
         input.setRangeText(key, input.selectionStart!, input.selectionEnd!, 'end');
         dispatchFakeEvent(input, 'input');
@@ -186,8 +181,8 @@ describe('KbqDatetime', () => {
             control.reset();
             await settle(fixture);
 
-            expect(getDateInput(fixture).value).toBe('дд.мм.гггг');
-            expect(getTimeInput(fixture).value).toBe('чч:мм');
+            expect(getDateInput(fixture).value).toBe('');
+            expect(getTimeInput(fixture).value).toBe('');
             expect(datetime().empty()).toBe(true);
         });
 
@@ -230,7 +225,7 @@ describe('KbqDatetime', () => {
             expect(value()).toBe('2026-11-11T00:00:00.000');
         });
 
-        it('should keep the time template while only the date is complete', async () => {
+        it('should focus the time with midnight once the date is completed', async () => {
             getDateInput(fixture).focus();
             await type(fixture, '11112026');
 
@@ -278,7 +273,7 @@ describe('KbqDatetime', () => {
             await type(fixture, '2035');
 
             expect(getTimeInput(fixture).value).toBe('20:35');
-            expect(getDateInput(fixture).value).toBe('дд.мм.гггг');
+            expect(getDateInput(fixture).value).toBe('');
             expect(control.value).toBeNull();
 
             getDateInput(fixture).focus();
@@ -375,14 +370,18 @@ describe('KbqDatetime', () => {
             expect([dateInput.selectionStart, dateInput.selectionEnd]).toEqual([6, 10]);
         });
 
-        it('should move to the date on Backspace in an empty time', async () => {
+        it('should move to the date on Backspace in an empty time and place the caret at the start', async () => {
             control.reset();
             await settle(fixture);
 
             getTimeInput(fixture).focus();
             await press(fixture, 'Backspace', BACKSPACE);
 
-            expect(document.activeElement).toBe(getDateInput(fixture));
+            const dateInput = getDateInput(fixture);
+
+            expect(document.activeElement).toBe(dateInput);
+            expect(dateInput.value).toBe('дд.мм.гггг');
+            expect([dateInput.selectionStart, dateInput.selectionEnd]).toEqual([0, 0]);
         });
 
         it('should move to the hours once the last part of the date is typed', async () => {
@@ -446,7 +445,7 @@ describe('KbqDatetime', () => {
             const event = await paste(fixture, getTimeInput(fixture), '14:45');
 
             expect(getTimeInput(fixture).value).toBe('14:45');
-            expect(getDateInput(fixture).value).toBe('дд.мм.гггг');
+            expect(getDateInput(fixture).value).toBe('');
             expect(event.defaultPrevented).toBe(true);
             expect(control.value).toBeNull();
         });

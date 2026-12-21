@@ -356,7 +356,6 @@ export class KbqDatepickerInput<D> implements KbqFormFieldControl<D>, ControlVal
     onBlur(): void;
     // (undocumented)
     onChange(): void;
-    onClick(): void;
     // (undocumented)
     onContainerClick(): void;
     protected onDrop(event: DragEvent): void;

@@ -1,3 +1,5 @@
+import { kbqSetSelectionRange } from '../form-field/text-field-selection';
+
 /**
  * Mask mode that determines how ambiguous tokens such as `m` are interpreted.
  *
@@ -29,6 +31,22 @@ export interface KbqDateTimeMaskSegment {
 }
 
 /**
+ * Result of applying an edit operation to a masked value.
+ *
+ * @docs-private
+ */
+export interface KbqDateTimeMaskEditResult {
+    /** Display value after the edit (with trailing placeholder applied when applicable). */
+    readonly value: string;
+    /** Clean value without any trailing placeholder characters or dangling separators. */
+    readonly cleanValue: string;
+    /** Caret selection `[start, end]`, always clamped to `[0, cleanValue.length]`. */
+    readonly selection: readonly [number, number];
+    /** Whether the edit was rejected (e.g. invalid digit or disallowed separator). */
+    readonly rejected: boolean;
+}
+
+/**
  * Stateless model of a date/time input mask built from an adapter format string.
  *
  * @docs-private
@@ -48,6 +66,26 @@ export interface KbqDateTimeMask {
     getDigits(value: string): string;
     /** Fills the template with the provided digits. */
     getDisplayValue(digits: string): string;
+    /** Formats the provided digits into a clean prefix without trailing placeholder characters. */
+    getCleanValue(digits: string): string;
+    /** Strips trailing template placeholder characters and dangling separators from a value. */
+    removePlaceholder(value: string): string;
+    /** Appends the remaining template tail to a valid masked prefix. */
+    applyPlaceholder(value: string): string;
+    /** Length of the editable clean prefix, used as the upper caret-guard bound. */
+    getCleanLength(value: string): number;
+    /** Whether the value is empty or matches the mask prefix/template structure (not arbitrary text). */
+    isMaskedValue(value: string): boolean;
+    /** Inserts a single digit with overwrite-replace semantics, zero-padding and range checks. */
+    insertDigit(value: string, selection: readonly [number, number], digit: string): KbqDateTimeMaskEditResult;
+    /** Handles Backspace without leaving placeholder holes inside entered digits. */
+    deleteBackward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    /** Handles Delete without jumping into the placeholder tail or leaving holes. */
+    deleteForward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    /** Handles typing a separator key: pads a single-digit segment, advances, or rejects. */
+    insertSeparator(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    /** Normalizes an arbitrary browser input mutation (cut, undo, mobile keyboard, fill). */
+    normalizeInput(value: string, selection: readonly [number, number], focused: boolean): KbqDateTimeMaskEditResult;
     /** Returns the segment that contains the given display position. */
     getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined;
     /** Returns the segment after the given one, if any. */
@@ -71,6 +109,15 @@ const TOKEN_CHAR: Record<KbqDateTimeMaskSegmentKind, string> = {
     seconds: 's'
 };
 
+const SEGMENT_BOUNDS: Record<KbqDateTimeMaskSegmentKind, { readonly min: number; readonly max: number }> = {
+    day: { min: 1, max: 31 },
+    month: { min: 1, max: 12 },
+    year: { min: 1, max: 9999 },
+    hours: { min: 0, max: 23 },
+    minutes: { min: 0, max: 59 },
+    seconds: { min: 0, max: 59 }
+};
+
 function getTokenKind(char: string, mode: KbqDateTimeMaskMode): KbqDateTimeMaskSegmentKind | undefined {
     if (mode === 'date') {
         if (char === 'd' || char === 'D') return 'day';
@@ -87,6 +134,29 @@ function getTokenKind(char: string, mode: KbqDateTimeMaskMode): KbqDateTimeMaskS
 
 function isLetter(char: string): boolean {
     return /\p{L}/u.test(char);
+}
+
+function isDigit(char: string): boolean {
+    return char >= '0' && char <= '9';
+}
+
+function toHalfWidth(text: string): string {
+    return text.replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0)).replace(/：/g, ':');
+}
+
+function isMaskLikeRun(run: string): boolean {
+    if (run.length === 0) {
+        return false;
+    }
+
+    const first = run[0]!;
+
+    if ([...run].every((char) => char === first)) {
+        return true;
+    }
+
+    // Repeated short abbreviations such as Turkmen `seksek` (`sek` twice).
+    return run.length % 2 === 0 && run.slice(0, run.length / 2) === run.slice(run.length / 2);
 }
 
 function parseFormat(format: string, mode: KbqDateTimeMaskMode) {
@@ -127,7 +197,7 @@ function buildTemplate(
         return kind ? TOKEN_CHAR[kind] : char;
     });
 
-    if (!placeholder) {
+    const fallback = () => {
         const template = defaultChars.join('');
 
         return {
@@ -137,37 +207,41 @@ function buildTemplate(
                 placeholder: template.slice(segment.start, segment.end)
             }))
         };
+    };
+
+    if (!placeholder) {
+        return fallback();
     }
 
-    const runs: { char: string }[] = [];
+    // Free-text placeholders such as "Start time" or "Select start date" use spaces even when the
+    // adapter format has none, so reject them before scanning letter runs.
+    if (!/\s/.test(format) && /\s/.test(placeholder)) {
+        return fallback();
+    }
+
+    const runs: { char: string; text: string }[] = [];
     let index = 0;
 
     while (index < placeholder.length) {
         const char = placeholder[index]!;
 
         if (isLetter(char)) {
-            const runChar = char.toLowerCase();
+            const start = index;
 
             while (index < placeholder.length && isLetter(placeholder[index]!)) {
                 index++;
             }
 
-            runs.push({ char: runChar });
+            const text = placeholder.slice(start, index).toLowerCase();
+
+            runs.push({ char: text[0]!, text });
         } else {
             index++;
         }
     }
 
-    if (runs.length !== segments.length) {
-        const template = defaultChars.join('');
-
-        return {
-            template,
-            segments: segments.map((segment) => ({
-                ...segment,
-                placeholder: template.slice(segment.start, segment.end)
-            }))
-        };
+    if (runs.length !== segments.length || !runs.every((run) => isMaskLikeRun(run.text))) {
+        return fallback();
     }
 
     const templateChars = format.split('');
@@ -189,7 +263,41 @@ function buildTemplate(
     };
 }
 
+function padWithZeroesUntilValid(
+    segmentValue: string,
+    paddedMaxValue: string,
+    prefixedZeroesCount: number = 0
+): { validatedSegmentValue: string; prefixedZeroesCount: number } {
+    const paddedSegmentValue = segmentValue.padEnd(paddedMaxValue.length, '0');
+
+    if (Number(paddedSegmentValue) <= Number(paddedMaxValue)) {
+        return { validatedSegmentValue: segmentValue, prefixedZeroesCount };
+    }
+
+    if (paddedSegmentValue.endsWith('0')) {
+        // E.g. typing `9` into day (`90` > `31`) -> `09`.
+        return padWithZeroesUntilValid(
+            `0${segmentValue.slice(0, paddedMaxValue.length - 1)}`,
+            paddedMaxValue,
+            prefixedZeroesCount + 1
+        );
+    }
+
+    const valueWithoutLastChar = segmentValue.slice(0, paddedMaxValue.length - 1);
+
+    if (/^0+$/.test(valueWithoutLastChar)) {
+        return { validatedSegmentValue: '', prefixedZeroesCount };
+    }
+
+    // E.g. typing `2` at index 0 of `19:00` (`29` > `23`) -> `20`.
+    return padWithZeroesUntilValid(`${valueWithoutLastChar}0`, paddedMaxValue, prefixedZeroesCount);
+}
+
 class KbqDateTimeMaskImpl implements KbqDateTimeMask {
+    private readonly separatorSet: ReadonlySet<number>;
+    private readonly separatorChars: ReadonlySet<string>;
+    private readonly placeholderChars: ReadonlySet<string>;
+
     readonly format: string;
     readonly template: string;
     readonly segments: readonly KbqDateTimeMaskSegment[];
@@ -204,6 +312,9 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         this.template = built.template;
         this.segments = built.segments;
         this.separatorPositions = parsed.separatorPositions;
+        this.separatorSet = new Set(parsed.separatorPositions);
+        this.separatorChars = new Set(parsed.separatorPositions.map((position) => built.template[position]!));
+        this.placeholderChars = new Set(built.segments.map((segment) => segment.placeholder[0]!));
         this.digitCapacity = this.segments.reduce((sum, segment) => sum + (segment.end - segment.start), 0);
     }
 
@@ -215,7 +326,7 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
                 if (position < value.length) {
                     const char = value[position]!;
 
-                    if (char >= '0' && char <= '9') {
+                    if (isDigit(char)) {
                         digits += char;
                     }
                 }
@@ -236,6 +347,491 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         }
 
         return chars.join('');
+    }
+
+    getCleanValue(digits: string): string {
+        return this.removePlaceholder(this.getDisplayValue(digits));
+    }
+
+    removePlaceholder(value: string): string {
+        if (!value) {
+            return '';
+        }
+
+        let end = value.length;
+
+        while (end > 0 && end <= this.template.length && value[end - 1] === this.template[end - 1]) {
+            end--;
+        }
+
+        return value.slice(0, end);
+    }
+
+    applyPlaceholder(value: string): string {
+        if (!value) {
+            return this.template;
+        }
+
+        if (value.length >= this.template.length || !this.isMaskedValue(value)) {
+            return value;
+        }
+
+        return `${value}${this.template.slice(value.length)}`;
+    }
+
+    getCleanLength(value: string): number {
+        return this.removePlaceholder(value).length;
+    }
+
+    isMaskedValue(value: string): boolean {
+        if (!value) {
+            return true;
+        }
+
+        if (value.length > this.template.length) {
+            return false;
+        }
+
+        for (let i = 0; i < value.length; i++) {
+            const char = value[i]!;
+
+            if (this.separatorSet.has(i)) {
+                if (char !== this.template[i]) {
+                    return false;
+                }
+            } else if (!isDigit(char) && char !== this.template[i]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    insertDigit(value: string, selection: readonly [number, number], rawDigit: string): KbqDateTimeMaskEditResult {
+        const digit = toHalfWidth(rawDigit);
+        const initialClean = this.removePlaceholder(value);
+        const [rawStart, rawEnd] = selection;
+        let from = this.clamp(rawStart, 0, initialClean.length);
+        const to = this.clamp(rawEnd, from, initialClean.length);
+
+        if (!/^\d$/.test(digit)) {
+            return {
+                value: this.applyPlaceholder(initialClean),
+                cleanValue: initialClean,
+                selection: [from, to],
+                rejected: true
+            };
+        }
+
+        let clean = initialClean;
+
+        if (from !== to) {
+            if (to >= clean.length) {
+                clean = clean.slice(0, from);
+            } else {
+                clean = `${clean.slice(0, from)}${clean.slice(from, to).replace(/\d/g, '0')}${clean.slice(to)}`;
+            }
+        }
+
+        if (from >= this.template.length) {
+            return {
+                value: this.applyPlaceholder(initialClean),
+                cleanValue: initialClean,
+                selection: [initialClean.length, initialClean.length],
+                rejected: true
+            };
+        }
+
+        // Skip literal separators at the caret position.
+        while (from < this.template.length && this.separatorSet.has(from)) {
+            if (from === clean.length) {
+                clean += this.template[from]!;
+            }
+
+            from++;
+        }
+
+        const segment = this.getSegmentAt(from);
+
+        if (!segment) {
+            return {
+                value: this.applyPlaceholder(initialClean),
+                cleanValue: initialClean,
+                selection: [initialClean.length, initialClean.length],
+                rejected: true
+            };
+        }
+
+        const nextClean =
+            from < clean.length ? `${clean.slice(0, from)}${digit}${clean.slice(from + 1)}` : `${clean}${digit}`;
+        const segmentLength = segment.end - segment.start;
+        const offsetInSegment = from - segment.start;
+        const rawSegmentValue = nextClean.slice(segment.start, Math.min(segment.end, nextClean.length));
+        const { min, max } = this.getSegmentBounds(segment);
+
+        if (offsetInSegment === segmentLength - 1) {
+            const numericValue = Number(rawSegmentValue);
+
+            if (numericValue < min || numericValue > max) {
+                return {
+                    value: this.applyPlaceholder(initialClean),
+                    cleanValue: initialClean,
+                    selection: [
+                        this.clamp(rawStart, 0, initialClean.length),
+                        this.clamp(rawEnd, 0, initialClean.length)
+                    ],
+                    rejected: true
+                };
+            }
+
+            const finalClean = this.removePlaceholder(nextClean);
+            const caret = this.clamp(from + 1, 0, finalClean.length);
+
+            return {
+                value: this.applyPlaceholder(finalClean),
+                cleanValue: finalClean,
+                selection: [caret, caret],
+                rejected: false
+            };
+        }
+
+        const paddedMax = String(max).padStart(segmentLength, '0');
+        const { validatedSegmentValue, prefixedZeroesCount } = padWithZeroesUntilValid(rawSegmentValue, paddedMax);
+
+        if (!validatedSegmentValue) {
+            return {
+                value: this.applyPlaceholder(initialClean),
+                cleanValue: initialClean,
+                selection: [this.clamp(rawStart, 0, initialClean.length), this.clamp(rawEnd, 0, initialClean.length)],
+                rejected: true
+            };
+        }
+
+        let normalizedSegment = validatedSegmentValue;
+
+        if (normalizedSegment.length === segmentLength && Number(normalizedSegment) < min) {
+            normalizedSegment = String(min).padStart(segmentLength, '0');
+        }
+
+        const segmentEndInClean = Math.min(segment.end, nextClean.length);
+        const replaced = `${nextClean.slice(0, segment.start)}${normalizedSegment}${nextClean.slice(segmentEndInClean)}`;
+        const finalClean = this.removePlaceholder(replaced);
+        let caret = from + 1 + prefixedZeroesCount;
+
+        if (prefixedZeroesCount > 0 && caret < finalClean.length && this.separatorSet.has(caret)) {
+            while (caret < finalClean.length && this.separatorSet.has(caret)) {
+                caret++;
+            }
+        }
+
+        caret = this.clamp(caret, 0, finalClean.length);
+
+        return {
+            value: this.applyPlaceholder(finalClean),
+            cleanValue: finalClean,
+            selection: [caret, caret],
+            rejected: false
+        };
+    }
+
+    deleteBackward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult {
+        const clean = this.removePlaceholder(value);
+        const from = this.clamp(selection[0], 0, clean.length);
+        const to = this.clamp(selection[1], from, clean.length);
+
+        if (from !== to) {
+            return this.deleteRange(clean, from, to);
+        }
+
+        if (from === 0) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [0, 0],
+                rejected: false
+            };
+        }
+
+        if (from === clean.length) {
+            const truncated = this.removePlaceholder(clean.slice(0, from - 1));
+            const caret = truncated.length;
+
+            return {
+                value: this.applyPlaceholder(truncated),
+                cleanValue: truncated,
+                selection: [caret, caret],
+                rejected: false
+            };
+        }
+
+        const target = from - 1;
+
+        if (this.separatorSet.has(target)) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [target, target],
+                rejected: false
+            };
+        }
+
+        const updated = this.raiseZeroSegmentsToMin(`${clean.slice(0, target)}0${clean.slice(target + 1)}`);
+
+        return {
+            value: this.applyPlaceholder(updated),
+            cleanValue: updated,
+            selection: [target, target],
+            rejected: false
+        };
+    }
+
+    deleteForward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult {
+        const clean = this.removePlaceholder(value);
+        const from = this.clamp(selection[0], 0, clean.length);
+        const to = this.clamp(selection[1], from, clean.length);
+
+        if (from !== to) {
+            return this.deleteRange(clean, from, to);
+        }
+
+        if (from >= clean.length) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [clean.length, clean.length],
+                rejected: false
+            };
+        }
+
+        if (from === clean.length - 1) {
+            const truncated = this.removePlaceholder(clean.slice(0, from));
+            const caret = truncated.length;
+
+            return {
+                value: this.applyPlaceholder(truncated),
+                cleanValue: truncated,
+                selection: [caret, caret],
+                rejected: false
+            };
+        }
+
+        if (this.separatorSet.has(from)) {
+            const next = Math.min(from + 1, clean.length);
+
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [next, next],
+                rejected: false
+            };
+        }
+
+        const updated = this.raiseZeroSegmentsToMin(`${clean.slice(0, from)}0${clean.slice(from + 1)}`);
+        const next = Math.min(from + 1, updated.length);
+
+        return {
+            value: this.applyPlaceholder(updated),
+            cleanValue: updated,
+            selection: [next, next],
+            rejected: false
+        };
+    }
+
+    insertSeparator(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult {
+        const clean = this.removePlaceholder(value);
+        const from = this.clamp(selection[0], 0, clean.length);
+        const to = this.clamp(selection[1], from, clean.length);
+
+        if (from !== to) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [from, to],
+                rejected: true
+            };
+        }
+
+        // Caret sits directly on a separator position (right after a completed segment).
+        if (this.separatorSet.has(from)) {
+            const nextSegment = this.segments.find((candidate) => candidate.start > from);
+
+            if (!nextSegment) {
+                return {
+                    value: this.applyPlaceholder(clean),
+                    cleanValue: clean,
+                    selection: [from, from],
+                    rejected: true
+                };
+            }
+
+            const caret = nextSegment.start <= clean.length ? nextSegment.start : from;
+
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [caret, caret],
+                rejected: false
+            };
+        }
+
+        const segment = this.getSegmentAt(from);
+
+        if (!segment) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [from, from],
+                rejected: true
+            };
+        }
+
+        const nextSegment = this.getNextSegment(segment);
+
+        if (!nextSegment) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [from, from],
+                rejected: true
+            };
+        }
+
+        const segmentLength = segment.end - segment.start;
+
+        // Current segment has one typed digit at the end of clean value -> pad with leading zero.
+        if (segmentLength === 2 && from === segment.start + 1 && from === clean.length) {
+            const digit = clean[segment.start]!;
+            const padded = `0${digit}`;
+            const { min, max } = this.getSegmentBounds(segment);
+            const numericValue = Number(padded);
+
+            if (numericValue < min || numericValue > max) {
+                return {
+                    value: this.applyPlaceholder(clean),
+                    cleanValue: clean,
+                    selection: [from, from],
+                    rejected: true
+                };
+            }
+
+            const updated = `${clean.slice(0, segment.start)}${padded}`;
+            const caret = updated.length;
+
+            return {
+                value: this.applyPlaceholder(updated),
+                cleanValue: updated,
+                selection: [caret, caret],
+                rejected: false
+            };
+        }
+
+        // Current segment is already filled (caret is inside a filled segment in a longer value) -> move to next segment.
+        if (segment.end <= clean.length && nextSegment.start <= clean.length) {
+            return {
+                value: this.applyPlaceholder(clean),
+                cleanValue: clean,
+                selection: [nextSegment.start, nextSegment.start],
+                rejected: false
+            };
+        }
+
+        return {
+            value: this.applyPlaceholder(clean),
+            cleanValue: clean,
+            selection: [from, from],
+            rejected: true
+        };
+    }
+
+    normalizeInput(
+        rawValue: string,
+        selection: readonly [number, number],
+        focused: boolean
+    ): KbqDateTimeMaskEditResult {
+        const normalizedRaw = toHalfWidth(rawValue);
+        const finalize = (clean: string, caret: number, rejected: boolean): KbqDateTimeMaskEditResult => {
+            const clampedCaret = this.clamp(caret, 0, clean.length);
+
+            return {
+                value: focused ? this.applyPlaceholder(clean) : clean,
+                cleanValue: clean,
+                selection: [clampedCaret, clampedCaret],
+                rejected
+            };
+        };
+
+        if (!normalizedRaw) {
+            return finalize('', 0, false);
+        }
+
+        // Fast path: already a valid prefix or template-tailed string (e.g. Playwright fill('11:1') or cut from end).
+        if (this.isMaskedValue(normalizedRaw)) {
+            const clean = this.removePlaceholder(normalizedRaw);
+            const validated = this.validateCleanPrefix(clean);
+
+            return finalize(validated, selection[0], false);
+        }
+
+        // Cut of a middle segment leaves consecutive/leading separators without placeholder letters (e.g. '24..2024', ':30').
+        const hasLetters = /\p{L}/u.test(normalizedRaw);
+
+        if (!hasLetters && this.separatorChars.size > 0) {
+            const parts = this.splitBySeparators(normalizedRaw);
+
+            if (parts.length > 1 && parts.some((part) => part.length > 0)) {
+                const rebuilt = this.rebuildFromParts(parts);
+
+                return finalize(rebuilt, selection[0], false);
+            }
+        }
+
+        // Mobile keyboard / IME / composition mutation on a templated value (e.g. '2дд.мм.гггг', '240.мм.гггг', '2aд.мм.гггг').
+        let rejected = false;
+        let digits = '';
+        let digitsBeforeCaret = 0;
+        const caretPos = selection[0];
+
+        for (let i = 0; i < normalizedRaw.length; i++) {
+            const char = normalizedRaw[i]!;
+
+            if (isDigit(char)) {
+                digits += char;
+
+                if (i < caretPos) {
+                    digitsBeforeCaret++;
+                }
+            } else if (!this.separatorChars.has(char) && !this.placeholderChars.has(char.toLowerCase())) {
+                rejected = true;
+            }
+        }
+
+        let clean = '';
+        let caret = 0;
+        let digitCursor = 0;
+
+        for (const digit of digits.slice(0, this.digitCapacity)) {
+            const result = this.insertDigit(clean, [clean.length, clean.length], digit);
+
+            if (result.rejected) {
+                rejected = true;
+            } else {
+                clean = result.cleanValue;
+            }
+
+            digitCursor++;
+
+            if (digitCursor === digitsBeforeCaret) {
+                caret = clean.length;
+            }
+        }
+
+        if (digitsBeforeCaret === 0) {
+            caret = 0;
+        } else if (digitsBeforeCaret > digitCursor) {
+            caret = clean.length;
+        }
+
+        return finalize(clean, caret, rejected);
     }
 
     getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined {
@@ -286,6 +882,162 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
 
     isComplete(value: string): boolean {
         return this.getDigits(value).length === this.digitCapacity;
+    }
+
+    private deleteRange(clean: string, from: number, to: number): KbqDateTimeMaskEditResult {
+        if (to >= clean.length) {
+            const truncated = this.removePlaceholder(clean.slice(0, from));
+            const caret = truncated.length;
+
+            return {
+                value: this.applyPlaceholder(truncated),
+                cleanValue: truncated,
+                selection: [caret, caret],
+                rejected: false
+            };
+        }
+
+        const zeroes = clean.slice(from, to).replace(/\d/g, '0');
+        const updated = this.raiseZeroSegmentsToMin(`${clean.slice(0, from)}${zeroes}${clean.slice(to)}`);
+
+        return {
+            value: this.applyPlaceholder(updated),
+            cleanValue: updated,
+            selection: [from, from],
+            rejected: false
+        };
+    }
+
+    private raiseZeroSegmentsToMin(clean: string): string {
+        let result = clean;
+
+        for (const segment of this.segments) {
+            if (segment.end > result.length) {
+                break;
+            }
+
+            const { min } = this.getSegmentBounds(segment);
+
+            if (min <= 0) {
+                continue;
+            }
+
+            const part = result.slice(segment.start, segment.end);
+
+            if (/^0+$/.test(part)) {
+                const raised = String(min).padStart(segment.end - segment.start, '0');
+
+                result = `${result.slice(0, segment.start)}${raised}${result.slice(segment.end)}`;
+            }
+        }
+
+        return result;
+    }
+
+    private validateCleanPrefix(clean: string): string {
+        let result = clean;
+
+        for (const segment of this.segments) {
+            if (segment.start >= result.length) {
+                break;
+            }
+
+            const segmentLength = segment.end - segment.start;
+            const end = Math.min(segment.end, result.length);
+            const part = result.slice(segment.start, end);
+
+            if (!/^\d+$/.test(part)) {
+                continue;
+            }
+
+            const { min, max } = this.getSegmentBounds(segment);
+
+            if (part.length === segmentLength) {
+                const clamped = this.clamp(Number(part), min, max);
+                const formatted = String(clamped).padStart(segmentLength, '0');
+
+                result = `${result.slice(0, segment.start)}${formatted}${result.slice(end)}`;
+            }
+        }
+
+        return result;
+    }
+
+    private splitBySeparators(value: string): string[] {
+        const parts: string[] = [];
+        let current = '';
+
+        for (const char of value) {
+            if (this.separatorChars.has(char)) {
+                parts.push(current);
+                current = '';
+            } else if (isDigit(char)) {
+                current += char;
+            }
+        }
+
+        parts.push(current);
+
+        return parts;
+    }
+
+    private rebuildFromParts(parts: string[]): string {
+        let lastNonEmpty = parts.length - 1;
+
+        while (lastNonEmpty >= 0 && parts[lastNonEmpty] === '') {
+            lastNonEmpty--;
+        }
+
+        if (lastNonEmpty < 0) {
+            return '';
+        }
+
+        let clean = '';
+
+        for (let i = 0; i <= Math.min(lastNonEmpty, this.segments.length - 1); i++) {
+            const segment = this.segments[i]!;
+            const segmentLength = segment.end - segment.start;
+            const { min, max } = this.getSegmentBounds(segment);
+            let part = (parts[i] ?? '').slice(0, segmentLength);
+
+            if (i > 0) {
+                const prevEnd = this.segments[i - 1]!.end;
+
+                clean += this.template.slice(prevEnd, segment.start);
+            }
+
+            if (i < lastNonEmpty) {
+                part = part.padEnd(segmentLength, '0');
+
+                if (Number(part) < min) {
+                    part = String(min).padStart(segmentLength, '0');
+                } else if (Number(part) > max) {
+                    part = String(max).padStart(segmentLength, '0');
+                }
+            } else if (part.length === segmentLength) {
+                const clamped = this.clamp(Number(part), min, max);
+
+                part = String(clamped).padStart(segmentLength, '0');
+            }
+
+            clean += part;
+        }
+
+        return this.removePlaceholder(clean);
+    }
+
+    private getSegmentBounds(segment: KbqDateTimeMaskSegment): { min: number; max: number } {
+        const bounds = SEGMENT_BOUNDS[segment.kind];
+        const length = segment.end - segment.start;
+
+        return {
+            min: bounds.min,
+            max: Math.min(bounds.max, 10 ** length - 1)
+        };
+    }
+
+    private clamp(value: number, min: number, max: number): number {
+        return Math.max(min, Math.min(value, max));
     }
 
     private getSegmentStartDigitIndex(segment: KbqDateTimeMaskSegment): number {
@@ -353,4 +1105,70 @@ export function kbqResolveTimeFormat(variables: { [name: string]: string } | und
     const separator = separatorIndex !== -1 ? time[separatorIndex]! : ':';
 
     return `${time}${separator}${seconds}`;
+}
+
+/**
+ * Attaches a caret guard that clamps the selection of `element` to `[0, getMaxCaret()]` while
+ * focused, mirroring Maskito's `maskitoCaretGuard` (`selectionchange`, `focus`, `mouseup`).
+ *
+ * Returns a teardown callback that detaches all event listeners.
+ *
+ * @docs-private
+ */
+export function kbqAttachDateTimeMaskCaretGuard(
+    element: HTMLInputElement,
+    getMaxCaret: () => number,
+    isActive: () => boolean = () => true
+): () => void {
+    const doc = element.ownerDocument;
+    let pointerDownCount = 0;
+
+    const clampSelection = (): void => {
+        if (!isActive() || doc.activeElement !== element) {
+            return;
+        }
+
+        const start = element.selectionStart ?? 0;
+        const end = element.selectionEnd ?? 0;
+        const limit = Math.max(0, Math.min(getMaxCaret(), element.value.length));
+
+        if (start > limit || end > limit) {
+            kbqSetSelectionRange(element, Math.min(start, limit), Math.min(end, limit));
+        }
+    };
+
+    const onSelectionChange = (): void => {
+        if (doc.activeElement !== element) {
+            return;
+        }
+
+        if (pointerDownCount > 0) {
+            doc.addEventListener('mouseup', clampSelection, { once: true, passive: true });
+
+            return;
+        }
+
+        clampSelection();
+    };
+
+    const onPointerDown = (): void => {
+        pointerDownCount++;
+    };
+
+    const onPointerUp = (): void => {
+        pointerDownCount = Math.max(pointerDownCount - 1, 0);
+        clampSelection();
+    };
+
+    doc.addEventListener('selectionchange', onSelectionChange, { passive: true });
+    element.addEventListener('focus', clampSelection, { passive: true });
+    element.addEventListener('mousedown', onPointerDown, { passive: true });
+    doc.addEventListener('mouseup', onPointerUp, { passive: true });
+
+    return () => {
+        doc.removeEventListener('selectionchange', onSelectionChange);
+        element.removeEventListener('focus', clampSelection);
+        element.removeEventListener('mousedown', onPointerDown);
+        doc.removeEventListener('mouseup', onPointerUp);
+    };
 }

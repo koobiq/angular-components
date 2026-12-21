@@ -120,9 +120,9 @@ test.describe('KbqDatepickerModule', () => {
             // part goes in once the input has parsed the previous one and selected the next, since keys that
             // outrun those timers are the unit specs' concern, not this test's.
             await page.keyboard.type('24');
-            await expect.poll(readSelection).toBe('3,5');
+            await expect.poll(readSelection).toBe('2,2');
             await page.keyboard.type('01');
-            await expect.poll(readSelection).toBe('6,10');
+            await expect.poll(readSelection).toBe('5,5');
             await page.keyboard.type('2024');
 
             // Without an overflow, and without the field actually being scrolled away from the start,

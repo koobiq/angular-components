@@ -59,6 +59,7 @@ import {
     isLetterKey,
     isVerticalMovement,
     kbqAdaptControlDate,
+    kbqAttachDateTimeMaskCaretGuard,
     kbqCreateDateTimeMask,
     type KbqDateTimeMask,
     KbqDateTimezoneService,
@@ -165,7 +166,6 @@ const timeFormatAttribute = (value: TimeFormats | null | undefined): TimeFormats
         '[attr.autocomplete]': '"off"',
         '(blur)': 'onBlur()',
         '(focus)': 'focusChanged(true)',
-        '(click)': 'onClick()',
         '(paste)': 'onPaste($event)',
         '(drop)': 'onDrop($event)',
         '(dragstart)': 'draggingOwnText = true',
@@ -309,6 +309,9 @@ export class KbqTimepicker<D>
     private separator = ':';
     private mask: KbqDateTimeMask = kbqCreateDateTimeMask(this.timeInputFormat, 'time', this.placeholder());
 
+    /** Work the keys left to timers, in the order the timers run. */
+    private readonly deferred = new Map<ReturnType<typeof setTimeout>, () => void>();
+
     /** Start of the part a caret key selects on a timer, until the selection lands there. */
     private pendingCaret: { start: number } | null = null;
     private onChange: (value: any) => void;
@@ -387,7 +390,24 @@ export class KbqTimepicker<D>
         this.onChange = noop;
         this.onTouched = noop;
 
-        this.updateView();
+        const element = this.elementRef.nativeElement;
+        const detachCaretGuard = kbqAttachDateTimeMaskCaretGuard(
+            element,
+            () => this.mask.getCleanLength(this.viewValue),
+            () => this.focused() && !this.readonly()
+        );
+        const unlistenInput = this.renderer.listen(element, 'input', (event: Event) => this.handleNativeInput(event));
+
+        this.destroyRef.onDestroy(() => {
+            detachCaretGuard();
+            unlistenInput();
+
+            for (const timer of this.deferred.keys()) {
+                clearTimeout(timer);
+            }
+
+            this.deferred.clear();
+        });
 
         // A bound value is applied whenever the binding changes; an unbound one leaves the value to the form.
         let bound = false;
@@ -413,16 +433,24 @@ export class KbqTimepicker<D>
             // and the new format. Only a complete value: with none, partial digits are carried to the new
             // mask so the user can keep typing; `setValue` would clear a pending parse error with it.
             untracked(() => {
-                const digits = this.mask.getDigits(this.viewValue);
+                const cleanValue = this.mask.removePlaceholder(this.viewValue);
+                const digits = this.mask.getDigits(cleanValue);
                 const value = this.valueState();
 
                 this.setTimeFormat(this.timeInputFormat);
 
                 if (value === null && digits.length > 0) {
-                    this.setViewValue(this.mask.getDisplayValue(digits));
+                    const nextClean = this.mask.getCleanValue(digits);
+                    const nextDisplay =
+                        this.focused() && !this.readonly() ? this.mask.applyPlaceholder(nextClean) : nextClean;
+
+                    this.setViewValue(nextDisplay);
                     this.lastValueValid = false;
                     this.valueState.set(null);
-                } else {
+                } else if (value === null && this.focused() && !this.readonly() && cleanValue === '') {
+                    this.setViewValue(this.mask.template);
+                    this.setSelection(0, 0);
+                } else if (value) {
                     this.setValue(value);
                 }
             });
@@ -432,7 +460,15 @@ export class KbqTimepicker<D>
         // Reset from here to ensure that the element doesn't become stuck.
         effect(() => {
             if (this.disabled()) {
-                untracked(() => this.focusedValue.set(false));
+                untracked(() => {
+                    this.focusedValue.set(false);
+
+                    const clean = this.mask.removePlaceholder(this.viewValue);
+
+                    if (clean !== this.viewValue) {
+                        this.setViewValue(clean);
+                    }
+                });
             }
         });
 
@@ -450,6 +486,16 @@ export class KbqTimepicker<D>
             takesNativeState = readonly;
 
             this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
+
+            if (readonly) {
+                untracked(() => {
+                    const clean = this.mask.removePlaceholder(this.viewValue);
+
+                    if (clean !== this.viewValue) {
+                        this.setViewValue(clean);
+                    }
+                });
+            }
         });
 
         effect((onCleanup) => {
@@ -551,24 +597,29 @@ export class KbqTimepicker<D>
             this.focusedValue.set(isFocused);
             this.onTouched();
 
-            if (isFocused && this.isEmpty()) {
-                this.selectFirstSegment();
+            if (isFocused && !this.readonly()) {
+                const withPlaceholder = this.mask.applyPlaceholder(this.viewValue);
+
+                if (withPlaceholder !== this.viewValue) {
+                    this.setViewValue(withPlaceholder);
+                }
+
+                const cleanLength = this.mask.getCleanLength(this.viewValue);
+                const start = this.selectionStart ?? 0;
+                const end = this.selectionEnd ?? 0;
+
+                if (cleanLength === 0) {
+                    this.setSelection(0, 0);
+                } else if (start > cleanLength || end > cleanLength) {
+                    this.setSelection(Math.min(start, cleanLength), Math.min(end, cleanLength));
+                }
             }
         }
     }
 
-    /**
-     * Normalizes the caret to the first segment when an empty input is clicked.
-     *
-     * @docs-private
-     */
-    onClick(): void {
-        if (this.isEmpty()) {
-            this.selectFirstSegment();
-        }
-    }
-
     onBlur() {
+        this.runDeferred();
+
         const wasFocused = this.focused();
 
         // `focused` goes first, as the validators read it, and `onTouched` last: it is what commits the
@@ -584,6 +635,12 @@ export class KbqTimepicker<D>
             if (wasFocused) this.onTouched();
 
             return;
+        }
+
+        const cleanViewValue = this.mask.removePlaceholder(this.viewValue);
+
+        if (cleanViewValue !== this.viewValue) {
+            this.setViewValue(cleanViewValue);
         }
 
         const edited = this.viewValue !== this.getTimeStringFromDate(this.value());
@@ -642,36 +699,37 @@ export class KbqTimepicker<D>
     }
 
     onInput = () => {
-        const formattedValue = this.hasPlaceholder(this.viewValue)
-            ? this.formatMaskedInput(this.viewValue)
-            : this.formatUserInput(this.viewValue);
+        if (this.hasPlaceholder(this.viewValue)) {
+            this.lastValueValid = false;
 
+            if (this.valueState() !== null) {
+                this.valueState.set(null);
+                this.onChange(null);
+            }
+
+            this.control?.updateValueAndValidity({ emitEvent: false });
+
+            return;
+        }
+
+        const formattedValue = this.formatUserInput(this.viewValue);
         const newTimeObj = this.getDateFromTimeString(formattedValue);
 
         this.lastValueValid = !!newTimeObj;
 
         const selectionStart = this.selectionStart;
         const selectionEnd = this.selectionEnd;
-        const nextViewValue = newTimeObj ? this.getTimeStringFromDate(newTimeObj) : formattedValue;
-        // A complete time is always rewritten, so that the caret keeps walking between the time parts.
-        // An incomplete one (e.g. `23:1`) is rewritten only when normalization trimmed it — otherwise
-        // the extra digits stay in the input and the value grows unbounded.
-        const shouldUpdateView = !!newTimeObj || nextViewValue !== this.viewValue;
-
-        if (shouldUpdateView) {
-            this.setViewValue(nextViewValue);
-
-            if (selectionStart !== null) {
-                const rangeEnd = newTimeObj ? (selectionEnd ?? selectionStart) : selectionStart;
-
-                this.setSelection(selectionStart, rangeEnd);
-
-                this.createSelectionOfTimeComponentInInput(selectionStart + 1);
-            }
-        }
 
         if (!newTimeObj) {
-            if (this.isEmpty()) {
+            if (formattedValue !== this.viewValue) {
+                this.setViewValue(formattedValue);
+
+                if (selectionStart !== null) {
+                    this.setSelection(selectionStart, selectionStart);
+                }
+            }
+
+            if (this.valueState() !== null) {
                 this.valueState.set(null);
                 this.onChange(null);
             }
@@ -680,6 +738,17 @@ export class KbqTimepicker<D>
         }
 
         this.setValue(newTimeObj);
+
+        if (selectionStart !== null) {
+            const rangeEnd = selectionEnd ?? selectionStart;
+
+            this.setSelection(selectionStart, rangeEnd);
+
+            if (selectionStart === rangeEnd && this.isAtSegmentEnd(selectionStart)) {
+                this.createSelectionOfTimeComponentInInput(selectionStart + 1);
+            }
+        }
+
         this.onChange(newTimeObj);
     };
 
@@ -697,6 +766,8 @@ export class KbqTimepicker<D>
             return;
         }
 
+        this.runDeferred();
+
         const keyCode = event.keyCode;
 
         if (isLetterKey(event) && !event.ctrlKey && !event.metaKey) {
@@ -713,16 +784,32 @@ export class KbqTimepicker<D>
         } else if (keyCode === SPACE) {
             this.spaceKeyHandler(event);
         } else if ([HOME, PAGE_UP].includes(keyCode)) {
-            this.createSelectionOfTimeComponentInInput(0);
+            event.preventDefault();
+
+            if (this.value()) {
+                this.createSelectionOfTimeComponentInInput(0);
+            } else {
+                this.setSelection(0, 0);
+            }
         } else if ([END, PAGE_DOWN].includes(keyCode)) {
-            this.createSelectionOfTimeComponentInInput(this.viewValue.length);
+            event.preventDefault();
+
+            if (this.value()) {
+                this.createSelectionOfTimeComponentInInput(this.viewValue.length);
+            } else {
+                const cleanLength = this.mask.getCleanLength(this.viewValue);
+
+                this.setSelection(cleanLength, cleanLength);
+            }
         } else if ([UP_ARROW, DOWN_ARROW].includes(keyCode)) {
             event.preventDefault();
 
             this.verticalArrowKeyHandler(keyCode);
         } else if ([LEFT_ARROW, RIGHT_ARROW].includes(keyCode)) {
+            event.preventDefault();
+
             this.horizontalArrowKeyHandler(keyCode);
-        } else if (/^\d$/.test(event.key)) {
+        } else if (/^[\d０-９]$/.test(event.key)) {
             event.preventDefault();
 
             this.insertDigit(event.key);
@@ -737,38 +824,13 @@ export class KbqTimepicker<D>
         } else if (/^\D$/.test(event.key)) {
             event.preventDefault();
 
-            const value = this.viewValue || this.mask.template;
-            const selectionStart = this.selectionStart ?? 0;
-            const selectionEnd = this.selectionEnd ?? 0;
-
-            if (
-                event.key === this.separator &&
-                selectionStart === selectionEnd &&
-                !this.mask.getSegmentAt(selectionStart)
-            ) {
-                // The caret is on a literal separator already: the key moves on to the segment after
-                // it instead of being inserted as a second character or wrapped back to the start.
-                this.advanceToNextSegment(selectionStart);
-                setTimeout(this.onInput);
-            } else if (selectionStart !== selectionEnd) {
-                this.incorrectInput.emit();
+            if (event.key === this.separator || event.key === '：') {
+                this.handleSeparator();
             } else {
-                const compactValue = this.mask.getDigits(value);
-                const compactCursor = this.mask.getDigitIndexAt(selectionStart);
-                const newCompactValue =
-                    compactValue.slice(0, compactCursor) + event.key + compactValue.slice(compactCursor);
-                const formattedCompactValue = this.replaceSymbols(newCompactValue);
-
-                if (newCompactValue !== formattedCompactValue) {
-                    this.setViewValue(this.mask.getDisplayValue(formattedCompactValue));
-
-                    setTimeout(this.onInput);
-                } else {
-                    this.incorrectInput.emit();
-                }
+                this.incorrectInput.emit();
             }
         } else {
-            setTimeout(this.onInput);
+            this.defer(this.onInput);
         }
     }
 
@@ -838,28 +900,6 @@ export class KbqTimepicker<D>
         return this.mask.segments.some((segment) => value.includes(segment.placeholder[0]!));
     }
 
-    private formatMaskedInput(value: string): string {
-        const digits = this.mask.getDigits(value);
-        let normalized = '';
-        let index = 0;
-
-        for (const segment of this.mask.segments) {
-            const length = segment.end - segment.start;
-            const part = digits.slice(index, index + length);
-            const max =
-                segment.kind === 'hours'
-                    ? HOURS_PER_DAY
-                    : segment.kind === 'minutes'
-                      ? MINUTES_PER_HOUR
-                      : SECONDS_PER_MINUTE;
-
-            normalized += part.length ? this.normalizeTimePart(part, max) : '';
-            index += length;
-        }
-
-        return this.mask.getDisplayValue(normalized);
-    }
-
     private replaceSymbols(value: string): string {
         let formattedValue: string = value;
 
@@ -922,20 +962,7 @@ export class KbqTimepicker<D>
     private spaceKeyHandler(event: KeyboardEvent) {
         event.preventDefault();
 
-        if (this.selectionStart === this.selectionEnd) {
-            const value = this.viewValue || this.mask.template;
-            const compactValue = this.mask.getDigits(value);
-            const compactCursor = this.mask.getDigitIndexAt(this.selectionStart ?? 0);
-            const newCompactValue =
-                compactValue.slice(0, compactCursor) + event.key + compactValue.slice(compactCursor);
-            const formattedCompactValue = this.replaceSymbols(newCompactValue);
-
-            if (newCompactValue !== formattedCompactValue) {
-                this.setViewValue(this.mask.getDisplayValue(formattedCompactValue));
-
-                setTimeout(this.onInput);
-            }
-        } else if (this.selectionStart !== this.selectionEnd) {
+        if (this.selectionStart !== this.selectionEnd && this.value()) {
             let cursorPos = this.selectionStart as number;
 
             const nextDividerPos: number = this.viewValue.indexOf(':', cursorPos);
@@ -943,6 +970,19 @@ export class KbqTimepicker<D>
             cursorPos = nextDividerPos ? nextDividerPos + 1 : 0;
 
             this.createSelectionOfTimeComponentInInput(cursorPos);
+
+            return;
+        }
+
+        if (!this.value()) {
+            const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+            const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
+
+            if (!result.rejected) {
+                this.setViewValue(result.value);
+                this.setSelection(result.selection[0], result.selection[1]);
+                this.defer(this.onInput);
+            }
         }
     }
 
@@ -950,149 +990,130 @@ export class KbqTimepicker<D>
         this.mask = kbqCreateDateTimeMask(format, 'time', this.placeholder());
     }
 
-    private advanceToNextSegment(position: number): void {
-        const segment = this.mask.getSegmentAt(position);
-
-        // A caret that sits on a separator belongs to the segment before it: the next segment is
-        // the one that follows the separator, not the one the fallback would wrap around to.
-        const nextSegment = segment
-            ? this.mask.getNextSegment(segment)
-            : this.mask.segments.find((candidate) => candidate.start > position);
-
-        if (nextSegment) {
-            this.setSelection(nextSegment.start, nextSegment.end);
-        }
-    }
-
-    private selectFirstSegment(): void {
-        const firstSegment = this.mask.segments[0];
-
-        if (firstSegment) {
-            this.setSelection(firstSegment.start, firstSegment.end);
-        }
-    }
-
     private insertDigit(digit: string): void {
-        let value = this.viewValue || this.mask.template;
-        const selectionStart = this.selectionStart ?? 0;
-        const selectionEnd = this.selectionEnd ?? 0;
+        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+        const result = this.mask.insertDigit(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0], digit);
 
-        let targetDigitIndex: number;
+        if (result.rejected) {
+            this.incorrectInput.emit();
 
-        if (selectionStart !== selectionEnd) {
-            const selected = this.getSelectedDigitIndices(selectionStart, selectionEnd);
-
-            value = this.clearDigitSlots(value, selected.start, selected.end);
-            targetDigitIndex = selected.start;
-        } else {
-            targetDigitIndex = this.mask.getDigitIndexAt(selectionStart);
+            return;
         }
 
-        targetDigitIndex = Math.max(0, Math.min(targetDigitIndex, this.mask.digitCapacity - 1));
-
-        const position = this.mask.getPositionAtDigitIndex(targetDigitIndex);
-        const chars = value.split('');
-
-        chars[position] = digit;
-        value = chars.join('');
-
-        this.setViewValue(value);
-
-        const segment = this.mask.getSegmentAt(position);
-        const nextPosition = this.mask.getPositionAtDigitIndex(targetDigitIndex + 1);
-
-        if (segment && position === segment.end - 1) {
-            const nextSegment = this.mask.getNextSegment(segment);
-
-            if (nextSegment) {
-                this.setSelection(nextSegment.start, nextSegment.end);
-            } else {
-                this.setSelection(nextPosition, nextPosition);
-            }
-        } else {
-            this.setSelection(nextPosition, nextPosition);
-        }
-
-        setTimeout(this.onInput);
+        this.setViewValue(result.value);
+        this.setSelection(result.selection[0], result.selection[1]);
+        this.defer(this.onInput);
     }
 
     private handleBackspace(): void {
-        let value = this.viewValue || this.mask.template;
-        const selectionStart = this.selectionStart ?? 0;
-        const selectionEnd = this.selectionEnd ?? 0;
+        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+        const result = this.mask.deleteBackward(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
-        if (selectionStart !== selectionEnd) {
-            const selected = this.getSelectedDigitIndices(selectionStart, selectionEnd);
-
-            value = this.clearDigitSlots(value, selected.start, selected.end);
-
-            const position = this.mask.getPositionAtDigitIndex(selected.start);
-
-            this.setViewValue(value);
-            this.setSelection(position, position);
-        } else {
-            const targetDigitIndex = this.mask.getDigitIndexAt(selectionStart) - 1;
-
-            if (targetDigitIndex >= 0) {
-                value = this.clearDigitSlots(value, targetDigitIndex, targetDigitIndex + 1);
-            }
-
-            const position = this.mask.getPositionAtDigitIndex(Math.max(targetDigitIndex, 0));
-
-            this.setViewValue(value);
-            this.setSelection(position, position);
-        }
-
-        setTimeout(this.onInput);
+        this.setViewValue(result.value);
+        this.setSelection(result.selection[0], result.selection[1]);
+        this.defer(this.onInput);
     }
 
     private handleDelete(): void {
-        let value = this.viewValue || this.mask.template;
-        const selectionStart = this.selectionStart ?? 0;
-        const selectionEnd = this.selectionEnd ?? 0;
+        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+        const result = this.mask.deleteForward(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
-        if (selectionStart !== selectionEnd) {
-            const selected = this.getSelectedDigitIndices(selectionStart, selectionEnd);
+        this.setViewValue(result.value);
+        this.setSelection(result.selection[0], result.selection[1]);
+        this.defer(this.onInput);
+    }
 
-            value = this.clearDigitSlots(value, selected.start, selected.end);
+    private handleSeparator(): void {
+        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+        const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
-            const position = this.mask.getPositionAtDigitIndex(selected.start);
+        if (result.rejected) {
+            this.incorrectInput.emit();
 
-            this.setViewValue(value);
-            this.setSelection(position, position);
+            return;
+        }
+
+        this.setViewValue(result.value);
+
+        const nextSegment = this.mask.getSegmentAt(result.selection[0]);
+
+        if (this.mask.isComplete(result.value) && nextSegment && result.selection[0] === nextSegment.start) {
+            this.setSelection(nextSegment.start, nextSegment.end);
         } else {
-            const targetDigitIndex = this.mask.getDigitIndexAt(selectionEnd);
+            this.setSelection(result.selection[0], result.selection[1]);
+        }
 
-            if (targetDigitIndex < this.mask.digitCapacity) {
-                value = this.clearDigitSlots(value, targetDigitIndex, targetDigitIndex + 1);
+        this.defer(this.onInput);
+    }
+
+    private handleNativeInput(event: Event): void {
+        if (this.readonly()) {
+            this.updateView();
+
+            return;
+        }
+
+        const isNativeInputEvent =
+            typeof InputEvent !== 'undefined' && event instanceof InputEvent && !!event.inputType;
+
+        if (isNativeInputEvent) {
+            this.runDeferred();
+
+            const result = this.mask.normalizeInput(
+                this.viewValue,
+                [this.selectionStart ?? 0, this.selectionEnd ?? 0],
+                this.focused()
+            );
+
+            if (result.rejected) {
+                this.incorrectInput.emit();
             }
 
-            const position = this.mask.getPositionAtDigitIndex(Math.min(targetDigitIndex, this.mask.digitCapacity));
+            this.setViewValue(result.value);
 
-            this.setViewValue(value);
-            this.setSelection(position, position);
+            if (this.focused()) {
+                this.setSelection(result.selection[0], result.selection[1]);
+            }
+
+            this.onInput();
+
+            return;
         }
 
-        setTimeout(this.onInput);
-    }
+        if (this.focused() && this.mask.isMaskedValue(this.viewValue)) {
+            const result = this.mask.normalizeInput(
+                this.viewValue,
+                [this.selectionStart ?? 0, this.selectionEnd ?? 0],
+                true
+            );
 
-    private getSelectedDigitIndices(selectionStart: number, selectionEnd: number): { start: number; end: number } {
-        const startDigit = this.mask.getDigitIndexAt(selectionStart);
-        const endDigit = this.mask.getDigitIndexAt(selectionEnd);
-
-        return { start: Math.min(startDigit, endDigit), end: Math.max(startDigit, endDigit) };
-    }
-
-    private clearDigitSlots(value: string, startDigit: number, endDigit: number): string {
-        const chars = value.split('');
-
-        for (let digitIndex = startDigit; digitIndex < endDigit; digitIndex++) {
-            const position = this.mask.getPositionAtDigitIndex(digitIndex);
-
-            chars[position] = this.mask.template[position]!;
+            this.setViewValue(result.value);
+            this.setSelection(result.selection[0], result.selection[1]);
+            this.onInput();
         }
+    }
 
-        return chars.join('');
+    private isAtSegmentEnd(position: number): boolean {
+        return this.mask.segments.some((segment) => position === segment.end);
+    }
+
+    /** Runs `work` on a timer, or earlier if the next key comes first. */
+    private defer(work: () => void): void {
+        const timer = setTimeout(() => {
+            this.deferred.delete(timer);
+            work();
+        });
+
+        this.deferred.set(timer, work);
+    }
+
+    /** Runs the work still waiting for its timer, including what that work defers in turn. */
+    private runDeferred(): void {
+        for (const [timer, work] of this.deferred) {
+            clearTimeout(timer);
+            this.deferred.delete(timer);
+            work();
+        }
     }
 
     private verticalArrowKeyHandler(keyCode: number): void {
@@ -1136,6 +1157,20 @@ export class KbqTimepicker<D>
 
     private horizontalArrowKeyHandler(keyCode: number): void {
         if (!this.value()) {
+            const cleanLength = this.mask.getCleanLength(this.viewValue);
+            const start = this.selectionStart ?? 0;
+            const end = this.selectionEnd ?? 0;
+            const nextPos =
+                keyCode === LEFT_ARROW
+                    ? start !== end
+                        ? start
+                        : Math.max(0, start - 1)
+                    : start !== end
+                      ? end
+                      : Math.min(cleanLength, end + 1);
+
+            this.setSelection(nextPos, nextPos);
+
             return;
         }
 
@@ -1162,7 +1197,7 @@ export class KbqTimepicker<D>
 
         this.pendingCaret = pendingCaret;
 
-        setTimeout(() => {
+        this.defer(() => {
             if (this.pendingCaret === pendingCaret) {
                 this.pendingCaret = null;
             }
@@ -1296,7 +1331,7 @@ export class KbqTimepicker<D>
      */
     private getTimeStringFromDate(value: D | null): string {
         if (!value || !this.dateAdapter.isValid(value)) {
-            return this.mask.template;
+            return this.focused() && !this.readonly() ? this.mask.template : '';
         }
 
         return this.dateAdapter.format(value, this.timeInputFormat);
@@ -1405,7 +1440,13 @@ export class KbqTimepicker<D>
     }
 
     private updateView() {
-        this.setViewValue(this.getTimeStringFromDate(this.value()));
+        const value = this.value();
+
+        this.setViewValue(this.getTimeStringFromDate(value));
+
+        if (!value && this.focused() && !this.readonly()) {
+            this.setSelection(0, 0);
+        }
     }
 
     /** @docs-private */

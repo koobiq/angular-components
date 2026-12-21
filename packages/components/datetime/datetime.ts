@@ -589,25 +589,33 @@ export class KbqDatetime<D>
 
         const { keyCode, target } = event;
 
-        if (target === dateElement) {
-            if (keyCode === RIGHT_ARROW && dateElement.selectionEnd === dateElement.value.length) {
+        if (target === dateElement && dateInput) {
+            if (
+                keyCode === RIGHT_ARROW &&
+                (dateInput.empty() || dateElement.selectionEnd === dateElement.value.length)
+            ) {
                 this.moveFocus(event, timeElement);
                 this.selectHours(timeElement);
-            } else if (/^\d$/.test(event.key)) {
+            } else if (/^[\d０-９]$/.test(event.key)) {
                 this.advanceToTimeOnceDateIsTyped(dateElement, timeElement);
             }
-        } else if (target === timeElement && timeInput) {
+        } else if (target === timeElement && timeInput && dateInput) {
             const leavesTime =
                 (keyCode === LEFT_ARROW && timeElement.selectionStart === 0) ||
                 (keyCode === BACKSPACE && timeInput.empty());
 
             if (leavesTime) {
                 this.moveFocus(event, dateElement);
-                kbqSetSelectionRange(
-                    dateElement,
-                    this.lastPartStart(dateElement.value, dateFormat),
-                    dateElement.value.length
-                );
+
+                if (dateInput.empty()) {
+                    kbqSetSelectionRange(dateElement, 0, 0);
+                } else if (this.isDateInputComplete()) {
+                    kbqSetSelectionRange(
+                        dateElement,
+                        this.lastPartStart(dateElement.value, dateFormat),
+                        dateElement.value.length
+                    );
+                }
             }
         }
     }
@@ -703,6 +711,12 @@ export class KbqDatetime<D>
     }
 
     private selectHours(timeElement: HTMLInputElement): void {
+        if (this.timeInput()?.empty()) {
+            kbqSetSelectionRange(timeElement, 0, 0);
+
+            return;
+        }
+
         const end = timeElement.value.indexOf(':');
 
         if (end > 0) kbqSetSelectionRange(timeElement, 0, end);

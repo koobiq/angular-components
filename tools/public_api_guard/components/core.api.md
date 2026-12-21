@@ -2883,6 +2883,9 @@ export type KbqAppSwitcherLocaleConfiguration = {
 };
 
 // @public
+export function kbqAttachDateTimeMaskCaretGuard(element: HTMLInputElement, getMaxCaret: () => number, isActive?: () => boolean): () => void;
+
+// @public
 export class KbqAutoHideScrollStrategy implements ScrollStrategy {
     constructor(scrollDispatcher: ScrollDispatcher, viewportRuler: ViewportRuler, ngZone: NgZone, config?: KbqAutoHideScrollStrategyConfig, hooks?: KbqAutoHideScrollStrategyHooks | undefined);
     attach(overlayRef: OverlayRef): void;
@@ -3081,8 +3084,13 @@ export type KbqDatepickerLocaleConfiguration = {
 
 // @public
 export interface KbqDateTimeMask {
+    applyPlaceholder(value: string): string;
+    deleteBackward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    deleteForward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
     readonly digitCapacity: number;
     readonly format: string;
+    getCleanLength(value: string): number;
+    getCleanValue(digits: string): string;
     getDigitIndexAt(position: number): number;
     getDigits(value: string): string;
     getDisplayValue(digits: string): string;
@@ -3090,10 +3098,23 @@ export interface KbqDateTimeMask {
     getPositionAtDigitIndex(index: number): number;
     getPreviousSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
     getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined;
+    insertDigit(value: string, selection: readonly [number, number], digit: string): KbqDateTimeMaskEditResult;
+    insertSeparator(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
     isComplete(value: string): boolean;
+    isMaskedValue(value: string): boolean;
+    normalizeInput(value: string, selection: readonly [number, number], focused: boolean): KbqDateTimeMaskEditResult;
+    removePlaceholder(value: string): string;
     readonly segments: readonly KbqDateTimeMaskSegment[];
     readonly separatorPositions: readonly number[];
     readonly template: string;
+}
+
+// @public
+export interface KbqDateTimeMaskEditResult {
+    readonly cleanValue: string;
+    readonly rejected: boolean;
+    readonly selection: readonly [number, number];
+    readonly value: string;
 }
 
 // @public
