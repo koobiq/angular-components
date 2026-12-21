@@ -29,6 +29,43 @@ test.describe('KbqTimepickerModule', () => {
             // The incomplete value keeps the localized minute placeholder; it must not grow past the mask.
             await expect(input).toHaveValue(/^([\dч]){2}:([\dм]){2}$/);
         });
+
+        test('shows mask only while focused and clamps clicks in the placeholder tail', async ({ page }) => {
+            await page.goto('/E2eTimepickerStates');
+
+            const input = page.getByTestId('e2eTimepickerShort');
+
+            // Unfocused empty field stays empty.
+            await expect(input).toHaveValue('');
+
+            // Focusing reveals the mask and clamps clicks into the placeholder tail back to 0.
+            const box = await input.boundingBox();
+
+            expect(box).not.toBeNull();
+            await page.mouse.click(box!.x + box!.width - 6, box!.y + box!.height / 2);
+
+            await expect(input).toHaveValue('чч:мм');
+            await expect
+                .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+                .toEqual([0, 0]);
+
+            // Typing a partial time clamps clicks in the tail to cleanLength (4 for '12:3').
+            await page.keyboard.type('123', { delay: 30 });
+            await expect(input).toHaveValue('12:3м');
+
+            await page.mouse.click(box!.x + box!.width - 6, box!.y + box!.height / 2);
+            await expect
+                .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+                .toEqual([4, 4]);
+
+            // Clearing and blurring restores empty string.
+            await page.keyboard.press('Control+a');
+            await page.keyboard.press('Backspace');
+            await expect(input).toHaveValue('чч:мм');
+
+            await input.blur();
+            await expect(input).toHaveValue('');
+        });
     });
 
     test.describe('E2eTimepickerReadonly', () => {

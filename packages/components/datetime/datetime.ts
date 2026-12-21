@@ -542,7 +542,11 @@ export class KbqDatetime<D>
             this.adapter.getDate(date),
             time ? this.adapter.getHours(time) : 0,
             time ? this.adapter.getMinutes(time) : 0,
-            current ? this.adapter.getSeconds(current) : time && this.hasSeconds() ? this.adapter.getSeconds(time) : 0,
+            time && this.hasSeconds()
+                ? this.adapter.getSeconds(time)
+                : time && current
+                  ? this.adapter.getSeconds(current)
+                  : 0,
             current ? this.adapter.getMilliseconds(current) : 0
         );
     }
@@ -635,10 +639,21 @@ export class KbqDatetime<D>
      */
     private advanceToTimeOnceDateIsTyped(dateElement: HTMLInputElement, timeElement: HTMLInputElement): void {
         const format = this.dateInput()!.dateInputFormat;
-        const typesLastPart = (dateElement.selectionStart ?? 0) >= this.lastPartStart(dateElement.value, format);
+        const wasComplete = this.isDateInputComplete();
+        const selectionStart = dateElement.selectionStart ?? 0;
+        const selectionEnd = dateElement.selectionEnd ?? 0;
+        const typesLastPart = selectionStart >= this.lastPartStart(dateElement.value, format);
 
         if (!typesLastPart) return;
 
+        // When the date is already complete, advance only when the final digit of the last part is entered,
+        // not on the first digit of overwriting the year.
+        const finishesLastDigit =
+            !wasComplete || (selectionStart === selectionEnd && selectionStart === dateElement.value.length - 1);
+
+        if (!finishesLastDigit) return;
+
+        const timeWasEmpty = this.timeInput()?.empty() ?? true;
         const afterDateInput = (work: () => void) => setTimeout(() => setTimeout(() => setTimeout(work)));
 
         afterDateInput(() => {
@@ -646,7 +661,12 @@ export class KbqDatetime<D>
             if (!this.isDateInputComplete()) return;
 
             this.focusMonitor.focusVia(timeElement, this.modalityDetector.mostRecentModality ?? 'program');
-            timeElement.select();
+
+            if (timeWasEmpty) {
+                timeElement.select();
+            } else {
+                this.selectHours(timeElement);
+            }
         });
     }
 

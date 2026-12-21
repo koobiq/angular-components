@@ -150,6 +150,54 @@ test.describe('KbqDatepickerModule', () => {
         });
     });
 
+    test.describe('input mask focusedOnly and caret guard', () => {
+        test('shows template only while focused, clamps clicks in the placeholder tail, and normalizes cut/paste', async ({
+            page
+        }) => {
+            await page.goto('/E2eDatepickerPositioning');
+
+            const input = page.locator('input.kbq-datepicker');
+
+            await input.click();
+            await page.keyboard.press('Control+a');
+            await page.keyboard.press('Backspace');
+
+            await expect(input).toHaveValue('дд.мм.гггг');
+
+            // Clicking past the placeholder tail clamps the caret back to 0.
+            const box = await input.boundingBox();
+
+            expect(box).not.toBeNull();
+            await page.mouse.click(box!.x + box!.width - 6, box!.y + box!.height / 2);
+
+            await expect
+                .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+                .toEqual([0, 0]);
+
+            // Typing partial date shows clean prefix + template tail; clicking into the tail clamps to cleanLength.
+            await page.keyboard.type('240', { delay: 30 });
+            await expect(input).toHaveValue('24.0м.гггг');
+
+            await page.mouse.click(box!.x + box!.width - 6, box!.y + box!.height / 2);
+            await expect
+                .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+                .toEqual([4, 4]);
+
+            // Blurring strips the placeholder tail; refocusing restores it.
+            await input.blur();
+            await expect(input).toHaveValue('24.0');
+
+            await input.focus();
+            await expect(input).toHaveValue('24.0м.гггг');
+
+            // Complete the date, then select all and clear to empty unfocused value.
+            await page.keyboard.press('Control+a');
+            await page.keyboard.press('Backspace');
+            await input.blur();
+            await expect(input).toHaveValue('');
+        });
+    });
+
     test.describe('trigger↔panel gap is not click-through', () => {
         // The overlay's origin is the form-field's connection container (KbqFormField.getConnectedOverlayOrigin()),
         // not the raw <input>, so that's what "trigger" means for the gap probe here.

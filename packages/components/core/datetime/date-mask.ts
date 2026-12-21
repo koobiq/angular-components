@@ -52,20 +52,14 @@ export interface KbqDateTimeMaskEditResult {
  * @docs-private
  */
 export interface KbqDateTimeMask {
-    /** Source adapter format. */
-    readonly format: string;
     /** Visible template of the same length as the format. */
     readonly template: string;
     /** Editable segments ordered from left to right. */
     readonly segments: readonly KbqDateTimeMaskSegment[];
-    /** Positions of literal separator characters in the format/template. */
-    readonly separatorPositions: readonly number[];
     /** Total number of digit positions in the mask. */
     readonly digitCapacity: number;
     /** Extracts only the digits entered by the user. */
     getDigits(value: string): string;
-    /** Fills the template with the provided digits. */
-    getDisplayValue(digits: string): string;
     /** Formats the provided digits into a clean prefix without trailing placeholder characters. */
     getCleanValue(digits: string): string;
     /** Strips trailing template placeholder characters and dangling separators from a value. */
@@ -74,7 +68,7 @@ export interface KbqDateTimeMask {
     applyPlaceholder(value: string): string;
     /** Length of the editable clean prefix, used as the upper caret-guard bound. */
     getCleanLength(value: string): number;
-    /** Whether the value is empty or matches the mask prefix/template structure (not arbitrary text). */
+    /** Whether the value is empty or matches a strict mask prefix plus contiguous template tail. */
     isMaskedValue(value: string): boolean;
     /** Inserts a single digit with overwrite-replace semantics, zero-padding and range checks. */
     insertDigit(value: string, selection: readonly [number, number], digit: string): KbqDateTimeMaskEditResult;
@@ -90,12 +84,6 @@ export interface KbqDateTimeMask {
     getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined;
     /** Returns the segment after the given one, if any. */
     getNextSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
-    /** Returns the segment before the given one, if any. */
-    getPreviousSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
-    /** Maps a display position to the exact digit index that occupies it. */
-    getDigitIndexAt(position: number): number;
-    /** Maps a digit index to the exact display position it occupies. */
-    getPositionAtDigitIndex(index: number): number;
     /** Whether every digit position in the value contains a digit. */
     isComplete(value: string): boolean;
 }
@@ -185,38 +173,20 @@ function parseFormat(format: string, mode: KbqDateTimeMaskMode) {
     return { segments, separatorPositions };
 }
 
-function buildTemplate(
+function tryApplyPlaceholder(
     format: string,
     mode: KbqDateTimeMaskMode,
     segments: readonly KbqDateTimeMaskSegment[],
     placeholder?: string
-): { template: string; segments: KbqDateTimeMaskSegment[] } {
-    const defaultChars = format.split('').map((char) => {
-        const kind = getTokenKind(char, mode);
-
-        return kind ? TOKEN_CHAR[kind] : char;
-    });
-
-    const fallback = () => {
-        const template = defaultChars.join('');
-
-        return {
-            template,
-            segments: segments.map((segment) => ({
-                ...segment,
-                placeholder: template.slice(segment.start, segment.end)
-            }))
-        };
-    };
-
+): { template: string; segments: KbqDateTimeMaskSegment[] } | undefined {
     if (!placeholder) {
-        return fallback();
+        return undefined;
     }
 
     // Free-text placeholders such as "Start time" or "Select start date" use spaces even when the
     // adapter format has none, so reject them before scanning letter runs.
     if (!/\s/.test(format) && /\s/.test(placeholder)) {
-        return fallback();
+        return undefined;
     }
 
     const runs: { char: string; text: string }[] = [];
@@ -241,7 +211,20 @@ function buildTemplate(
     }
 
     if (runs.length !== segments.length || !runs.every((run) => isMaskLikeRun(run.text))) {
-        return fallback();
+        return undefined;
+    }
+
+    // Reject reordered English date-token placeholders (e.g. `yy.mm.dd` for `dd.MM.yyyy`) so a year
+    // letter never labels a day slot or vice versa. Time mode is excluded because locales like `tk-TM`
+    // legitimately use `ss` for hours (`sagat`).
+    if (mode === 'date') {
+        for (let i = 0; i < segments.length; i++) {
+            const tokenKind = getTokenKind(runs[i]!.char, 'date');
+
+            if (tokenKind && tokenKind !== segments[i]!.kind) {
+                return undefined;
+            }
+        }
     }
 
     const templateChars = format.split('');
@@ -260,6 +243,43 @@ function buildTemplate(
     return {
         template,
         segments: segments.map((segment) => ({ ...segment, placeholder: template.slice(segment.start, segment.end) }))
+    };
+}
+
+function buildTemplate(
+    format: string,
+    mode: KbqDateTimeMaskMode,
+    segments: readonly KbqDateTimeMaskSegment[],
+    placeholder?: string,
+    fallbackPlaceholder?: string
+): { template: string; segments: KbqDateTimeMaskSegment[] } {
+    const primary = tryApplyPlaceholder(format, mode, segments, placeholder);
+
+    if (primary) {
+        return primary;
+    }
+
+    const secondary = tryApplyPlaceholder(format, mode, segments, fallbackPlaceholder);
+
+    if (secondary) {
+        return secondary;
+    }
+
+    const template = format
+        .split('')
+        .map((char) => {
+            const kind = getTokenKind(char, mode);
+
+            return kind ? TOKEN_CHAR[kind] : char;
+        })
+        .join('');
+
+    return {
+        template,
+        segments: segments.map((segment) => ({
+            ...segment,
+            placeholder: template.slice(segment.start, segment.end)
+        }))
     };
 }
 
@@ -298,20 +318,16 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
     private readonly separatorChars: ReadonlySet<string>;
     private readonly placeholderChars: ReadonlySet<string>;
 
-    readonly format: string;
     readonly template: string;
     readonly segments: readonly KbqDateTimeMaskSegment[];
-    readonly separatorPositions: readonly number[];
     readonly digitCapacity: number;
 
-    constructor(format: string, mode: KbqDateTimeMaskMode, placeholder?: string) {
+    constructor(format: string, mode: KbqDateTimeMaskMode, placeholder?: string, fallbackPlaceholder?: string) {
         const parsed = parseFormat(format, mode);
-        const built = buildTemplate(format, mode, parsed.segments, placeholder);
+        const built = buildTemplate(format, mode, parsed.segments, placeholder, fallbackPlaceholder);
 
-        this.format = format;
         this.template = built.template;
         this.segments = built.segments;
-        this.separatorPositions = parsed.separatorPositions;
         this.separatorSet = new Set(parsed.separatorPositions);
         this.separatorChars = new Set(parsed.separatorPositions.map((position) => built.template[position]!));
         this.placeholderChars = new Set(built.segments.map((segment) => segment.placeholder[0]!));
@@ -334,19 +350,6 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         }
 
         return digits;
-    }
-
-    getDisplayValue(digits: string): string {
-        const chars = this.template.split('');
-        let digitIndex = 0;
-
-        for (const segment of this.segments) {
-            for (let position = segment.start; position < segment.end && digitIndex < digits.length; position++) {
-                chars[position] = digits[digitIndex++]!;
-            }
-        }
-
-        return chars.join('');
     }
 
     getCleanValue(digits: string): string {
@@ -392,6 +395,8 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
             return false;
         }
 
+        let inPlaceholderTail = false;
+
         for (let i = 0; i < value.length; i++) {
             const char = value[i]!;
 
@@ -399,7 +404,13 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
                 if (char !== this.template[i]) {
                     return false;
                 }
-            } else if (!isDigit(char) && char !== this.template[i]) {
+            } else if (inPlaceholderTail) {
+                if (char !== this.template[i]) {
+                    return false;
+                }
+            } else if (char === this.template[i]) {
+                inPlaceholderTail = true;
+            } else if (!isDigit(char)) {
                 return false;
             }
         }
@@ -643,6 +654,18 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         const to = this.clamp(selection[1], from, clean.length);
 
         if (from !== to) {
+            const selectedSegment = this.segments.find((candidate) => candidate.start === from && candidate.end === to);
+            const nextSegment = selectedSegment ? this.getNextSegment(selectedSegment) : undefined;
+
+            if (selectedSegment && nextSegment && nextSegment.start <= clean.length) {
+                return {
+                    value: this.applyPlaceholder(clean),
+                    cleanValue: clean,
+                    selection: [nextSegment.start, nextSegment.start],
+                    rejected: false
+                };
+            }
+
             return {
                 value: this.applyPlaceholder(clean),
                 cleanValue: clean,
@@ -767,9 +790,9 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         // Fast path: already a valid prefix or template-tailed string (e.g. Playwright fill('11:1') or cut from end).
         if (this.isMaskedValue(normalizedRaw)) {
             const clean = this.removePlaceholder(normalizedRaw);
-            const validated = this.validateCleanPrefix(clean);
+            const { clean: validated, caretShift } = this.validateCleanPrefix(clean);
 
-            return finalize(validated, selection[0], false);
+            return finalize(validated, selection[0] + caretShift, false);
         }
 
         // Cut of a middle segment leaves consecutive/leading separators without placeholder letters (e.g. '24..2024', ':30').
@@ -778,10 +801,14 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         if (!hasLetters && this.separatorChars.size > 0) {
             const parts = this.splitBySeparators(normalizedRaw);
 
-            if (parts.length > 1 && parts.some((part) => part.length > 0)) {
-                const rebuilt = this.rebuildFromParts(parts);
+            if (
+                parts.length === this.segments.length &&
+                parts.some((part) => part.length > 0) &&
+                parts.every((part, idx) => part.length <= this.segments[idx]!.end - this.segments[idx]!.start)
+            ) {
+                const { clean: rebuilt, caretShift } = this.validateCleanPrefix(this.rebuildFromParts(parts));
 
-                return finalize(rebuilt, selection[0], false);
+                return finalize(rebuilt, selection[0] + caretShift, false);
             }
         }
 
@@ -800,8 +827,12 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
                 if (i < caretPos) {
                     digitsBeforeCaret++;
                 }
-            } else if (!this.separatorChars.has(char) && !this.placeholderChars.has(char.toLowerCase())) {
-                rejected = true;
+            } else if (!this.separatorChars.has(char)) {
+                // Letters before the caret were typed by the user (including placeholder characters such as `д`);
+                // placeholder characters after the caret belong to the untouched template tail.
+                if (i < caretPos || !this.placeholderChars.has(char.toLowerCase())) {
+                    rejected = true;
+                }
             }
         }
 
@@ -844,44 +875,21 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         return this.segments[index + 1];
     }
 
-    getPreviousSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined {
-        const index = this.segments.indexOf(segment);
-
-        return this.segments[index - 1];
-    }
-
-    getDigitIndexAt(position: number): number {
-        const segment = this.getSegmentAt(position);
-
-        if (segment) {
-            return this.getSegmentStartDigitIndex(segment) + (position - segment.start);
-        }
-
-        if (position < 0) {
-            return 0;
-        }
-
-        if (position >= this.template.length) {
-            return this.digitCapacity;
-        }
-
-        const nextSegment = this.segments.find((s) => s.start > position);
-
-        return nextSegment ? this.getSegmentStartDigitIndex(nextSegment) : this.digitCapacity;
-    }
-
-    getPositionAtDigitIndex(index: number): number {
-        const segment = this.getSegmentByDigitIndex(index);
-
-        if (!segment) {
-            return index < 0 ? 0 : this.template.length;
-        }
-
-        return segment.start + (index - this.getSegmentStartDigitIndex(segment));
-    }
-
     isComplete(value: string): boolean {
         return this.getDigits(value).length === this.digitCapacity;
+    }
+
+    private getDisplayValue(digits: string): string {
+        const chars = this.template.split('');
+        let digitIndex = 0;
+
+        for (const segment of this.segments) {
+            for (let position = segment.start; position < segment.end && digitIndex < digits.length; position++) {
+                chars[position] = digits[digitIndex++]!;
+            }
+        }
+
+        return chars.join('');
     }
 
     private deleteRange(clean: string, from: number, to: number): KbqDateTimeMaskEditResult {
@@ -934,8 +942,9 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
         return result;
     }
 
-    private validateCleanPrefix(clean: string): string {
+    private validateCleanPrefix(clean: string): { clean: string; caretShift: number } {
         let result = clean;
+        let caretShift = 0;
 
         for (const segment of this.segments) {
             if (segment.start >= result.length) {
@@ -957,10 +966,24 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
                 const formatted = String(clamped).padStart(segmentLength, '0');
 
                 result = `${result.slice(0, segment.start)}${formatted}${result.slice(end)}`;
+            } else {
+                const paddedMax = String(max).padStart(segmentLength, '0');
+                const { validatedSegmentValue, prefixedZeroesCount } = padWithZeroesUntilValid(part, paddedMax);
+
+                if (validatedSegmentValue && validatedSegmentValue !== part) {
+                    let normalized = validatedSegmentValue;
+
+                    if (normalized.length === segmentLength && Number(normalized) < min) {
+                        normalized = String(min).padStart(segmentLength, '0');
+                    }
+
+                    result = `${result.slice(0, segment.start)}${normalized}${result.slice(end)}`;
+                    caretShift += prefixedZeroesCount;
+                }
             }
         }
 
-        return result;
+        return { clean: result, caretShift };
     }
 
     private splitBySeparators(value: string): string[] {
@@ -1007,7 +1030,7 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
             }
 
             if (i < lastNonEmpty) {
-                part = part.padEnd(segmentLength, '0');
+                part = part.length > 0 ? part.padStart(segmentLength, '0') : String(min).padStart(segmentLength, '0');
 
                 if (Number(part) < min) {
                     part = String(min).padStart(segmentLength, '0');
@@ -1039,36 +1062,6 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
     private clamp(value: number, min: number, max: number): number {
         return Math.max(min, Math.min(value, max));
     }
-
-    private getSegmentStartDigitIndex(segment: KbqDateTimeMaskSegment): number {
-        let count = 0;
-
-        for (const current of this.segments) {
-            if (current === segment) {
-                return count;
-            }
-
-            count += current.end - current.start;
-        }
-
-        return count;
-    }
-
-    private getSegmentByDigitIndex(index: number): KbqDateTimeMaskSegment | undefined {
-        let count = 0;
-
-        for (const segment of this.segments) {
-            const length = segment.end - segment.start;
-
-            if (index < count + length) {
-                return segment;
-            }
-
-            count += length;
-        }
-
-        return undefined;
-    }
 }
 
 /**
@@ -1079,9 +1072,10 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
 export function kbqCreateDateTimeMask(
     format: string,
     mode: KbqDateTimeMaskMode,
-    placeholder?: string
+    placeholder?: string,
+    fallbackPlaceholder?: string
 ): KbqDateTimeMask {
-    return new KbqDateTimeMaskImpl(format, mode, placeholder);
+    return new KbqDateTimeMaskImpl(format, mode, placeholder, fallbackPlaceholder);
 }
 
 /**
@@ -1121,7 +1115,7 @@ export function kbqAttachDateTimeMaskCaretGuard(
     isActive: () => boolean = () => true
 ): () => void {
     const doc = element.ownerDocument;
-    let pointerDownCount = 0;
+    let isPointerDown = false;
 
     const clampSelection = (): void => {
         if (!isActive() || doc.activeElement !== element) {
@@ -1138,13 +1132,7 @@ export function kbqAttachDateTimeMaskCaretGuard(
     };
 
     const onSelectionChange = (): void => {
-        if (doc.activeElement !== element) {
-            return;
-        }
-
-        if (pointerDownCount > 0) {
-            doc.addEventListener('mouseup', clampSelection, { once: true, passive: true });
-
+        if (doc.activeElement !== element || isPointerDown) {
             return;
         }
 
@@ -1152,23 +1140,37 @@ export function kbqAttachDateTimeMaskCaretGuard(
     };
 
     const onPointerDown = (): void => {
-        pointerDownCount++;
+        isPointerDown = true;
     };
 
-    const onPointerUp = (): void => {
-        pointerDownCount = Math.max(pointerDownCount - 1, 0);
+    const resetPointerAndClamp = (): void => {
+        if (!isPointerDown) {
+            return;
+        }
+
+        isPointerDown = false;
         clampSelection();
+    };
+
+    const resetPointer = (): void => {
+        isPointerDown = false;
     };
 
     doc.addEventListener('selectionchange', onSelectionChange, { passive: true });
     element.addEventListener('focus', clampSelection, { passive: true });
     element.addEventListener('mousedown', onPointerDown, { passive: true });
-    doc.addEventListener('mouseup', onPointerUp, { passive: true });
+    element.addEventListener('dragstart', resetPointer, { passive: true });
+    element.addEventListener('blur', resetPointer, { passive: true });
+    doc.addEventListener('mouseup', resetPointerAndClamp, { passive: true });
+    doc.addEventListener('pointercancel', resetPointerAndClamp, { passive: true });
 
     return () => {
         doc.removeEventListener('selectionchange', onSelectionChange);
         element.removeEventListener('focus', clampSelection);
         element.removeEventListener('mousedown', onPointerDown);
-        doc.removeEventListener('mouseup', onPointerUp);
+        element.removeEventListener('dragstart', resetPointer);
+        element.removeEventListener('blur', resetPointer);
+        doc.removeEventListener('mouseup', resetPointerAndClamp);
+        doc.removeEventListener('pointercancel', resetPointerAndClamp);
     };
 }

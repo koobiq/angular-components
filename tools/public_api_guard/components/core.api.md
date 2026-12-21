@@ -3059,7 +3059,7 @@ export interface KbqConnectedOverlayOriginProvider {
 export const kbqCreateCaretOrigin: (measure: () => KbqCaretRect) => Readonly<KbqCaretRect>;
 
 // @public
-export function kbqCreateDateTimeMask(format: string, mode: KbqDateTimeMaskMode, placeholder?: string): KbqDateTimeMask;
+export function kbqCreateDateTimeMask(format: string, mode: KbqDateTimeMaskMode, placeholder?: string, fallbackPlaceholder?: string): KbqDateTimeMask;
 
 // @public
 export const kbqCreateTextMirror: (field: HTMLInputElement | HTMLTextAreaElement, className: string) => KbqTextMirror;
@@ -3088,15 +3088,10 @@ export interface KbqDateTimeMask {
     deleteBackward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
     deleteForward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
     readonly digitCapacity: number;
-    readonly format: string;
     getCleanLength(value: string): number;
     getCleanValue(digits: string): string;
-    getDigitIndexAt(position: number): number;
     getDigits(value: string): string;
-    getDisplayValue(digits: string): string;
     getNextSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
-    getPositionAtDigitIndex(index: number): number;
-    getPreviousSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
     getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined;
     insertDigit(value: string, selection: readonly [number, number], digit: string): KbqDateTimeMaskEditResult;
     insertSeparator(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
@@ -3105,7 +3100,6 @@ export interface KbqDateTimeMask {
     normalizeInput(value: string, selection: readonly [number, number], focused: boolean): KbqDateTimeMaskEditResult;
     removePlaceholder(value: string): string;
     readonly segments: readonly KbqDateTimeMaskSegment[];
-    readonly separatorPositions: readonly number[];
     readonly template: string;
 }
 

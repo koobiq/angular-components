@@ -307,7 +307,8 @@ export class KbqTimepicker<D>
     private lastValueValid = false;
     private control?: AbstractControl;
     private separator = ':';
-    private mask: KbqDateTimeMask = kbqCreateDateTimeMask(this.timeInputFormat, 'time', this.placeholder());
+    private mask: KbqDateTimeMask;
+    private isComposing = false;
 
     /** Work the keys left to timers, in the order the timers run. */
     private readonly deferred = new Map<ReturnType<typeof setTimeout>, () => void>();
@@ -323,6 +324,10 @@ export class KbqTimepicker<D>
      * @docs-private
      */
     protected draggingOwnText = false;
+
+    private get isReadOnly(): boolean {
+        return this.readonly() || this.elementRef.nativeElement.readOnly;
+    }
 
     private get timeInputFormat(): string {
         return kbqResolveTimeFormat(this.dateAdapter.config.variables, this.isFullFormat);
@@ -390,17 +395,28 @@ export class KbqTimepicker<D>
         this.onChange = noop;
         this.onTouched = noop;
 
+        this.mask = this.setTimeFormat(this.timeInputFormat);
+
         const element = this.elementRef.nativeElement;
         const detachCaretGuard = kbqAttachDateTimeMaskCaretGuard(
             element,
             () => this.mask.getCleanLength(this.viewValue),
-            () => this.focused() && !this.readonly()
+            () => this.focused() && !this.isReadOnly && !this.disabled()
         );
         const unlistenInput = this.renderer.listen(element, 'input', (event: Event) => this.handleNativeInput(event));
+        const unlistenCompositionStart = this.renderer.listen(element, 'compositionstart', () => {
+            this.isComposing = true;
+        });
+        const unlistenCompositionEnd = this.renderer.listen(element, 'compositionend', (event: Event) => {
+            this.isComposing = false;
+            this.handleNativeInput(event);
+        });
 
         this.destroyRef.onDestroy(() => {
             detachCaretGuard();
             unlistenInput();
+            unlistenCompositionStart();
+            unlistenCompositionEnd();
 
             for (const timer of this.deferred.keys()) {
                 clearTimeout(timer);
@@ -422,6 +438,10 @@ export class KbqTimepicker<D>
             untracked(() => this.setValue(value ?? null));
         });
 
+        let prevFormat = this.timeInputFormat;
+        let prevPlaceholder = this.placeholder();
+        let prevLocalePlaceholder = this.timeFormatPlaceholder;
+
         effect(() => {
             this.localeConfiguration();
             this.format();
@@ -433,21 +453,47 @@ export class KbqTimepicker<D>
             // and the new format. Only a complete value: with none, partial digits are carried to the new
             // mask so the user can keep typing; `setValue` would clear a pending parse error with it.
             untracked(() => {
+                const nextFormat = this.timeInputFormat;
+                const nextPlaceholder = this.placeholder();
+                const nextLocalePlaceholder = this.timeFormatPlaceholder;
+
+                if (
+                    nextFormat === prevFormat &&
+                    nextPlaceholder === prevPlaceholder &&
+                    nextLocalePlaceholder === prevLocalePlaceholder
+                ) {
+                    return;
+                }
+
+                prevFormat = nextFormat;
+                prevPlaceholder = nextPlaceholder;
+                prevLocalePlaceholder = nextLocalePlaceholder;
+
                 const cleanValue = this.mask.removePlaceholder(this.viewValue);
                 const digits = this.mask.getDigits(cleanValue);
                 const value = this.valueState();
 
-                this.setTimeFormat(this.timeInputFormat);
+                this.setTimeFormat(nextFormat);
+
+                const isEditable = this.focused() && !this.isReadOnly && !this.disabled();
 
                 if (value === null && digits.length > 0) {
                     const nextClean = this.mask.getCleanValue(digits);
-                    const nextDisplay =
-                        this.focused() && !this.readonly() ? this.mask.applyPlaceholder(nextClean) : nextClean;
+                    const nextDisplay = isEditable ? this.mask.applyPlaceholder(nextClean) : nextClean;
 
                     this.setViewValue(nextDisplay);
-                    this.lastValueValid = false;
-                    this.valueState.set(null);
-                } else if (value === null && this.focused() && !this.readonly() && cleanValue === '') {
+
+                    if (isEditable) {
+                        this.setSelection(nextClean.length, nextClean.length);
+                    }
+
+                    if (this.mask.isComplete(nextDisplay)) {
+                        this.onInput();
+                    } else {
+                        this.lastValueValid = false;
+                        this.valueState.set(null);
+                    }
+                } else if (value === null && isEditable && cleanValue === '') {
                     this.setViewValue(this.mask.template);
                     this.setSelection(0, 0);
                 } else if (value) {
@@ -597,7 +643,7 @@ export class KbqTimepicker<D>
             this.focusedValue.set(isFocused);
             this.onTouched();
 
-            if (isFocused && !this.readonly()) {
+            if (isFocused && !this.isReadOnly && !this.disabled()) {
                 const withPlaceholder = this.mask.applyPlaceholder(this.viewValue);
 
                 if (withPlaceholder !== this.viewValue) {
@@ -629,7 +675,7 @@ export class KbqTimepicker<D>
         // Text a read-only field happens to hold cannot be the user's edit: an undo, an IME or an autofill
         // on it changes neither the value nor the control state. It is redrawn from the value, because the
         // field can no longer be corrected: what the user sees and copies has to be what the form holds.
-        if (this.readonly()) {
+        if (this.isReadOnly) {
             this.updateView();
 
             if (wasFocused) this.onTouched();
@@ -673,7 +719,7 @@ export class KbqTimepicker<D>
     onPaste(event: ClipboardEvent) {
         event.preventDefault();
 
-        if (this.readonly()) return;
+        if (this.isReadOnly) return;
 
         this.replaceText(event.clipboardData?.getData('text') ?? '');
     }
@@ -689,7 +735,7 @@ export class KbqTimepicker<D>
 
         // A part dragged within the field would be read as the whole time. A disabled or read-only field is
         // only reached when an ancestor accepts the drop.
-        if (this.draggingOwnText || this.disabled() || this.readonly()) return;
+        if (this.draggingOwnText || this.disabled() || this.isReadOnly) return;
 
         this.focus();
         // Not left to the focus: a window that is not active, where a drag from another one ends, fires none.
@@ -762,7 +808,7 @@ export class KbqTimepicker<D>
     }
 
     onKeyDown(event: KeyboardEvent): void {
-        if (this.readonly()) {
+        if (this.isReadOnly) {
             return;
         }
 
@@ -889,7 +935,9 @@ export class KbqTimepicker<D>
             return value;
         }
 
-        return this.replaceNumbers([hours, minutes, seconds].map((group) => (group || '').padStart(2, '0')).join(':'));
+        return this.replaceNumbers(
+            [hours, minutes, seconds].map((group) => (group || '').padStart(2, '0')).join(this.separator)
+        );
     }
 
     private formatUserInput(value: string): string {
@@ -897,13 +945,20 @@ export class KbqTimepicker<D>
     }
 
     private hasPlaceholder(value: string): boolean {
-        return this.mask.segments.some((segment) => value.includes(segment.placeholder[0]!));
+        return this.mask.isMaskedValue(value) && this.mask.removePlaceholder(value) !== value;
+    }
+
+    private normalizeSeparator(value: string): string {
+        return this.separator === ':' ? value : value.split(this.separator).join(':');
     }
 
     private replaceSymbols(value: string): string {
         let formattedValue: string = value;
+        const normalized = this.normalizeSeparator(value);
 
-        const match: RegExpMatchArray | null = value.match(/^(\d\d:){0,2}(?<number>[0-9])(?<symbol>\W)(:\d\d){0,2}$/);
+        const match: RegExpMatchArray | null = normalized.match(
+            /^(\d\d:){0,2}(?<number>[0-9])(?<symbol>\W)(:\d\d){0,2}$/
+        );
 
         if (match?.groups) {
             const { number, symbol } = match.groups;
@@ -916,8 +971,9 @@ export class KbqTimepicker<D>
 
     private replaceNumbers(value: string): string {
         let formattedValue: string = value;
+        const normalized = this.normalizeSeparator(value);
 
-        const match: RegExpMatchArray | null = value.match(/^(?<hours>\d*):?(?<minutes>\d*):?(?<seconds>\d*)$/);
+        const match: RegExpMatchArray | null = normalized.match(/^(?<hours>\d*):?(?<minutes>\d*):?(?<seconds>\d*)$/);
 
         if (match?.groups) {
             const { hours, minutes, seconds } = match.groups;
@@ -962,32 +1018,40 @@ export class KbqTimepicker<D>
     private spaceKeyHandler(event: KeyboardEvent) {
         event.preventDefault();
 
-        if (this.selectionStart !== this.selectionEnd && this.value()) {
-            let cursorPos = this.selectionStart as number;
+        if (this.value()) {
+            let cursorPos = this.selectionStart ?? 0;
 
-            const nextDividerPos: number = this.viewValue.indexOf(':', cursorPos);
+            const nextDividerPos: number = this.viewValue.indexOf(this.separator, cursorPos);
 
-            cursorPos = nextDividerPos ? nextDividerPos + 1 : 0;
+            cursorPos = nextDividerPos !== -1 ? nextDividerPos + this.separator.length : 0;
 
             this.createSelectionOfTimeComponentInInput(cursorPos);
 
             return;
         }
 
-        if (!this.value()) {
-            const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
-            const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
+        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+        const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
-            if (!result.rejected) {
-                this.setViewValue(result.value);
-                this.setSelection(result.selection[0], result.selection[1]);
-                this.defer(this.onInput);
-            }
+        if (!result.rejected) {
+            this.setViewValue(result.value);
+            this.setSelection(result.selection[0], result.selection[1]);
+            this.defer(this.onInput);
         }
     }
 
-    private setTimeFormat(format: string): void {
-        this.mask = kbqCreateDateTimeMask(format, 'time', this.placeholder());
+    private setTimeFormat(format: string): KbqDateTimeMask {
+        this.mask = kbqCreateDateTimeMask(format, 'time', this.placeholder(), this.timeFormatPlaceholder);
+
+        const firstSegment = this.mask.segments[0];
+        const secondSegment = this.mask.segments[1];
+
+        this.separator =
+            firstSegment && secondSegment
+                ? this.mask.template.slice(firstSegment.end, secondSegment.start) || ':'
+                : ':';
+
+        return this.mask;
     }
 
     private insertDigit(digit: string): void {
@@ -1047,14 +1111,24 @@ export class KbqTimepicker<D>
     }
 
     private handleNativeInput(event: Event): void {
-        if (this.readonly()) {
+        if (this.isReadOnly) {
             this.updateView();
 
             return;
         }
 
+        if (
+            this.isComposing ||
+            (typeof InputEvent !== 'undefined' &&
+                event instanceof InputEvent &&
+                (event.isComposing || event.inputType === 'insertCompositionText'))
+        ) {
+            return;
+        }
+
         const isNativeInputEvent =
-            typeof InputEvent !== 'undefined' && event instanceof InputEvent && !!event.inputType;
+            (typeof InputEvent !== 'undefined' && event instanceof InputEvent && !!event.inputType) ||
+            event.type === 'compositionend';
 
         if (isNativeInputEvent) {
             this.runDeferred();
@@ -1184,9 +1258,9 @@ export class KbqTimepicker<D>
         } else if (keyCode === RIGHT_ARROW) {
             this.fixEmptyDigit();
 
-            const nextDividerPos: number = this.viewValue.indexOf(':', cursorPos);
+            const nextDividerPos: number = this.viewValue.indexOf(this.separator, cursorPos);
 
-            cursorPos = nextDividerPos ? nextDividerPos + 1 : 0;
+            cursorPos = nextDividerPos !== -1 ? nextDividerPos + this.separator.length : 0;
         }
 
         this.createSelectionOfTimeComponentInInput(cursorPos);
@@ -1306,16 +1380,17 @@ export class KbqTimepicker<D>
         let cursorEndPosition: number;
 
         const hoursIndex = 0;
-        const minutesIndex = timeString.indexOf(':', hoursIndex + 1);
-        const secondsIndex = minutesIndex !== -1 ? timeString.indexOf(':', minutesIndex + 1) : -1;
+        const minutesIndex = timeString.indexOf(this.separator, hoursIndex + 1);
+        const secondsIndex =
+            minutesIndex !== -1 ? timeString.indexOf(this.separator, minutesIndex + this.separator.length) : -1;
 
         if (secondsIndex !== -1 && cursorPosition > secondsIndex) {
             modifiedTimePart = TimeParts.seconds;
-            cursorStartPosition = secondsIndex + 1;
+            cursorStartPosition = secondsIndex + this.separator.length;
             cursorEndPosition = timeString.length;
         } else if (minutesIndex !== -1 && cursorPosition > minutesIndex) {
             modifiedTimePart = TimeParts.minutes;
-            cursorStartPosition = minutesIndex + 1;
+            cursorStartPosition = minutesIndex + this.separator.length;
             cursorEndPosition = secondsIndex > -1 ? secondsIndex : timeString.length;
         } else {
             modifiedTimePart = TimeParts.hours;
@@ -1331,7 +1406,7 @@ export class KbqTimepicker<D>
      */
     private getTimeStringFromDate(value: D | null): string {
         if (!value || !this.dateAdapter.isValid(value)) {
-            return this.focused() && !this.readonly() ? this.mask.template : '';
+            return this.focused() && !this.isReadOnly && !this.disabled() ? this.mask.template : '';
         }
 
         return this.dateAdapter.format(value, this.timeInputFormat);
@@ -1343,11 +1418,12 @@ export class KbqTimepicker<D>
         }
 
         const date = this.value() || this.dateAdapter.today();
+        const normalizedTimeString = this.normalizeSeparator(timeString);
 
-        const HMS = timeString.match(HOURS_MINUTES_SECONDS_REGEXP);
-        const HM = timeString.match(HOURS_MINUTES_REGEXP);
-        const H = timeString.match(HOURS_ONLY_REGEXP);
-        const amPm = timeString.match(AM_PM_FORMAT_REGEXP);
+        const HMS = normalizedTimeString.match(HOURS_MINUTES_SECONDS_REGEXP);
+        const HM = normalizedTimeString.match(HOURS_MINUTES_REGEXP);
+        const H = normalizedTimeString.match(HOURS_ONLY_REGEXP);
+        const amPm = normalizedTimeString.match(AM_PM_FORMAT_REGEXP);
 
         let hours: number;
         let minutes: number = 0;
@@ -1444,7 +1520,7 @@ export class KbqTimepicker<D>
 
         this.setViewValue(this.getTimeStringFromDate(value));
 
-        if (!value && this.focused() && !this.readonly()) {
+        if (!value && this.focused() && !this.isReadOnly && !this.disabled()) {
             this.setSelection(0, 0);
         }
     }

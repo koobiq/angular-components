@@ -46,10 +46,13 @@ describe('kbqCreateDateTimeMask', () => {
         expect(kbqCreateDateTimeMask('HH:mm:ss', 'time', 'ss:mm:seksek').template).toBe('ss:mm:ss');
     });
 
-    it('falls back to adapter format tokens for free-text placeholders', () => {
+    it('falls back to fallbackPlaceholder or adapter format tokens for free-text and reordered placeholders', () => {
         expect(kbqCreateDateTimeMask('HH:mm', 'time', 'Start time').template).toBe('hh:mm');
         expect(kbqCreateDateTimeMask('HH:mm', 'time', 'Время начала').template).toBe('hh:mm');
+        expect(kbqCreateDateTimeMask('HH:mm', 'time', 'Время начала', 'чч:мм').template).toBe('чч:мм');
         expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'Select start date').template).toBe('dd.mm.yyyy');
+        expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'Дата начала', 'дд.мм.гггг').template).toBe('дд.мм.гггг');
+        expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'yy.mm.dd', 'дд.мм.гггг').template).toBe('дд.мм.гггг');
         expect(kbqCreateDateTimeMask('HH:mm', 'time', 'start/end').template).toBe('hh:mm');
     });
 
@@ -76,16 +79,25 @@ describe('kbqCreateDateTimeMask', () => {
         expect(mask.getCleanLength('24.01.2024')).toBe(10);
     });
 
-    it('maps digits to and from the display value', () => {
+    it('maps digits and rejects placeholder holes inside isMaskedValue', () => {
         const mask = kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'дд.мм.гггг');
 
-        expect(mask.getDisplayValue('')).toBe('дд.мм.гггг');
-        expect(mask.getDisplayValue('2')).toBe('2д.мм.гггг');
-        expect(mask.getDisplayValue('24012024')).toBe('24.01.2024');
+        expect(mask.getCleanValue('')).toBe('');
+        expect(mask.getCleanValue('2')).toBe('2');
         expect(mask.getCleanValue('240')).toBe('24.0');
+        expect(mask.getCleanValue('24012024')).toBe('24.01.2024');
         expect(mask.getDigits('2д.мм.гггг')).toBe('2');
         expect(mask.isComplete('24.01.2024')).toBe(true);
         expect(mask.isComplete('24.01.202г')).toBe(false);
+        expect(mask.isMaskedValue('24.0м.гггг')).toBe(true);
+        expect(mask.isMaskedValue('2д.01.2024')).toBe(false);
+        expect(mask.isMaskedValue('дд.01.2024')).toBe(false);
+
+        const timeMask = kbqCreateDateTimeMask('HH:mm', 'time', 'hh:mm');
+
+        expect(timeMask.isMaskedValue('1:30 pm')).toBe(false);
+        expect(timeMask.isMaskedValue('1:0am')).toBe(false);
+        expect(timeMask.isMaskedValue('12:3m')).toBe(true);
     });
 
     it('inserts digits with zero-padding, overwrite-replace, and range rejection for dates', () => {
@@ -208,6 +220,12 @@ describe('kbqCreateDateTimeMask', () => {
             selection: [3, 3],
             rejected: false
         });
+        expect(dateMask.insertSeparator('24.01.2024', [0, 2])).toEqual({
+            value: '24.01.2024',
+            cleanValue: '24.01.2024',
+            selection: [3, 3],
+            rejected: false
+        });
 
         const timeMask = kbqCreateDateTimeMask('HH:mm', 'time', 'чч:мм');
 
@@ -253,27 +271,50 @@ describe('kbqCreateDateTimeMask', () => {
             selection: [5, 5],
             rejected: false
         });
+
+        // Fast-path single digit above tens max zero-pads instead of trapping the user
+        expect(mask.normalizeInput('9', [1, 1], true)).toEqual({
+            value: '09.мм.гггг',
+            cleanValue: '09',
+            selection: [2, 2],
+            rejected: false
+        });
+
+        const timeMask = kbqCreateDateTimeMask('HH:mm', 'time', 'чч:мм');
+
+        expect(timeMask.normalizeInput('12:7', [4, 4], true)).toEqual({
+            value: '12:07',
+            cleanValue: '12:07',
+            selection: [5, 5],
+            rejected: false
+        });
+
+        // Placeholder letter typed on mobile keyboard before caret is rejected
+        expect(mask.normalizeInput('2дд.мм.гггг', [2, 2], true)).toEqual({
+            value: '2д.мм.гггг',
+            cleanValue: '2',
+            selection: [1, 1],
+            rejected: true
+        });
+
+        // Middle placeholder hole is normalized without keeping template characters inside digits
+        const holeNormalized = mask.normalizeInput('2д.01.2024', [10, 10], true);
+
+        expect(holeNormalized.cleanValue).not.toContain('д');
+        expect(holeNormalized.rejected).toBe(true);
+
+        // Cut across a separator does not clamp the year into the month slot
+        const crossSepCut = mask.normalizeInput('21.2024', [1, 1], true);
+
+        expect(crossSepCut.cleanValue).toBe('21.02.024');
     });
 
-    it('finds segments and digit positions', () => {
+    it('finds segments and next segment', () => {
         const mask = kbqCreateDateTimeMask('HH:mm:ss', 'time', 'чч:мм:сс');
         const minutes = mask.getSegmentAt(4);
 
         expect(minutes?.kind).toBe('minutes');
-        expect(mask.getPreviousSegment(minutes!)?.kind).toBe('hours');
         expect(mask.getNextSegment(minutes!)?.kind).toBe('seconds');
-        expect(mask.getDigitIndexAt(0)).toBe(0);
-        expect(mask.getDigitIndexAt(1)).toBe(1);
-        expect(mask.getDigitIndexAt(2)).toBe(2);
-        expect(mask.getDigitIndexAt(3)).toBe(2);
-        expect(mask.getDigitIndexAt(4)).toBe(3);
-        expect(mask.getDigitIndexAt(5)).toBe(4);
-        expect(mask.getPositionAtDigitIndex(0)).toBe(0);
-        expect(mask.getPositionAtDigitIndex(1)).toBe(1);
-        expect(mask.getPositionAtDigitIndex(2)).toBe(3);
-        expect(mask.getPositionAtDigitIndex(3)).toBe(4);
-        expect(mask.getPositionAtDigitIndex(4)).toBe(6);
-        expect(mask.getPositionAtDigitIndex(5)).toBe(7);
     });
 });
 
@@ -300,6 +341,13 @@ describe('kbqAttachDateTimeMaskCaretGuard', () => {
 
         document.dispatchEvent(new MouseEvent('mouseup'));
         expect([input.selectionStart, input.selectionEnd]).toEqual([1, 4]);
+
+        // Resets pointer state on dragstart so subsequent keyboard selectionchange still clamps
+        input.dispatchEvent(new MouseEvent('mousedown'));
+        input.dispatchEvent(new Event('dragstart'));
+        input.setSelectionRange(0, 10);
+        document.dispatchEvent(new Event('selectionchange'));
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
 
         detach();
         input.remove();

@@ -68,6 +68,7 @@ import {
     kbqCreateDateTimeMask,
     type KbqDateFormats,
     type KbqDatepickerLocaleConfiguration,
+    type KbqDateTimeMask,
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
@@ -498,7 +499,8 @@ export class KbqDatepickerInput<D>
     private secondDigit: DateDigit | null = null;
     private thirdDigit: DateDigit | null = null;
     private separatorPositions: number[] = [];
-    private mask = kbqCreateDateTimeMask(this.dateInputFormat, 'date', this.placeholder());
+    private mask: KbqDateTimeMask;
+    private isComposing = false;
 
     /** Work the keys left to timers, in the order the timers run. */
     private readonly deferred = new Map<ReturnType<typeof setTimeout>, () => void>();
@@ -639,19 +641,34 @@ export class KbqDatepickerInput<D>
             this.filterValidator
         ]);
 
-        this.setFormat(this.dateInputFormat);
+        this.mask = this.setFormat(this.dateInputFormat);
 
         const element = this.elementRef.nativeElement;
         const detachCaretGuard = kbqAttachDateTimeMaskCaretGuard(
             element,
             () => this.mask.getCleanLength(this.viewValue),
-            () => this.focused() && !this.isReadOnly
+            () => this.focused() && !this.isReadOnly && !this.disabled()
         );
         const unlistenInput = this.renderer.listen(element, 'input', (event: Event) => this.handleNativeInput(event));
+        const unlistenCompositionStart = this.renderer.listen(element, 'compositionstart', () => {
+            this.isComposing = true;
+        });
+        const unlistenCompositionEnd = this.renderer.listen(element, 'compositionend', (event: Event) => {
+            this.isComposing = false;
+            this.handleNativeInput(event);
+        });
 
         this.destroyRef.onDestroy(() => {
             detachCaretGuard();
             unlistenInput();
+            unlistenCompositionStart();
+            unlistenCompositionEnd();
+
+            for (const timer of this.deferred.keys()) {
+                clearTimeout(timer);
+            }
+
+            this.deferred.clear();
         });
 
         // A bound value is applied whenever the binding changes; an unbound one leaves the value to the form.
@@ -682,6 +699,8 @@ export class KbqDatepickerInput<D>
 
                 // We need to null check the `blur` method, because it's undefined during SSR.
                 if (disabled) {
+                    this.focusedValue.set(false);
+
                     if (element.blur) {
                         // Normally, native input elements automatically blur if they turn disabled. This behavior
                         // is problematic, because it would mean that it triggers another change detection cycle,
@@ -724,7 +743,9 @@ export class KbqDatepickerInput<D>
             }
         });
 
-        let isFirstRun = true;
+        let prevFormat = this.dateInputFormat;
+        let prevPlaceholder = this.placeholder();
+        let prevLocalePlaceholder = this.localeConfiguration().placeholder;
 
         effect(() => {
             this.localeConfiguration();
@@ -732,34 +753,47 @@ export class KbqDatepickerInput<D>
             // has to rebuild the mask even when the format itself stays the same.
             this.placeholderInput();
 
-            // Nothing to re-format on the first run: `setFormat` above already ran against the active
-            // locale, while re-assigning `value` here would emit `valueChange` at a point where the
-            // datepicker and the calendar are already subscribed to it.
-            if (isFirstRun) {
-                isFirstRun = false;
-
-                return;
-            }
-
             // The date adapter follows the same locale, so its input format may have changed with it: the
             // digit layout and the mask template have to be re-derived and the rendered value re-formatted.
             // An empty focused input updates its template; an unfocused one stays empty so native `required`
             // and placeholder rendering remain intact. Partial digits are preserved in the new mask.
             untracked(() => {
+                const nextFormat = this.dateInputFormat;
+                const nextPlaceholder = this.placeholder();
+                const nextLocalePlaceholder = this.localeConfiguration().placeholder;
+
+                if (
+                    nextFormat === prevFormat &&
+                    nextPlaceholder === prevPlaceholder &&
+                    nextLocalePlaceholder === prevLocalePlaceholder
+                ) {
+                    return;
+                }
+
+                prevFormat = nextFormat;
+                prevPlaceholder = nextPlaceholder;
+                prevLocalePlaceholder = nextLocalePlaceholder;
+
                 const cleanValue = this.mask.removePlaceholder(this.viewValue);
                 const digits = this.mask.getDigits(cleanValue);
                 const value = this.valueState();
 
-                this.setFormat(this.dateInputFormat);
+                this.setFormat(nextFormat);
+
+                const isEditable = this.focused() && !this.isReadOnly && !this.disabled();
 
                 if (value === null && digits.length > 0) {
                     const nextClean = this.mask.getCleanValue(digits);
-                    const nextDisplay =
-                        this.focused() && !this.isReadOnly ? this.mask.applyPlaceholder(nextClean) : nextClean;
+                    const nextDisplay = isEditable ? this.mask.applyPlaceholder(nextClean) : nextClean;
 
                     this.setViewValue(nextDisplay, false);
+
+                    if (isEditable) {
+                        this.setSelection(nextClean.length, nextClean.length);
+                    }
+
                     this.readViewValue();
-                } else if (value === null && this.focused() && !this.isReadOnly && cleanValue === '') {
+                } else if (value === null && isEditable && cleanValue === '') {
                     this.setViewValue(this.mask.template, false);
                     this.setSelection(0, 0);
                 } else if (value) {
@@ -855,7 +889,7 @@ export class KbqDatepickerInput<D>
             this.focusedValue.set(isFocused);
             this.onTouched();
 
-            if (isFocused && !this.isReadOnly) {
+            if (isFocused && !this.isReadOnly && !this.disabled()) {
                 const withPlaceholder = this.mask.applyPlaceholder(this.viewValue);
 
                 if (withPlaceholder !== this.viewValue) {
@@ -1069,7 +1103,7 @@ export class KbqDatepickerInput<D>
         // Text a read-only field happens to hold cannot be the user's edit: an undo, an IME or an autofill
         // on it changes neither the value nor the control state. It is redrawn from the value, because the
         // field can no longer be corrected: what the user sees and copies has to be what the form holds.
-        if (this.readonly()) {
+        if (this.isReadOnly) {
             this.formatValue(this.value());
 
             if (wasFocused) this.onTouched();
@@ -1150,12 +1184,7 @@ export class KbqDatepickerInput<D>
 
         if (!this.mask.isComplete(this.viewValue)) {
             this.lastValueValid = false;
-
-            if (!this.isEmpty()) {
-                this.valueState.set(null);
-            } else {
-                this.updateValue(null as D);
-            }
+            this.updateValue(null as D);
 
             return false;
         }
@@ -1254,7 +1283,7 @@ export class KbqDatepickerInput<D>
         return this.adapter.createDateTime(years, month, day, hours, minutes, seconds, milliseconds);
     }
 
-    private setFormat(format: string): void {
+    private setFormat(format: string): KbqDateTimeMask {
         // `[a-zA-Z]`, not `[aA-zZ]`: the latter reads as `a`, the range `A-z` and `Z`, and that range
         // takes in the six characters ASCII puts between the two alphabets — opening bracket,
         // backslash, closing bracket, caret, underscore and backtick. A format escaping a literal in
@@ -1267,7 +1296,9 @@ export class KbqDatepickerInput<D>
 
         this.getDigitPositions(format);
 
-        this.mask = kbqCreateDateTimeMask(format, 'date', this.placeholder());
+        this.mask = kbqCreateDateTimeMask(format, 'date', this.placeholder(), this.localeConfiguration().placeholder);
+
+        return this.mask;
     }
 
     /** Takes a value from any source, re-rendering the element with it. */
@@ -1406,7 +1437,15 @@ export class KbqDatepickerInput<D>
         }
 
         this.setViewValue(result.value);
-        this.setSelection(result.selection[0], result.selection[1]);
+
+        const nextSegment = this.mask.getSegmentAt(result.selection[0]);
+
+        if (this.mask.isComplete(result.value) && nextSegment && result.selection[0] === nextSegment.start) {
+            this.setSelection(nextSegment.start, nextSegment.end);
+        } else {
+            this.setSelection(result.selection[0], result.selection[1]);
+        }
+
         this.defer(this.onInput);
     }
 
@@ -1417,8 +1456,18 @@ export class KbqDatepickerInput<D>
             return;
         }
 
+        if (
+            this.isComposing ||
+            (typeof InputEvent !== 'undefined' &&
+                event instanceof InputEvent &&
+                (event.isComposing || event.inputType === 'insertCompositionText'))
+        ) {
+            return;
+        }
+
         const isNativeInputEvent =
-            typeof InputEvent !== 'undefined' && event instanceof InputEvent && !!event.inputType;
+            (typeof InputEvent !== 'undefined' && event instanceof InputEvent && !!event.inputType) ||
+            event.type === 'compositionend';
 
         if (isNativeInputEvent) {
             this.runDeferred();
@@ -1975,15 +2024,16 @@ export class KbqDatepickerInput<D>
 
     /** Formats a value and sets it on the input element. */
     private formatValue(value: D | null) {
+        const isEditable = this.focused() && !this.isReadOnly && !this.disabled();
         const formattedValue = value
             ? this.adapter.format(value, this.dateInputFormat)
-            : this.focused() && !this.isReadOnly
+            : isEditable
               ? this.mask.template
               : '';
 
         this.setViewValue(formattedValue);
 
-        if (!value && this.focused() && !this.isReadOnly) {
+        if (!value && isEditable) {
             this.setSelection(0, 0);
         }
     }

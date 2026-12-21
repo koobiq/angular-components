@@ -18,6 +18,7 @@ import {
     type DebugElement,
     effect,
     inject,
+    Injectable,
     signal,
     type Type,
     viewChild,
@@ -39,7 +40,8 @@ import {
 import { By } from '@angular/platform-browser';
 import { DateTime } from 'luxon';
 import { map, type Observable, timer } from 'rxjs';
-import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
+import { KbqLuxonDateModule, LuxonDateAdapter } from '@koobiq/angular-luxon-adapter/adapter';
+import { KbqMomentDateModule } from '@koobiq/angular-moment-adapter/adapter';
 import {
     createKeyboardEvent,
     DateAdapter,
@@ -47,6 +49,7 @@ import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     ErrorStateMatcher,
+    KBQ_DATE_LOCALE,
     KBQ_LOCALE_SERVICE,
     KbqDateTimezoneService,
     kbqErrorStateMatcherProvider,
@@ -425,7 +428,7 @@ describe(KbqTimepicker.name, () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect(input.placeholder).toBe('Start time');
-            expect(input.value).toBe('hh:mm');
+            expect(input.value).toBe('чч:мм');
         });
 
         it('should replace placeholders with typed digits and insert the separator automatically', async () => {
@@ -600,6 +603,169 @@ describe(KbqTimepicker.name, () => {
 
             expect(input.value).toBe('12:мм');
             expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+        });
+
+        it('parses am/pm time on blur in en-US locale without colliding with the m placeholder', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs, [
+                { provide: KBQ_DATE_LOCALE, useValue: 'en-US' }
+            ]);
+            const input = getTimepickerElement(fixture);
+
+            dispatchFakeEvent(input, 'focus');
+            input.value = '1:30 pm';
+            dispatchFakeEvent(input, 'blur');
+
+            expect(input.value).toBe('13:30');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('13:30');
+            expect(fixture.componentInstance.control.errors).toBeNull();
+        });
+
+        it('parses a partial HH:mm:ss value that becomes complete when switching format to HH:mm', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            fixture.componentInstance.timeFormat = TimeFormats.HHmmss;
+            fixture.detectChanges();
+
+            input.focus();
+
+            for (const key of '12345') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:34:5с');
+            expect(fixture.componentInstance.control.value).toBeNull();
+
+            fixture.componentInstance.timeFormat = TimeFormats.HHmm;
+            fixture.detectChanges();
+
+            expect(input.value).toBe('12:34');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('12:34');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([5, 5]);
+        });
+
+        it('supports a custom time separator from adapter variables for typing, navigation, and parsing', async () => {
+            vi.useFakeTimers();
+
+            @Injectable()
+            class DotTimeLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH.mm', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule],
+                template: `
+                    <kbq-form-field>
+                        <input kbqTimepicker [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: DotTimeLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class DotSeparatorTimepickerHost {
+                readonly control = new FormControl<DateTime | null>(null);
+            }
+
+            const fixture = createStandaloneComponent(DotSeparatorTimepickerHost);
+
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            expect(input.value).toBe('чч.мм');
+
+            for (const key of '1425') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(input.value).toBe('14.25');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('14:25');
+
+            // Arrow navigation uses the custom separator
+            input.setSelectionRange(0, 2);
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('advances to the next segment on Space even with a collapsed caret on a filled time', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+
+            fixture.componentInstance.control.setValue(DateTime.fromObject({ hour: 12, minute: 30 }));
+            fixture.detectChanges();
+
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.setSelectionRange(1, 1);
+
+            dispatchKeyboardEvent(input, 'keydown', SPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('keeps native readonly inputs empty on focus and blocks edits', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.readOnly = true;
+            input.focus();
+            dispatchFakeEvent(input, 'focus');
+
+            expect(input.value).toBe('');
+
+            dispatchKeyboardEvent(input, 'keydown', '1'.charCodeAt(0), undefined, '1');
+            expect(input.value).toBe('');
+        });
+
+        it('masks input with KbqMomentDateModule', async () => {
+            vi.useFakeTimers();
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqMomentDateModule],
+                template: `
+                    <kbq-form-field>
+                        <input kbqTimepicker [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class MomentTimepickerHost {
+                readonly control = new FormControl<any>(null);
+            }
+
+            const fixture = createStandaloneComponent(MomentTimepickerHost);
+            const input = getTimepickerElement(fixture);
+
+            expect(input.value).toBe('');
+
+            input.focus();
+            expect(input.value).toBe('чч:мм');
+
+            for (const key of '1430') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(input.value).toBe('14:30');
+            expect(fixture.componentInstance.control.value?.format('HH:mm')).toBe('14:30');
         });
 
         it('keeps the existing am/pm paste behavior', () => {

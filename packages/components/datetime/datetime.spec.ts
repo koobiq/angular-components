@@ -409,7 +409,54 @@ describe('KbqDatetime', () => {
             dateInput.setSelectionRange(6, 10);
             await type(fixture, '2026');
 
-            expect(document.activeElement).toBe(getTimeInput(fixture));
+            const timeInput = getTimeInput(fixture);
+
+            expect(document.activeElement).toBe(timeInput);
+            // Existing time selects hours only so minutes are not wiped out on the next digit.
+            expect([timeInput.selectionStart, timeInput.selectionEnd]).toEqual([0, 2]);
+        });
+
+        it('should not jump focus to time on the first digit when overwriting the year in a filled date', async () => {
+            const dateInput = getDateInput(fixture);
+            const timeInput = getTimeInput(fixture);
+
+            dateInput.focus();
+            dateInput.setSelectionRange(6, 6);
+
+            await press(fixture, '2');
+            expect(document.activeElement).toBe(dateInput);
+
+            await press(fixture, '0');
+            expect(document.activeElement).toBe(dateInput);
+
+            await press(fixture, '2');
+            expect(document.activeElement).toBe(dateInput);
+
+            await press(fixture, '5');
+            expect(document.activeElement).toBe(timeInput);
+            expect(value()).toBe('2025-11-11T20:20:00.000');
+            expect([timeInput.selectionStart, timeInput.selectionEnd]).toEqual([0, 2]);
+
+            // Typing hours replaces only hours and keeps the existing minutes (:20).
+            await type(fixture, '14');
+            expect(value()).toBe('2025-11-11T14:20:00.000');
+        });
+
+        it('should update seconds when editing a filled HH:mm:ss value', async () => {
+            fixture.componentInstance.format.set(TimeFormats.HHmmss);
+            control.setValue(DateTime.fromISO('2026-11-11T20:20:35'));
+            await settle(fixture);
+
+            const timeInput = getTimeInput(fixture);
+
+            expect(timeInput.value).toBe('20:20:35');
+
+            timeInput.focus();
+            timeInput.setSelectionRange(6, 8);
+            await type(fixture, '45');
+
+            expect(timeInput.value).toBe('20:20:45');
+            expect(value()).toBe('2026-11-11T20:20:45.000');
         });
     });
 

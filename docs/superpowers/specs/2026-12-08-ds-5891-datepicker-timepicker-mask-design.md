@@ -127,3 +127,11 @@ Display value с placeholders не должен попадать в form control
 - Точные имена экспортируемых helper-функций и типов в рамках соглашений `Kbq`/`kbq` и `@docs-private`.
 - Конкретная раскладка тестов по существующим spec-файлам.
 - Нужно ли обновлять e2e baselines после визуального diff; решение принимается по результатам Docker-прогона.
+
+## Обновление дизайна (Maskito placeholder parity)
+
+В финальной итерации поведение выровнено с референсом `maskitoWithPlaceholder(..., true)` + `maskitoCaretGuard`:
+
+- **`focusedOnly` жизненный цикл**: пустое поле вне фокуса, а также в `readonly`/`disabled`, держит `input.value === ''` (нативный `::placeholder`, HTML5 `required` и визуальные baselines не ломаются). На `focus` дописывается хвост шаблона (`applyPlaceholder`), на `blur` хвост срезается (`removePlaceholder`) до парсинга.
+- **Caret guard**: `kbqAttachDateTimeMaskCaretGuard` удерживает каретку и выделение в `[0, cleanLength]` через `selectionchange`, `focus`, `mousedown`/`mouseup`, `dragstart`, `pointercancel` и `blur`.
+- **Редактирование без дырок**: операции `insertDigit`, `deleteBackward`, `deleteForward`, `insertSeparator` и `normalizeInput` живут в `KbqDateTimeMask` (zero-padding как `padWithZeroesUntilValid`, замена удаляемой цифры в середине на `'0'` с поднятием до `min`, нормализация `cut`/undo/IME/мобильного ввода, fallback к локализованному шаблону локали при текстовом или переставленном `[placeholder]`).
