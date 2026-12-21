@@ -8323,6 +8323,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tag-autocomplete-cleaner-with-disabled-example.ts",
     "importPath": "components/tags"
   },
+  "tag-autocomplete-copy": {
+    "packagePath": "components/tags/tag-autocomplete-copy",
+    "title": "Copy sorted MITRE ATT&CK technique IDs from autocomplete tags",
+    "componentName": "TagAutocompleteCopyExample",
+    "files": [
+      "tag-autocomplete-copy-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tag-autocomplete-copy-example",
+    "primaryFile": "tag-autocomplete-copy-example.ts",
+    "importPath": "components/tags"
+  },
   "tag-autocomplete-draggable": {
     "packagePath": "components/tags/tag-autocomplete-draggable",
     "title": "Tag autocomplete draggable",
@@ -8505,6 +8520,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "localImportFiles": [],
     "selector": "tag-input-cleaner-with-disabled-example",
     "primaryFile": "tag-input-cleaner-with-disabled-example.ts",
+    "importPath": "components/tags"
+  },
+  "tag-input-copy": {
+    "packagePath": "components/tags/tag-input-copy",
+    "title": "Copy protocol names separated by commas",
+    "componentName": "TagInputCopyExample",
+    "files": [
+      "tag-input-copy-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tag-input-copy-example",
+    "primaryFile": "tag-input-copy-example.ts",
     "importPath": "components/tags"
   },
   "tag-input-draggable": {
@@ -11249,6 +11279,7 @@ export type LiveExampleId =
   | 'tabs-with-scroll-vertical'
   | 'tabs-with-scroll'
   | 'tag-autocomplete-cleaner-with-disabled'
+  | 'tag-autocomplete-copy'
   | 'tag-autocomplete-draggable'
   | 'tag-autocomplete-editable'
   | 'tag-autocomplete-onpaste-off'
@@ -11263,6 +11294,7 @@ export type LiveExampleId =
   | 'tag-editable'
   | 'tag-fill-and-style'
   | 'tag-input-cleaner-with-disabled'
+  | 'tag-input-copy'
   | 'tag-input-draggable'
   | 'tag-input-editable'
   | 'tag-input-onpaste-off'

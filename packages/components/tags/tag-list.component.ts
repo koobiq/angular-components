@@ -2,6 +2,7 @@
 import { Directionality } from '@angular/cdk/bidi';
 import { type CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { BACKSPACE, END, HOME, LEFT_ARROW, RIGHT_ARROW, TAB } from '@angular/cdk/keycodes';
+import { _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
 import {
     type AfterContentChecked,
     type AfterContentInit,
@@ -15,11 +16,13 @@ import {
     contentChildren,
     DestroyRef,
     type DoCheck,
+    DOCUMENT,
     effect,
     ElementRef,
     forwardRef,
     inject,
     input,
+    type InputSignal,
     linkedSignal,
     type OnChanges,
     type OnDestroy,
@@ -32,7 +35,7 @@ import {
 } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type ControlValueAccessor, FormGroupDirective, NgControl, NgForm } from '@angular/forms';
-import { filter, merge, type Observable, startWith, Subject, takeUntil } from 'rxjs';
+import { EMPTY, filter, fromEvent, merge, type Observable, startWith, Subject, switchMap, takeUntil } from 'rxjs';
 import {
     type CanUpdateErrorState,
     ErrorStateMatcher,
@@ -66,6 +69,12 @@ export class KbqTagListChange {
 export type KbqTagListDroppedEvent = Pick<CdkDragDrop<unknown>, 'event' | 'previousIndex' | 'currentIndex'> & {
     tag: KbqTag;
 };
+
+/** Formats the tags in display order as plain text. Return `null` or an empty string to keep native copying. */
+export type KbqTagCopyFormatter<T = KbqTag['value']> = (
+    tags: readonly { readonly label: string; readonly value: T }[],
+    separator: string
+) => string | null;
 
 @Component({
     selector: 'kbq-tag-list',
@@ -138,6 +147,7 @@ export class KbqTagList
     private readonly dropList = inject(CdkDropList, { host: true });
     private readonly destroyRef = inject(DestroyRef);
     private readonly focusMonitor = inject(FocusMonitor);
+    private readonly document = inject(DOCUMENT);
 
     /** @docs-private */
     readonly valueInput = input<any>(undefined, { alias: 'value' });
@@ -239,6 +249,15 @@ export class KbqTagList
      * the selected states for all the tags inside the tag list are always ignored.
      */
     readonly selectable = input(true, { transform: booleanAttribute });
+
+    /** Separator between copied tag labels in a tag field. Defaults to a newline. */
+    readonly copySeparator = input('\n');
+
+    /**
+     * Formats selected tags or the focused tag in a list with `kbqTagInputFor`.
+     * Defaults to joining labels with `copySeparator`.
+     */
+    readonly copyFormatter: InputSignal<KbqTagCopyFormatter | undefined> = input<KbqTagCopyFormatter>();
 
     /** Whether the tags in the list are editable. */
     readonly editable = input(false, { transform: booleanAttribute });
@@ -729,6 +748,35 @@ export class KbqTagList
         this.setRangeOrigin(tag);
     }
 
+    /** @docs-private */
+    copyTags(event: ClipboardEvent, focusedTag?: KbqTag): void {
+        if (!this.tagInput || this.disabled() || event.defaultPrevented || !event.clipboardData) return;
+
+        const tags = this.selected.filter((tag) => tag.selectable() && !tag.disabled);
+
+        if (!tags.length && focusedTag) tags.push(focusedTag);
+        if (!tags.length) return;
+
+        const formatter = this.copyFormatter();
+        const separator = this.copySeparator();
+        const label = (tag: KbqTag) => {
+            const element = tag.textElement.nativeElement;
+
+            return (element.innerText ?? element.textContent).trim();
+        };
+        const text = formatter
+            ? formatter(
+                  tags.map((tag) => ({ label: label(tag), value: tag.value })),
+                  separator
+              )
+            : tags.map(label).join(separator);
+
+        if (!text) return;
+
+        event.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+    }
+
     /**
      * Pass events to the keyboard manager. Available here for tests.
      *
@@ -1033,9 +1081,27 @@ export class KbqTagList
     }
 
     private setupFocusMonitor(): void {
-        this.focusMonitor.monitor(this.elementRef, true).subscribe((origin) => {
-            if (!origin) this.unselectAll();
-        });
+        this.focusMonitor
+            .monitor(this.elementRef, true)
+            .pipe(
+                switchMap((origin) => {
+                    if (!origin) this.unselectAll();
+
+                    // Firefox can target an ancestor outside the list. Listen only while this field has focus.
+                    return origin ? fromEvent<ClipboardEvent>(this.document, 'copy') : EMPTY;
+                }),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe((event) => {
+                const active = _getFocusedElementPierceShadowDom();
+
+                // Focus can return to the tag while its label is still replaced by the editor.
+                if (!active || active.classList.contains('kbq-tag_editing')) return;
+
+                const focusedTag = this.tags.find((tag) => tag.nativeElement === active);
+
+                if (focusedTag && !focusedTag.disabled) this.copyTags(event, focusedTag);
+            });
     }
 
     private extendSelectionTo(activeEnd: KbqTag | null): void {

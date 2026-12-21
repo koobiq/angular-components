@@ -107,6 +107,7 @@ export const kbqTagsDefaultOptionsProvider = (options: Partial<KbqTagsDefaultOpt
         '(blur)': 'blur($event)',
         '(focus)': 'onFocus()',
         '(input)': 'onInput()',
+        '(copy)': 'onCopy($event)',
         '(paste)': 'onPaste($event)'
     },
     hostDirectives: [KbqFieldSizingContent],
@@ -323,6 +324,18 @@ export class KbqTagInput implements KbqTagTextControl, OnChanges, DoCheck {
     /** @docs-private */
     onInput(): void {
         this.emptyValue.set(!this.inputElement.value);
+    }
+
+    /** @docs-private */
+    protected onCopy(event: ClipboardEvent): void {
+        if (!this.focused()) return;
+
+        // Inputs such as type="email" return null for both offsets even when text is selected.
+        const { value, selectionStart, selectionEnd } = this.inputElement;
+
+        if (value && (selectionStart === null || selectionStart !== selectionEnd)) return;
+
+        this._tagList?.copyTags(event);
     }
 
     /** @docs-private */
