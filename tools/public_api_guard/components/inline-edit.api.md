@@ -24,7 +24,6 @@ import { KbqInlineEditLocaleConfiguration } from '@koobiq/components/core';
 import { KbqLabel } from '@koobiq/components/form-field';
 import { KbqSelect } from '@koobiq/components/select';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
-import { KbqTreeSelect } from '@koobiq/components/tree-select';
 import { Observable } from 'rxjs';
 import { OnInit } from '@angular/core';
 import { PopUpPlacements } from '@koobiq/components/core';
@@ -106,7 +105,6 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     toggleMode(): void;
     readonly tooltipPlacement: i0.InputSignal<PopUpPlacements | undefined>;
     protected readonly tooltipTrigger: Signal<KbqTooltipTrigger>;
-    protected readonly treeSelectRef: Signal<KbqTreeSelect<any, any> | undefined>;
     readonly validationTooltip: i0.InputSignal<string | TemplateRef<unknown> | undefined>;
     protected readonly validationTooltipScrollStrategy: () => ScrollStrategy;
     protected readonly viewContainer: Signal<ElementRef<HTMLElement>>;

@@ -389,7 +389,7 @@ describe('KbqInlineEditTreeSelect', () => {
             'kbq-inline-edit_edit'
         );
         expect(document.activeElement).toBe(
-            Array.from(fixture.nativeElement.querySelectorAll<HTMLButtonElement>('button')).find(
+            Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
                 (button) => button.textContent?.trim() === 'middle'
             )
         );

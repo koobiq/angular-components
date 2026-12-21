@@ -686,7 +686,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'inline-edit',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-01-04T00:00:00Z')
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.Input,

@@ -407,9 +407,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** @docs-private */
     protected readonly selectRef = contentChild(KbqSelect, { descendants: true });
-
-    /** @docs-private */
-    protected readonly treeSelectRef = contentChild(KbqTreeSelect, { descendants: true });
+    private readonly treeSelectRef = contentChild(KbqTreeSelect, { descendants: true });
 
     /** @docs-private */
     protected readonly tooltipTrigger = viewChild.required(KbqTooltipTrigger);

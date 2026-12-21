@@ -20,6 +20,14 @@ export interface ExampleTranslation {
     file: string;
     editor: string;
     reader: string;
+    admin: string;
+    owner: string;
+    maintainer: string;
+    developer: string;
+    designer: string;
+    analyst: string;
+    reviewer: string;
+    guest: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
@@ -41,7 +49,15 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         timeRange: 'Период',
         file: 'Файл',
         editor: 'Редактор',
-        reader: 'Читатель'
+        reader: 'Читатель',
+        admin: 'Администратор',
+        owner: 'Владелец',
+        maintainer: 'Сопровождающий',
+        developer: 'Разработчик',
+        designer: 'Дизайнер',
+        analyst: 'Аналитик',
+        reviewer: 'Ревьюер',
+        guest: 'Гость'
     },
     default: {
         text: 'Text',
@@ -61,6 +77,14 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         timeRange: 'Time range',
         file: 'File',
         editor: 'Editor',
-        reader: 'Reader'
+        reader: 'Reader',
+        admin: 'Admin',
+        owner: 'Owner',
+        maintainer: 'Maintainer',
+        developer: 'Developer',
+        designer: 'Designer',
+        analyst: 'Analyst',
+        reviewer: 'Reviewer',
+        guest: 'Guest'
     }
 };

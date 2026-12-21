@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import type { DateTime } from 'luxon';
 import { type Observable, of } from 'rxjs';
@@ -152,8 +152,9 @@ const TIMEZONES: KbqTimezoneZone[] = [
                         <kbq-form-field>
                             <kbq-select kbqInlineEditSelect multiple [formControl]="form.controls.multiple">
                                 <kbq-cleaner />
-                                <kbq-option value="editor">{{ t().editor }}</kbq-option>
-                                <kbq-option value="reader">{{ t().reader }}</kbq-option>
+                                @for (option of roleOptions(); track option.value) {
+                                    <kbq-option [value]="option.value">{{ option.label }}</kbq-option>
+                                }
                             </kbq-select>
                         </kbq-form-field>
                     </kbq-inline-edit>
@@ -402,6 +403,22 @@ export class InlineEditPresetsExample {
     private readonly adapter = inject<DateAdapter<DateTime>>(DateAdapter);
 
     protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly roleOptions = computed(() => {
+        const t = this.t();
+
+        return [
+            { value: 'editor', label: t.editor },
+            { value: 'reader', label: t.reader },
+            { value: 'admin', label: t.admin },
+            { value: 'owner', label: t.owner },
+            { value: 'maintainer', label: t.maintainer },
+            { value: 'developer', label: t.developer },
+            { value: 'designer', label: t.designer },
+            { value: 'analyst', label: t.analyst },
+            { value: 'reviewer', label: t.reviewer },
+            { value: 'guest', label: t.guest }
+        ];
+    });
     protected readonly timezones = TIMEZONES;
     protected readonly tagOptions = TAG_OPTIONS;
     protected readonly treeControl = new FlatTreeControl<FileFlatNode>(getLevel, isExpandable, getValue, getValue);
