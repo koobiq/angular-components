@@ -546,7 +546,7 @@ test.describe('KbqCodeBlockModule', () => {
             await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L2-L4');
             await lines.nth(4).hover();
             await link.click();
-            await expect(selected).toHaveText(/};/);
+            await expect(selected).toHaveText(['};']);
             await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L5-L5');
         });
 
