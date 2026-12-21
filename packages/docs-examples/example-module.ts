@@ -8236,6 +8236,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tabs-stretch-example.ts",
     "importPath": "components/tabs"
   },
+  "tabs-tab-action": {
+    "packagePath": "components/tabs/tabs-tab-action",
+    "title": "Tab action",
+    "componentName": "TabsTabActionExample",
+    "files": [
+      "tabs-tab-action-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tabs-tab-action-example",
+    "primaryFile": "tabs-tab-action-example.ts",
+    "importPath": "components/tabs"
+  },
   "tabs-underlined": {
     "packagePath": "components/tabs/tabs-underlined",
     "title": "Tabs underlined",
@@ -11243,6 +11258,7 @@ export type LiveExampleId =
   | 'tabs-overview'
   | 'tabs-state-saving'
   | 'tabs-stretch'
+  | 'tabs-tab-action'
   | 'tabs-underlined'
   | 'tabs-vertical-icons'
   | 'tabs-vertical'

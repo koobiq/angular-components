@@ -1831,3 +1831,75 @@ describe('KbqTab isActive', () => {
         expect(activeTab()).toBe('second');
     });
 });
+
+@Component({
+    imports: [KbqTabsModule],
+    template: `
+        <kbq-tab-group>
+            <kbq-tab label="Reports">Reports</kbq-tab>
+            <kbq-tab label="Archive">
+                <ng-template kbqTabAction>
+                    <button type="button" class="tab-action">More</button>
+                </ng-template>
+                Archive
+            </kbq-tab>
+            <kbq-tab>
+                <ng-template kbqTabLabel iconOnly>Icon</ng-template>
+                <ng-template kbqTabAction>
+                    <button type="button" class="icon-tab-action">More</button>
+                </ng-template>
+                Icon
+            </kbq-tab>
+        </kbq-tab-group>
+    `
+})
+class TabsWithAction {}
+
+describe('KbqTab action', () => {
+    it('should project the action into the label and skip an icon-only tab', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const labels: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.kbq-tab-label'));
+
+        expect(labels[1].querySelector('.tab-action')?.textContent).toBe('More');
+        expect(labels[2].querySelector('.kbq-tab-label__action')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.kbq-tab-body__active .tab-action')).toBeNull();
+    });
+
+    it('should not select the tab when the action is clicked', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+        const group = fixture.debugElement.query(By.directive(KbqTabGroup)).componentInstance as KbqTabGroup;
+
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.tab-action').click();
+        fixture.detectChanges();
+
+        expect(group.selectedIndex).toBe(0);
+    });
+
+    it('should not select the tab when Enter or Space is pressed on the action button', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+        const group = fixture.debugElement.query(By.directive(KbqTabGroup)).componentInstance as KbqTabGroup;
+
+        fixture.detectChanges();
+        const actionButton = fixture.nativeElement.querySelector('.tab-action') as HTMLButtonElement;
+
+        // Simulate Enter key
+        const enterEvent = new KeyboardEvent('keydown', { key: 'Enter' });
+        actionButton.dispatchEvent(enterEvent);
+        fixture.detectChanges();
+
+        expect(group.selectedIndex).toBe(0);
+        expect(enterEvent.defaultPrevented).toBe(false);
+
+        // Simulate Space key
+        const spaceEvent = new KeyboardEvent('keydown', { key: ' ' });
+        actionButton.dispatchEvent(spaceEvent);
+        fixture.detectChanges();
+
+        expect(group.selectedIndex).toBe(0);
+        expect(spaceEvent.defaultPrevented).toBe(false);
+    });
+});

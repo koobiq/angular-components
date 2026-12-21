@@ -1,5 +1,6 @@
 export * from './paginated-tab-header';
 export * from './tab.component';
+export * from './tab-action.directive';
 export * from './tab-body.component';
 export * from './tab-content.directive';
 export * from './tab-group.component';

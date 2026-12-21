@@ -40,6 +40,15 @@
                     {{ tab.textLabel() }}
                 }
             </div>
+            @if (tab.action; as action) {
+                <div
+                    class="kbq-tab-label__action"
+                    (click)="$event.stopPropagation()"
+                    (keydown)="$event.stopPropagation()"
+                >
+                    <ng-template [cdkPortalOutlet]="action" />
+                </div>
+            }
         </div>
     }
 </kbq-tab-header>
