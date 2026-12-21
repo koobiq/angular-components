@@ -1694,14 +1694,17 @@ describe(KbqCodeBlock.name, () => {
             expect(numberPress?.defaultPrevented).toBe(true);
         });
 
-        it('should not deselect the line on the second click of a double click', async () => {
+        it('keeps the selected line and arrow navigation after a double click', async () => {
             const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
 
             pressLine(code, 4);
             pressLine(code, 4, { detail: 2 });
             await fixture.whenStable();
 
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 4, end: 4 });
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true }));
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 3, end: 4 });
         });
 
         it('should select in the margin without numbers and respect canSelectLines', async () => {
@@ -2138,7 +2141,38 @@ describe(KbqCodeBlock.name, () => {
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 3, end: 4 });
         });
 
-        it('moves only the first boundary when resuming a range and announces both ends', async () => {
+        it.each([false, true])('preserves the Shift-click anchor after Enter with Escape: %s', async (escape) => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+
+            pressLine(code, 4);
+            pressLine(code, 2, { shiftKey: true });
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+            if (escape) viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            pressLine(code, 3, { shiftKey: true });
+
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 3, end: 4 });
+        });
+
+        it('starts on line one without changing a selection elsewhere and anchors a new range there', async () => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+
+            host.selectedLines = { fileIndex: 0, start: 3, end: 4 };
+            fixture.detectChanges();
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+            fixture.detectChanges();
+
+            expect(code.querySelector('.kbq-code-block__line_active')).toBe(code.children[0]);
+            expect(getSelectedLines(code)).toEqual([false, false, true, true]);
+            expect(announce.mock.calls.at(-1)?.[0]).toContain('1. const a = 1;');
+
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true }));
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 2 });
+        });
+
+        it('moves only the first boundary when resuming a range starting on line one and announces both ends', async () => {
             const { fixture, host } = await setUp();
             const viewport = getScrollbarViewport(fixture).getNativeElement();
             const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
@@ -2276,6 +2310,43 @@ describe(KbqCodeBlock.name, () => {
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 2 });
         });
 
+        it('moves from the last clicked line when shrinking a backwards selection', async () => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+
+            pressLine(code, 4);
+            pressLine(code, 1, { shiftKey: true });
+            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true }));
+            fixture.detectChanges();
+
+            expect(code.querySelector('.kbq-code-block__line_active')).toBe(code.children[1]);
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 2, end: 4 });
+        });
+
+        it('extends from the last clicked number and restores scrolling on Escape', async () => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const press = (key: string, shiftKey = false) => {
+                const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true });
+
+                viewport.dispatchEvent(event);
+
+                return event.defaultPrevented;
+            };
+
+            pressLine(code, 1);
+            expect(press('ArrowDown')).toBe(true);
+            pressLine(code, 4, { shiftKey: true });
+            expect(press('ArrowUp', true)).toBe(true);
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 3 });
+            press('Escape');
+            expect(press('ArrowDown')).toBe(false);
+
+            pressLine(code, 2);
+            press('Escape');
+            expect(press('ArrowDown')).toBe(false);
+        });
+
         it('should keep keyboard focus on the viewport and extend a range repeatedly', async () => {
             const { fixture, host, code } = await setUp();
             const viewport = code.closest<HTMLElement>('.kbq-code-block__main')!;
@@ -2306,6 +2377,35 @@ describe(KbqCodeBlock.name, () => {
             expect(code.querySelector('.kbq-code-block__line_active')).toBeNull();
             expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 4 });
             await expect(fixture.nativeElement).toHaveNoViolations();
+        });
+
+        it('keeps the range on Enter without a line link and replaces it on Space', async () => {
+            const { fixture, host, code } = await setUp();
+            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const press = (key: string, shiftKey = false) =>
+                viewport.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey }));
+
+            host.files = [{ content: 'line\n'.repeat(8) }];
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            press('Enter');
+            for (let i = 0; i < 4; i++) press('ArrowDown', true);
+            await fixture.whenStable();
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 5 });
+
+            press('ArrowDown');
+            press('ArrowDown');
+            press('Enter');
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 1, end: 5 });
+
+            press(' ');
+            await fixture.whenStable();
+            expect(host.selectedLines).toEqual({ fileIndex: 0, start: 7, end: 7 });
+            expect(getSelectedLines(code)).toEqual([false, false, false, false, false, false, true, false]);
+
+            press(' ');
+            expect(host.selectedLines).toBeNull();
         });
 
         it('extends from the anchor with Shift+Space and clears a single line with a second Space', async () => {

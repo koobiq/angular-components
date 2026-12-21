@@ -67,6 +67,12 @@
         flex-grow: 1;
         flex-direction: column;
 
+        // Focusing the viewport after a prevented mousedown can trigger the browser's focus ring.
+        &.cdk-mouse-focused,
+        &.cdk-touch-focused {
+            outline: none;
+        }
+
         &.cdk-keyboard-focused {
             outline-width: var(--kbq-code-block-size-container-border-width-focused);
             outline-style: solid;
@@ -179,21 +185,13 @@
         content: '';
     }
 
-    .kbq-code-block__main .kbq-code-block__line_selected::before {
-        padding-inline-start: calc(
-            var(--kbq-code-block-margin) - var(--kbq-code-block-size-selected-line-border-width)
-        );
-        border-inline-start-style: solid;
-        border-inline-start-width: var(--kbq-code-block-size-selected-line-border-width);
-    }
-
     &.kbq-code-block_can-select-lines .kbq-code-block__line::before {
         cursor: pointer;
     }
 
     .kbq-code-block__line_active {
-        outline: var(--kbq-code-block-size-container-border-width-focused) solid
-            color-mix(in srgb, var(--kbq-states-line-focus-theme), var(--kbq-code-block-text-color));
+        outline-width: var(--kbq-code-block-size-container-border-width-focused);
+        outline-style: solid;
         outline-offset: calc(-1 * var(--kbq-code-block-size-container-border-width-focused));
     }
 

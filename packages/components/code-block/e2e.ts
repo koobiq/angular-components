@@ -221,13 +221,14 @@ export class E2eCodeBlockMarks {
             <kbq-code-block canSelectLines lineNumbers [files]="[markedFile]" [lineLink]="lineLink" />
             <kbq-code-block canSelectLines softWrap [files]="[markedFile]" [lineLink]="lineLink" />
         </div>
-        <kbq-code-block filled lineNumbers [files]="[filledFile]" />
+        <kbq-code-block canSelectLines filled lineNumbers [files]="[filledFile]" />
         <kbq-code-block canSelectLines lineNumbers [files]="[diffFile]" [lineLink]="lineLink" />
     `,
     styles: `
         .e2e-code-block-grid {
             display: inline-grid;
             grid-template-columns: 250px;
+            gap: var(--kbq-size-s);
             padding: var(--kbq-size-xs);
         }
     `,

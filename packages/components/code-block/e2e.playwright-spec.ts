@@ -171,7 +171,7 @@ test.describe('KbqCodeBlockModule', () => {
             });
         });
 
-        test('resumes keyboard navigation after clicking a hovered line link', async ({ page }) => {
+        test('restarts navigation at the first line after clicking a hovered line link', async ({ page }) => {
             await page.goto('/E2eCodeBlockLineSelection');
             const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
             const viewport = block.locator('.kbq-code-block__main');
@@ -184,8 +184,10 @@ test.describe('KbqCodeBlockModule', () => {
             await page.mouse.move(0, 0);
             await expect(viewport).toBeFocused();
             await page.keyboard.press('Enter');
+            await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/const user/);
+            await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
             await page.keyboard.press('ArrowDown');
-            await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/John/);
+            await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/id: 1/);
         });
 
         test('keeps the scrolled line in view when copying after a button above the code had focus', async ({
@@ -258,8 +260,13 @@ test.describe('KbqCodeBlockModule', () => {
                 const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
                 const contrast = (color: string, fill = 'transparent') =>
                     ratio(luminance(backgroundX, fill), luminance(backgroundX, fill, color));
-                const border = parseFloat(getComputedStyle(line, '::before').borderInlineStartWidth);
-                const markX = Math.floor(((border + 1) * image.width) / line.getBoundingClientRect().width);
+
+                // The row fill should start immediately after the stripe, even on high-DPI screens.
+                const scale = image.width / line.getBoundingClientRect().width;
+                const markWidth = parseFloat(
+                    getComputedStyle(line).getPropertyValue('--kbq-code-block-size-marked-line-border-width')
+                );
+                const edge = Math.round(markWidth * scale);
 
                 const token = getComputedStyle(
                     line.querySelector('.hljs-number, .hljs-string, .hljs-addition, .hljs-deletion')!
@@ -270,7 +277,7 @@ test.describe('KbqCodeBlockModule', () => {
                 const hovered = line.classList.contains('kbq-code-block__line_hovered');
 
                 return {
-                    mark: ratio(luminance(markX), luminance(backgroundX)),
+                    gap: ratio(luminance(edge), luminance(backgroundX)),
                     icon: icon && (active || hovered) ? contrast(getComputedStyle(icon).color) : null,
                     focus: active ? contrast(getComputedStyle(line).outlineColor) : null,
                     syntax: contrast(token.color, token.backgroundColor),
@@ -278,7 +285,7 @@ test.describe('KbqCodeBlockModule', () => {
                 };
             }, png.toString('base64'));
 
-            expect.soft(ratios.mark).toBeGreaterThanOrEqual(3);
+            expect.soft(ratios.gap).toBeCloseTo(1, 1);
             if (ratios.icon !== null) expect.soft(ratios.icon).toBeGreaterThanOrEqual(3);
             if (ratios.focus !== null) expect.soft(ratios.focus).toBeGreaterThanOrEqual(3);
             expect.soft(ratios.syntax).toBeGreaterThanOrEqual(4.5);
@@ -304,6 +311,28 @@ test.describe('KbqCodeBlockModule', () => {
                 await checkContrast(rows.last());
             });
         }
+
+        test('distinguishes selected and hovered marks in a filled block', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = page.locator('.kbq-code-block_filled');
+            const rows = block.locator('.kbq-code-block__line_marked');
+
+            await expectHighlighted(block, 1);
+            await clickLineNumber(rows.first());
+            await rows.last().hover();
+            await expect(rows.first()).toHaveClass(/_selected/);
+
+            await forEachTheme(page, async () => {
+                const fills = await rows.evaluateAll(([selected, hovered]) => [
+                    getComputedStyle(selected).getPropertyValue('--kbq-code-block-selection'),
+                    getComputedStyle(hovered).getPropertyValue('--kbq-code-block-hover')
+                ]);
+
+                expect(fills[0]).toBeTruthy();
+                expect(fills[1]).toBeTruthy();
+                expect(fills[0]).not.toBe(fills[1]);
+            });
+        });
 
         test('keeps selected diff lines legible on hover and during keyboard navigation', async ({ page }) => {
             await page.goto('/E2eCodeBlockLineSelection');
@@ -347,25 +376,7 @@ test.describe('KbqCodeBlockModule', () => {
             await expect(row).toHaveClass(/_selected/);
             await expect(row).toHaveClass(/_hovered/);
 
-            await checkContrast(row);
-            await e2eEnableDarkTheme(page);
-            await checkContrast(row);
-        });
-
-        test('keeps selection and author marks visible in forced colors after leaving navigation', async ({ page }) => {
-            await page.emulateMedia({ forcedColors: 'active' });
-            await page.goto('/E2eCodeBlockLineSelection');
-            const target = getScreenshotTarget(page, 'e2eCodeBlockLineSelection');
-            const block = target.locator('kbq-code-block').last();
-
-            await expectHighlighted(target, 2);
-            await block.locator('.kbq-code-block__main').press('Enter');
-            await page.keyboard.press('Space');
-            await page.keyboard.press('Escape');
-            await expect(block.locator('.kbq-code-block__line_selected')).toHaveCount(1);
-            await expect(block.locator('.kbq-code-block__line_active')).toHaveCount(0);
-            await e2eWaitForSettledScrollbars(target, 2);
-            await expect(target).toHaveScreenshot('10-line-selection-forced-colors.png');
+            await forEachTheme(page, () => checkContrast(row));
         });
 
         test('keeps both copy actions reachable without tabs in RTL', async ({ page }) => {
@@ -413,7 +424,67 @@ test.describe('KbqCodeBlockModule', () => {
             await block.locator('.kbq-code-block__actionbar__copy-button').press('Tab');
             await expect(viewport).toBeFocused();
             await page.keyboard.press('Enter');
-            await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/const user/);
+            const active = block.locator('.kbq-code-block__line_active');
+
+            await expect(active).toHaveText(/const user/);
+            await forEachTheme(page, async () => {
+                const focusColor = await viewport.evaluate((el) => getComputedStyle(el).outlineColor);
+
+                await expect(active).toHaveCSS('outline-style', 'solid');
+                await expect(active).toHaveCSS('outline-width', '2px');
+                await expect(active).toHaveCSS('outline-color', focusColor);
+            });
+        });
+
+        test('moves from the clicked line with an arrow without pressing Enter', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const lines = block.locator('.kbq-code-block__line');
+            const active = block.locator('.kbq-code-block__line_active');
+
+            await expectHighlighted(block, 1);
+            await clickLineNumber(lines.nth(1));
+            await page.keyboard.press('ArrowDown');
+            await expect(active).toHaveText(/John/);
+            await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
+
+            await page.keyboard.press('Escape');
+            const viewport = block.locator('.kbq-code-block__main');
+
+            await expect(viewport).toBeFocused();
+            await expect(viewport).toHaveCSS('outline-style', 'solid');
+            await page.keyboard.press('ArrowDown');
+            await expect(active).toHaveCount(0);
+        });
+
+        test('leaves arrows to scrolling after tabbing away from a clicked line and back', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const viewport = block.locator('.kbq-code-block__main');
+            const row = block.locator('.kbq-code-block__line').nth(1);
+
+            await expectHighlighted(block, 1);
+            await clickLineNumber(row);
+            await page.keyboard.press('Shift+Tab');
+            await expect(viewport).not.toBeFocused();
+            await page.keyboard.press('Tab');
+            await expect(viewport).toBeFocused();
+            await page.keyboard.press('Shift+ArrowDown');
+            await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
+            await expect(block.locator('.kbq-code-block__line_active')).toHaveCount(0);
+        });
+
+        test('starts at the first line on Enter and keeps the clicked line selected', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const lines = block.locator('.kbq-code-block__line');
+
+            await expectHighlighted(block, 1);
+            await clickLineNumber(lines.nth(3));
+            await expect(block.locator('.kbq-code-block__main')).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(lines.first()).toHaveClass(/_active/);
+            await expect(lines.nth(3)).toHaveClass(/_selected/);
         });
 
         test('keeps focus while extending a selection and copies the whole range', async ({ page, context }) => {
@@ -526,13 +597,13 @@ test.describe('KbqCodeBlockModule', () => {
             await expect(lines.nth(0)).toHaveCSS('background-image', /linear-gradient/);
             await expect(lines.nth(1)).toHaveCSS('background-image', 'none');
 
-            await clickLineNumber(lines.nth(3));
+            await clickLineNumber(lines.nth(2));
             await clickLineNumber(lines.nth(4), ['Shift']);
-            await expect(selected).toHaveText([/role/, /};/]);
+            await expect(selected).toHaveText([/John/, /role/, /};/]);
             await expect(block.locator('.kbq-code-block__line_marked')).toHaveCount(2);
             await expect(block.locator('.kbq-code-block__line-link')).toBeVisible();
 
-            // The pointer stays on the last line clicked, which shows the hover over its mark.
+            // The stripe spans the two author marks, including the one inside the selection.
             await forEachTheme(page, (theme) => expect(target).toHaveScreenshot(`08-line-selection-${theme}.png`));
         });
     });

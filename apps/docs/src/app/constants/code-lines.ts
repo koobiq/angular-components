@@ -6,7 +6,7 @@ import type { Params } from '@angular/router';
 /** The query parameter of a link to lines of a source that names the example, by its id. */
 export const DOCS_CODE_EXAMPLE_PARAM = 'example';
 
-/** The query parameter of a link to lines of a source that names the file of the example, by its extension. */
+/** Identifies the source by its lowercase tab label (e.g. `ts` or `l10n`), falling back to the file language. */
 export const DOCS_CODE_FILE_PARAM = 'file';
 
 /** The query parameter of a link to lines of a source that names the lines, as `12` or `12-14`. */

@@ -63,24 +63,28 @@ providers: [
 
 Используйте `[(selectedLines)]`, чтобы получить выделенный диапазон или задать его из приложения. Например, `{ fileIndex: 0, start: 2, end: 5 }` выделит строки со 2-й по 5-ю включительно в первом файле. Индексы файлов начинаются с 0, номера строк — с 1.
 
+В примере выделите строки со 2-й по 5-ю. У всего диапазона изменится фон, а синяя полоска останется только у строки 3, помеченной в `markedLines`.
+
 Чтобы снять выделение, присвойте `selectedLines` значение `null`. В примере для этого нажмите «Сбросить». Пометки из `markedLines` и `markedText` сохранятся.
 
 <Example id="code-block-with-line-selection" marks="canSelectLines [(selectedLines)] selectedLines.set(null)" />
 
 #### Управление с клавиатуры
 
-Перейдите к области кода клавишей <kbd>Tab</kbd> и нажмите <kbd>Enter</kbd>, чтобы перемещаться по строкам. Навигация начнётся с первой выделенной строки, а если выделения нет — с начала файла.
+Перейдите к области кода клавишей <kbd>Tab</kbd> и нажмите <kbd>Enter</kbd>, чтобы перемещаться по строкам. Навигация всегда начинается с первой строки файла. Текущее выделение сохраняется. Если первая строка не входит в выделение, <kbd>Shift</kbd> со стрелкой начнёт новый диапазон с текущей строки.
 
-| <div style="min-width: 180px;">Клавиша</div>                                                                                             | Действие                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span>                                                  | Переход на предыдущую или следующую строку.                                                                |
-| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Переход к первой или последней строке файла.                                                               |
-| <span class="docs-hot-key-button">Page Up</span> / <span class="docs-hot-key-button">Page Down</span>                                    | Переход на страницу вверх или вниз.                                                                        |
-| <span class="docs-hot-key-button">Space</span>                                                                                           | Выделение текущей строки. Повторное нажатие снимает выделение.                                             |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span> | Расширение или сокращение выделения на одну строку. Shift также работает с Home, End, Page Up и Page Down. |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">Space</span>                                          | Выделение диапазона от первой выбранной строки до текущей.                                                 |
-| <span class="docs-hot-key-button">Enter</span>                                                                                           | Копирование ссылки на текущую строку или выделенный диапазон, если задан атрибут `lineLink`.               |
-| <span class="docs-hot-key-button">Esc</span>                                                                                             | Выход из режима навигации по строкам. Выделение сохраняется, а стрелки снова прокручивают код.             |
+Если вы выделили строку мышью, нажмите <kbd>↑</kbd> или <kbd>↓</kbd>, чтобы сразу перейти к соседней строке. Удерживайте <kbd>Shift</kbd>, чтобы изменить выделение.
+
+| <div style="min-width: 180px;">Клавиша</div>                                                                                             | Действие                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span>                                                  | Переход на предыдущую или следующую строку.                                                    |
+| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Переход к первой или последней строке файла.                                                   |
+| <span class="docs-hot-key-button">Page Up</span> / <span class="docs-hot-key-button">Page Down</span>                                    | Переход на страницу вверх или вниз.                                                            |
+| <span class="docs-hot-key-button">Space</span>                                                                                           | Выделение текущей строки. Повторное нажатие снимает выделение.                                 |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span> | Выделение до соседней строки. Shift также работает с Home, End, Page Up и Page Down.           |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">Space</span>                                          | Выделение диапазона от первой выбранной строки до текущей.                                     |
+| <span class="docs-hot-key-button">Enter</span>                                                                                           | Копирование ссылки на текущую строку или выделенный диапазон, если задан атрибут `lineLink`.   |
+| <span class="docs-hot-key-button">Esc</span>                                                                                             | Выход из режима навигации по строкам. Выделение сохраняется, а стрелки снова прокручивают код. |
 
 #### Ссылки на строки
 

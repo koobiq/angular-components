@@ -427,6 +427,9 @@ export class KbqCodeBlock implements AfterViewInit {
     );
     private readonly anchor = linkedSignal(() => this.selectionState()?.anchor);
 
+    // Enter can start a new keyboard range without changing the existing Shift-click anchor.
+    private readonly keyboardAnchor = linkedSignal(() => this.selectionState()?.anchor);
+
     /**
      * A lone file with no filename has nothing to label a tab with, so the bar is hidden whatever was
      * bound. Derived rather than written into `hideTabs`: the write latched the bar off for the life of
@@ -581,6 +584,15 @@ export class KbqCodeBlock implements AfterViewInit {
         return null;
     });
 
+    // A margin click gives the next arrow a starting point without showing a keyboard outline or link tooltip.
+    private readonly clickedLine = linkedSignal<number | null>(() => {
+        this.selection();
+        this.content();
+        this.canSelectLines();
+
+        return null;
+    });
+
     // Only server-rendered rows need a number. The browser replaces them when highlight.js loads.
     private readonly hoveredLine = linkedSignal<HTMLElement | number | null>(() => {
         this.renderedFileIndex();
@@ -684,12 +696,21 @@ export class KbqCodeBlock implements AfterViewInit {
 
     /** @docs-private */
     protected onCodeMousedown(event: MouseEvent): void {
-        // A link hidden on pointerleave must not take focus away from the viewport.
-        const keepFocus =
-            event.currentTarget === this.lineButton()?.nativeElement &&
-            this.document.activeElement === this.scrollbarViewport().getNativeElement();
+        const viewport = this.scrollbarViewport().getNativeElement();
 
-        if (keepFocus || this.inMargin(event)) event.preventDefault();
+        if (this.inMargin(event)) {
+            event.preventDefault();
+            if (event.detail > 1) return;
+            viewport.focus({ preventScroll: true });
+        } else if (
+            event.currentTarget === this.lineButton()?.nativeElement &&
+            this.document.activeElement === viewport
+        ) {
+            // A link hidden on pointerleave must not take focus away from the viewport.
+            event.preventDefault();
+        }
+
+        this.clickedLine.set(null);
     }
 
     /** @docs-private */
@@ -704,6 +725,9 @@ export class KbqCodeBlock implements AfterViewInit {
 
         this.keyboardLine.set(null);
         this.selectLine(line, event.shiftKey);
+        const selection = this.selection();
+
+        if (selection?.start === line || selection?.end === line) this.clickedLine.set(line);
     }
 
     private inMargin(event: MouseEvent): HTMLElement | null {
@@ -721,9 +745,9 @@ export class KbqCodeBlock implements AfterViewInit {
         return offset >= 0 && offset < parseFloat(rtl ? paddingRight : paddingLeft) ? row : null;
     }
 
-    private selectLine(line: number, extend: boolean, from = line): void {
+    private selectLine(line: number, extend: boolean, from?: number): void {
         const current = this.selection();
-        const anchor = extend ? (this.anchor() ?? from) : line;
+        const anchor = extend ? (from ?? this.anchor() ?? line) : line;
         const clear = !extend && current?.start === line && current.end === line;
 
         const start = Math.min(anchor, line);
@@ -742,7 +766,10 @@ export class KbqCodeBlock implements AfterViewInit {
         // A synchronous selectedLinesChange handler can replace the emitted boundaries.
         const accepted = this.selection();
 
-        if (accepted?.start === start && accepted.end === end) this.anchor.set(anchor);
+        if (accepted?.start === start && accepted.end === end) {
+            this.anchor.set(anchor);
+            this.keyboardAnchor.set(anchor);
+        }
     }
 
     private onLineHover(event: PointerEvent): void {
@@ -769,7 +796,10 @@ export class KbqCodeBlock implements AfterViewInit {
             if (this.destroyRef.destroyed) return;
             const active = this.document.activeElement;
 
-            if (active !== viewport && active !== this.lineButton()?.nativeElement) this.keyboardLine.set(null);
+            if (active !== viewport && active !== this.lineButton()?.nativeElement) {
+                this.keyboardLine.set(null);
+                this.clickedLine.set(null);
+            }
         });
     }
 
@@ -917,7 +947,7 @@ export class KbqCodeBlock implements AfterViewInit {
         if (event.target !== viewport || !this.interactive() || event.altKey || event.ctrlKey || event.metaKey) return;
 
         const lines = this.codeElementRef()?.nativeElement.children;
-        const current = this.keyboardLine();
+        let current = this.keyboardLine();
 
         if (!lines?.length) return;
 
@@ -928,21 +958,32 @@ export class KbqCodeBlock implements AfterViewInit {
         }
 
         if (current === null) {
-            if (event.key !== 'Enter') return;
+            if (event.key === 'Escape') this.clickedLine.set(null);
 
-            event.preventDefault();
+            const clicked = this.clickedLine();
+            const fromClick = clicked !== null && (event.key === 'ArrowUp' || event.key === 'ArrowDown');
+
+            if (!fromClick && event.key !== 'Enter') return;
+
+            // A margin click already focused the viewport, so the first key won't fire another focus event.
+            if (this.document.activeElement === viewport) this.focusMonitor.focusVia(viewport, 'keyboard');
+            this.clickedLine.set(null);
             this.leaveCode();
-            const selection = this.selection();
-            const line = selection?.start ?? 1;
-
-            // Navigation resumes at the first selected row, so Shift moves that end of the range.
-            this.anchor.set(selection?.end);
-
             if (this.calculatedMaxHeight()) this.toggleViewAll();
-            this.keyboardLine.set(line);
-            this.announceLine(line);
 
-            return;
+            if (!fromClick) {
+                event.preventDefault();
+                const selection = this.selection();
+
+                // Shift adjusts an existing range only if the first line is already part of it.
+                this.keyboardAnchor.set(selection?.start === 1 ? selection.end : undefined);
+                this.keyboardLine.set(1);
+                this.announceLine(1);
+
+                return;
+            }
+
+            current = clicked;
         }
 
         let next: number;
@@ -991,7 +1032,7 @@ export class KbqCodeBlock implements AfterViewInit {
 
         event.preventDefault();
         next = Math.max(1, Math.min(next, lines.length));
-        if (this.canSelectLines() && event.shiftKey) this.selectLine(next, true, current);
+        if (this.canSelectLines() && event.shiftKey) this.selectLine(next, true, this.keyboardAnchor() ?? current);
         this.keyboardLine.set(next);
         this.announceLine(next);
     }
