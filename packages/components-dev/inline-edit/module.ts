@@ -48,7 +48,6 @@ class DevInlineEditTextDirective {
         <inline-edit-vertical-list-example />
         <inline-edit-without-label-example />
         <inline-edit-presets-example />
-        <inline-edit-preset-async-example />
         <inline-edit-select-multiline-example />
         <inline-edit-select-example />
         <inline-edit-custom-control-example />

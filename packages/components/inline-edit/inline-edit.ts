@@ -78,6 +78,7 @@ import { KbqFormField, KbqLabel } from '@koobiq/components/form-field';
 import { KbqIcon } from '@koobiq/components/icon';
 import { KbqSelect } from '@koobiq/components/select';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
+import { KbqTreeSelect } from '@koobiq/components/tree-select';
 
 const baseClass = 'kbq-inline-edit';
 
@@ -406,6 +407,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
 
     /** @docs-private */
     protected readonly selectRef = contentChild(KbqSelect, { descendants: true });
+
+    /** @docs-private */
+    protected readonly treeSelectRef = contentChild(KbqTreeSelect, { descendants: true });
 
     /** @docs-private */
     protected readonly tooltipTrigger = viewChild.required(KbqTooltipTrigger);
@@ -1174,8 +1178,9 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** A select's options sit in an overlay of their own, so the panel's `(keydown.tab)` never fires. */
     private watchTabOutsideThePanel(): void {
         const select = this.selectRef();
+        const treeSelect = this.treeSelectRef();
 
-        if (!select) return;
+        if (!select && !treeSelect) return;
 
         const onKeydown = (event: KeyboardEvent): void => {
             if (event.key !== 'Tab' || hasModifierKey(event, 'ctrlKey', 'metaKey', 'altKey')) return;
@@ -1190,7 +1195,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             // Deferred by one task: the select also uses Tab to walk its own footer, and stays open when
             // it does. That is its business, and only the next task can tell the two apart.
             this.defer(() => {
-                if (select.panelOpen || !this.isEditMode()) return;
+                if (select?.panelOpen || treeSelect?.panelOpen || !this.isEditMode()) return;
 
                 this.ngZone.run(() => this.saveAndFocusAdjacentTabStop(event, backwards));
             });

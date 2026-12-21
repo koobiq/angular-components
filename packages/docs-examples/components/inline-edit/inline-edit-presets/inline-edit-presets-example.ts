@@ -9,7 +9,7 @@ import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqDatetime } from '@koobiq/components/datetime';
 import { KbqDd, KbqDl, KbqDt } from '@koobiq/components/dl';
 import { type KbqFileItem, KbqSingleFileUploadComponent } from '@koobiq/components/file-upload';
-import { KbqFieldset, KbqFieldsetItem, KbqFormField, KbqSuffix } from '@koobiq/components/form-field';
+import { KbqCleaner, KbqFieldset, KbqFieldsetItem, KbqFormField, KbqSuffix } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
 import { KbqInput } from '@koobiq/components/input';
@@ -24,7 +24,7 @@ import { KbqTreeSelect } from '@koobiq/components/tree-select';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
-const TAG_OPTIONS = ['Alpha', 'Beta', 'Gamma'];
+const TAG_OPTIONS = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa'];
 
 const TREE_SELECT_DATA = {
     docs: 'app',
@@ -87,6 +87,7 @@ const TIMEZONES: KbqTimezoneZone[] = [
         KbqInlineEditModule,
         KbqFormField,
         KbqSuffix,
+        KbqCleaner,
         KbqInput,
         KbqTextarea,
         KbqSelect,
@@ -150,6 +151,7 @@ const TIMEZONES: KbqTimezoneZone[] = [
                     <kbq-inline-edit>
                         <kbq-form-field>
                             <kbq-select kbqInlineEditSelect multiple [formControl]="form.controls.multiple">
+                                <kbq-cleaner />
                                 <kbq-option value="editor">{{ t().editor }}</kbq-option>
                                 <kbq-option value="reader">{{ t().reader }}</kbq-option>
                             </kbq-select>
@@ -233,6 +235,7 @@ const TIMEZONES: KbqTimezoneZone[] = [
                                 kbqInlineEditTreeSelect
                                 [formControl]="form.controls.treeSelectMultiple"
                             >
+                                <kbq-cleaner />
                                 <kbq-tree-selection [dataSource]="treeData" [treeControl]="treeControl">
                                     <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
                                         {{ treeControl.getViewValue(node) }}
@@ -282,6 +285,8 @@ const TIMEZONES: KbqTimezoneZone[] = [
                                     [kbqTagInputFor]="tagList"
                                     (kbqTagInputTokenEnd)="addTag(form.controls.tags, $event)"
                                 />
+
+                                <kbq-cleaner />
                             </kbq-tag-list>
                         </kbq-form-field>
                     </kbq-inline-edit>
@@ -310,6 +315,8 @@ const TIMEZONES: KbqTimezoneZone[] = [
                                     [kbqAutocomplete]="tagAutocomplete"
                                     (kbqTagInputTokenEnd)="addTag(form.controls.tagAutocomplete, $event)"
                                 />
+
+                                <kbq-cleaner />
                             </kbq-tag-list>
 
                             <kbq-autocomplete

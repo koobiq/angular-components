@@ -38,21 +38,34 @@ class KbqInlineEditTreeSelectViewState extends KbqInlineEditViewState {
         this.multiSelection.set(treeSelect.multiSelection);
     }
 
-    /** Single-selection label. `value` keeps the view in sync with the control. */
+    /** Single-selection label. */
     triggerText(value: unknown): string {
-        void value;
+        if (value == null || value === '') return '';
 
-        return this.treeSelect?.triggerValue ?? '';
+        return this.labelOf(value) ?? '';
     }
 
-    /** Multiple or multiline labels. `value` keeps the view in sync with the control. */
+    /** Multiple or multiline labels. */
     triggerLabels(value: unknown): { label: string; track: string }[] {
-        void value;
+        if (!Array.isArray(value) || value.length === 0) return [];
 
-        return (this.treeSelect?.triggerValues ?? []).map((item, index) => ({
-            label: item.viewValue,
-            track: `${index}:${item.viewValue}`
-        }));
+        return value.flatMap((item, index) => {
+            const label = this.labelOf(item);
+
+            if (label === null) return [];
+
+            return [{ label, track: `${index}:${label}` }];
+        });
+    }
+
+    private labelOf(value: unknown): string | null {
+        const treeControl = this.treeSelect?.tree()?.treeControl;
+
+        if (!treeControl) return null;
+
+        const node = treeControl.hasValue(value as string);
+
+        return node !== undefined ? treeControl.getViewValue(node) : null;
     }
 }
 
@@ -113,6 +126,12 @@ export class KbqInlineEditTreeSelect extends KbqInlineEditPresetDirective implem
 
     /** Escape closes the tree panel only. Committing that close would save the arrow-highlighted node. */
     private panelClosedByEscape = false;
+
+    /** Tab closes the tree panel and leaves the field. Inline edit's Tab handler saves and moves the focus. */
+    private panelClosedByTab = false;
+
+    /** Ctrl or Cmd+Enter closed the panel first, so the commit waits until the panel is gone. */
+    private commitOnPanelClose = false;
 
     /** Control value at the moment edit mode opened. Arrows write through `autoSelect` before Escape. */
     private valueAtEditStart: unknown;
@@ -183,7 +202,21 @@ export class KbqInlineEditTreeSelect extends KbqInlineEditPresetDirective implem
                 if (event.key === 'Enter' && hasModifierKey(event, 'ctrlKey', 'metaKey')) {
                     event.preventDefault();
                     event.stopPropagation();
-                    this.inlineEdit.commit();
+
+                    // Closing the panel first keeps its origin visible until the exit animation ends.
+                    // Switching mode straight away hides the trigger and the panel jumps to the corner.
+                    if (this.treeSelect.panelOpen) {
+                        this.commitOnPanelClose = true;
+                        this.treeSelect.close();
+                    } else {
+                        this.inlineEdit.commit();
+                    }
+
+                    return;
+                }
+
+                if (event.key === 'Tab' && !hasModifierKey(event, 'ctrlKey', 'metaKey', 'altKey')) {
+                    if (this.treeSelect.panelOpen) this.panelClosedByTab = true;
 
                     return;
                 }
@@ -194,20 +227,52 @@ export class KbqInlineEditTreeSelect extends KbqInlineEditPresetDirective implem
                 event.preventDefault();
                 event.stopPropagation();
                 control.setValue(this.valueAtEditStart);
-                this.inlineEdit.mode.set('view');
+                // The panel closes first; edit mode ends once it has detached. Hiding the trigger while the
+                // panel is still leaving makes the panel re-position against a zero-sized origin.
+                this.treeSelect.close();
             });
 
         this.treeSelect.openedChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((open) => {
-            if (open || this.treeSelect.multiSelection) return;
+            if (open) return;
 
-            if (this.panelClosedByEscape || this.leavingEdit) {
+            if (this.panelClosedByEscape) {
                 this.panelClosedByEscape = false;
+                this.leavingEdit = false;
+                this.inlineEdit.mode.set('view');
+
+                return;
+            }
+
+            if (this.panelClosedByTab) {
+                this.panelClosedByTab = false;
                 this.leavingEdit = false;
 
                 return;
             }
 
-            if (this.inlineEdit.mode() === 'edit') {
+            if (this.commitOnPanelClose) {
+                this.commitOnPanelClose = false;
+                this.leavingEdit = false;
+
+                if (this.inlineEdit.mode() === 'edit') {
+                    this.inlineEdit.commit();
+
+                    // A rejected or pending value keeps the editor open. Reopen the panel so the tree stays usable.
+                    if (this.inlineEdit.mode() === 'edit' && !this.treeSelect.panelOpen) {
+                        this.treeSelect.open();
+                    }
+                }
+
+                return;
+            }
+
+            if (this.leavingEdit) {
+                this.leavingEdit = false;
+
+                return;
+            }
+
+            if (!this.treeSelect.multiSelection && this.inlineEdit.mode() === 'edit') {
                 this.inlineEdit.commit();
             }
         });

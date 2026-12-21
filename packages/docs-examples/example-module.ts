@@ -4293,21 +4293,6 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "inline-edit-overview-example.ts",
     "importPath": "components/inline-edit"
   },
-  "inline-edit-preset-async": {
-    "packagePath": "components/inline-edit/inline-edit-preset-async",
-    "title": "Inline edit preset async validation",
-    "componentName": "InlineEditPresetAsyncExample",
-    "files": [
-      "inline-edit-preset-async-example.ts"
-    ],
-    "localImportFiles": [
-      "../../../i18n/index.ts",
-      "l10n.ts"
-    ],
-    "selector": "inline-edit-preset-async-example",
-    "primaryFile": "inline-edit-preset-async-example.ts",
-    "importPath": "components/inline-edit"
-  },
   "inline-edit-presets": {
     "packagePath": "components/inline-edit/inline-edit-presets",
     "title": "Inline edit presets",
@@ -4355,7 +4340,7 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
   },
   "inline-edit-save-progress": {
     "packagePath": "components/inline-edit/inline-edit-save-progress",
-    "title": "Inline edit save progress",
+    "title": "Inline edit save progress and async validation",
     "componentName": "InlineEditSaveProgressExample",
     "files": [
       "inline-edit-save-progress-example.ts"
@@ -10977,7 +10962,6 @@ export type LiveExampleId =
   | 'inline-edit-mixed-list'
   | 'inline-edit-on-clean'
   | 'inline-edit-overview'
-  | 'inline-edit-preset-async'
   | 'inline-edit-presets'
   | 'inline-edit-save-error'
   | 'inline-edit-save-invalid-items'

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { type Observable, timer } from 'rxjs';
+import { type AbstractControl, FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { delay, map, type Observable, of, timer } from 'rxjs';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
 import { KbqInlineEditModule, type KbqInlineEditSaveHandler } from '@koobiq/components/inline-edit';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -9,7 +9,7 @@ import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
 /**
- * @title Inline edit save progress
+ * @title Inline edit save progress and async validation
  */
 @Component({
     selector: 'inline-edit-save-progress-example',
@@ -23,7 +23,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <div class="example-delay kbq-layout-column kbq-layout-gap-xs kbq-layout-margin-bottom-l">
-            Server response time
+            {{ t().serverResponseTime }}
             <kbq-button-toggle-group [ngModel]="delay()" (ngModelChange)="delay.set($event)">
                 @for (option of delayOptions; track option) {
                     <kbq-button-toggle [value]="option">{{ option }} ms</kbq-button-toggle>
@@ -51,6 +51,14 @@ import { TRANSLATIONS } from './l10n';
                 ></textarea>
             </kbq-form-field>
         </kbq-inline-edit>
+
+        <kbq-inline-edit showActions [saveHandler]="save">
+            <kbq-label>{{ t().email }}</kbq-label>
+
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [formControl]="emailControl" />
+            </kbq-form-field>
+        </kbq-inline-edit>
     `,
     styles: `
         /* Without this the group stretches to the column width and the four buttons huddle on the left. */
@@ -69,6 +77,15 @@ export class InlineEditSaveProgressExample {
     protected readonly delay = signal(500);
     protected readonly nameControl = new FormControl('Security team', { nonNullable: true });
     protected readonly descriptionControl = new FormControl('Monitors incidents', { nonNullable: true });
+
+    /** Rejects the value "taken" after a second, so the pending status stays visible. */
+    protected readonly emailControl = new FormControl('ready@example.com', {
+        asyncValidators: (control: AbstractControl<string | null>) =>
+            of(control.value).pipe(
+                delay(1000),
+                map((value) => (value === 'taken' ? { taken: true } : null))
+            )
+    });
 
     protected get placeholder(): string {
         return this.t().placeholder;

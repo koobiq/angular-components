@@ -685,7 +685,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'inline-edit',
                     hasApi: true,
                     apiId: 'inline-edit',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-01-04T00:00:00Z')
                 },
                 {
                     id: DocsStructureItemId.Input,

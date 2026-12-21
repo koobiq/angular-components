@@ -1,4 +1,4 @@
-import { DOWN_ARROW, ESCAPE } from '@angular/cdk/keycodes';
+import { DOWN_ARROW, ESCAPE, TAB } from '@angular/cdk/keycodes';
 import { Component, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -205,6 +205,31 @@ class MultipleEmptyHost extends TreeHostBase {
     readonly control = new FormControl<string[]>([]);
 }
 
+@Component({
+    imports: treeImports,
+    template: `
+        <button type="button">before</button>
+
+        <kbq-inline-edit>
+            <kbq-form-field>
+                <kbq-tree-select kbqInlineEditTreeSelect [formControl]="control">
+                    <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
+                        <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
+                            {{ treeControl.getViewValue(node) }}
+                        </kbq-tree-option>
+                    </kbq-tree-selection>
+                </kbq-tree-select>
+            </kbq-form-field>
+        </kbq-inline-edit>
+
+        <button type="button">middle</button>
+        <button type="button">after</button>
+    `
+})
+class SingleWithSurroundingControls extends TreeHostBase {
+    readonly control = new FormControl<string | null>('Alpha');
+}
+
 describe('KbqInlineEditTreeSelect', () => {
     afterEach(() => vi.useRealTimers());
 
@@ -306,6 +331,67 @@ describe('KbqInlineEditTreeSelect', () => {
 
         expect(fixture.debugElement.query(By.directive(KbqInlineEdit)).nativeElement.classList).not.toContain(
             'kbq-inline-edit_edit'
+        );
+    });
+
+    it('should restore the opened value and leave edit mode on Escape in multiple selection', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(MultipleHost);
+
+        await openEditMode(fixture);
+
+        const beta = Array.from(document.querySelectorAll<HTMLElement>('.kbq-tree-select__panel kbq-tree-option')).find(
+            (option) => option.textContent?.trim() === 'Beta'
+        )!;
+
+        beta.click();
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.control.value).toEqual(['Alpha', 'Beta']);
+
+        const panel = document.querySelector<HTMLElement>('.kbq-tree-select__panel')!;
+
+        dispatchKeyboardEvent(panel, 'keydown', ESCAPE, panel, 'Escape');
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.control.value).toEqual(['Alpha']);
+        expect(fixture.debugElement.query(By.directive(KbqInlineEdit)).nativeElement.classList).not.toContain(
+            'kbq-inline-edit_edit'
+        );
+    });
+
+    it('should save and move focus to the next control on Tab from the tree panel', async () => {
+        vi.useFakeTimers();
+
+        const fixture = setup(SingleWithSurroundingControls);
+
+        await openEditMode(fixture);
+
+        fixture.componentInstance.control.setValue('Beta');
+        fixture.detectChanges();
+
+        const panel = document.querySelector<HTMLElement>('.kbq-tree-select__panel')!;
+
+        dispatchKeyboardEvent(panel, 'keydown', TAB, panel, 'Tab');
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(10);
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.control.value).toBe('Beta');
+        expect(fixture.debugElement.query(By.directive(KbqInlineEdit)).nativeElement.classList).not.toContain(
+            'kbq-inline-edit_edit'
+        );
+        expect(document.activeElement).toBe(
+            Array.from(fixture.nativeElement.querySelectorAll<HTMLButtonElement>('button')).find(
+                (button) => button.textContent?.trim() === 'middle'
+            )
         );
     });
 
