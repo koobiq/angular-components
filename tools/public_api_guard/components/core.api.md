@@ -10,6 +10,7 @@ import { AfterViewChecked } from '@angular/core';
 import { AfterViewInit } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { CdkConnectedOverlay } from '@angular/cdk/overlay';
+import { CdkDrag } from '@angular/cdk/drag-drop';
 import { CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { CdkScrollable } from '@angular/cdk/overlay';
 import { ChangeDetectorRef } from '@angular/core';
@@ -55,6 +56,7 @@ import { PipeTransform } from '@angular/core';
 import { Provider } from '@angular/core';
 import { QueryList } from '@angular/core';
 import { Renderer2 } from '@angular/core';
+import * as rxjs from 'rxjs';
 import { ScrollDispatcher } from '@angular/cdk/overlay';
 import { ScrollStrategy } from '@angular/cdk/overlay';
 import { Signal } from '@angular/core';
@@ -2641,6 +2643,13 @@ export const KBQ_PARENT_ANIMATION_COMPONENT: InjectionToken<{
 export const KBQ_PARENT_POPUP: InjectionToken<KbqParentPopup>;
 
 // @public
+export const KBQ_POINTER_INTERACTION: InjectionToken<{
+    active: i0.Signal<boolean>;
+    changes: rxjs.Observable<HTMLElement | null>;
+    start: (options: KbqPointerInteractionOptions) => KbqPointerInteractionRef | undefined;
+}>;
+
+// @public
 export const KBQ_POPOVER_CONFIRM_LOCALE_CONFIGURATION: InjectionToken<KbqPopoverConfirmLocaleConfiguration>;
 
 // @public
@@ -2913,6 +2922,9 @@ export interface KbqBaseFileUploadLocaleConfiguration {
     captionTextWithFolder: string;
     remove: string;
 }
+
+// @public
+export function kbqBindDragInteraction<T>(drag: CdkDrag<T>): void;
 
 // @public
 export type KbqCanClose = (reason: KbqCloseReason) => boolean | Promise<boolean> | Observable<boolean>;
@@ -4082,6 +4094,24 @@ export type KbqPartialLocaleData = KbqDeepPartial<KbqLocaleData>;
 
 // @public
 export type KbqPoint = Pick<DOMPointReadOnly, 'x' | 'y'>;
+
+// @public
+export interface KbqPointerInteractionOptions {
+    cursor?: string;
+    onEnd?: () => void;
+    origin?: HTMLElement;
+    pointerId?: number;
+    // (undocumented)
+    target: HTMLElement;
+}
+
+// @public
+export interface KbqPointerInteractionRef {
+    // (undocumented)
+    end(): void;
+    // (undocumented)
+    setCursor(cursor: string): void;
+}
 
 // @public
 export type KbqPopoverConfirmLocaleConfiguration = {

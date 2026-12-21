@@ -45,6 +45,7 @@ import {
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     type FocusKeyManager,
+    KBQ_POINTER_INTERACTION,
     type KbqMultipleInput,
     KbqOptionActionComponent,
     KbqOptionModule,
@@ -2205,6 +2206,26 @@ describe('KbqListSelection drag and drop', () => {
             const fixture = setup(SelectionListWithDragAndDrop);
 
             expect(getDrags(fixture)[0].dragStartDelay).toEqual({ touch: 300, mouse: 0 });
+        });
+
+        it('releases a touch drag when the option is removed before CDK emits released', () => {
+            const fixture = setup(SelectionListWithDragAndDrop);
+            const interaction = TestBed.inject(KBQ_POINTER_INTERACTION);
+            const [drag, next] = getDrags(fixture);
+
+            drag.started.emit({ source: drag, event: new TouchEvent('touchmove') });
+            expect(interaction.active()).toBe(true);
+
+            fixture.componentInstance.items.update((items) => items.slice(1));
+            fixture.detectChanges();
+
+            expect(interaction.active()).toBe(false);
+            expect(document.documentElement.classList.contains('kbq-pointer-interaction')).toBe(false);
+
+            next.started.emit({ source: next, event: new TouchEvent('touchmove') });
+            expect(interaction.active()).toBe(true);
+            next.released.emit({ source: next, event: new TouchEvent('touchend') });
+            expect(interaction.active()).toBe(false);
         });
 
         it('should not delay a touch drag once an option carries a handle', () => {

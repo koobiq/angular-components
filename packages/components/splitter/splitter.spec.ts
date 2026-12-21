@@ -59,6 +59,8 @@ class MockViewportRuler {
 const windowStub: Provider = {
     provide: KBQ_WINDOW,
     useValue: {
+        addEventListener: window.addEventListener.bind(window),
+        removeEventListener: window.removeEventListener.bind(window),
         getComputedStyle: () => ({ paddingLeft: '0px', paddingRight: '0px', paddingTop: '0px', paddingBottom: '0px' })
     }
 };

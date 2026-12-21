@@ -37,6 +37,7 @@ import {
     isNull,
     KBQ_TITLE_TEXT_REF,
     kbqAnimationsDisabled,
+    kbqBindDragInteraction,
     KbqColorDirective,
     KbqComponentColors,
     KbqFieldSizingContent,
@@ -807,6 +808,8 @@ export class KbqTag
     }
 
     private setupDragInitialProperties(): void {
+        kbqBindDragInteraction(this.drag);
+
         // Derived rather than pushed: `draggable` folds in the tag list's `draggable` and `disabled`, so a
         // push from this tag's own setter never saw the list's `draggable` flip, and `CdkDrag` keeps an
         // explicit `disabled = true` regardless of what its container says.

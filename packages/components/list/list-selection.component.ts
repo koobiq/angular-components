@@ -77,6 +77,7 @@ import {
     KBQ_TITLE_TEXT_REF,
     KBQ_WINDOW,
     KbqActionContainer,
+    kbqBindDragInteraction,
     kbqFocusOptionActionOnTab,
     kbqGetElementHeight,
     kbqInjectLocaleConfiguration,
@@ -113,6 +114,12 @@ const DROP_FORBIDDEN_CLASS = 'kbq-list-option_drop-forbidden';
  * `dragPreview` mode switch.
  */
 const DRAG_PREVIEW_CLASS = 'kbq-list-drag-preview';
+
+const containsPoint = (element: HTMLElement, { x, y }: { x: number; y: number }): boolean => {
+    const { top, right, bottom, left } = element.getBoundingClientRect();
+
+    return x >= left && x <= right && y >= top && y <= bottom;
+};
 
 export interface KbqOptionEvent<T = any> {
     option: KbqListOption<T>;
@@ -1523,7 +1530,7 @@ export class KbqListSelection<T = any>
      */
     onOptionDragMoved(option: KbqListOption, pointer: { x: number; y: number }): void {
         const lists: KbqListSelection[] = [this, ...this.resolveConnectedLists()];
-        const hovered = lists.find((list) => list.containsPoint(pointer));
+        const hovered = lists.find((list) => list.draggable && containsPoint(list.elementRef.nativeElement, pointer));
 
         for (const list of lists) {
             if (list !== hovered) {
@@ -1556,16 +1563,6 @@ export class KbqListSelection<T = any>
     private clearDropIndicator(): void {
         this.dropIndex = null;
         this.dropIndicatorOffset.set(null);
-    }
-
-    private containsPoint({ x, y }: { x: number; y: number }): boolean {
-        if (!this.draggable) {
-            return false;
-        }
-
-        const { top, right, bottom, left } = this.elementRef.nativeElement.getBoundingClientRect();
-
-        return x >= left && x <= right && y >= top && y <= bottom;
     }
 
     /**
@@ -1996,6 +1993,7 @@ export class KbqListOption<T = any> implements OnDestroy, OnInit, IFocusableOpti
         // The only class that lands on the preview in both modes: the text one is a plate of our own,
         // the full one a clone of the option. Styling keys "a drag is in progress" off it.
         this.drag.previewClass = DRAG_PREVIEW_CLASS;
+        kbqBindDragInteraction(this.drag);
 
         // Without a projected handle the whole row starts the drag, so a touch has to lose to a scroll
         // gesture first. A handle is unambiguous and may start immediately. `CdkDrag` re-reads the delay
@@ -2008,9 +2006,22 @@ export class KbqListOption<T = any> implements OnDestroy, OnInit, IFocusableOpti
         // would capture a half-initialized option.
         // Nothing is cleared on `ended`: it fires *before* `dropped`, so tearing the indicator down
         // there would take the resolved target index with it and turn every drop into a no-op.
-        this.drag.started.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.drag.started.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ event }) => {
             this.drag.data = { option: this };
             this.listSelection.clearDropIndicators(this);
+
+            // CDK only checks connected lists on the next move. Until then a drop stays in the source.
+            const point = 'clientX' in event ? event : event.touches[0];
+
+            if (!point) return;
+
+            const pointer = { x: point.clientX, y: point.clientY };
+
+            if (containsPoint(this.drag.dropContainer.element.nativeElement, pointer)) {
+                this.listSelection.onOptionDragMoved(this, pointer);
+            } else {
+                this.getHostElement().classList.add(DROP_FORBIDDEN_CLASS);
+            }
         });
 
         // Sorting is disabled, so CDK gives no running feedback about where the option would land —
