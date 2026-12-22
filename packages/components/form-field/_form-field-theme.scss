@@ -24,15 +24,11 @@
         // specificity of (0,7,0), which no consumer could override without `!important`.
         --kbq-form-field-resolved-text: var(--kbq-form-field-#{$state-name}-text);
 
-        color: var(--kbq-form-field-resolved-text);
-
-        &.kbq-mask-filler-on:not(:is(:autofill, :-webkit-autofill)) {
-            -webkit-text-fill-color: transparent;
-            // The filler paints the glyphs. Hide the input ink here, where the state color is set,
-            // or this rule wins and the unfilled template stays the text color.
-            color: transparent;
-            caret-color: var(--kbq-form-field-resolved-text);
-        }
+        // The mask hides the input ink by setting `--kbq-mask-ink`. Reading it here, in the same
+        // declaration as the state color, is what lets that one rule win in every state: a later
+        // `color` at lower specificity would lose, and a `-webkit-text-fill-color` inside this mixin
+        // would be emitted once per state.
+        color: var(--kbq-mask-ink, var(--kbq-form-field-resolved-text));
 
         &::placeholder {
             color: var(--kbq-form-field-#{$state-name}-placeholder);

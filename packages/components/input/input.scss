@@ -79,10 +79,11 @@ input.kbq-input::placeholder {
     color: var(--kbq-form-field-resolved-placeholder, var(--kbq-foreground-contrast-tertiary));
 }
 
-// Outside a form field the state mixin never runs, so the ink stays visible and doubles the filler.
+// The state color reads `--kbq-mask-ink`, so one rule hides the ink in every state. A
+// `-webkit-text-fill-color` on a selector that mentions autofill is counted as an autofill repaint.
 .kbq-input.kbq-mask-filler-on:not(:is(:autofill, :-webkit-autofill)) {
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    --kbq-mask-ink: transparent;
+
     caret-color: var(--kbq-form-field-resolved-text, var(--kbq-foreground-contrast));
 }
 

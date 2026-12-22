@@ -1348,7 +1348,7 @@ function ensureMaskFillerStyles(root: Node): void {
         '.kbq-mask-filler__shift{display:inline-block;white-space:pre}',
         '.kbq-mask-filler__value{color:var(--kbq-form-field-resolved-text,var(--kbq-foreground-contrast))}',
         '.kbq-mask-filler__tail{color:var(--kbq-form-field-resolved-placeholder,var(--kbq-foreground-contrast-tertiary))}',
-        '.kbq-input.kbq-mask-filler-on{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--kbq-form-field-resolved-text,var(--kbq-foreground-contrast))}'
+        '.kbq-input.kbq-mask-filler-on{--kbq-mask-ink:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--kbq-form-field-resolved-text,var(--kbq-foreground-contrast))}'
     ].join('');
     parent.appendChild(style);
 }
