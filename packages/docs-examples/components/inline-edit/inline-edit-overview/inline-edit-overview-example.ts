@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { KbqCleaner } from '@koobiq/components/form-field';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
-import { KbqSelectModule } from '@koobiq/components/select';
+import { KbqInputModule } from '@koobiq/components/input';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { TRANSLATIONS } from './l10n';
 
@@ -12,22 +11,16 @@ import { TRANSLATIONS } from './l10n';
 @Component({
     selector: 'inline-edit-overview-example',
     imports: [
-        FormsModule,
+        ReactiveFormsModule,
         KbqInlineEditModule,
-        KbqSelectModule,
-        KbqCleaner
+        KbqInputModule
     ],
     template: `
-        <kbq-inline-edit showActions>
+        <kbq-inline-edit>
             <kbq-label>{{ t().label }}</kbq-label>
 
             <kbq-form-field>
-                <kbq-select kbqInlineEditSelect multiple [placeholder]="placeholder" [(ngModel)]="value">
-                    @for (option of options; track option) {
-                        <kbq-option [value]="option">{{ option }}</kbq-option>
-                    }
-                    <kbq-cleaner />
-                </kbq-select>
+                <input kbqInput kbqInlineEditText [placeholder]="t().placeholder" [formControl]="control" />
             </kbq-form-field>
         </kbq-inline-edit>
     `,
@@ -35,10 +28,5 @@ import { TRANSLATIONS } from './l10n';
 })
 export class InlineEditOverviewExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly options = Array.from({ length: 10 }, (_, i) => 'Option #' + i);
-    protected value: string[] = this.options.slice(0, 1);
-
-    protected get placeholder(): string {
-        return this.t().placeholder;
-    }
+    protected readonly control = new FormControl('Spain');
 }

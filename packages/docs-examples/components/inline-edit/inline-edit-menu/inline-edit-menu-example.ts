@@ -82,7 +82,7 @@ import { TRANSLATIONS } from './l10n';
         <div role="group" class="kbq-layout-column kbq-layout-gap-xs" aria-label="horizontal list">
             <span class="kbq-text-normal-strong">Horizontal list</span>
 
-            <kbq-dl [vertical]="false">
+            <kbq-dl wide [vertical]="false">
                 <kbq-dt class="example-multiline-text__header">{{ t().style }}</kbq-dt>
                 <kbq-dd>
                     <kbq-inline-edit showActions>
@@ -145,8 +145,8 @@ import { TRANSLATIONS } from './l10n';
             width: 100%;
         }
 
-        .kbq-dl {
-            grid-template-columns: unset;
+        :host .kbq-dl {
+            grid-template-columns: 68px minmax(0, 1fr);
             --kbq-description-list-size-horizontal-gap-vertical: var(--kbq-size-3xs);
         }
 

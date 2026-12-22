@@ -21,7 +21,7 @@ import { TRANSLATIONS } from './l10n';
     ],
     template: `
         <form [formGroup]="form">
-            <kbq-dl [vertical]="false">
+            <kbq-dl wide [vertical]="false">
                 <kbq-dt>{{ t().country }}</kbq-dt>
                 <kbq-dd>
                     <kbq-inline-edit>
@@ -71,7 +71,8 @@ import { TRANSLATIONS } from './l10n';
             width: 100%;
         }
 
-        .kbq-dl {
+        :host .kbq-dl {
+            grid-template-columns: max-content minmax(0, 1fr);
             --kbq-description-list-size-horizontal-gap-vertical: 0;
         }
 
