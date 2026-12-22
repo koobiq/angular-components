@@ -53,7 +53,8 @@ import { DEFAULT_TIME_FORMAT, KbqTimepicker, TimeFormats } from '@koobiq/compone
 
 /** The element focused in `node`'s own document or shadow root, not the shadow host. */
 function activeElementOf(node: Node): Element | null {
-    const root = node.getRootNode();
+    // Prerender's DOM has no `getRootNode`. Nothing is focused there, so the document fallback is enough.
+    const root = typeof node.getRootNode === 'function' ? node.getRootNode() : node.ownerDocument;
 
     return root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
 }

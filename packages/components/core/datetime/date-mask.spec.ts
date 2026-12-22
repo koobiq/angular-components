@@ -486,6 +486,19 @@ describe('kbqAttachDateTimeMaskCaretGuard', () => {
         addSpy.mockRestore();
         removeSpy.mockRestore();
     });
+
+    it('attaches on a DOM that has no getRootNode', () => {
+        const input = document.createElement('input');
+
+        Object.defineProperty(input, 'getRootNode', { value: undefined });
+        document.body.appendChild(input);
+
+        const detach = kbqAttachDateTimeMaskCaretGuard(input, () => 0);
+
+        expect(detach).toEqual(expect.any(Function));
+        detach();
+        input.remove();
+    });
 });
 
 describe('kbqResolveTimeFormat', () => {

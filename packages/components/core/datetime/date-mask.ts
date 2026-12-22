@@ -141,7 +141,9 @@ function toHalfWidth(text: string): string {
 
 /** The element focused in `node`'s own document or shadow root, not the shadow host. */
 function activeElementOf(node: Node): Element | null {
-    const root = node.getRootNode();
+    // Prerender's DOM has no `getRootNode`. The document fallback is what the guard used before
+    // shadow roots, and nothing is focused there.
+    const root = typeof node.getRootNode === 'function' ? node.getRootNode() : node.ownerDocument;
 
     return root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
 }
@@ -1616,7 +1618,10 @@ export class KbqDateTimeMaskController {
         this.fillerShift = shift;
         this.fillerValue = value;
         this.fillerTail = tail;
-        ensureMaskFillerStyles(element.getRootNode());
+
+        if (typeof element.getRootNode === 'function') {
+            ensureMaskFillerStyles(element.getRootNode());
+        }
 
         if (view.getComputedStyle(parent).position === 'static') {
             renderer.addClass(parent, 'kbq-mask-filler-host');
