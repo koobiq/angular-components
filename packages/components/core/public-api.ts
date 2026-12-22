@@ -25,6 +25,7 @@ export * from './overlay/panel-width';
 export * from './overlay/reposition-scroll-strategy';
 export * from './overlay/safe-area';
 export * from './overlay/shadow-dom-overlay-container';
+export * from './pointer-interaction/pointer-interaction';
 export * from './pop-up/index';
 export * from './search/index';
 export * from './select/index';

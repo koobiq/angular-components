@@ -50,6 +50,8 @@ const createPointerEvent = (
 const windowStub = (boxSizing: 'content-box' | 'border-box'): Provider => ({
     provide: KBQ_WINDOW,
     useValue: {
+        addEventListener: window.addEventListener.bind(window),
+        removeEventListener: window.removeEventListener.bind(window),
         getComputedStyle: () => ({
             boxSizing,
             width: `${CONTENT_BOX.width}px`,
@@ -154,33 +156,27 @@ describe(KbqResizer.name, () => {
         document.body.style.removeProperty('cursor');
     });
 
-    it('should restore the document cursor when the pointer is cancelled', () => {
-        const fixture = createComponent(TestResizer);
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+        it(`should stop resizing on ${type} and accept a new pointer`, () => {
+            const fixture = createComponent(TestResizer);
+            const resizer = getResizerElement(fixture);
+            const target = type === 'pointercancel' ? document : resizer;
 
-        fixture.componentInstance.cursor.set('col-resize');
-        fixture.detectChanges();
+            resizer.dispatchEvent(createPointerEvent('pointerdown', { pointerId: 7 }));
+            expect(document.body.style.cursor).toBe('ew-resize');
 
-        getResizerElement(fixture).dispatchEvent(createPointerEvent('pointerdown'));
+            target.dispatchEvent(createPointerEvent(type, { pointerId: 7 }));
+            document.dispatchEvent(createPointerEvent('pointermove', { buttons: 1, clientX: 30, pointerId: 7 }));
+            expect(fixture.componentInstance.sizeChange).not.toHaveBeenCalled();
+            expect(document.body.style.cursor).toBe('');
 
-        expect(document.body.style.cursor).toBe('col-resize');
-
-        document.dispatchEvent(createPointerEvent('pointercancel'));
-
-        expect(document.body.style.cursor).toBe('');
-    });
-
-    it('should restore the document cursor when pointer capture is lost', () => {
-        const fixture = createComponent(TestResizer);
-        const resizer = getResizerElement(fixture);
-
-        fixture.componentInstance.cursor.set('col-resize');
-        fixture.detectChanges();
-
-        resizer.dispatchEvent(createPointerEvent('pointerdown', { pointerId: 7 }));
-        resizer.dispatchEvent(createPointerEvent('lostpointercapture', { pointerId: 7 }));
-
-        expect(document.body.style.cursor).toBe('');
-    });
+            resizer.dispatchEvent(createPointerEvent('pointerdown', { pointerId: 8 }));
+            document.dispatchEvent(createPointerEvent('pointermove', { buttons: 1, clientX: 30, pointerId: 8 }));
+            document.dispatchEvent(createPointerEvent('pointerup', { pointerId: 8 }));
+            expect(fixture.componentInstance.sizeChange).toHaveBeenCalledTimes(1);
+            expect(document.body.style.cursor).toBe('');
+        });
+    }
 
     it('should restore the document cursor when destroyed during drag', () => {
         const fixture = createComponent(TestResizer);
@@ -230,6 +226,8 @@ describe(KbqResizer.name, () => {
         resizer.dispatchEvent(createPointerEvent('pointerdown', { pointerId: 7 }));
         document.dispatchEvent(createPointerEvent('pointermove', { buttons: 1, clientX: 30, pointerId: 8 }));
         document.dispatchEvent(createPointerEvent('pointerup', { pointerId: 8 }));
+        document.dispatchEvent(createPointerEvent('pointercancel', { pointerId: 8 }));
+        resizer.dispatchEvent(createPointerEvent('lostpointercapture', { pointerId: 8 }));
 
         expect(fixture.componentInstance.sizeChange).not.toHaveBeenCalled();
         expect(document.body.style.cursor).toBe('ew-resize');

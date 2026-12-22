@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { type Observable, Subject } from 'rxjs';
 import { kbqAfterAnimations, kbqAnimationsDisabled } from '../animation/animations-state';
+import { KBQ_POINTER_INTERACTION } from '../pointer-interaction/pointer-interaction';
 import { PopUpPlacements, PopUpVisibility } from './constants';
 import { kbqGetPopUpArrowShift } from './pop-up-positioning';
 import type { KbqPopUpTrigger } from './pop-up-trigger';
@@ -32,6 +33,7 @@ export abstract class KbqPopUp implements OnDestroy {
     protected readonly changeDetectorRef: ChangeDetectorRef = inject(ChangeDetectorRef);
     readonly destroyRef = inject(DestroyRef);
     private readonly hostInjector = inject(Injector);
+    private readonly pointerInteraction = inject(KBQ_POINTER_INTERACTION);
 
     private readonly hoveredState = signal(false);
 
@@ -331,7 +333,9 @@ export abstract class KbqPopUp implements OnDestroy {
     protected addEventListenerForHide() {
         if (this.hideOnMouseLeave) return;
 
-        this.hideOnMouseLeave = () => this.hide(0);
+        this.hideOnMouseLeave = () => {
+            if (!this.pointerInteraction.active()) this.hide(0);
+        };
 
         this.elementRef.nativeElement.addEventListener('mouseleave', this.hideOnMouseLeave);
     }

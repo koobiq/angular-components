@@ -40,6 +40,7 @@ import {
     POSITION_PRIORITY_STRATEGY,
     POSITION_TO_CSS_MAP
 } from '../overlay/overlay-position-map';
+import { KBQ_POINTER_INTERACTION } from '../pointer-interaction/pointer-interaction';
 import {
     ARROW_BOTTOM_MARGIN_AND_HALF_HEIGHT,
     type KbqPopUpPlacementValues,
@@ -107,6 +108,8 @@ const getOffset = (
     }
 })
 export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup {
+    private readonly pointerInteraction = inject(KBQ_POINTER_INTERACTION);
+
     private readonly hoveredState = signal(false);
 
     /**
@@ -603,7 +606,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
 
     /** Body of `show()`. */
     private attachAndShow(delay: number): void {
-        if (this.disabled) {
+        if (this.disabled || (this.triggerName === 'mouseenter' && this.pointerInteraction.active())) {
             return;
         }
 
@@ -632,6 +635,29 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
 
         this.instance.trigger = this;
 
+        // Capture on the body makes even the panel that owns the drag receive a mouseleave.
+        if (this.triggerName === 'mouseenter') {
+            this.pointerInteraction.changes.pipe(takeUntilDestroyed(this.instance.destroyRef)).subscribe((origin) => {
+                if (!origin) {
+                    this.armHoverHide();
+
+                    return;
+                }
+
+                const panel = this.overlayRef?.overlayElement;
+
+                if (!panel?.contains(origin) && !panel?.matches(':focus-within')) {
+                    this.hide(0);
+
+                    return;
+                }
+
+                this.disarmHoverHide();
+                // A first move outside the panel can queue a hide before CDK emits started.
+                if (this.instance?.isVisible() && !this.instance.hovered()) this.instance.show(0);
+            });
+        }
+
         this.instance.afterHidden().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.detach);
 
         this.updateClassMap();
@@ -659,6 +685,10 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
             .pipe(takeUntilDestroyed(this.instance.destroyRef))
             .subscribe(() => this.instance?.setStickPosition());
 
+        this.armHoverHide();
+    }
+
+    private armHoverHide(): void {
         if (this.hideWithTimeout && this.trigger.includes(PopUpTriggers.Hover)) {
             // Driven by the hover events of the trigger and the pop-up rather than by polling: a cursor that
             // returns to the trigger — or moves onto the pop-up itself — cancels a hide that is still pending.
@@ -1095,7 +1125,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         this.listeners.clear();
     }
 
-    /** Stops the delayed hide of `hideWithTimeout` for the pop-up being detached. */
+    /** Stops the delayed hide while the pointer is captured or the pop-up is detached. */
     private disarmHoverHide(): void {
         this.hoverHideArmed = false;
         clearTimeout(this.hoverHideTimeoutId);

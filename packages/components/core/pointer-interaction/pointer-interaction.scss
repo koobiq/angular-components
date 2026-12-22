@@ -1,0 +1,13 @@
+// Capture redirects events, but a descendant can still supply its own cursor.
+:root.kbq-pointer-interaction {
+    cursor: grabbing !important;
+
+    body * {
+        cursor: inherit !important;
+    }
+
+    // Only until gotpointercapture. CDK needs elementFromPoint for sorting and connected lists.
+    body.kbq-pointer-capture-pending * {
+        pointer-events: none !important;
+    }
+}

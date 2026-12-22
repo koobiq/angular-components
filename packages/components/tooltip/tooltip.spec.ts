@@ -19,6 +19,7 @@ import {
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     KBQ_PARENT_POPUP,
+    KBQ_POINTER_INTERACTION,
     type KbqParentPopup,
     type KbqPopUpPlacementValues,
     type KbqSiblingPopup,
@@ -132,6 +133,57 @@ describe('KbqTooltip', () => {
             fixture = TestBed.createComponent(KbqTooltipTestWrapperComponent);
             component = fixture.componentInstance;
             fixture.detectChanges();
+        });
+
+        it('cancels pending hover and ignores new hover until the pointer interaction ends', async () => {
+            vi.useFakeTimers();
+
+            const element = component.mostSimpleTrigger().nativeElement;
+
+            dispatchMouseEvent(element, 'mouseenter');
+            fixture.detectChanges();
+            expect(overlayContainerElement.textContent).toContain('MOST-SIMPLE');
+
+            const gesture = TestBed.inject(KBQ_POINTER_INTERACTION).start({ target: document.documentElement })!;
+
+            await vi.advanceTimersByTimeAsync(tooltipDefaultEnterDelayWithDefer);
+            fixture.detectChanges();
+            expect(overlayContainerElement.textContent).not.toContain('MOST-SIMPLE');
+
+            await showByHover(fixture, element);
+            expect(overlayContainerElement.textContent).not.toContain('MOST-SIMPLE');
+
+            gesture.end();
+            await showByHover(fixture, element);
+            expect(overlayContainerElement.textContent).toContain('MOST-SIMPLE');
+        });
+
+        it('keeps an already open keyboard tooltip when a resize starts', async () => {
+            vi.useFakeTimers();
+
+            await showByKeyboardFocus(fixture, component.focusTrigger().nativeElement);
+            expect(overlayContainerElement.textContent).toContain('FOCUS');
+
+            const gesture = TestBed.inject(KBQ_POINTER_INTERACTION).start({
+                target: document.documentElement,
+                cursor: 'col-resize'
+            })!;
+
+            await vi.advanceTimersByTimeAsync(tooltipDefaultEnterDelayWithDefer);
+            fixture.detectChanges();
+            expect(overlayContainerElement.textContent).toContain('FOCUS');
+            gesture.end();
+        });
+
+        it('keeps keyboard tooltips available during a pointer interaction', async () => {
+            vi.useFakeTimers();
+
+            const gesture = TestBed.inject(KBQ_POINTER_INTERACTION).start({ target: document.documentElement })!;
+
+            await showByKeyboardFocus(fixture, component.focusTrigger().nativeElement);
+            expect(overlayContainerElement.textContent).toContain('FOCUS');
+
+            gesture.end();
         });
 
         it('should remove the tooltip only once the hide scheduled on mouseleave has run', async () => {
