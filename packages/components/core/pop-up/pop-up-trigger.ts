@@ -222,6 +222,9 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     /** Whether `kbqSafeArea` opened the pop-up on screen. */
     private safeAreaOpen = false;
 
+    /** Whether a hover-only trigger opened from a touch `click` while `kbqSafeArea` handles hover. */
+    private tapOpened = false;
+
     /**
      * Whether the `show()` in progress is the one of `openProtectedPopup()`. `triggerName` cannot tell: nothing resets
      * it on close, and a programmatic open does not write it.
@@ -497,6 +500,15 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         return this.safeAreaOpen;
     }
 
+    /**
+     * Whether a hover-only pop-up was opened by a tap while `kbqSafeArea` handles hover.
+     *
+     * @docs-private
+     */
+    protected get openedByTapOnHoverOnly(): boolean {
+        return this.tapOpened;
+    }
+
     /** Binds the DOM event listeners for the configured triggers. */
     ngOnInit(): void {
         this.initListeners();
@@ -717,7 +729,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
             // `KbqPopUp.show()` is the only thing that clears that timer. The wiring below stays untouched —
             // the visibility mirror is `distinctUntilChanged`, so re-showing a pop-up that is already visible
             // emits nothing and neither the single-instance registry nor `kbqVisibleChange` sees a second open.
-            if (this.triggerName === 'mouseenter') {
+            if (this.triggerName === 'mouseenter' || this.triggerName === SAFE_AREA_TRIGGER_NAME) {
                 this.ngZone.run(() => this.instance.show(delay));
             }
 
@@ -884,12 +896,19 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         this.closingActionsSubscription.unsubscribe();
         this.disarmHoverHide();
 
-        if (this.overlayRef?.hasAttached()) {
-            this.overlayRef.detach();
+        const wasAttached = !!this.overlayRef?.hasAttached();
+
+        if (wasAttached) {
+            this.overlayRef?.detach();
         }
 
         this.instance = null;
         this.safeAreaOpen = false;
+
+        // Keep `tapOpened` through the pre-attach cleanup on first `show()` so click closing actions still wire up.
+        if (wasAttached) {
+            this.tapOpened = false;
+        }
 
         // A scroll strategy detaches the overlay without going through `hide()`, and a pop-up destroyed that
         // way completes its visibility stream instead of emitting `false`. Without this the trigger stays
@@ -1066,7 +1085,10 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
             const [, showOnTap] = this.createListener('click', this.show);
 
             this.listeners.set('click', (event) => {
-                if (this.inputModalityDetector.mostRecentModality === 'touch') showOnTap(event);
+                if (this.inputModalityDetector.mostRecentModality === 'touch') {
+                    this.tapOpened = true;
+                    showOnTap(event);
+                }
             });
         }
 

@@ -5248,6 +5248,56 @@ describe('KbqDropdown', () => {
             expect(panels().length).toBe(0);
         });
 
+        it('should focus the first item when the keyboard takes over a hover-opened panel', () => {
+            setUp();
+
+            hoverOpen();
+
+            const trigger = host.trigger();
+
+            trigger.openByArrowDown.set(false);
+            trigger.openedBy = 'keyboard';
+            trigger.open();
+            fixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(document.activeElement).toBe(items()[0]);
+        });
+
+        it('should not restore focus to a closing panel when focus is in a peer dropdown', () => {
+            const peerFixture = createComponent(SafeAreaPeerDropdowns);
+            const peerHost = peerFixture.componentInstance;
+
+            peerFixture.detectChanges();
+
+            dispatchMouseEvent(peerHost.triggerAEl().nativeElement, 'mouseenter');
+            peerFixture.detectChanges();
+
+            peerHost.triggerBEl().nativeElement.focus();
+            dispatchKeyboardEvent(peerHost.triggerBEl().nativeElement, 'keydown', DOWN_ARROW);
+            peerFixture.detectChanges();
+
+            expect(panels().length).toBe(2);
+
+            peerHost.safeAreaA().close();
+            peerFixture.detectChanges();
+
+            expect(panels().length).toBe(1);
+            expect(document.activeElement).toBe(peerHost.itemB());
+            peerFixture.destroy();
+        });
+
+        it('should not open on hover when the anchor is disabled', () => {
+            const disabledFixture = createComponent(SafeAreaDisabledAnchor);
+
+            disabledFixture.detectChanges();
+
+            dispatchMouseEvent(disabledFixture.componentInstance.triggerEl().nativeElement, 'mouseenter');
+
+            expect(overlayContainerElement.querySelector(PANEL_SELECTOR)).toBeFalsy();
+            disabledFixture.destroy();
+        });
+
         it('should open without a backdrop on hover', () => {
             setUp(true);
 
@@ -6554,6 +6604,42 @@ class SafeAreaDropdown {
     readonly nestedTrigger = viewChild.required<KbqDropdownTrigger>('nestedTrigger');
 
     readonly hasBackdrop = signal(false);
+}
+
+@Component({
+    imports: [KbqDropdownModule, KbqSafeArea],
+    template: `
+        <button #triggerAEl kbqSafeArea [kbqDropdownTriggerFor]="dropdownA">A</button>
+        <button #triggerBEl kbqSafeArea [kbqDropdownTriggerFor]="dropdownB">B</button>
+
+        <kbq-dropdown #dropdownA="kbqDropdown">
+            <button kbq-dropdown-item>A item</button>
+        </kbq-dropdown>
+        <kbq-dropdown #dropdownB="kbqDropdown">
+            <button id="peer-b-item" kbq-dropdown-item>B item</button>
+        </kbq-dropdown>
+    `
+})
+class SafeAreaPeerDropdowns {
+    readonly triggerAEl = viewChild.required<ElementRef<HTMLElement>>('triggerAEl');
+    readonly triggerBEl = viewChild.required<ElementRef<HTMLElement>>('triggerBEl');
+    readonly safeAreaA = viewChild.required('triggerAEl', { read: KbqSafeArea });
+
+    readonly itemB = () => document.getElementById('peer-b-item');
+}
+
+@Component({
+    imports: [KbqDropdownModule, KbqSafeArea],
+    template: `
+        <button #triggerEl disabled kbqSafeArea [kbqDropdownTriggerFor]="dropdown">Disabled</button>
+
+        <kbq-dropdown #dropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+    `
+})
+class SafeAreaDisabledAnchor {
+    readonly triggerEl = viewChild.required<ElementRef<HTMLElement>>('triggerEl');
 }
 
 @Component({

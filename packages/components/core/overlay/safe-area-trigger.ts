@@ -45,6 +45,24 @@ export const kbqSafeAreaTriggerProvider = (trigger: Type<KbqSafeAreaTrigger>): P
 });
 
 /**
+ * Whether `target` sits in a dropdown panel that is not `protectedPopup` and not covered by `isNestedTarget`.
+ *
+ * @docs-private
+ */
+export const kbqIsInPeerDropdownPanel = (
+    protectedPopup: HTMLElement,
+    target: Node,
+    isNestedTarget?: (target: Node) => boolean
+): boolean => {
+    const element = target instanceof Element ? target : target.parentElement;
+    const panel = element?.closest('.kbq-dropdown__panel');
+
+    if (!panel || protectedPopup.contains(panel)) return false;
+
+    return !isNestedTarget?.(target);
+};
+
+/**
  * Whether `target` is inside the overlay of `overlayHost`, the host element of a Protected Pop-up's overlay, or inside
  * an overlay attached after it: a pop-up opened from its content, such as a select, a popover or a dropdown. A Safe
  * Area Trigger counts such a pop-up as part of its Protected Pop-up in `isWithinProtectedPopup`.

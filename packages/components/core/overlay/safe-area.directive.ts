@@ -13,7 +13,21 @@ import {
     untracked
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, merge, type Observable, Subject, Subscription, take, tap, timer } from 'rxjs';
+import {
+    animationFrameScheduler,
+    filter,
+    interval,
+    merge,
+    type Observable,
+    of,
+    Subject,
+    Subscription,
+    switchMap,
+    take,
+    takeUntil,
+    tap,
+    timer
+} from 'rxjs';
 import { getSafeTriangleVertices, isPointInRect, isPointInTriangle, type KbqPoint } from './safe-area';
 import { KBQ_SAFE_AREA_TRIGGER, type KbqSafeAreaTrigger } from './safe-area-trigger';
 
@@ -161,7 +175,11 @@ export class KbqSafeArea {
 
     private readonly trigger: KbqSafeAreaTrigger | null;
     private openedByHover = false;
+
+    /** Pop-up still attached after a hover-driven close until it detaches. */
+    private hidingFromHover = false;
     private pendingOpen = Subscription.EMPTY;
+    private readonly skipDetachReset = new Subject<void>();
     private leaveTimer = Subscription.EMPTY;
     private trackingCleanup: (() => void) | null = null;
     private leaveWatchCleanup: (() => void) | null = null;
@@ -182,11 +200,24 @@ export class KbqSafeArea {
         if (!this.trigger) return;
 
         const driven = this.trigger;
+
+        (driven as { registerSafeAreaHoverRelease?(release: () => void): void }).registerSafeAreaHoverRelease?.(() =>
+            this.releaseHoverRegistration()
+        );
         const destroyRef = inject(DestroyRef);
 
         driven.openedChange
             .pipe(
                 filter((opened) => !opened),
+                switchMap(() =>
+                    driven.isAttached
+                        ? interval(0, animationFrameScheduler).pipe(
+                              filter(() => !driven.isAttached),
+                              take(1),
+                              takeUntil(this.skipDetachReset)
+                          )
+                        : of(undefined)
+                ),
                 takeUntilDestroyed(destroyRef)
             )
             .subscribe(() => this.reset());
@@ -205,6 +236,7 @@ export class KbqSafeArea {
         destroyRef.onDestroy(() => {
             this.pendingOpen.unsubscribe();
             this.reset();
+            this.skipDetachReset.complete();
             driven.setSafeAreaDriven(false);
         });
     }
@@ -220,18 +252,47 @@ export class KbqSafeArea {
         return false;
     }
 
-    /** Closes the Protected Pop-up if the directive opened it, and ends its Safe Area. */
+    /**
+     * Starts closing the Protected Pop-up when the directive opened it by hover. The Safe Area ends when the pop-up
+     * detaches, or on `openedChange(false)` if it is already detached.
+     */
     close(): void {
-        if (this.openedByHover) this.trigger?.closeProtectedPopup();
+        if (!this.openedByHover) return;
 
-        this.reset();
+        this.hidingFromHover = true;
+        this.trigger?.closeProtectedPopup();
+    }
+
+    /** Forgets a hover open once the Protected Pop-up is left to its trigger; does not close the pop-up. */
+    private releaseHoverRegistration(): void {
+        if (!this.openedByHover) return;
+
+        this.openedByHover = false;
+        this.hidingFromHover = false;
+        this.stopTracking();
+        this.stopLeaveWatch();
+        this.activeSafeArea.unregister(this);
     }
 
     protected handleMouseEnter(): void {
         if (!this.trigger || this.activeSafeArea.followsTouch()) return;
 
+        if (this.isHostDisabled()) return;
+
+        if (this.hidingFromHover && this.trigger.isAttached) {
+            this.pendingOpen.unsubscribe();
+            this.skipDetachReset.next();
+            this.hidingFromHover = false;
+            this.openedByHover = true;
+            this.trigger.openProtectedPopup();
+            this.activeSafeArea.register(this);
+            this.startLeaveWatch();
+
+            return;
+        }
+
         // Opened by keyboard, by a click or by program: the pop-up stays its trigger's business.
-        if (this.trigger.isAttached && !this.openedByHover) return;
+        if (this.trigger.isAttached && !this.openedByHover && !this.hidingFromHover) return;
 
         if (untracked(this.activeSafeArea.owner) === this) {
             this.activeSafeArea.end(this);
@@ -258,6 +319,8 @@ export class KbqSafeArea {
     }
 
     private openOrDefer(trigger: KbqSafeAreaTrigger): void {
+        if (trigger.isAttached && !this.openedByHover) return;
+
         const owner = untracked(this.activeSafeArea.owner);
 
         if (owner && owner !== this && !this.activeSafeArea.isAncestor(owner, this)) {
@@ -267,10 +330,15 @@ export class KbqSafeArea {
         }
 
         this.activeSafeArea.closeOthers(this);
+
+        if (this.hasPeerHoverEntry()) return;
+
         trigger.openProtectedPopup();
 
         if (!trigger.isAttached) return;
 
+        this.skipDetachReset.next();
+        this.hidingFromHover = false;
         this.openedByHover = true;
         this.activeSafeArea.register(this);
         this.startLeaveWatch();
@@ -280,7 +348,10 @@ export class KbqSafeArea {
         this.pendingOpen.unsubscribe();
 
         // Closing the owner ends its Safe Area, so after the grace period the pop-up opens through `ended` as well.
-        const gracePeriod = timer(SWITCH_GRACE_PERIOD).pipe(tap(() => owner.close()));
+        const gracePeriod = timer(SWITCH_GRACE_PERIOD).pipe(
+            tap(() => owner.close()),
+            filter(() => !this.activeSafeArea.entries.has(owner))
+        );
 
         this.pendingOpen = merge(this.activeSafeArea.ended, gracePeriod)
             .pipe(take(1))
@@ -346,10 +417,24 @@ export class KbqSafeArea {
     }
 
     private reset(): void {
+        this.skipDetachReset.next();
         this.stopTracking();
         this.stopLeaveWatch();
         this.openedByHover = false;
+        this.hidingFromHover = false;
         this.activeSafeArea.unregister(this);
         this.activeSafeArea.end(this);
+    }
+
+    private isHostDisabled(): boolean {
+        return this.element.matches(':disabled, [disabled], [aria-disabled="true"]');
+    }
+
+    private hasPeerHoverEntry(): boolean {
+        for (const entry of this.activeSafeArea.entries) {
+            if (entry !== this && !this.activeSafeArea.isAncestor(entry, this)) return true;
+        }
+
+        return false;
     }
 }

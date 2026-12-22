@@ -3497,6 +3497,9 @@ export const kbqIsElementOrigin: (origin: KbqOverlayOrigin) => boolean;
 export function kbqIsEventPreventHide(event: object): boolean;
 
 // @public
+export const kbqIsInPeerDropdownPanel: (protectedPopup: HTMLElement, target: Node, isNestedTarget?: (target: Node) => boolean) => boolean;
+
+// @public
 export const kbqIsTextLaidOutFromStart: (computedStyle: CSSStyleDeclaration) => boolean;
 
 // @public
@@ -4284,6 +4287,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     protected readonly ngZone: NgZone;
     onPositionChange: ($event: ConnectedOverlayPositionChange) => void;
     protected get openedBySafeArea(): boolean;
+    protected get openedByTapOnHoverOnly(): boolean;
     get openedChange(): Observable<boolean>;
     openProtectedPopup(): void;
     protected origin: KbqOverlayOrigin | null;

@@ -16,6 +16,7 @@ import {
     type DebugElement,
     effect,
     ElementRef,
+    MAX_ANIMATION_TIMEOUT,
     type Provider,
     signal,
     type TemplateRef,
@@ -1805,6 +1806,28 @@ describe('KbqPopover', () => {
             expect(panel()).toBeFalsy();
         });
 
+        it('should close a hover-only popover opened by tap on an outside pointer event', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.hover().nativeElement;
+
+            dispatchTouchEvent(trigger, 'touchstart');
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+
+            dispatchMouseEvent(document.body, 'mousedown');
+            dispatchMouseEvent(document.body, 'click');
+            await settleClose(safeAreaFixture);
+            await vi.advanceTimersByTimeAsync(defaultHoverLeaveDelay);
+            safeAreaFixture.detectChanges();
+
+            expect(host.hoverTrigger().isOpen).toBe(false);
+        });
+
         it('should open without a backdrop on hover and with one on a click', async () => {
             vi.useFakeTimers();
 
@@ -1842,6 +1865,82 @@ describe('KbqPopover', () => {
             await settleClose(safeAreaFixture);
 
             expect(panel()).toBeFalsy();
+        });
+
+        const stubAnimationFrame = () => {
+            const rafCallbacks = new Map<number, ReturnType<typeof setTimeout>>();
+            let rafId = 0;
+
+            vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+                const id = ++rafId;
+
+                rafCallbacks.set(
+                    id,
+                    setTimeout(() => {
+                        rafCallbacks.delete(id);
+                        callback(0);
+                    }, 0)
+                );
+
+                return id;
+            });
+            vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+                const handle = rafCallbacks.get(id);
+
+                if (handle !== undefined) {
+                    clearTimeout(handle);
+                    rafCallbacks.delete(id);
+                }
+            });
+        };
+
+        const settlePopoverDetach = async (fixture: ComponentFixture<PopoverSafeArea>) => {
+            await settleClose(fixture);
+            await vi.advanceTimersByTimeAsync(fixture.debugElement.injector.get(MAX_ANIMATION_TIMEOUT));
+            await vi.runAllTimersAsync();
+            fixture.detectChanges();
+        };
+
+        it('should clear hover registration after the popover detaches and allow reopen', async () => {
+            vi.useFakeTimers();
+            stubAnimationFrame();
+
+            const activeSafeArea = TestBed.inject(KbqActiveSafeArea);
+            const trigger = host.neighborA().nativeElement;
+
+            await hoverOpen(trigger);
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+            expect(activeSafeArea.entries.size).toBe(1);
+
+            host.neighborATrigger().closeProtectedPopup();
+            await settlePopoverDetach(safeAreaFixture);
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeFalsy();
+            expect(activeSafeArea.entries.size).toBe(0);
+
+            await hoverOpen(trigger);
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+        });
+
+        it('should let a neighbor open after a hover close', async () => {
+            vi.useFakeTimers();
+            stubAnimationFrame();
+
+            const activeSafeArea = TestBed.inject(KbqActiveSafeArea);
+
+            await hoverOpen(host.neighborA().nativeElement);
+            expect(activeSafeArea.entries.size).toBe(1);
+
+            host.neighborATrigger().closeProtectedPopup();
+            await settlePopoverDetach(safeAreaFixture);
+
+            expect(activeSafeArea.entries.size).toBe(0);
+
+            await hoverOpen(host.neighborB().nativeElement);
+
+            expect(overlayContainerElement.querySelectorAll('.kbq-popover').length).toBe(1);
         });
     });
 
@@ -3611,7 +3710,7 @@ class PopoverHoverBehavior {
     selector: 'popover-safe-area',
     imports: [KbqPopoverModule, KbqSafeArea],
     template: `
-        <input #outside aria-label="Outside" />
+        <input #outside aria-label="Outside focus target" />
         <button
             #trigger
             kbqPopover
@@ -3627,6 +3726,8 @@ class PopoverHoverBehavior {
             Disabled
         </button>
         <button #backdrop kbqPopover kbqPopoverHasBackdrop kbqPopoverContent="BACKDROP" kbqSafeArea>Backdrop</button>
+        <button #neighborA kbqPopover kbqPopoverContent="NEIGHBOR A" kbqSafeArea>Neighbor A</button>
+        <button #neighborB kbqPopover kbqPopoverContent="NEIGHBOR B" kbqSafeArea>Neighbor B</button>
     `
 })
 class PopoverSafeArea {
@@ -3638,6 +3739,9 @@ class PopoverSafeArea {
     readonly disabled = viewChild.required<ElementRef<HTMLElement>>('disabled');
     readonly disabledTrigger = viewChild.required('disabled', { read: KbqPopoverTrigger });
     readonly backdrop = viewChild.required<ElementRef<HTMLElement>>('backdrop');
+    readonly neighborA = viewChild.required<ElementRef<HTMLElement>>('neighborA');
+    readonly neighborATrigger = viewChild.required('neighborA', { read: KbqPopoverTrigger });
+    readonly neighborB = viewChild.required<ElementRef<HTMLElement>>('neighborB');
 
     readonly disabledState = signal(true);
 }

@@ -369,6 +369,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     readonly openedChange: Observable<boolean>;
     openProtectedPopup(): void;
     readonly origin: _angular_core.InputSignal<KbqOverlayOrigin | null>;
+    registerSafeAreaHoverRelease(release: () => void): void;
     readonly restoreFocus: _angular_core.ModelSignal<boolean>;
     setSafeAreaDriven(driven: boolean): boolean;
     toggle(): void;

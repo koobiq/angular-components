@@ -42,7 +42,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, merge, NEVER, take } from 'rxjs';
+import { defer, filter, merge, NEVER, take } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     applyPopupMargins,
@@ -1252,7 +1252,7 @@ export class KbqPopoverTrigger
 
     /** @docs-private */
     closingActionsForClick() {
-        if (this.hasClickTrigger) {
+        if (this.hasClickTrigger || this.openedByTapOnHoverOnly) {
             return this.defaultClosingActions();
         }
 
@@ -1283,7 +1283,10 @@ export class KbqPopoverTrigger
         // Inner panel scrolling must not trigger closeOnScroll.
         const scrolled = this.closeOnScroll ? this.scrollDispatcher.ancestorScrolled(this.getNativeElement()) : NEVER;
 
-        return merge(...this.closingActionsForClick(), scrolled);
+        return merge(
+            defer(() => merge(...this.closingActionsForClick())),
+            scrolled
+        );
     }
 
     /**

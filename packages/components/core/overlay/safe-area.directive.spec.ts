@@ -29,6 +29,9 @@ const calls: string[] = [];
 })
 class FakeSafeAreaTrigger implements KbqSafeAreaTrigger, OnDestroy {
     private readonly declines = inject(new HostAttributeToken('declines'), { optional: true }) !== null;
+    refuseClose = inject(new HostAttributeToken('preventClose'), { optional: true }) !== null;
+    private readonly slowClose = inject(new HostAttributeToken('slowClose'), { optional: true }) !== null;
+    private readonly popoverClose = inject(new HostAttributeToken('popoverClose'), { optional: true }) !== null;
 
     readonly name = input.required<string>({ alias: 'fakeTrigger' });
 
@@ -58,7 +61,23 @@ class FakeSafeAreaTrigger implements KbqSafeAreaTrigger, OnDestroy {
     }
 
     closeProtectedPopup(): void {
+        if (this.refuseClose) return;
+
         calls.push(`${this.name()}:close`);
+
+        if (this.slowClose) {
+            this.openedChange.next(false);
+
+            return;
+        }
+
+        if (this.popoverClose) {
+            this.openedChange.next(false);
+            setTimeout(() => this.removePopupOnly(), 0);
+
+            return;
+        }
+
         this.detach();
     }
 
@@ -90,6 +109,12 @@ class FakeSafeAreaTrigger implements KbqSafeAreaTrigger, OnDestroy {
         this.popup?.remove();
         this.popup = null;
         this.openedChange.next(false);
+    }
+
+    /** Drops the pop-up like `detach` but without a second `openedChange`, the way a popover does after hide starts. */
+    private removePopupOnly(): void {
+        this.popup?.remove();
+        this.popup = null;
     }
 }
 
@@ -135,6 +160,33 @@ class TwoTriggersOnOneElement {}
 })
 class DecliningTrigger {}
 
+@Component({
+    imports: [KbqSafeArea, FakeSafeAreaTrigger],
+    template: `
+        <button fakeTrigger="A" preventClose kbqSafeArea>A</button>
+        <button fakeTrigger="B" kbqSafeArea>B</button>
+    `
+})
+class PreventCloseNeighbours {}
+
+@Component({
+    imports: [KbqSafeArea, FakeSafeAreaTrigger],
+    template: `
+        <button fakeTrigger="A" slowClose kbqSafeArea>A</button>
+        <button fakeTrigger="B" kbqSafeArea>B</button>
+    `
+})
+class SlowCloseNeighbours {}
+
+@Component({
+    imports: [KbqSafeArea, FakeSafeAreaTrigger],
+    template: `
+        <button fakeTrigger="A" popoverClose kbqSafeArea>A</button>
+        <button fakeTrigger="B" kbqSafeArea>B</button>
+    `
+})
+class PopoverCloseNeighbours {}
+
 /** Dispatches a mouse event that bubbles the way the browser's does, so that `document` listeners see it. */
 const mouse = (target: Node, type: string, x = 0, y = 0, relatedTarget: EventTarget | null = null): void => {
     const bubbles = type !== 'mouseenter' && type !== 'mouseleave';
@@ -173,6 +225,31 @@ describe(KbqSafeArea.name, () => {
     beforeEach(() => {
         calls.length = 0;
         vi.useFakeTimers();
+
+        const rafCallbacks = new Map<number, ReturnType<typeof setTimeout>>();
+        let rafId = 0;
+
+        vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+            const id = ++rafId;
+
+            rafCallbacks.set(
+                id,
+                setTimeout(() => {
+                    rafCallbacks.delete(id);
+                    callback(0);
+                }, 0)
+            );
+
+            return id;
+        });
+        vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+            const handle = rafCallbacks.get(id);
+
+            if (handle !== undefined) {
+                clearTimeout(handle);
+                rafCallbacks.delete(id);
+            }
+        });
     });
 
     afterEach(() => {
@@ -308,6 +385,22 @@ describe(KbqSafeArea.name, () => {
         expect(calls).toEqual(['A:open', 'A:close', 'B:open']);
     });
 
+    it('should keep A open when the pointer leaves B into A’s panel before the switch', async () => {
+        create(Neighbours);
+
+        activateA();
+        mouse(document, 'mousemove', 100, 80);
+        mouse(triggerElement('B'), 'mouseenter', 100, 80);
+
+        await vi.advanceTimersByTimeAsync(49);
+        expect(calls).toEqual(['A:open']);
+
+        mouse(triggerElement('B'), 'mouseleave', 100, 80, popupOf('A'));
+        await vi.advanceTimersByTimeAsync(51);
+
+        expect(calls).toEqual(['A:open']);
+    });
+
     it('should keep the pop-up open when coming back to its trigger', async () => {
         create(Neighbours);
 
@@ -402,5 +495,100 @@ describe(KbqSafeArea.name, () => {
         mouse(triggerElement('A'), 'mouseenter', 100, 20);
 
         expect(calls).toEqual([]);
+    });
+
+    it('should stay registered while preventClose blocks a neighbor close', async () => {
+        create(PreventCloseNeighbours);
+
+        const safeAreaA = safeArea('A');
+
+        mouse(triggerElement('A'), 'mouseenter', 100, 20);
+        expect(calls).toEqual(['A:open']);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(true);
+
+        mouse(triggerElement('B'), 'mouseenter', 100, 20);
+        await vi.advanceTimersByTimeAsync(50);
+
+        expect(calls).toEqual(['A:open']);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(true);
+
+        fake('A').refuseClose = false;
+
+        mouse(triggerElement('B'), 'mouseenter', 100, 20);
+        await vi.advanceTimersByTimeAsync(50);
+
+        expect(calls).toEqual(['A:open', 'A:close', 'B:open']);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(false);
+    });
+
+    it('should reopen on mouseenter while the pop-up is still attached and exiting', async () => {
+        create(SlowCloseNeighbours);
+
+        activateA();
+        mouse(document, 'mousemove', 100, 80);
+        mouse(triggerElement('B'), 'mouseenter', 100, 80);
+        await vi.advanceTimersByTimeAsync(50);
+        mouse(triggerElement('A'), 'mouseenter', 100, 20);
+
+        expect(calls).toEqual(['A:open', 'A:close', 'A:open']);
+        expect(fake('A').isAttached).toBe(true);
+    });
+
+    it('should reset after a popover-like close emits false while still attached', async () => {
+        create(PopoverCloseNeighbours);
+
+        const safeAreaA = safeArea('A');
+
+        reachPopupOfA();
+        mouse(document.body, 'mouseover', 600, 600);
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(calls).toEqual(['A:open', 'A:close']);
+        expect(fake('A').isAttached).toBe(true);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(true);
+
+        await vi.runAllTimersAsync();
+        expect(fake('A').isAttached).toBe(false);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(false);
+
+        mouse(triggerElement('A'), 'mouseenter', 100, 20);
+
+        expect(calls).toEqual(['A:open', 'A:close', 'A:open']);
+    });
+
+    it('should let a neighbor open after a popover-like hover close', async () => {
+        create(PopoverCloseNeighbours);
+
+        const safeAreaA = safeArea('A');
+
+        reachPopupOfA();
+        mouse(document.body, 'mouseover', 600, 600);
+        await vi.advanceTimersByTimeAsync(500);
+        await vi.runAllTimersAsync();
+
+        expect(fake('A').isAttached).toBe(false);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(false);
+
+        mouse(triggerElement('B'), 'mouseenter', 300, 20);
+
+        expect(calls).toEqual(['A:open', 'A:close', 'B:open']);
+    });
+
+    it('should not claim a programmatic open as hover-owned', async () => {
+        create(Neighbours);
+
+        const safeAreaA = safeArea('A');
+
+        activateA();
+        mouse(document, 'mousemove', 100, 80);
+        mouse(triggerElement('B'), 'mouseenter', 100, 80);
+        await vi.advanceTimersByTimeAsync(49);
+        fake('B').attach();
+        await vi.advanceTimersByTimeAsync(1);
+        mouse(document.body, 'mouseover', 0, 0);
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(fake('B').isAttached).toBe(true);
+        expect(activeSafeArea.entries.has(safeAreaA)).toBe(false);
     });
 });

@@ -45,6 +45,7 @@ import {
     kbqConnectedOverlayExit,
     kbqGetPanelWidthOrigin,
     kbqIsElementOrigin,
+    kbqIsInPeerDropdownPanel,
     kbqIsWithinPopupOpenedAfter,
     type KbqOverlayOrigin,
     type KbqPanelWidthOrigin,
@@ -223,6 +224,8 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
     /** Event emitted when the associated dropdown is closed. */
     readonly dropdownClosed = output<void>();
+
+    private safeAreaHoverRelease: (() => void) | null = null;
 
     lastDestroyReason: DropdownCloseReason = undefined;
 
@@ -447,8 +450,16 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     /** Body of `open()`. */
     private openPanel(): void {
         if (this.openedState()) {
+            if (this.openedBySafeArea && this.openedBy === 'keyboard') {
+                this.openedBySafeArea = false;
+                this.safeAreaHoverRelease?.();
+                this.dropdown().focusFirstItem('keyboard');
+            }
+
             return;
         }
+
+        if (this.isTriggerDisabled()) return;
 
         this.check();
         this.cancelEnterMotion();
@@ -535,12 +546,24 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
     }
 
     /**
+     * Called by `kbqSafeArea` on the same element so the trigger can release hover ownership when the keyboard takes
+     * the panel over. Not part of {@link KbqSafeAreaTrigger}.
+     *
+     * @docs-private
+     */
+    registerSafeAreaHoverRelease(release: () => void): void {
+        this.safeAreaHoverRelease = release;
+    }
+
+    /**
      * Opens the panel for the pointer: no item takes focus, and focus goes back to the trigger on close only if it is
      * inside the panel or a submenu open from it. Part of the {@link KbqSafeAreaTrigger} contract.
      *
      * @docs-private
      */
     openProtectedPopup(): void {
+        if (this.isTriggerDisabled()) return;
+
         this.openingForSafeArea = true;
 
         try {
@@ -581,10 +604,14 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         if (!popup || !this.overlayRef) return false;
 
         const dropdown = untracked(this.dropdown);
+        const nestedInPanel =
+            dropdown instanceof KbqDropdown ? (node: Node) => dropdown.containsOpenedChildTarget(node) : undefined;
+
+        if (kbqIsInPeerDropdownPanel(popup, target, nestedInPanel)) return false;
 
         return (
             popup.contains(target) ||
-            (dropdown instanceof KbqDropdown && dropdown.containsOpenedChildTarget(target)) ||
+            nestedInPanel?.(target) ||
             kbqIsWithinPopupOpenedAfter(this.overlayRef.hostElement, target)
         );
     }
@@ -716,6 +743,7 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
         this.openedBySafeArea = false;
         this.openedBy = 'keyboard';
+        this.safeAreaHoverRelease?.();
         this.dropdown().focusFirstItem('keyboard');
 
         return true;
@@ -921,6 +949,10 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
         } else {
             this.dropdownClosed.emit();
         }
+    }
+
+    private isTriggerDisabled(): boolean {
+        return this.elementRef.nativeElement.matches(':disabled, [disabled], [aria-disabled="true"]');
     }
 
     /**
