@@ -8,6 +8,26 @@ const getPanelContentWidth = (component: Locator): Promise<number> =>
         return element.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight);
     });
 
+const expectDockedLayout = async (page: Page, width: number) => {
+    const container = page.getByTestId('e2eScreenshotTarget');
+    const panel = container.locator('.kbq-content-panel');
+
+    await expect(panel).toHaveCSS('width', `${width}px`);
+    const bounds = (await container.boundingBox())!;
+    const card = (await panel.boundingBox())!;
+
+    expect(card.x + card.width).toBe(bounds.x + bounds.width);
+    expect(card.y).toBe(bounds.y);
+    expect(card.height).toBe(bounds.height);
+    await expect
+        .poll(async () => {
+            const main = (await page.getByTestId('e2eMainContent').boundingBox())!;
+
+            return card.x - (main.x + main.width);
+        })
+        .toBe(16);
+};
+
 test.describe('KbqContentPanelModule', () => {
     test.describe('E2eContentPanelState', () => {
         const getComponent = (page: Page): Locator => page.getByTestId('e2eContentPanelState');
@@ -22,6 +42,42 @@ test.describe('KbqContentPanelModule', () => {
             await e2eEnableDarkTheme(page);
             await expect(getComponent(page)).toHaveScreenshot('01-dark.png');
         });
+    });
+
+    test('docked panel fills the container up to the right and bottom edges', async ({ page }) => {
+        await page.goto('/E2eContentPanelDocked');
+
+        const container = page.getByTestId('e2eScreenshotTarget');
+        const panel = container.locator('.kbq-content-panel');
+
+        await expectDockedLayout(page, 350);
+        await expect(panel.locator('.kbq-content-panel-body__content')).toHaveCSS('padding-right', '24px');
+        await expect(panel.locator('.kbq-content-panel-footer')).toHaveCSS('padding-right', '24px');
+
+        await expect(panel).toHaveCSS('border-radius', '0px');
+        await expect(container).toHaveScreenshot('02-docked-light.png');
+        await e2eEnableDarkTheme(page);
+        await expect(panel).toHaveCSS('border-radius', '0px');
+        await expect(container).toHaveScreenshot('02-docked-dark.png');
+    });
+
+    test('resizes a docked panel from the left edge and restores its width on double-click', async ({ page }) => {
+        await page.goto('/E2eContentPanelDocked');
+
+        const panel = page.locator('.kbq-content-panel');
+        const resizer = page.locator('.kbq-content-panel-container__panel-resizer');
+
+        await expect(panel).toHaveCSS('width', '350px');
+        const { x, y, height } = (await panel.boundingBox())!;
+
+        await page.mouse.move(x, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x - 40, y + height / 2, { steps: 5 });
+        await page.mouse.up();
+        await expectDockedLayout(page, 390);
+
+        await resizer.dblclick();
+        await expectDockedLayout(page, 350);
     });
 
     test.describe('E2eContentPanelMinimalContent', () => {
