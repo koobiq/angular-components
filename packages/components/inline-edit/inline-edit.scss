@@ -95,6 +95,7 @@
     justify-content: center;
 
     box-sizing: border-box;
+    min-width: 0;
     min-height: var(--kbq-inline-edit-height);
     padding: var(--kbq-inline-edit-padding-vertical) var(--kbq-inline-edit-padding-horizontal);
 
@@ -120,6 +121,16 @@
         .kbq-inline-edit__view-content {
             text-overflow: ellipsis;
         }
+
+        .kbq-inline-edit__view-content {
+            overflow: hidden;
+        }
+    }
+
+    .kbq-inline-edit__focus_container,
+    .kbq-inline-edit__view-container,
+    .kbq-inline-edit__view-content {
+        min-width: 0;
     }
 
     // Select-style editor: edit mode shows only the dropdown, not a bordered field, so the view
@@ -240,7 +251,11 @@
 .kbq-inline-edit-select__text,
 .kbq-inline-edit-date__text,
 .kbq-inline-edit-datetime__text {
+    display: block;
+
+    min-width: 0;
     overflow: hidden;
+
     text-overflow: ellipsis;
     white-space: nowrap;
 }
