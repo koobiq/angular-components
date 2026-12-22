@@ -57,6 +57,7 @@
 .kbq-tab-label {
     @include tabs-common.tab-label;
     @include vendor-prefixes.user-select(none);
+
     gap: var(--kbq-tabs-size-tab-item-content-gap-horizontal);
 
     // Hidden until the tab is selected, hovered or focused. `:focus-within` also covers
