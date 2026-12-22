@@ -1454,6 +1454,10 @@ describe('KbqPopover', () => {
         afterEach(() => {
             safeAreaFixture.destroy();
             overlayContainer.ngOnDestroy();
+            // Fake timers and `stubGlobal` must go first: `restoreAllMocks` alone drops
+            // `cancelAnimationFrame` and later popovers throw on overlay teardown.
+            vi.useRealTimers();
+            vi.unstubAllGlobals();
             vi.restoreAllMocks();
         });
 

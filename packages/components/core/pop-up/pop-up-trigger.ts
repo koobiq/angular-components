@@ -118,7 +118,6 @@ const getOffset = (
 export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup, KbqSafeAreaTrigger {
     private readonly pointerInteraction = inject(KBQ_POINTER_INTERACTION);
 
-
     private readonly hoveredState = signal(false);
 
     /**

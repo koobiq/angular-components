@@ -254,6 +254,7 @@ describe(KbqSafeArea.name, () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
 
