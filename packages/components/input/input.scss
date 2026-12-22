@@ -66,12 +66,24 @@ input.kbq-input::placeholder {
     user-select: none;
 }
 
+.kbq-mask-filler__shift {
+    display: inline-block;
+    white-space: pre;
+}
+
 .kbq-mask-filler__value {
     color: var(--kbq-form-field-resolved-text, var(--kbq-foreground-contrast));
 }
 
 .kbq-mask-filler__tail {
     color: var(--kbq-form-field-resolved-placeholder, var(--kbq-foreground-contrast-tertiary));
+}
+
+// Outside a form field the state mixin never runs, so the ink stays visible and doubles the filler.
+.kbq-input.kbq-mask-filler-on:not(:is(:autofill, :-webkit-autofill)) {
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    caret-color: var(--kbq-form-field-resolved-text, var(--kbq-foreground-contrast));
 }
 
 @include input-theme.kbq-input-typography();

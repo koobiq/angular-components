@@ -132,9 +132,18 @@ function isDigit(char: string): boolean {
 function toHalfWidth(text: string): string {
     return text
         .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+        .replace(/[٠-٩]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x06f0))
         .replace(/：/g, ':')
         .replace(/．/g, '.')
         .replace(/／/g, '/');
+}
+
+/** The element focused in `node`'s own document or shadow root, not the shadow host. */
+function activeElementOf(node: Node): Element | null {
+    const root = node.getRootNode();
+
+    return root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
 }
 
 function isInputEvent(event: Event): event is InputEvent {
@@ -142,18 +151,11 @@ function isInputEvent(event: Event): event is InputEvent {
 }
 
 function isNumericTimeFormat(format: string): boolean {
-    if (/\p{L}/u.test(format.replace(/[HhMmSs]/g, ''))) {
-        return false;
-    }
+    // Case-sensitive: Luxon and Moment read `hh` as 12-hour, `MM` as a month and `SS` as a fraction.
+    // Anything else, including a meridiem, falls back to `HH:mm`.
+    const rest = format.replace(/HH|mm|ss/g, '');
 
-    const tokenRuns = format.match(/[Hh]+|[Mm]+|[Ss]+/g) ?? [];
-
-    return (
-        tokenRuns.length >= 2 &&
-        tokenRuns.every((run) => run.length >= 2) &&
-        tokenRuns.some((run) => run[0] === 'H' || run[0] === 'h') &&
-        tokenRuns.some((run) => run[0] === 'M' || run[0] === 'm')
-    );
+    return /HH/.test(format) && /mm/.test(format) && !/[\p{L}\d]/u.test(rest);
 }
 
 function isMaskLikeRun(run: string): boolean {
@@ -197,22 +199,7 @@ function parseFormat(format: string, mode: KbqDateTimeMaskMode) {
     return { segments, separatorPositions };
 }
 
-function tryApplyPlaceholder(
-    format: string,
-    mode: KbqDateTimeMaskMode,
-    segments: readonly KbqDateTimeMaskSegment[],
-    placeholder?: string
-): { template: string; segments: KbqDateTimeMaskSegment[] } | undefined {
-    if (!placeholder) {
-        return undefined;
-    }
-
-    // Free-text placeholders such as "Start time" or "Select start date" use spaces even when the
-    // adapter format has none, so reject them before scanning letter runs.
-    if (!/\s/.test(format) && /\s/.test(placeholder)) {
-        return undefined;
-    }
-
+function placeholderRuns(placeholder: string): { char: string; text: string }[] {
     const runs: { char: string; text: string }[] = [];
     let index = 0;
 
@@ -234,20 +221,66 @@ function tryApplyPlaceholder(
         }
     }
 
+    return runs;
+}
+
+/** Maps a locale placeholder's segment letters to the kinds they label, so a reordered one can be rejected. */
+function knownPlaceholderLabels(
+    placeholder: string | undefined,
+    segments: readonly KbqDateTimeMaskSegment[]
+): ReadonlyMap<string, KbqDateTimeMaskSegmentKind> {
+    const labels = new Map<string, KbqDateTimeMaskSegmentKind>();
+
+    if (!placeholder) {
+        return labels;
+    }
+
+    const runs = placeholderRuns(placeholder);
+
+    if (runs.length !== segments.length || !runs.every((run) => isMaskLikeRun(run.text))) {
+        return labels;
+    }
+
+    for (let i = 0; i < segments.length; i++) {
+        labels.set(runs[i]!.char, segments[i]!.kind);
+    }
+
+    return labels;
+}
+
+function tryApplyPlaceholder(
+    format: string,
+    mode: KbqDateTimeMaskMode,
+    segments: readonly KbqDateTimeMaskSegment[],
+    placeholder?: string,
+    knownLabels?: ReadonlyMap<string, KbqDateTimeMaskSegmentKind>
+): { template: string; segments: KbqDateTimeMaskSegment[] } | undefined {
+    if (!placeholder) {
+        return undefined;
+    }
+
+    // Free-text placeholders such as "Start time" or "Select start date" use spaces even when the
+    // adapter format has none, so reject them before scanning letter runs.
+    if (!/\s/.test(format) && /\s/.test(placeholder)) {
+        return undefined;
+    }
+
+    const runs = placeholderRuns(placeholder);
+
     if (runs.length !== segments.length || !runs.every((run) => isMaskLikeRun(run.text))) {
         return undefined;
     }
 
     // Reject reordered English date-token placeholders (e.g. `yy.mm.dd` for `dd.MM.yyyy`) so a year
     // letter never labels a day slot or vice versa. Time mode is excluded because locales like `tk-TM`
-    // legitimately use `ss` for hours (`sagat`).
-    if (mode === 'date') {
-        for (let i = 0; i < segments.length; i++) {
-            const tokenKind = getTokenKind(runs[i]!.char, 'date');
+    // legitimately use `ss` for hours (`sagat`). A locale's own letters are checked against the
+    // placeholder that defines them, in either mode.
+    for (let i = 0; i < segments.length; i++) {
+        const tokenKind = mode === 'date' ? getTokenKind(runs[i]!.char, 'date') : undefined;
+        const knownKind = knownLabels?.get(runs[i]!.char);
 
-            if (tokenKind && tokenKind !== segments[i]!.kind) {
-                return undefined;
-            }
+        if ((tokenKind && tokenKind !== segments[i]!.kind) || (knownKind && knownKind !== segments[i]!.kind)) {
+            return undefined;
         }
     }
 
@@ -277,13 +310,14 @@ function buildTemplate(
     placeholder?: string,
     fallbackPlaceholder?: string
 ): { template: string; segments: KbqDateTimeMaskSegment[] } {
-    const primary = tryApplyPlaceholder(format, mode, segments, placeholder);
+    const knownLabels = knownPlaceholderLabels(fallbackPlaceholder, segments);
+    const primary = tryApplyPlaceholder(format, mode, segments, placeholder, knownLabels);
 
     if (primary) {
         return primary;
     }
 
-    const secondary = tryApplyPlaceholder(format, mode, segments, fallbackPlaceholder);
+    const secondary = tryApplyPlaceholder(format, mode, segments, fallbackPlaceholder, knownLabels);
 
     if (secondary) {
         return secondary;
@@ -1159,7 +1193,7 @@ export function kbqAttachDateTimeMaskCaretGuard(
     let pointerListenersAttached = false;
 
     const clampSelection = (): void => {
-        if (!isActive() || doc.activeElement !== element) {
+        if (!isActive() || activeElementOf(element) !== element) {
             return;
         }
 
@@ -1173,7 +1207,7 @@ export function kbqAttachDateTimeMaskCaretGuard(
     };
 
     const onSelectionChange = (): void => {
-        if (doc.activeElement !== element || isPointerDown) {
+        if (activeElementOf(element) !== element || isPointerDown) {
             return;
         }
 
@@ -1255,7 +1289,7 @@ export function kbqAttachDateTimeMaskCaretGuard(
     element.addEventListener('dragstart', resetPointer, { passive: true });
     element.addEventListener('blur', onBlur, { passive: true });
 
-    if (doc.activeElement === element) {
+    if (activeElementOf(element) === element) {
         attachSelectionListener();
     }
 
@@ -1290,6 +1324,82 @@ export interface KbqDateTimeMaskControllerOptions {
     readonly runDeferred: () => void;
 }
 
+const MASK_FILLER_STYLE_ID = 'kbq-mask-filler-style';
+
+/**
+ * Positions the filler and hides the input ink for a host that did not load the form-field stylesheet
+ * (a standalone picker, or one inside a shadow root). Mirrors `.kbq-mask-filler` in `input.scss`.
+ */
+function ensureMaskFillerStyles(root: Node): void {
+    const parent = root instanceof Document ? root.head : root instanceof ShadowRoot ? root : null;
+
+    if (!parent || parent.querySelector(`#${MASK_FILLER_STYLE_ID}`)) {
+        return;
+    }
+
+    const style = parent.ownerDocument.createElement('style');
+
+    style.id = MASK_FILLER_STYLE_ID;
+    style.textContent = [
+        '.kbq-mask-filler-host{position:relative}',
+        '.kbq-mask-filler{position:absolute;box-sizing:border-box;overflow:hidden;white-space:pre;pointer-events:none;user-select:none}',
+        '.kbq-mask-filler__shift{display:inline-block;white-space:pre}',
+        '.kbq-mask-filler__value{color:var(--kbq-form-field-resolved-text,var(--kbq-foreground-contrast))}',
+        '.kbq-mask-filler__tail{color:var(--kbq-form-field-resolved-placeholder,var(--kbq-foreground-contrast-tertiary))}',
+        '.kbq-input.kbq-mask-filler-on{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--kbq-form-field-resolved-text,var(--kbq-foreground-contrast))}'
+    ].join('');
+    parent.appendChild(style);
+}
+
+interface NativeFormGuard {
+    readonly native: (submitter?: HTMLElement) => void;
+    readonly strip: Set<() => void>;
+    readonly restore: Set<() => void>;
+}
+
+const nativeFormGuards = new WeakMap<HTMLFormElement, NativeFormGuard>();
+
+function bindNativeFormGuard(form: HTMLFormElement, strip: () => void, restore: () => void): () => void {
+    let guard = nativeFormGuards.get(form);
+
+    if (!guard) {
+        const native = form.requestSubmit.bind(form);
+
+        guard = { native, strip: new Set(), restore: new Set() };
+
+        form.requestSubmit = (submitter?: HTMLElement) => {
+            guard!.strip.forEach((run) => run());
+
+            try {
+                return native(submitter);
+            } finally {
+                guard!.restore.forEach((run) => run());
+            }
+        };
+
+        nativeFormGuards.set(form, guard);
+    }
+
+    guard.strip.add(strip);
+    guard.restore.add(restore);
+
+    return () => {
+        const current = nativeFormGuards.get(form);
+
+        if (!current) {
+            return;
+        }
+
+        current.strip.delete(strip);
+        current.restore.delete(restore);
+
+        if (current.strip.size === 0) {
+            form.requestSubmit = current.native;
+            nativeFormGuards.delete(form);
+        }
+    };
+}
+
 /**
  * Shared controller encapsulating masked input handling, composition events, placeholder
  * visibility, and outside-Angular caret guarding for datepicker and timepicker directives.
@@ -1299,9 +1409,22 @@ export interface KbqDateTimeMaskControllerOptions {
 export class KbqDateTimeMaskController {
     private isComposing = false;
     private filler: HTMLElement | null = null;
+    private fillerShift: HTMLElement | null = null;
     private fillerValue: HTMLElement | null = null;
     private fillerTail: HTMLElement | null = null;
     private fillerObserver: ResizeObserver | null = null;
+    private lastAccepted: { value: string; selection: readonly [number, number] } | null = null;
+    private pendingNative: {
+        value: string;
+        selection: readonly [number, number];
+        inputType: string;
+        data: string | null;
+    } | null = null;
+    private readonly history: { value: string; selection: readonly [number, number] }[] = [];
+    private readonly redoStack: { value: string; selection: readonly [number, number] }[] = [];
+    private applyingHistory = false;
+    private strippedForSubmit: string | null = null;
+    private formTeardown: (() => void) | null = null;
 
     constructor(
         public mask: KbqDateTimeMask,
@@ -1319,6 +1442,18 @@ export class KbqDateTimeMaskController {
             )
         );
         const unlistenInput = renderer.listen(element, 'input', (event: Event) => this.handleNativeInput(event));
+        const unlistenBeforeInput = renderer.listen(element, 'beforeinput', (event: Event) => {
+            if (!isInputEvent(event)) {
+                return;
+            }
+
+            this.pendingNative = {
+                value: element.value,
+                selection: [element.selectionStart ?? 0, element.selectionEnd ?? 0],
+                inputType: event.inputType,
+                data: event.data
+            };
+        });
         const unlistenCompositionStart = renderer.listen(element, 'compositionstart', () => {
             this.isComposing = true;
         });
@@ -1326,13 +1461,35 @@ export class KbqDateTimeMaskController {
             this.isComposing = false;
             this.handleNativeInput(event);
         });
+        const onScroll = (): void => this.syncFillerScroll();
+        const unlistenScroll = renderer.listen(element, 'scroll', onScroll);
+        const unlistenKeyDown = renderer.listen(element, 'keydown', (event: KeyboardEvent) =>
+            this.onMaskKeyDown(event)
+        );
+        const unlistenEnter = renderer.listen(element, 'keydown', (event: KeyboardEvent) =>
+            this.onEnterForNativeForm(event)
+        );
+        const unlistenEnterUp = renderer.listen(element, 'keyup', (event: KeyboardEvent) =>
+            this.restoreAfterEnter(event)
+        );
+        const unlistenInvalid = renderer.listen(element, 'invalid', () => this.restoreStrippedTemplate());
+        const unlistenFocus = renderer.listen(element, 'focus', () => this.bindNativeForm());
 
         return () => {
             detachCaretGuard();
             this.detachFiller();
+            this.formTeardown?.();
+            this.formTeardown = null;
             unlistenInput();
+            unlistenBeforeInput();
             unlistenCompositionStart();
             unlistenCompositionEnd();
+            unlistenScroll();
+            unlistenKeyDown();
+            unlistenEnter();
+            unlistenEnterUp();
+            unlistenInvalid();
+            unlistenFocus();
         };
     }
 
@@ -1347,6 +1504,12 @@ export class KbqDateTimeMaskController {
 
         if (isReadOnly() || isDisabled()) {
             return;
+        }
+
+        const ascii = toHalfWidth(element.value);
+
+        if (ascii !== element.value) {
+            setViewValue(ascii);
         }
 
         const withPlaceholder = this.mask.applyPlaceholder(element.value);
@@ -1367,6 +1530,9 @@ export class KbqDateTimeMaskController {
         } else if (start > cleanLength || end > cleanLength) {
             setSelection(Math.min(start, cleanLength), Math.min(end, cleanLength));
         }
+
+        this.noteAccepted();
+        this.bindNativeForm();
     }
 
     /** Removes any trailing template placeholder characters currently rendered in the input. */
@@ -1432,20 +1598,25 @@ export class KbqDateTimeMaskController {
         }
 
         const filler = renderer.createElement('span') as HTMLElement;
+        const shift = renderer.createElement('span') as HTMLElement;
         const value = renderer.createElement('span') as HTMLElement;
         const tail = renderer.createElement('span') as HTMLElement;
 
         renderer.addClass(filler, 'kbq-mask-filler');
+        renderer.addClass(shift, 'kbq-mask-filler__shift');
         renderer.addClass(value, 'kbq-mask-filler__value');
         renderer.addClass(tail, 'kbq-mask-filler__tail');
         renderer.setAttribute(filler, 'aria-hidden', 'true');
-        renderer.appendChild(filler, value);
-        renderer.appendChild(filler, tail);
+        renderer.appendChild(shift, value);
+        renderer.appendChild(shift, tail);
+        renderer.appendChild(filler, shift);
         renderer.insertBefore(parent, filler, element);
 
         this.filler = filler;
+        this.fillerShift = shift;
         this.fillerValue = value;
         this.fillerTail = tail;
+        ensureMaskFillerStyles(element.getRootNode());
 
         if (view.getComputedStyle(parent).position === 'static') {
             renderer.addClass(parent, 'kbq-mask-filler-host');
@@ -1486,6 +1657,16 @@ export class KbqDateTimeMaskController {
         filler.style.letterSpacing = style.letterSpacing;
         filler.style.lineHeight = style.lineHeight;
         filler.style.textAlign = style.textAlign;
+        this.syncFillerScroll();
+    }
+
+    /** Keeps the gray tail under the caret when the field scrolls the latest digits into view. */
+    private syncFillerScroll(): void {
+        if (!this.fillerShift) {
+            return;
+        }
+
+        this.fillerShift.style.transform = `translateX(${-this.options.element.scrollLeft}px)`;
     }
 
     private detachFiller(): void {
@@ -1493,6 +1674,7 @@ export class KbqDateTimeMaskController {
         this.fillerObserver = null;
         this.filler?.remove();
         this.filler = null;
+        this.fillerShift = null;
         this.fillerValue = null;
         this.fillerTail = null;
         this.options.element.classList.remove('kbq-mask-filler-on');
@@ -1507,7 +1689,7 @@ export class KbqDateTimeMaskController {
     }
 
     insertDigit(digit: string): void {
-        const { element, isFocused, setViewValue, setSelection, onInput, onIncorrectInput, defer } = this.options;
+        const { element, isFocused } = this.options;
         const baseValue = element.value || (isFocused() ? this.mask.template : '');
         const result = this.mask.insertDigit(
             baseValue,
@@ -1515,73 +1697,48 @@ export class KbqDateTimeMaskController {
             digit
         );
 
-        if (result.rejected) {
-            onIncorrectInput();
-
-            return;
-        }
-
-        setViewValue(result.value);
-        setSelection(result.selection[0], result.selection[1]);
-        defer(onInput);
+        this.applyEdit(baseValue, result);
     }
 
     handleBackspace(): void {
-        const { element, isFocused, setViewValue, setSelection, onInput, defer } = this.options;
+        const { element, isFocused } = this.options;
         const baseValue = element.value || (isFocused() ? this.mask.template : '');
         const result = this.mask.deleteBackward(baseValue, [element.selectionStart ?? 0, element.selectionEnd ?? 0]);
 
-        setViewValue(result.value);
-        setSelection(result.selection[0], result.selection[1]);
-        defer(onInput);
+        this.applyEdit(baseValue, result);
     }
 
     handleDelete(): void {
-        const { element, isFocused, setViewValue, setSelection, onInput, defer } = this.options;
+        const { element, isFocused } = this.options;
         const baseValue = element.value || (isFocused() ? this.mask.template : '');
         const result = this.mask.deleteForward(baseValue, [element.selectionStart ?? 0, element.selectionEnd ?? 0]);
 
-        setViewValue(result.value);
-        setSelection(result.selection[0], result.selection[1]);
-        defer(onInput);
+        this.applyEdit(baseValue, result);
     }
 
     handleSeparator(): void {
-        const { element, isFocused, setViewValue, setSelection, onInput, onIncorrectInput, defer } = this.options;
+        const { element, isFocused, setSelection } = this.options;
         const baseValue = element.value || (isFocused() ? this.mask.template : '');
         const result = this.mask.insertSeparator(baseValue, [element.selectionStart ?? 0, element.selectionEnd ?? 0]);
 
         if (result.rejected) {
-            onIncorrectInput();
+            this.options.onIncorrectInput();
 
             return;
         }
 
-        setViewValue(result.value);
-
         const nextSegment = this.mask.getSegmentAt(result.selection[0]);
+        const applied =
+            this.mask.isComplete(result.value) && nextSegment && result.selection[0] === nextSegment.start
+                ? { ...result, selection: [nextSegment.start, nextSegment.end] as const }
+                : result;
 
-        if (this.mask.isComplete(result.value) && nextSegment && result.selection[0] === nextSegment.start) {
-            setSelection(nextSegment.start, nextSegment.end);
-        } else {
-            setSelection(result.selection[0], result.selection[1]);
-        }
-
-        defer(onInput);
+        this.applyEdit(baseValue, applied);
+        setSelection(applied.selection[0], applied.selection[1]);
     }
 
     handleNativeInput(event: Event): void {
-        const {
-            element,
-            isFocused,
-            isReadOnly,
-            setViewValue,
-            setSelection,
-            onInput,
-            onIncorrectInput,
-            restoreReadOnly,
-            runDeferred
-        } = this.options;
+        const { element, isFocused, isReadOnly, restoreReadOnly, runDeferred } = this.options;
 
         if (isReadOnly()) {
             restoreReadOnly();
@@ -1598,40 +1755,343 @@ export class KbqDateTimeMaskController {
 
         const isNativeInputEvent = (isInputEvent(event) && !!event.inputType) || event.type === 'compositionend';
 
-        if (isNativeInputEvent) {
-            runDeferred();
+        if (!isNativeInputEvent) {
+            if (isFocused() && this.mask.isMaskedValue(element.value)) {
+                const result = this.mask.normalizeInput(
+                    element.value,
+                    [element.selectionStart ?? 0, element.selectionEnd ?? 0],
+                    true
+                );
 
-            const result = this.mask.normalizeInput(
-                element.value,
-                [element.selectionStart ?? 0, element.selectionEnd ?? 0],
-                isFocused()
-            );
-
-            if (result.rejected) {
-                onIncorrectInput();
+                this.applyEdit(element.value, result, false);
             }
-
-            setViewValue(result.value);
-
-            if (isFocused()) {
-                setSelection(result.selection[0], result.selection[1]);
-            }
-
-            onInput();
 
             return;
         }
 
-        if (isFocused() && this.mask.isMaskedValue(element.value)) {
-            const result = this.mask.normalizeInput(
-                element.value,
-                [element.selectionStart ?? 0, element.selectionEnd ?? 0],
-                true
-            );
+        runDeferred();
 
-            setViewValue(result.value);
-            setSelection(result.selection[0], result.selection[1]);
-            onInput();
+        const pending = this.pendingNative;
+
+        this.pendingNative = null;
+
+        if (pending && this.replayNativeEdit(pending)) {
+            return;
         }
+
+        const baseValue = pending?.value ?? this.lastAccepted?.value ?? element.value;
+        const result = this.mask.normalizeInput(
+            element.value,
+            [element.selectionStart ?? 0, element.selectionEnd ?? 0],
+            isFocused()
+        );
+
+        // A rejected complete value must not reach the picker parser: it would clamp `99:99` to `23:59`.
+        if (result.rejected) {
+            this.options.onIncorrectInput();
+            this.restoreAccepted(baseValue, pending?.selection);
+
+            return;
+        }
+
+        this.applyEdit(baseValue, result, false);
+    }
+
+    /** Writes an edit, records it for undo, and parses it. A selection-only result does neither. */
+    private applyEdit(baseValue: string, result: KbqDateTimeMaskEditResult, notify = true): void {
+        const { setViewValue, setSelection, onInput, onIncorrectInput, defer } = this.options;
+
+        if (result.rejected) {
+            onIncorrectInput();
+
+            return;
+        }
+
+        const changed = result.cleanValue !== this.mask.removePlaceholder(baseValue);
+
+        if (changed) {
+            this.pushHistory();
+        }
+
+        setViewValue(result.value);
+        setSelection(result.selection[0], result.selection[1]);
+
+        if (changed) {
+            this.noteAccepted();
+
+            if (notify) {
+                defer(onInput);
+            } else {
+                onInput();
+            }
+        }
+    }
+
+    /**
+     * Applies the browser edit as the same overwrite or deletion a key would, using the value from
+     * before the DOM mutation. Returns whether that edit was recognized.
+     */
+    private replayNativeEdit(pending: {
+        value: string;
+        selection: readonly [number, number];
+        inputType: string;
+        data: string | null;
+    }): boolean {
+        if (pending.inputType === 'historyUndo') {
+            this.undo();
+
+            return true;
+        }
+
+        if (pending.inputType === 'historyRedo') {
+            this.redo();
+
+            return true;
+        }
+
+        if (pending.inputType === 'insertText' && pending.data) {
+            const digits = toHalfWidth(pending.data).replace(/\D/g, '');
+
+            if (!digits || digits.length !== pending.data.length) {
+                return false;
+            }
+
+            let value = pending.value;
+            let selection = pending.selection;
+            let rejected = false;
+
+            for (const digit of digits) {
+                const result = this.mask.insertDigit(value, selection, digit);
+
+                if (result.rejected) {
+                    rejected = true;
+                    break;
+                }
+
+                value = result.value;
+                selection = result.selection;
+            }
+
+            if (rejected) {
+                this.options.onIncorrectInput();
+                this.restoreAccepted(pending.value, pending.selection);
+
+                return true;
+            }
+
+            this.applyEdit(pending.value, {
+                value,
+                cleanValue: this.mask.removePlaceholder(value),
+                selection,
+                rejected: false
+            });
+
+            return true;
+        }
+
+        if (pending.inputType === 'deleteContentBackward' || pending.inputType === 'deleteContentForward') {
+            const result =
+                pending.inputType === 'deleteContentBackward'
+                    ? this.mask.deleteBackward(pending.value, pending.selection)
+                    : this.mask.deleteForward(pending.value, pending.selection);
+
+            this.applyEdit(pending.value, result);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private restoreAccepted(value: string, selection?: readonly [number, number]): void {
+        const accepted = this.lastAccepted;
+
+        this.options.setViewValue(accepted?.value ?? value);
+
+        if (this.options.isFocused()) {
+            const range = accepted?.selection ?? selection ?? [0, 0];
+
+            this.options.setSelection(range[0], range[1]);
+        }
+    }
+
+    private noteAccepted(): void {
+        const { element } = this.options;
+
+        this.lastAccepted = {
+            value: element.value,
+            selection: [element.selectionStart ?? 0, element.selectionEnd ?? 0]
+        };
+    }
+
+    private capture(): { value: string; selection: readonly [number, number] } {
+        const { element } = this.options;
+
+        return {
+            value: element.value,
+            selection: [element.selectionStart ?? 0, element.selectionEnd ?? 0]
+        };
+    }
+
+    private pushHistory(): void {
+        if (this.applyingHistory) {
+            return;
+        }
+
+        const current = this.capture();
+        const top = this.history[this.history.length - 1];
+
+        if (top && top.value === current.value && top.selection[0] === current.selection[0]) {
+            return;
+        }
+
+        this.history.push(current);
+
+        if (this.history.length > 100) {
+            this.history.shift();
+        }
+
+        this.redoStack.length = 0;
+    }
+
+    private onMaskKeyDown(event: KeyboardEvent): void {
+        if (event.isComposing || this.isComposing || (!event.ctrlKey && !event.metaKey)) {
+            return;
+        }
+
+        const key = event.key.toLowerCase();
+        const undo = key === 'z' && !event.shiftKey;
+        const redo = key === 'y' || (key === 'z' && event.shiftKey);
+
+        if (!undo && !redo) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (undo) {
+            this.undo();
+        } else {
+            this.redo();
+        }
+    }
+
+    private undo(): void {
+        const previous = this.history.pop();
+
+        if (!previous) {
+            return;
+        }
+
+        this.redoStack.push(this.capture());
+        this.restoreHistory(previous);
+    }
+
+    private redo(): void {
+        const next = this.redoStack.pop();
+
+        if (!next) {
+            return;
+        }
+
+        this.history.push(this.capture());
+        this.restoreHistory(next);
+    }
+
+    private restoreHistory(entry: { value: string; selection: readonly [number, number] }): void {
+        this.applyingHistory = true;
+        this.options.setViewValue(entry.value);
+        this.options.setSelection(entry.selection[0], entry.selection[1]);
+        this.noteAccepted();
+        this.options.onInput();
+        this.applyingHistory = false;
+    }
+
+    /**
+     * Native `required` and `FormData` read the input value. The template lives there while focused,
+     * so it is taken out before implicit submit and put back if the field stays focused.
+     */
+    private onEnterForNativeForm(event: KeyboardEvent): void {
+        const { element } = this.options;
+
+        if (event.key !== 'Enter' || event.isComposing || !element.form || this.strippedForSubmit !== null) {
+            return;
+        }
+
+        this.strippedForSubmit = element.value;
+        this.stripPlaceholder();
+    }
+
+    private restoreAfterEnter(event: KeyboardEvent): void {
+        if (event.key !== 'Enter') {
+            return;
+        }
+
+        this.restoreStrippedTemplate();
+    }
+
+    private restoreStrippedTemplate(): void {
+        if (this.strippedForSubmit === null || !this.options.isFocused()) {
+            this.strippedForSubmit = null;
+
+            return;
+        }
+
+        this.options.setViewValue(this.strippedForSubmit);
+        this.syncFiller();
+        this.strippedForSubmit = null;
+    }
+
+    /** Rewrites a focused template out of `FormData` and out of a script-called `requestSubmit`. */
+    private bindNativeForm(): void {
+        if (this.formTeardown) {
+            return;
+        }
+
+        const { element } = this.options;
+        const form = element.form;
+
+        if (!form) {
+            return;
+        }
+
+        const onFormData = (event: FormDataEvent): void => {
+            const name = element.name;
+
+            if (!name) {
+                return;
+            }
+
+            const raw = element.value;
+            const clean = this.mask.removePlaceholder(raw);
+            const values = event.formData.getAll(name);
+
+            if (raw === clean || !values.includes(raw)) {
+                return;
+            }
+
+            event.formData.delete(name);
+
+            for (const value of values) {
+                event.formData.append(name, value === raw ? clean : String(value));
+            }
+        };
+
+        const nativeRequestSubmit = bindNativeFormGuard(
+            form,
+            () => {
+                this.strippedForSubmit = element.value;
+                this.stripPlaceholder();
+            },
+            () => this.restoreStrippedTemplate()
+        );
+
+        form.addEventListener('formdata', onFormData);
+
+        this.formTeardown = () => {
+            form.removeEventListener('formdata', onFormData);
+            nativeRequestSubmit();
+        };
     }
 }

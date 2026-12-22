@@ -58,6 +58,8 @@ describe('kbqCreateDateTimeMask', () => {
         expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'Select start date').template).toBe('dd.mm.yyyy');
         expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'Дата начала', 'дд.мм.гггг').template).toBe('дд.мм.гггг');
         expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'yy.mm.dd', 'дд.мм.гггг').template).toBe('дд.мм.гггг');
+        expect(kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'гггг.мм.дд', 'дд.мм.гггг').template).toBe('дд.мм.гггг');
+        expect(kbqCreateDateTimeMask('HH:mm', 'time', 'мм:чч', 'чч:мм').template).toBe('чч:мм');
         expect(kbqCreateDateTimeMask('HH:mm', 'time', 'start/end').template).toBe('hh:mm');
     });
 
@@ -524,5 +526,8 @@ describe('kbqResolveTimeFormat', () => {
         expect(kbqResolveTimeFormat({ TIME: 'H:mm' }, false)).toBe('HH:mm');
         expect(kbqResolveTimeFormat({ TIME: 'HH:mm', SECONDS: 's' }, true)).toBe('HH:mm:ss');
         expect(kbqResolveTimeFormat({ TIME: 'HH:mm', SECONDS: 'sec' }, true)).toBe('HH:mm:ss');
+        expect(kbqResolveTimeFormat({ TIME: 'hh:mm' }, false)).toBe('HH:mm');
+        expect(kbqResolveTimeFormat({ TIME: 'HH:MM' }, false)).toBe('HH:mm');
+        expect(kbqResolveTimeFormat({ TIME: 'HH:mm:SS' }, true)).toBe('HH:mm:ss');
     });
 });

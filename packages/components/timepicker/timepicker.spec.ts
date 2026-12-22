@@ -295,6 +295,36 @@ describe(KbqTimepicker.name, () => {
             expect(fixture.componentInstance.timepicker().empty()).toBe(true);
         });
 
+        it('keeps the date and hidden precision when the minutes are retyped', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
+            const original = adapter.createDateTime(2024, 4, 17, 10, 30, 35, 250);
+
+            fixture.componentInstance.control.setValue(original);
+            fixture.detectChanges();
+
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.setSelectionRange(3, 5);
+            dispatchKeyboardEvent(input, 'keydown', '4'.charCodeAt(0), undefined, '4');
+            await vi.advanceTimersByTimeAsync(0);
+            dispatchKeyboardEvent(input, 'keydown', '5'.charCodeAt(0), undefined, '5');
+            await vi.advanceTimersByTimeAsync(0);
+
+            const value = fixture.componentInstance.control.value!;
+
+            expect(adapter.getYear(value)).toBe(adapter.getYear(original));
+            expect(adapter.getMonth(value)).toBe(adapter.getMonth(original));
+            expect(adapter.getDate(value)).toBe(adapter.getDate(original));
+            expect(adapter.getHours(value)).toBe(10);
+            expect(adapter.getMinutes(value)).toBe(45);
+            expect(adapter.getSeconds(value)).toBe(35);
+            expect(adapter.getMilliseconds(value)).toBe(250);
+        });
+
         it('paints only the typed prefix in the text color and leaves the mask tail gray', () => {
             vi.useFakeTimers();
 

@@ -3119,6 +3119,7 @@ export class KbqDateTimeMaskController {
     // (undocumented)
     mask: KbqDateTimeMask;
     stripPlaceholder(): void;
+    syncFiller(): void;
 }
 
 // @public
