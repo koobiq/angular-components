@@ -508,7 +508,13 @@ export class KbqTimepicker<D>
         effect(() => {
             if (this.disabled()) {
                 untracked(() => {
-                    this.focusedValue.set(false);
+                    // Same as the date input: commit touched before focus is cleared, or the blur skips it.
+                    if (this.focused()) {
+                        this.onBlur();
+                    } else {
+                        this.focusedValue.set(false);
+                    }
+
                     this.maskController.stripPlaceholder();
                 });
             }
@@ -767,7 +773,7 @@ export class KbqTimepicker<D>
             this.setSelection(selectionStart, rangeEnd);
 
             if (selectionStart === rangeEnd && this.isAtSegmentEnd(selectionStart)) {
-                this.createSelectionOfTimeComponentInInput(selectionStart + 1);
+                this.createSelectionOfTimeComponentInInput(selectionStart + this.separator.length);
             }
         }
 
@@ -929,45 +935,49 @@ export class KbqTimepicker<D>
     }
 
     private replaceSymbols(value: string): string {
-        let formattedValue: string = value;
         const normalized = this.normalizeSeparator(value);
-
         const match: RegExpMatchArray | null = normalized.match(
             /^(\d\d:){0,2}(?<number>[0-9])(?<symbol>\W)(:\d\d){0,2}$/
         );
 
-        if (match?.groups) {
-            const { number, symbol } = match.groups;
-
-            formattedValue = value.replace(`${number}${symbol}`, `0${number}`);
+        if (!match?.groups?.['number'] || !match.groups['symbol']) {
+            return value;
         }
 
-        return formattedValue;
+        const { number, symbol } = match.groups;
+
+        return this.withAdapterSeparator(normalized.replace(`${number}${symbol}`, `0${number}`));
     }
 
     private replaceNumbers(value: string): string {
-        let formattedValue: string = value;
         const normalized = this.normalizeSeparator(value);
-
         const match: RegExpMatchArray | null = normalized.match(/^(?<hours>\d*):?(?<minutes>\d*):?(?<seconds>\d*)$/);
 
-        if (match?.groups) {
-            const { hours, minutes, seconds } = match.groups;
-
-            if (hours) {
-                formattedValue = formattedValue.replace(hours, this.normalizeTimePart(hours, HOURS_PER_DAY));
-            }
-
-            if (minutes) {
-                formattedValue = formattedValue.replace(minutes, this.normalizeTimePart(minutes, MINUTES_PER_HOUR));
-            }
-
-            if (seconds) {
-                formattedValue = formattedValue.replace(seconds, this.normalizeTimePart(seconds, SECONDS_PER_MINUTE));
-            }
+        if (!match?.groups) {
+            return value;
         }
 
-        return formattedValue;
+        let formattedValue = normalized;
+        const { hours, minutes, seconds } = match.groups;
+
+        if (hours) {
+            formattedValue = formattedValue.replace(hours, this.normalizeTimePart(hours, HOURS_PER_DAY));
+        }
+
+        if (minutes) {
+            formattedValue = formattedValue.replace(minutes, this.normalizeTimePart(minutes, MINUTES_PER_HOUR));
+        }
+
+        if (seconds) {
+            formattedValue = formattedValue.replace(seconds, this.normalizeTimePart(seconds, SECONDS_PER_MINUTE));
+        }
+
+        return this.withAdapterSeparator(formattedValue);
+    }
+
+    /** Puts the adapter separator back into a value normalized to `:`. */
+    private withAdapterSeparator(value: string): string {
+        return this.separator === ':' ? value : value.split(':').join(this.separator);
     }
 
     /** Clamps a time part to the allowed maximum and trims it to two digits */
@@ -1009,11 +1019,15 @@ export class KbqTimepicker<D>
         const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
         const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
-        if (!result.rejected) {
-            this.setViewValue(result.value);
-            this.setSelection(result.selection[0], result.selection[1]);
-            this.defer(this.onInput);
+        if (result.rejected) {
+            this.incorrectInput.emit();
+
+            return;
         }
+
+        this.setViewValue(result.value);
+        this.setSelection(result.selection[0], result.selection[1]);
+        this.defer(this.onInput);
     }
 
     private setTimeFormat(format: string): KbqDateTimeMask {

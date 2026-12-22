@@ -1355,6 +1355,158 @@ describe('KbqDatepicker', () => {
                 expect(fixture.componentInstance.datepickerInput().value()?.toISODate()).toBe('2024-01-24');
             });
 
+            it('renders a single-character date format instead of throwing', () => {
+                const fixture = createComponent(
+                    StandardDatepicker,
+                    [LuxonDateModule],
+                    [
+                        { provide: KBQ_DATE_FORMATS, useValue: { dateInput: 'd.M.yyyy' } }
+                    ]
+                );
+
+                fixture.detectChanges();
+
+                expect(getDatepickerInputElement(fixture)).toBeTruthy();
+            });
+
+            it('parses a two-group format from the digits that exist', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(
+                    StandardDatepicker,
+                    [LuxonDateModule],
+                    [
+                        { provide: KBQ_DATE_FORMATS, useValue: { dateInput: 'dd.MM' } }
+                    ]
+                );
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                for (const key of '2412') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(10);
+                }
+
+                expect(input.value).toBe('24.12');
+                expect(fixture.componentInstance.datepickerInput().value()?.toISODate()).toMatch(/^\d{4}-12-24$/);
+            });
+
+            it('wraps Space on the last segment to the first and rejects Space on an empty segment', async () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [LuxonDateModule]);
+                const incorrectInput = vi.fn();
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                fixture.componentInstance.datepickerInput().incorrectInput.subscribe(incorrectInput);
+                input.focus();
+                dispatchKeyboardEvent(input, 'keydown', SPACE);
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(incorrectInput).toHaveBeenCalledTimes(1);
+
+                for (const key of '24012024') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(10);
+                }
+
+                input.setSelectionRange(6, 10);
+                dispatchKeyboardEvent(input, 'keydown', SPACE);
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+                expect(incorrectInput).toHaveBeenCalledTimes(1);
+            });
+
+            it('commits an updateOn blur value when a focused input is disabled', async () => {
+                vi.useFakeTimers();
+
+                @Component({
+                    imports: [KbqDatepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+                    template: `
+                        <input [kbqDatepicker]="d" [formControl]="control" />
+                        <kbq-datepicker #d />
+                    `,
+                    changeDetection: ChangeDetectionStrategy.OnPush
+                })
+                class BlurUpdateDatepicker {
+                    readonly control = new FormControl<DateTime | null>(null, { updateOn: 'blur' });
+                }
+
+                const fixture = createComponent(BlurUpdateDatepicker, [KbqLuxonDateModule]);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+                dispatchFakeEvent(input, 'focus');
+
+                for (const key of '24012024') {
+                    pressKey(input, key);
+                    await vi.advanceTimersByTimeAsync(10);
+                }
+
+                expect(fixture.componentInstance.control.value).toBeNull();
+
+                fixture.componentInstance.control.disable();
+                fixture.detectChanges();
+
+                expect(fixture.componentInstance.control.touched).toBe(true);
+                expect(fixture.componentInstance.control.value?.toISODate()).toBe('2024-01-24');
+            });
+
+            it('emits null once when a deleted date is blurred', async () => {
+                vi.useFakeTimers();
+
+                @Component({
+                    imports: [KbqDatepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+                    template: `
+                        <input [kbqDatepicker]="d" [formControl]="control" />
+                        <kbq-datepicker #d />
+                    `,
+                    changeDetection: ChangeDetectionStrategy.OnPush
+                })
+                class NullEmissionDatepicker {
+                    readonly control = new FormControl<DateTime | null>(DateTime.local(2024, 1, 24));
+                }
+
+                const fixture = createComponent(NullEmissionDatepicker, [KbqLuxonDateModule]);
+                const values: (DateTime | null)[] = [];
+
+                fixture.componentInstance.control.valueChanges.subscribe((value) => values.push(value));
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                for (let i = 0; i < 8; i++) {
+                    dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+                    await vi.advanceTimersByTimeAsync(0);
+                }
+
+                values.length = 0;
+                input.blur();
+                dispatchFakeEvent(input, 'blur');
+                await vi.advanceTimersByTimeAsync(0);
+
+                expect(values).toEqual([]);
+            });
+
             it('preserves partial digits across a locale change', async () => {
                 vi.useFakeTimers();
 

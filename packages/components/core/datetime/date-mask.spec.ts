@@ -365,9 +365,24 @@ describe('kbqCreateDateTimeMask', () => {
         });
     });
 
-    it('throws for unsupported single-character segments', () => {
-        expect(() => kbqCreateDateTimeMask('d.M.yyyy', 'date')).toThrow(/single-character segment/);
-        expect(() => kbqCreateDateTimeMask('H:mm', 'time')).toThrow(/single-character segment/);
+    it('accepts a single-character segment and range-checks its only digit', () => {
+        const mask = kbqCreateDateTimeMask('d.M.yyyy', 'date');
+
+        expect(mask.segments.map((segment) => segment.end - segment.start)).toEqual([1, 1, 4]);
+        expect(mask.insertDigit('', [0, 0], '5').rejected).toBe(false);
+        expect(mask.insertDigit('5.m.yyyy', [2, 2], '3').cleanValue).toBe('5.3');
+        expect(mask.insertDigit('', [0, 0], '0').rejected).toBe(true);
+    });
+
+    it('stops a bulk digit run at the first rejected digit instead of shifting the rest', () => {
+        const mask = kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'дд.мм.гггг');
+
+        expect(mask.normalizeInput('35012024', [8, 8], true)).toEqual({
+            value: '3д.мм.гггг',
+            cleanValue: '3',
+            selection: [1, 1],
+            rejected: true
+        });
     });
 
     it('matches full-width separator keys in KbqDateTimeMaskController', () => {
@@ -497,8 +512,10 @@ describe('kbqResolveTimeFormat', () => {
         expect(kbqResolveTimeFormat(undefined, true)).toBe('HH:mm:ss');
     });
 
-    it('does not duplicate seconds when TIME already contains a seconds segment', () => {
-        expect(kbqResolveTimeFormat({ TIME: 'HH:mm:ss' }, true)).toBe('HH:mm:ss');
+    it('drops a seconds run when seconds are not requested', () => {
+        expect(kbqResolveTimeFormat({ TIME: 'HH:mm:ss' }, false)).toBe('HH:mm');
+        expect(kbqResolveTimeFormat({ TIME: 'HH.mm.ss' }, false)).toBe('HH.mm');
+        expect(kbqResolveTimeFormat({ TIME: 'HHmmss' }, false)).toBe('HHmm');
     });
 
     it('falls back to HH:mm and ss for non-numeric or single-character formats', () => {

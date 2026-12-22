@@ -44,6 +44,7 @@ import {
     KbqErrorStateTracker,
     KbqFieldSizingContent,
     kbqInjectA11yLocaleConfiguration,
+    kbqResolveTimeFormat,
     kbqSetSelectionRange
 } from '@koobiq/components/core';
 import { KbqDatepicker, KbqDatepickerInput } from '@koobiq/components/datepicker';
@@ -51,7 +52,7 @@ import { KBQ_FORM_FIELD, KbqFormFieldControl } from '@koobiq/components/form-fie
 import { DEFAULT_TIME_FORMAT, KbqTimepicker, TimeFormats } from '@koobiq/components/timepicker';
 
 /** A date, a separator of date and time, and a time: `11.11.2026 20:20`, `2026-11-11T20:20:00`. */
-const DATETIME_TEXT_REGEXP = /^(\d+\D\d+\D\d+)(?:\s*,\s*|\s+|T)(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Key of the error `KbqDatetime` reports for a text that is not a date and time, or for a single part filled in. */
 export const KBQ_DATETIME_PARSE_ERROR = 'kbqDatetimeParse';
@@ -594,10 +595,7 @@ export class KbqDatetime<D>
         const { keyCode, target } = event;
 
         if (target === dateElement && dateInput) {
-            if (
-                keyCode === RIGHT_ARROW &&
-                (dateInput.empty() || dateElement.selectionEnd === dateElement.value.length)
-            ) {
+            if (keyCode === RIGHT_ARROW && (dateInput.empty() || this.isCaretAtCleanEnd(dateElement))) {
                 this.moveFocus(event, timeElement);
                 this.selectHours(timeElement);
             } else if (/^[\d０-９]$/.test(event.key)) {
@@ -696,7 +694,7 @@ export class KbqDatetime<D>
      */
     private takeDateTimeText(event: Event, text: string | undefined): boolean {
         const dateInput = this.dateInput();
-        const match = text?.trim().match(DATETIME_TEXT_REGEXP);
+        const match = text?.trim().match(this.dateTimeTextPattern());
 
         if (!dateInput || !match || this.disabled()) return false;
 
@@ -737,9 +735,33 @@ export class KbqDatetime<D>
             return;
         }
 
-        const end = timeElement.value.indexOf(':');
+        const end = timeElement.value.indexOf(this.timeSeparator());
 
         if (end > 0) kbqSetSelectionRange(timeElement, 0, end);
+    }
+
+    /** Whether the caret or selection reaches the end of the entered digits, template tail excluded. */
+    private isCaretAtCleanEnd(element: HTMLInputElement): boolean {
+        const lastDigit = element.value.search(/\d(?!.*\d)/);
+
+        return (element.selectionEnd ?? 0) >= (lastDigit === -1 ? 0 : lastDigit + 1);
+    }
+
+    /** Separator the time part renders, taken from the same format the time input derives. */
+    private timeSeparator(): string {
+        const format = kbqResolveTimeFormat(this.adapter.config.variables, this.hasSeconds());
+        const match = format.match(/[Hh]+(?<separator>[^HhMmSs]+)/);
+
+        return match?.groups?.['separator'] ?? ':';
+    }
+
+    /** A date, a date/time separator, and a time whose separator matches the time part. */
+    private dateTimeTextPattern(): RegExp {
+        const separator = escapeRegExp(this.timeSeparator());
+
+        return new RegExp(
+            `^(\\d+\\D\\d+\\D\\d+)(?:\\s*,\\s*|\\s+|T)(\\d{1,2})${separator}(\\d{2})(?:${separator}(\\d{2}))?$`
+        );
     }
 
     /** Index the last part of a rendered date starts at: the year of `11.11.2026`, the day of `2026-11-11`. */

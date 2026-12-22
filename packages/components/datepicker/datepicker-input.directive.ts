@@ -698,10 +698,16 @@ export class KbqDatepickerInput<D>
 
                 const element = this.elementRef.nativeElement;
 
-                // We need to null check the `blur` method, because it's undefined during SSR.
                 if (disabled) {
-                    this.focusedValue.set(false);
+                    // Commit touched and an `updateOn: 'blur'` value before the programmatic blur.
+                    // onBlur skips both once focus is already cleared.
+                    if (this.focused()) {
+                        this.onBlur();
+                    } else {
+                        this.focusedValue.set(false);
+                    }
 
+                    // We need to null check the `blur` method, because it's undefined during SSR.
                     if (element.blur) {
                         // Normally, native input elements automatically blur if they turn disabled. This behavior
                         // is problematic, because it would mean that it triggers another change detection cycle,
@@ -1101,7 +1107,9 @@ export class KbqDatepickerInput<D>
 
             // Text that is not a date reaches the element without a keydown: an undo, an IME, autofill.
             // Leaving an empty input should not dirty the control.
-            if (!this.lastValueValid && !this.isEmpty()) {
+            const formAlreadyNull = this.control ? this.control.value == null : this.value() === null;
+
+            if (!this.lastValueValid && !this.isEmpty() && !formAlreadyNull) {
                 this.valueState.set(null);
                 this.cvaOnChange(null);
             }
@@ -1345,11 +1353,15 @@ export class KbqDatepickerInput<D>
         const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
         const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
-        if (!result.rejected) {
-            this.setViewValue(result.value);
-            this.setSelection(result.selection[0], result.selection[1]);
-            this.defer(this.onInput);
+        if (result.rejected) {
+            this.incorrectInput.emit();
+
+            return;
         }
+
+        this.setViewValue(result.value);
+        this.setSelection(result.selection[0], result.selection[1]);
+        this.defer(this.onInput);
     }
 
     private setViewValue(value: string, savePosition: boolean = false) {
@@ -1388,8 +1400,10 @@ export class KbqDatepickerInput<D>
             ? this.mask.getNextSegment(segment)
             : this.mask.segments.find((candidate) => candidate.start > position);
 
-        if (nextSegment) {
-            this.setSelection(nextSegment.start, nextSegment.end);
+        const target = nextSegment ?? this.mask.segments[0];
+
+        if (target) {
+            this.setSelection(target.start, target.end);
         }
     }
 
@@ -1457,32 +1471,55 @@ export class KbqDatepickerInput<D>
         const date = this.getDefaultValue();
 
         const digitViewValue: { date?: number; month?: number; year?: number } = {};
-        const dateDigits = [this.firstDigit, this.secondDigit, this.thirdDigit];
+        const dateDigits = [this.firstDigit, this.secondDigit, this.thirdDigit].filter(
+            (digit): digit is DateDigit => digit !== null
+        );
 
         for (const [i, dateDigit] of dateDigits.entries()) {
-            digitViewValue[dateDigit!.fullName] = parseInt(parts[i]!);
+            const part = parts[i];
+
+            if (part === undefined) {
+                break;
+            }
+
+            digitViewValue[dateDigit.fullName] = parseInt(part);
         }
 
         const { month, year } = digitViewValue;
         // Set on every parse: a limit left by an earlier date would cut the day of this one.
+        const firstDigit = this.firstDigit;
         const maxDays =
-            month && month <= this.firstDigit!.maxMonth && !isNaN(year as number)
-                ? this.getLastDayFor(year as number, month - 1)
+            month && firstDigit && month <= firstDigit.maxMonth && year !== undefined && !isNaN(year)
+                ? this.getLastDayFor(year, month - 1)
                 : MAX_DAYS_IN_MONTH;
 
-        dateDigits.forEach((digit) => (digit!.maxDays = maxDays));
-
-        if (parts.length >= 1) {
-            date[this.firstDigit!.fullName] = this.firstDigit!.parse(parts[0]!);
+        for (const digit of dateDigits) {
+            digit.maxDays = maxDays;
         }
 
-        if (parts.length >= 2) {
-            date[this.secondDigit!.fullName] = this.secondDigit!.parse(parts[1]!);
+        if (parts.length >= 1 && this.firstDigit) {
+            const part = parts[0];
+
+            if (part !== undefined) {
+                date[this.firstDigit.fullName] = this.firstDigit.parse(part);
+            }
         }
 
-        if (parts.length >= 3) {
-            date[this.thirdDigit!.fullName] = this.thirdDigit!.parse(parts[2]!);
-        } else if (parts.length === 1 && this.firstDigit!.isDay) {
+        if (parts.length >= 2 && this.secondDigit) {
+            const part = parts[1];
+
+            if (part !== undefined) {
+                date[this.secondDigit.fullName] = this.secondDigit.parse(part);
+            }
+        }
+
+        if (parts.length >= 3 && this.thirdDigit) {
+            const part = parts[2];
+
+            if (part !== undefined) {
+                date[this.thirdDigit.fullName] = this.thirdDigit.parse(part);
+            }
+        } else if (parts.length === 1 && this.firstDigit?.isDay) {
             // A single typed part in a day-first format is the day of the first month.
             date.month = 1;
         }
@@ -1515,13 +1552,19 @@ export class KbqDatepickerInput<D>
     private getDateEditMetrics(
         cursorPosition: number
     ): [modifiedTimePart: DateParts, cursorStartPosition: number, cursorEndPosition: number] {
-        for (const digit of [this.firstDigit, this.secondDigit, this.thirdDigit]) {
-            if (cursorPosition >= digit!.start && cursorPosition <= digit!.end) {
-                return [digit!.value, digit!.start, digit!.end];
+        const digits = [this.firstDigit, this.secondDigit, this.thirdDigit].filter(
+            (digit): digit is DateDigit => digit !== null
+        );
+
+        for (const digit of digits) {
+            if (cursorPosition >= digit.start && cursorPosition <= digit.end) {
+                return [digit.value, digit.start, digit.end];
             }
         }
 
-        return [this.thirdDigit!.value, this.thirdDigit!.start, this.thirdDigit!.end];
+        const last = digits[digits.length - 1];
+
+        return last ? [last.value, last.start, last.end] : [DateParts.day, 0, 0];
     }
 
     private isMaxMonth(date: D): boolean {
@@ -1780,7 +1823,7 @@ export class KbqDatepickerInput<D>
 
             const nextSeparatorPos: number = this.viewValue.indexOf(this.separator, cursorPos);
 
-            cursorPos = nextSeparatorPos ? nextSeparatorPos + 1 : 0;
+            cursorPos = nextSeparatorPos !== -1 ? nextSeparatorPos + this.separator.length : 0;
         }
 
         this.selectDigitByCursor(cursorPos);
@@ -1972,8 +2015,10 @@ export class KbqDatepickerInput<D>
             { length: 0, start: 0 }
         );
 
-        if (!this.firstDigit || !this.secondDigit || !this.thirdDigit) {
-            Error(`Can' t use this format: ${format}`);
+        // A missing third group (`dd.MM`) is parsed from the digits that exist. Reject only a format
+        // that yields no group the parser can read; `Error()` without `new` threw nothing.
+        if (!this.firstDigit || !this.secondDigit) {
+            throw new Error(`Can't use this format: ${format}`);
         }
     }
 

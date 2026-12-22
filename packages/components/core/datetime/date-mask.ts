@@ -348,15 +348,6 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
 
     constructor(format: string, mode: KbqDateTimeMaskMode, placeholder?: string, fallbackPlaceholder?: string) {
         const parsed = parseFormat(format, mode);
-
-        for (const segment of parsed.segments) {
-            if (segment.end - segment.start < 2) {
-                throw new Error(
-                    `KbqDateTimeMask: unsupported single-character segment "${format.slice(segment.start, segment.end)}" in format "${format}".`
-                );
-            }
-        }
-
         const built = buildTemplate(format, mode, parsed.segments, placeholder, fallbackPlaceholder);
 
         this.template = built.template;
@@ -879,10 +870,11 @@ class KbqDateTimeMaskImpl implements KbqDateTimeMask {
 
             if (result.rejected) {
                 rejected = true;
-            } else {
-                clean = result.cleanValue;
+                // Stop. Skipping the digit would pack every later one a slot earlier and yield a different value.
+                break;
             }
 
+            clean = result.cleanValue;
             digitCursor++;
 
             if (digitCursor === digitsBeforeCaret) {
@@ -1124,6 +1116,7 @@ export function kbqCreateDateTimeMask(
 /**
  * Resolves the effective time format from adapter variables.
  * Falls back to `HH:mm` when the adapter provides a non-numeric or unsupported format (for example, `h:mm a` or `H:mm`).
+ * A seconds run is dropped when seconds are not requested, so `TIME: 'HH:mm:ss'` with `HHmm` stays `HH:mm`.
  *
  * @docs-private
  */
@@ -1132,7 +1125,7 @@ export function kbqResolveTimeFormat(variables: { [name: string]: string } | und
     const time = rawTime && isNumericTimeFormat(rawTime) ? rawTime : 'HH:mm';
 
     if (!withSeconds) {
-        return time;
+        return time.replace(/(?:[^HhMmSs]+)?[Ss]+$/, '');
     }
 
     if (time.includes('s') || time.includes('S')) {

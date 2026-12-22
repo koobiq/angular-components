@@ -700,6 +700,86 @@ describe(KbqTimepicker.name, () => {
             expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
         });
 
+        it('renders HH:mm when format is HHmm even if the adapter TIME includes seconds', async () => {
+            vi.useFakeTimers();
+
+            @Injectable()
+            class SecondsTimeLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH:mm:ss', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule],
+                template: `
+                    <kbq-form-field>
+                        <input kbqTimepicker [formControl]="control" [format]="format" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: SecondsTimeLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class SecondsAdapterTimepickerHost {
+                readonly control = new FormControl<DateTime | null>(null);
+                format = TimeFormats.HHmm;
+            }
+
+            const fixture = createStandaloneComponent(SecondsAdapterTimepickerHost);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            expect(input.value).toBe('чч:мм');
+            expect(input.size).toBe(5);
+        });
+
+        it('zero-pads a single digit before a non-colon separator', async () => {
+            vi.useFakeTimers();
+
+            @Injectable()
+            class DotPadLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH.mm', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule],
+                template: `
+                    <kbq-form-field>
+                        <input #picker="kbqTimepicker" kbqTimepicker [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: DotPadLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class DotPadTimepickerHost {
+                readonly picker = viewChild.required<KbqTimepicker<DateTime>>('picker');
+
+                readonly control = new FormControl<DateTime | null>(null);
+            }
+
+            const fixture = createStandaloneComponent(DotPadTimepickerHost);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            input.value = '1.';
+            fixture.componentInstance.picker().onInput();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('01.00');
+        });
+
         it('advances to the next segment on Space even with a collapsed caret on a filled time', async () => {
             vi.useFakeTimers();
 
@@ -717,6 +797,31 @@ describe(KbqTimepicker.name, () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('emits incorrect input when Space is rejected and wraps Space on the last segment', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const incorrectInput = vi.fn();
+            const input = getTimepickerElement(fixture);
+
+            fixture.componentInstance.timepicker().incorrectInput.subscribe(incorrectInput);
+            input.focus();
+            dispatchKeyboardEvent(input, 'keydown', SPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(incorrectInput).toHaveBeenCalledTimes(1);
+
+            fixture.componentInstance.control.setValue(DateTime.fromObject({ hour: 12, minute: 30 }));
+            fixture.detectChanges();
+            input.focus();
+            input.setSelectionRange(3, 5);
+            dispatchKeyboardEvent(input, 'keydown', SPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+            expect(incorrectInput).toHaveBeenCalledTimes(1);
         });
 
         it('keeps native readonly inputs empty on focus and blocks edits', () => {
