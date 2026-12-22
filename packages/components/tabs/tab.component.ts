@@ -141,7 +141,8 @@ export class KbqTab implements OnInit, OnChanges, OnDestroy {
 
     /**
      * Action template for this tab. Absent on an icon-only tab: the action is not part of that layout.
-     * @description Action template for this tab. Absent on an icon-only tab: the action is not part of that layout.
+     *
+     * @docs-private
      */
     get action(): KbqTabAction | undefined {
         return this.iconOnlyLabel ? undefined : this.actionQuery();

@@ -1888,6 +1888,7 @@ describe('KbqTab action', () => {
 
         // Simulate Enter key
         const enterEvent = new KeyboardEvent('keydown', { key: 'Enter' });
+
         actionButton.dispatchEvent(enterEvent);
         fixture.detectChanges();
 
@@ -1896,6 +1897,7 @@ describe('KbqTab action', () => {
 
         // Simulate Space key
         const spaceEvent = new KeyboardEvent('keydown', { key: ' ' });
+
         actionButton.dispatchEvent(spaceEvent);
         fixture.detectChanges();
 
