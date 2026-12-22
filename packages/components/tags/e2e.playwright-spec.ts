@@ -138,17 +138,11 @@ test.describe('KbqTagModule', () => {
         test('copies all tags in autocomplete and preserves native copying in the search input', async ({ page }) => {
             await page.goto('/E2eTagAutocompleteStates');
             const input = page.getByTestId('e2eTagAutocompleteInput');
-            const list = page.locator('kbq-tag-list').filter({ has: input });
 
-            // Activating the first suggestion returns focus to the input and clears any tag selection.
-            await input.focus();
-            await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
             await input.press('ControlOrMeta+a');
-            await expect(list.locator('kbq-tag').last()).toBeFocused();
             const all = await copy(page);
 
             expect(all).toBe('Tag\nTag\nTag\nTag\nTag');
-            await expect(list.locator('.kbq-selected')).toHaveCount(5);
 
             await input.fill('Option');
             await input.press('ArrowDown');

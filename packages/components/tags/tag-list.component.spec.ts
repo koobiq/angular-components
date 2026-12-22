@@ -1369,6 +1369,23 @@ describe(KbqTagList.name, () => {
     }
 
     describe('copy', () => {
+        it('keeps focus and selection when Ctrl+A precedes the first autocomplete render', async () => {
+            const fixture = createStandaloneComponent(TagListWithCleanerAndAutocomplete);
+            const input = getTagInputElement(fixture.debugElement);
+            const tags = getTagElements(fixture.debugElement);
+
+            input.focus();
+            input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: A, ctrlKey: true, bubbles: true }));
+            expect(document.activeElement).toBe(tags[1]);
+
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.trigger().activeOption?.value).toBe('Delta');
+            expect(document.activeElement).toBe(tags[1]);
+            expect(getSelectedTags(fixture.debugElement)).toEqual(tags);
+            expect(dispatchCopy(tags[1]).setData).toHaveBeenCalledWith('text/plain', 'Alpha\nBeta');
+        });
+
         it('copies a tag inside a shadow root', () => {
             TestBed.overrideComponent(TagCopyField, { set: { encapsulation: ViewEncapsulation.ShadowDom } });
             const fixture = createStandaloneComponent(TagCopyField);
