@@ -35,9 +35,6 @@ import { Subject } from 'rxjs';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { TemplateRef } from '@angular/core';
 
-// @public
-export const KBQ_TAB_ACTION: InjectionToken<KbqTabAction>;
-
 // @public (undocumented)
 export const KBQ_TAB_LABEL: InjectionToken<KbqTabLabel>;
 
