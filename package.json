@@ -182,6 +182,7 @@
         "nanoid": "^3.3.17",
         "node-gyp": "^13.2.0",
         "pacote@npm:21.5.1": "patch:pacote@npm%3A21.5.1#~/.yarn/patches/pacote-npm-21.5.1-2bf0336706.patch",
+        "parse5": "^8.1.1",
         "postcss": "^8.5.28",
         "read-package-json": "^7.0.1",
         "semver@7.7.4": "^7.8.6",
