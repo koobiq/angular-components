@@ -1837,7 +1837,7 @@ describe('KbqTab isActive', () => {
     template: `
         <kbq-tab-group>
             <kbq-tab label="Reports">Reports</kbq-tab>
-            <kbq-tab label="Archive" #archive>
+            <kbq-tab #archive label="Archive">
                 <ng-template kbqTabAction>
                     <button type="button" class="tab-action">More</button>
                 </ng-template>
