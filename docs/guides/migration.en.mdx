@@ -3735,6 +3735,8 @@ In prepared HTML, wrap wide tables in `<div class="kbq-markdown__table-scroll" t
 
 ### Markdown HTML sanitization (21.3.1)
 
+{/* migration-step-components(markdown) */}
+
 `<kbq-markdown>` and `KbqMarkdownService.parseToHtml` now sanitize rendered HTML by default for both `markdownText` and projected content, including output from custom `marked` options, renderers, hooks and extensions.
 
 Unsupported raw HTML elements (`<script>`, `<style>`, `<iframe>`, `<svg>`, `<math>`, `<form>`, etc.), inline `style`, `id`, `name`, `data-*` and event-handler attributes, and unsafe URLs (`javascript:`, `vbscript:`, `data:` links and `data:image/svg+xml` images) are stripped. Standard Markdown syntax, task list checkboxes, table alignment, `language-*` code blocks, safe links, images and Koobiq article classes (`kbq-markdown__*`, `kbq-markdown-table-full-width`, `kbq-markdown__hot-key-button`) remain supported.

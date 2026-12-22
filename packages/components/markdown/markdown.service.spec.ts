@@ -211,12 +211,26 @@ describe(KbqMarkdownService.name, () => {
             expect(box.getAttribute('autofocus')).toBeNull();
         });
 
+        it('strips valid tabindex values from ordinary elements while preserving them on allowed scroll containers', () => {
+            const host = render(
+                '<div tabindex="0">Box</div> <span tabindex="-1">Text</span> ' +
+                    '<pre tabindex="-1">Code</pre> ' +
+                    '<div class="kbq-markdown__table-scroll" tabindex="-1"><table></table></div>'
+            );
+
+            expect(host.querySelector('div:not(.kbq-markdown__table-scroll)')?.getAttribute('tabindex')).toBeNull();
+            expect(host.querySelector('span')?.getAttribute('tabindex')).toBeNull();
+            expect(host.querySelector('pre')?.getAttribute('tabindex')).toBe('-1');
+            expect(host.querySelector('.kbq-markdown__table-scroll')?.getAttribute('tabindex')).toBe('-1');
+        });
+
         it.each([
             'javascript:alert(1)',
             'JAVASCRIPT:alert(1)',
             '  javascript:alert(1)',
             '&#106;avascript:alert(1)',
             'java\tscript:alert(1)',
+            'ht tps://example.com/docs',
             'vbscript:msgbox(1)',
             'data:text/html,<script>alert(1)</script>',
             'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==',
@@ -259,11 +273,13 @@ describe(KbqMarkdownService.name, () => {
             const host = render(
                 [
                     '<a href="https://koobiq.io" target="_blank" rel="nofollow opener">External</a>',
+                    '<a href="https://koobiq.io" target="_blank">External without rel</a>',
                     '<a href="http://example.com" target="_self">Same</a>',
                     '<a href="mailto:test@example.com" target="namedFrame">Mail</a>',
                     '<a href="tel:+1234567890">Phone</a>',
                     '<a href="#section">Anchor</a>',
-                    '<a href="/docs/markdown">Relative</a>'
+                    '<a href="/docs/markdown">Relative</a>',
+                    '<a href="my file.pdf">Spaced relative</a>'
                 ].join(' ')
             );
 
@@ -273,12 +289,17 @@ describe(KbqMarkdownService.name, () => {
             expect(links[0].getAttribute('target')).toBe('_blank');
             expect(links[0].getAttribute('rel')).toBe('nofollow noopener noreferrer');
 
-            expect(links[1].getAttribute('target')).toBe('_self');
-            expect(links[2].getAttribute('href')).toBe('mailto:test@example.com');
-            expect(links[2].getAttribute('target')).toBeNull();
-            expect(links[3].getAttribute('href')).toBe('tel:+1234567890');
-            expect(links[4].getAttribute('href')).toBe('#section');
-            expect(links[5].getAttribute('href')).toBe('/docs/markdown');
+            expect(links[1].getAttribute('href')).toBe('https://koobiq.io');
+            expect(links[1].getAttribute('target')).toBe('_blank');
+            expect(links[1].getAttribute('rel')).toBe('noopener noreferrer');
+
+            expect(links[2].getAttribute('target')).toBe('_self');
+            expect(links[3].getAttribute('href')).toBe('mailto:test@example.com');
+            expect(links[3].getAttribute('target')).toBeNull();
+            expect(links[4].getAttribute('href')).toBe('tel:+1234567890');
+            expect(links[5].getAttribute('href')).toBe('#section');
+            expect(links[6].getAttribute('href')).toBe('/docs/markdown');
+            expect(links[7].getAttribute('href')).toBe('my file.pdf');
         });
 
         it('allows safe raster data images on img[src] and blocks SVG/HTML data URLs', () => {
@@ -350,7 +371,8 @@ describe(KbqMarkdownService.name, () => {
                     '<ol reversed start="10"><li value="5">Item</li></ol>',
                     '<details open name="accordion"><summary>More</summary><time datetime="2026-01-01">Jan 1</time></details>',
                     '<div role="alert" aria-label="Notice">Important</div>',
-                    '<pre>\n\nline after blank line</pre>'
+                    '<pre>\n\nline after blank line</pre>',
+                    '<pre>&#13;code after cr</pre>'
                 ].join('\n\n')
             );
 
@@ -365,14 +387,15 @@ describe(KbqMarkdownService.name, () => {
             expect(host.querySelector('details')?.getAttribute('name')).toBeNull();
             expect(host.querySelector('time')?.getAttribute('datetime')).toBe('2026-01-01');
             expect(host.querySelector('[role="alert"]')?.getAttribute('aria-label')).toBe('Notice');
-            expect(host.querySelector('pre')?.textContent).toBe('\nline after blank line');
+            expect(host.querySelectorAll('pre')[0]?.textContent).toBe('\nline after blank line');
+            expect(host.querySelectorAll('pre')[1]?.textContent).toBe('\ncode after cr');
         });
 
         it('unwraps benign unknown formatting containers without losing inner text', () => {
-            const host = render('<p><custom-wrap><div>Inside</div></custom-wrap></p>');
+            const host = render('<p><custom-wrap>Inside</custom-wrap> <font>keep me</font></p>');
 
-            expect(host.querySelector('custom-wrap')).toBeNull();
-            expect(host.querySelector('div')?.textContent).toBe('Inside');
+            expect(host.querySelector('custom-wrap, font')).toBeNull();
+            expect(host.querySelector('p')?.textContent).toBe('Inside keep me');
         });
 
         it('sanitizes HTML returned by custom marked renderer and postprocess hooks', () => {

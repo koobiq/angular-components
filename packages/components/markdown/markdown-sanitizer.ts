@@ -231,8 +231,6 @@ const UNSIGNED_INT_PATTERN = /^\d+$/;
 const SIGNED_INT_PATTERN = /^-?\d+$/;
 // eslint-disable-next-line no-control-regex
 const ASCII_CONTROL_PATTERN = /[\u0000-\u001f\u007f-\u009f]/;
-// eslint-disable-next-line no-control-regex
-const CONTROL_AND_SPACE_PATTERN = /[\u0000-\u0020\u007f-\u009f]+/g;
 const RELATIVE_URL_PATTERN = /^[^:/?#]*(?:[/?#]|$)/;
 const SAFE_LINK_SCHEME_PATTERN = /^(?:https?|mailto|tel):/i;
 const SAFE_HTTP_SCHEME_PATTERN = /^https?:/i;
@@ -322,21 +320,19 @@ const isSafeUrl = (rawValue: string, kind: 'link' | 'cite' | 'img'): boolean => 
         return kind === 'link' && rawValue === '';
     }
 
-    const schemeChecked = trimmed.replace(CONTROL_AND_SPACE_PATTERN, '');
-
     if (kind === 'img' && SAFE_RASTER_DATA_IMAGE_PATTERN.test(trimmed)) {
         return true;
     }
 
-    if (RELATIVE_URL_PATTERN.test(schemeChecked)) {
+    if (RELATIVE_URL_PATTERN.test(trimmed)) {
         return true;
     }
 
     if (kind === 'link') {
-        return SAFE_LINK_SCHEME_PATTERN.test(schemeChecked);
+        return SAFE_LINK_SCHEME_PATTERN.test(trimmed);
     }
 
-    return SAFE_HTTP_SCHEME_PATTERN.test(schemeChecked);
+    return SAFE_HTTP_SCHEME_PATTERN.test(trimmed);
 };
 
 const getValidatedAttributes = (element: Element): Attr[] | null => {
@@ -815,7 +811,7 @@ const serializeCleanContainer = (container: Element): string => {
         }
 
         if (first && first.nodeType === TEXT_NODE && typeof first.nodeValue === 'string') {
-            if (first.nodeValue.startsWith('\n') || first.nodeValue.startsWith('\r\n')) {
+            if (first.nodeValue.startsWith('\n') || first.nodeValue.startsWith('\r')) {
                 first.nodeValue = `\n${first.nodeValue}`;
             }
         }

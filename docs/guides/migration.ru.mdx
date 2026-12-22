@@ -3739,6 +3739,8 @@ ng g @koobiq/components:native-interactive-hosts --project "<your project>"
 
 ### Очистка HTML в Markdown (21.3.1)
 
+{/* migration-step-components(markdown) */}
+
 `<kbq-markdown>` и `KbqMarkdownService.parseToHtml` теперь по умолчанию очищают итоговый HTML для `markdownText` и проецируемого содержимого, включая вывод пользовательских параметров, `renderer`, хуков и расширений `marked`.
 
 Неподдерживаемые сырые HTML-элементы (`<script>`, `<style>`, `<iframe>`, `<svg>`, `<math>`, `<form>` и др.), встроенный `style`, `id`, `name`, `data-*`, атрибуты событий и небезопасные URL (`javascript:`, `vbscript:`, ссылки `data:` и изображения `data:image/svg+xml`) удаляются. Стандартный синтаксис Markdown, чекбоксы списков задач, выравнивание таблиц, блоки кода с `language-*`, безопасные ссылки, изображения и статейные классы Koobiq (`kbq-markdown__*`, `kbq-markdown-table-full-width`, `kbq-markdown__hot-key-button`) продолжают работать.
