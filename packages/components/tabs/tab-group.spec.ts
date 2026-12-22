@@ -1922,13 +1922,13 @@ describe('KbqTab action', () => {
         fixture.detectChanges();
 
         expect(group.selectedIndex).toBe(1);
-        expect(fixture.nativeElement.querySelector('.kbq-tab-body__active .tab-action')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('.kbq-tab-label .tab-action')).toBeTruthy();
 
         // Disable the archive tab
         fixture.componentInstance.archive()!.disabled = true;
         fixture.detectChanges();
 
         // Action button should not be rendered
-        expect(fixture.nativeElement.querySelector('.kbq-tab-body__active .tab-action')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.kbq-tab-label .tab-action')).toBeNull();
     });
 });
