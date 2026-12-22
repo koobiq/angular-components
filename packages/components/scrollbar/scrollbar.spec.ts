@@ -1014,6 +1014,27 @@ describe(KbqScrollbar.name, () => {
             expect(viewport.scrollLeft).toBe(0);
         });
 
+        it('drags the thumb with an instant scroll without toggling inline scrollBehavior', async () => {
+            const fixture = createComponent(TestScrollbarThumb);
+            const { viewport, bar, thumb } = await getThumbElements(fixture, 'vertical');
+
+            setMetrics(thumb, { offsetHeight: 0, offsetWidth: 0 });
+            setRect(thumb, { top: 0, left: 0, height: 1, width: 1 });
+            setRect(bar, { top: 0, left: 0, height: 100, width: 100, right: 100, bottom: 100 });
+            viewport.style.scrollBehavior = 'smooth';
+            const scrollToSpy = vi.spyOn(viewport, 'scrollTo');
+
+            dispatchMouseEvent(thumb, 'mousedown', 0, 0);
+            await vi.advanceTimersByTimeAsync(0);
+            dispatchMouseEvent(document, 'mousemove', 50, 50);
+            await vi.advanceTimersByTimeAsync(0);
+            dispatchMouseEvent(document, 'mouseup');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(scrollToSpy).toHaveBeenCalledWith({ top: 100, behavior: 'instant' });
+            expect(viewport.style.scrollBehavior).toBe('smooth');
+        });
+
         it('jumps to the click position when clicking the track, not the thumb', async () => {
             const fixture = createComponent(TestScrollbarThumb);
             const { viewport, bar, thumb } = await getThumbElements(fixture, 'vertical');

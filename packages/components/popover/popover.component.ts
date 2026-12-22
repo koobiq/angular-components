@@ -7,7 +7,6 @@ import {
     FocusTrapFactory
 } from '@angular/cdk/a11y';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
-import { CdkObserveContent } from '@angular/cdk/observers';
 import {
     type CdkScrollable,
     type FlexibleConnectedPositionStrategy,
@@ -84,7 +83,7 @@ export const defaultHoverLeaveDelay = 500;
 /** Default `kbqPopoverBackdropClass`. */
 const defaultBackdropClass = 'cdk-overlay-transparent-backdrop';
 
-/** Debounce of the content-mutation observer that drives the scroll shadows, in milliseconds. */
+/** Debounce of the scroll-shadow container's scroll handling, in milliseconds. */
 const contentObserverDebounce = 15;
 
 /** DOM event names the shared pop-up base records right before opening on a pointer or focus event. */
@@ -109,7 +108,6 @@ export const KBQ_POPOVER_FOCUS_TRAP_PROVIDERS: Provider[] = [
     selector: 'kbq-popover-component',
     imports: [
         NgTemplateOutlet,
-        CdkObserveContent,
         KbqButtonModule,
         KbqIconModule,
         KbqScrollbarViewport,
@@ -144,7 +142,7 @@ export class KbqPopoverComponent extends KbqPopUp implements AfterViewInit {
     /** @docs-private */
     protected override readonly animationsDisabled = kbqAnimationsDisabled({ includeReducedMotion: false });
 
-    /** Debounce shared by the mutation observer and the scroll-shadow container (both expose `debounce`). */
+    /** Debounce of the scroll-shadow container's scroll handling, in milliseconds. */
     protected readonly contentObserverDebounce = contentObserverDebounce;
     override prefix = 'kbq-popover';
 
