@@ -1372,6 +1372,7 @@ export class KbqDatepickerInput<D>
         this.renderer.setProperty(element, 'value', value);
         // Right away: a form or a `[value]` binding writes after `ngDoCheck()` has run.
         this.emptyValue.set(this.isEmpty());
+        this.maskController?.syncFiller();
 
         if (savePosition) {
             this.setSelection(selectionStart, selectionEnd);

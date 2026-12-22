@@ -295,6 +295,27 @@ describe(KbqTimepicker.name, () => {
             expect(fixture.componentInstance.timepicker().empty()).toBe(true);
         });
 
+        it('paints only the typed prefix in the text color and leaves the mask tail gray', () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            const filler = input.parentElement?.querySelector('.kbq-mask-filler');
+
+            expect(input.classList.contains('kbq-mask-filler-on')).toBe(true);
+            expect(filler?.querySelector('.kbq-mask-filler__value')?.textContent).toBe('');
+            expect(filler?.querySelector('.kbq-mask-filler__tail')?.textContent).toBe('чч:мм');
+
+            dispatchKeyboardEvent(input, 'keydown', '1'.charCodeAt(0), undefined, '1');
+
+            expect(input.value).toBe('1ч:мм');
+            expect(filler?.querySelector('.kbq-mask-filler__value')?.textContent).toBe('1');
+            expect(filler?.querySelector('.kbq-mask-filler__tail')?.textContent).toBe('ч:мм');
+        });
+
         it('should not show the mask template while readonly even when focused', () => {
             TestBed.resetTestingModule();
             TestBed.configureTestingModule({ imports: [TimepickerReadonly] }).compileComponents();

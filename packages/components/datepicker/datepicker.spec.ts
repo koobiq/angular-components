@@ -753,6 +753,34 @@ describe('KbqDatepicker', () => {
                 expect(fixture.componentInstance.datepickerInput().empty()).toBe(true);
             });
 
+            it('paints only the typed prefix in the text color and leaves the mask tail gray', () => {
+                vi.useFakeTimers();
+
+                const fixture = createComponent(StandardDatepicker, [KbqLuxonDateModule]);
+
+                fixture.componentInstance.date = null;
+                fixture.detectChanges();
+
+                const input = getDatepickerInputElement(fixture);
+
+                input.focus();
+
+                const filler = input.parentElement?.querySelector('.kbq-mask-filler');
+                const tail = filler?.querySelector('.kbq-mask-filler__tail');
+                const typed = filler?.querySelector('.kbq-mask-filler__value');
+
+                expect(input.value).toBe('дд.мм.гггг');
+                expect(input.classList.contains('kbq-mask-filler-on')).toBe(true);
+                expect(typed?.textContent).toBe('');
+                expect(tail?.textContent).toBe('дд.мм.гггг');
+
+                pressKey(input, '2');
+
+                expect(input.value).toBe('2д.мм.гггг');
+                expect(typed?.textContent).toBe('2');
+                expect(tail?.textContent).toBe('д.мм.гггг');
+            });
+
             it('should not show the mask template while readonly even when focused', () => {
                 const fixture = createComponent(DatepickerReadonly, [KbqLuxonDateModule]);
 

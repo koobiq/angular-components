@@ -1,6 +1,10 @@
 @use '../core/styles/common/tokens';
 
 @mixin -kbq-form-field-state($state-name) {
+    // On the field, not only the input: the mask filler is a sibling and has to follow the same state.
+    --kbq-form-field-resolved-placeholder: var(--kbq-form-field-#{$state-name}-placeholder);
+    --kbq-form-field-resolved-text: var(--kbq-form-field-#{$state-name}-text);
+
     .kbq-form-field__container {
         background-color: var(--kbq-form-field-#{$state-name}-background);
         border-color: var(--kbq-form-field-#{$state-name}-border-color);
@@ -21,6 +25,14 @@
         --kbq-form-field-resolved-text: var(--kbq-form-field-#{$state-name}-text);
 
         color: var(--kbq-form-field-resolved-text);
+
+        &.kbq-mask-filler-on:not(:is(:autofill, :-webkit-autofill)) {
+            -webkit-text-fill-color: transparent;
+            // The filler paints the glyphs. Hide the input ink here, where the state color is set,
+            // or this rule wins and the unfilled template stays the text color.
+            color: transparent;
+            caret-color: var(--kbq-form-field-resolved-text);
+        }
 
         &::placeholder {
             color: var(--kbq-form-field-#{$state-name}-placeholder);

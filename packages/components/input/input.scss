@@ -45,4 +45,33 @@ input.kbq-input::placeholder {
     opacity: 1;
 }
 
+/*
+ * The mask keeps its template in the value so editing and the caret stay on one string. The filler,
+ * painted in the same box, shows the typed prefix in the text color and the unfilled tail in the
+ * placeholder color. The input ink is hidden while that filler is showing, or the tail would be black.
+ */
+.kbq-mask-filler-host {
+    position: relative;
+}
+
+.kbq-mask-filler {
+    position: absolute;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
+    white-space: pre;
+
+    pointer-events: none;
+    user-select: none;
+}
+
+.kbq-mask-filler__value {
+    color: var(--kbq-form-field-resolved-text, var(--kbq-foreground-contrast));
+}
+
+.kbq-mask-filler__tail {
+    color: var(--kbq-form-field-resolved-placeholder, var(--kbq-foreground-contrast-tertiary));
+}
+
 @include input-theme.kbq-input-typography();

@@ -2,6 +2,7 @@
 
 @mixin kbq-input-typography() {
     .kbq-input,
+    .kbq-mask-filler,
     .kbq-input.kbq-input-password::placeholder {
         @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
     }

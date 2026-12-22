@@ -1298,6 +1298,10 @@ export interface KbqDateTimeMaskControllerOptions {
  */
 export class KbqDateTimeMaskController {
     private isComposing = false;
+    private filler: HTMLElement | null = null;
+    private fillerValue: HTMLElement | null = null;
+    private fillerTail: HTMLElement | null = null;
+    private fillerObserver: ResizeObserver | null = null;
 
     constructor(
         public mask: KbqDateTimeMask,
@@ -1325,6 +1329,7 @@ export class KbqDateTimeMaskController {
 
         return () => {
             detachCaretGuard();
+            this.detachFiller();
             unlistenInput();
             unlistenCompositionStart();
             unlistenCompositionEnd();
@@ -1351,6 +1356,9 @@ export class KbqDateTimeMaskController {
         }
 
         const cleanLength = this.mask.getCleanLength(element.value);
+
+        this.syncFiller();
+
         const start = element.selectionStart ?? 0;
         const end = element.selectionEnd ?? 0;
 
@@ -1368,6 +1376,133 @@ export class KbqDateTimeMaskController {
 
         if (clean !== element.value) {
             setViewValue(clean);
+        }
+
+        this.syncFiller();
+    }
+
+    /**
+     * Paints the typed prefix in the text color and the unfilled template in the placeholder color.
+     * The input keeps the template in its value for editing; its ink is hidden while this filler shows.
+     */
+    syncFiller(): void {
+        const { element, isReadOnly, isDisabled } = this.options;
+        const clean = this.mask.removePlaceholder(element.value);
+        const tail = element.value.slice(clean.length);
+        const show = tail.length > 0 && !isReadOnly() && !isDisabled() && !this.isAutofilled(element);
+
+        if (!show) {
+            this.hideFiller();
+
+            return;
+        }
+
+        this.ensureFiller();
+
+        if (!this.filler || !this.fillerValue || !this.fillerTail) {
+            return;
+        }
+
+        this.fillerValue.textContent = clean;
+        this.fillerTail.textContent = tail;
+        this.filler.hidden = false;
+        this.placeFiller();
+        element.classList.add('kbq-mask-filler-on');
+    }
+
+    private hideFiller(): void {
+        if (this.filler) {
+            this.filler.hidden = true;
+        }
+
+        this.options.element.classList.remove('kbq-mask-filler-on');
+    }
+
+    private ensureFiller(): void {
+        if (this.filler) {
+            return;
+        }
+
+        const { element, renderer } = this.options;
+        const parent = element.parentElement;
+        const view = element.ownerDocument.defaultView;
+
+        if (!parent || !view) {
+            return;
+        }
+
+        const filler = renderer.createElement('span') as HTMLElement;
+        const value = renderer.createElement('span') as HTMLElement;
+        const tail = renderer.createElement('span') as HTMLElement;
+
+        renderer.addClass(filler, 'kbq-mask-filler');
+        renderer.addClass(value, 'kbq-mask-filler__value');
+        renderer.addClass(tail, 'kbq-mask-filler__tail');
+        renderer.setAttribute(filler, 'aria-hidden', 'true');
+        renderer.appendChild(filler, value);
+        renderer.appendChild(filler, tail);
+        renderer.insertBefore(parent, filler, element);
+
+        this.filler = filler;
+        this.fillerValue = value;
+        this.fillerTail = tail;
+
+        if (view.getComputedStyle(parent).position === 'static') {
+            renderer.addClass(parent, 'kbq-mask-filler-host');
+        }
+
+        if (view.ResizeObserver) {
+            this.fillerObserver = new view.ResizeObserver(() => this.placeFiller());
+            this.fillerObserver.observe(element);
+        }
+    }
+
+    private placeFiller(): void {
+        const filler = this.filler;
+        const { element } = this.options;
+        const view = element.ownerDocument.defaultView;
+
+        if (!filler || !view) {
+            return;
+        }
+
+        const style = view.getComputedStyle(element);
+
+        filler.style.left = `${element.offsetLeft}px`;
+        filler.style.top = `${element.offsetTop}px`;
+        filler.style.width = `${element.offsetWidth}px`;
+        filler.style.height = `${element.offsetHeight}px`;
+        filler.style.paddingTop = style.paddingTop;
+        filler.style.paddingRight = style.paddingRight;
+        filler.style.paddingBottom = style.paddingBottom;
+        filler.style.paddingLeft = style.paddingLeft;
+        // The caret is placed from the input's own advances. The shorthand `font` is empty when a
+        // longhand is a custom property, so copy the ones that change glyph width, tabular digits included.
+        filler.style.fontFamily = style.fontFamily;
+        filler.style.fontSize = style.fontSize;
+        filler.style.fontWeight = style.fontWeight;
+        filler.style.fontStyle = style.fontStyle;
+        filler.style.fontFeatureSettings = style.fontFeatureSettings;
+        filler.style.letterSpacing = style.letterSpacing;
+        filler.style.lineHeight = style.lineHeight;
+        filler.style.textAlign = style.textAlign;
+    }
+
+    private detachFiller(): void {
+        this.fillerObserver?.disconnect();
+        this.fillerObserver = null;
+        this.filler?.remove();
+        this.filler = null;
+        this.fillerValue = null;
+        this.fillerTail = null;
+        this.options.element.classList.remove('kbq-mask-filler-on');
+    }
+
+    private isAutofilled(element: HTMLInputElement): boolean {
+        try {
+            return element.matches(':is(:autofill, :-webkit-autofill)');
+        } catch {
+            return false;
         }
     }
 
