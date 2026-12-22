@@ -557,12 +557,13 @@ export class KbqDatetime<D>
         }
 
         const active = !!element && activeElementOf(element) === element;
-        const selection = active ? [element.selectionStart ?? 0, element.selectionEnd ?? 0] : null;
+        const start = element?.selectionStart ?? 0;
+        const end = element?.selectionEnd ?? 0;
 
         control.setValue(value, { emitEvent: false });
 
-        if (element && active && selection) {
-            kbqSetSelectionRange(element, selection[0], selection[1]);
+        if (element && active) {
+            kbqSetSelectionRange(element, start, end);
         }
     }
 
