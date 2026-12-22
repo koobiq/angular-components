@@ -1837,7 +1837,7 @@ describe('KbqTab isActive', () => {
     template: `
         <kbq-tab-group>
             <kbq-tab label="Reports">Reports</kbq-tab>
-            <kbq-tab label="Archive">
+            <kbq-tab label="Archive" #archive>
                 <ng-template kbqTabAction>
                     <button type="button" class="tab-action">More</button>
                 </ng-template>
@@ -1853,7 +1853,9 @@ describe('KbqTab isActive', () => {
         </kbq-tab-group>
     `
 })
-class TabsWithAction {}
+class TabsWithAction {
+    readonly archive = viewChild<KbqTab>('archive');
+}
 
 describe('KbqTab action', () => {
     it('should project the action into the label and skip an icon-only tab', () => {
@@ -1903,5 +1905,30 @@ describe('KbqTab action', () => {
 
         expect(group.selectedIndex).toBe(0);
         expect(spaceEvent.defaultPrevented).toBe(false);
+    });
+
+    it('should not render the action button when the tab is disabled', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+        const group = fixture.debugElement.query(By.directive(KbqTabGroup)).componentInstance as KbqTabGroup;
+
+        fixture.detectChanges();
+        const actionButton = fixture.nativeElement.querySelector('.tab-action') as HTMLButtonElement;
+
+        expect(actionButton).toBeTruthy();
+        expect(group.selectedIndex).toBe(0);
+
+        // Select the archive tab (index 1)
+        group.selectedIndex = 1;
+        fixture.detectChanges();
+
+        expect(group.selectedIndex).toBe(1);
+        expect(fixture.nativeElement.querySelector('.kbq-tab-body__active .tab-action')).toBeTruthy();
+
+        // Disable the archive tab
+        fixture.componentInstance.archive()!.disabled = true;
+        fixture.detectChanges();
+
+        // Action button should not be rendered
+        expect(fixture.nativeElement.querySelector('.kbq-tab-body__active .tab-action')).toBeNull();
     });
 });

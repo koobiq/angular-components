@@ -40,7 +40,7 @@
                     {{ tab.textLabel() }}
                 }
             </div>
-            @if (tab.action; as action) {
+            @if (!tab.disabled && tab.action; as action) {
                 <div
                     class="kbq-tab-label__action"
                     (click)="$event.stopPropagation()"

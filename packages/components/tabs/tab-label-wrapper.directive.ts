@@ -76,7 +76,9 @@ export class KbqTabLabelWrapper implements OnChanges, AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        this.addClassModifierForIcons(Array.from(this.elementRef.nativeElement.querySelectorAll('.kbq-icon')));
+        this.addClassModifierForIcons(
+            Array.from(this.labelContent.nativeElement.querySelectorAll('.kbq-icon'))
+        );
     }
 
     /**
