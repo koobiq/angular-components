@@ -1,6 +1,12 @@
 .kbq-radio-group {
     --kbq-radio-size-big-vertical-gap: var(--kbq-size-m);
     --kbq-radio-size-normal-vertical-gap: var(--kbq-size-s);
+}
+
+// A button inside a group reads the theme tokens of the group, which a consumer may override there; a standalone one
+// has no group to inherit them from.
+.kbq-radio-group,
+.kbq-radio-button:not(.kbq-radio-group *) {
     /* THEME TOKENS */
     --kbq-radio-theme-default-outer-circle-border: var(--kbq-line-contrast-fade);
     --kbq-radio-theme-default-outer-circle-background: var(--kbq-background-bg);
