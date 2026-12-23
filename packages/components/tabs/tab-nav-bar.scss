@@ -26,7 +26,11 @@
     }
 
     &.kbq-tab-group_vertical .kbq-tab-list__content {
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: minmax(
+            var(--kbq-tabs-size-tab-stack-vertical-min-width),
+            var(--kbq-tabs-size-tab-stack-vertical-max-width)
+        );
         gap: var(--kbq-tabs-size-tab-stack-vertical-content-gap-vertical);
     }
 }

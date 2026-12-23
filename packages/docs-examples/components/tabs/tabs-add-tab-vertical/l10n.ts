@@ -6,6 +6,7 @@ export interface ExampleTranslation {
     complexAttack: string;
     ddos: string;
     hipsAlert: string;
+    longTab: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
@@ -13,12 +14,14 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         bruteforce: 'Подбор пароля',
         complexAttack: 'Сложная атака',
         ddos: 'DDoS',
-        hipsAlert: 'HIPS-алерт'
+        hipsAlert: 'HIPS-алерт',
+        longTab: 'Очень-очень-очень длинный заголовок новой вкладки'
     },
     default: {
         bruteforce: 'BruteForce',
         complexAttack: 'Complex Attack',
         ddos: 'DDoS',
-        hipsAlert: 'HIPS alert'
+        hipsAlert: 'HIPS alert',
+        longTab: 'A very very very very long label of the new tab'
     }
 };

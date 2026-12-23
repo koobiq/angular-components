@@ -120,7 +120,7 @@ export class TabsAddTabVerticalExample {
     }
 
     protected addTab(): void {
-        const newTab = 'Tab ' + (this.tabs.length + 1);
+        const newTab = `${this.t().longTab} ${this.tabs.length + 1}`;
 
         this.tabs = [...this.tabs, newTab];
         this.activeTab = newTab;
