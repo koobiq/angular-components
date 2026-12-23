@@ -243,7 +243,11 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
     }
 
     ngAfterViewInit(): void {
-        this.addClassModifierForIcons(Array.from(this.elementRef.nativeElement.querySelectorAll('.kbq-icon')));
+        const label =
+            this.elementRef.nativeElement.querySelector(':scope > a, :scope > .kbq-tab-label__content') ??
+            this.elementRef.nativeElement;
+
+        this.addClassModifierForIcons(Array.from(label.querySelectorAll('.kbq-icon')));
         this.syncTabSemantics();
         this.syncFocusMonitor();
     }
@@ -379,6 +383,15 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
         this.tabNavBar.focusIndex = this.tabNavBar.items.toArray().indexOf(this);
     };
 
+    /**
+     * Focuses the tab link.
+     *
+     * `preventScroll: true`: `FocusKeyManager.setActiveItem` calls this itself, right after (and
+     * unconditionally on) the `change` emission that runs `KbqPaginatedTabHeader.setTabFocus` — so
+     * without the guard here too, that call's own `preventScroll: true` is immediately undone by
+     * this one, and an overflowing nav bar double-jumps (native scroll-into-view, then the
+     * paginator-aware `scrollCorrection`) on every arrow-key press.
+     */
     focus(): void {
         const target = this.tabFocusElement ?? this.elementRef.nativeElement;
 

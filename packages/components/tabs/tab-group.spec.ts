@@ -31,7 +31,7 @@ import {
     KbqStateSavingService,
     type KbqStateStore
 } from '@koobiq/components/core';
-import { KbqIconButton } from '@koobiq/components/icon';
+import { KbqIconButton, KbqIconModule } from '@koobiq/components/icon';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTab } from './tab.component';
 import { KBQ_TABS_CONFIG, KbqTabGroup, type KbqTabHeaderPosition, type KbqTabSelectBy } from './tab-group.component';
@@ -2224,4 +2224,38 @@ describe('KbqTab action', () => {
         // Action button should not be rendered
         expect(fixture.nativeElement.querySelector('.kbq-tab-label .tab-action')).toBeNull();
     });
+
+    it('should not classify the action icon as a label icon', () => {
+        const fixture = TestBed.createComponent(TabsWithLabelAndActionIcons);
+
+        fixture.detectChanges();
+
+        const label = fixture.nativeElement.querySelector('.kbq-tab-label') as HTMLElement;
+        const labelIcon = label.querySelector('.kbq-tab-label__content .kbq-icon') as HTMLElement;
+        const actionIcon = label.querySelector('.kbq-tab-label__action .kbq-icon') as HTMLElement;
+
+        expect(labelIcon.classList.contains('kbq-icon_left')).toBe(true);
+        expect(actionIcon.classList.contains('kbq-icon_left')).toBe(false);
+        expect(actionIcon.classList.contains('kbq-icon_right')).toBe(false);
+        expect(label.classList.contains('kbq-tab-label_with-icon-right')).toBe(false);
+    });
 });
+
+@Component({
+    imports: [KbqTabsModule, KbqIconModule, KbqIconButton],
+    template: `
+        <kbq-tab-group>
+            <kbq-tab>
+                <ng-template kbqTabLabel>
+                    <i kbq-icon="kbq-bug_16"></i>
+                    Reports
+                </ng-template>
+                <ng-template kbqTabAction>
+                    <button kbq-icon-button="kbq-ellipsis-vertical_16" type="button" aria-label="More"></button>
+                </ng-template>
+                Reports
+            </kbq-tab>
+        </kbq-tab-group>
+    `
+})
+class TabsWithLabelAndActionIcons {}

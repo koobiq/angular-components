@@ -228,7 +228,7 @@ test.describe('KbqTabsModule', () => {
     });
 
     test.describe('E2eTabsTabAction', () => {
-        const getComponent = (page: Page) => page.getByTestId('e2eTabsTabAction');
+        const getComponent = (page: Page) => page.getByTestId('e2eScreenshotTarget');
 
         test('tab action', async ({ page }) => {
             await page.goto('/E2eTabsTabAction');
