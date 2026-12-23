@@ -39,7 +39,7 @@ export const KBQ_LOCALE_ID = new InjectionToken<KbqLocaleIdLike>('KbqLocaleId');
 export const KBQ_DEFAULT_LOCALE_ID = 'ru-RU';
 
 function createLocaleData() {
-    return {
+    const locales = {
         items: [
             { id: 'en-US', name: 'English' },
             { id: 'es-LA', name: 'Español' },
@@ -47,12 +47,18 @@ function createLocaleData() {
             { id: 'ru-RU', name: 'Русский' },
             { id: 'tk-TM', name: 'Türkmen' }
         ],
-        'en-US': { ...enUSLocaleData, ...enUSFormattersData, codeBlock: { ...enUSLocaleData.codeBlock } },
-        'es-LA': { ...esLALocaleData, ...esLAFormattersData, codeBlock: { ...esLALocaleData.codeBlock } },
-        'pt-BR': { ...ptBRLocaleData, ...ptBRFormattersData, codeBlock: { ...ptBRLocaleData.codeBlock } },
-        'ru-RU': { ...ruRULocaleData, ...ruRUFormattersData, codeBlock: { ...ruRULocaleData.codeBlock } },
-        'tk-TM': { ...tkTMLocaleData, ...tkTMFormattersData, codeBlock: { ...tkTMLocaleData.codeBlock } }
+        'en-US': { ...enUSLocaleData, ...enUSFormattersData },
+        'es-LA': { ...esLALocaleData, ...esLAFormattersData },
+        'pt-BR': { ...ptBRLocaleData, ...ptBRFormattersData },
+        'ru-RU': { ...ruRULocaleData, ...ruRUFormattersData },
+        'tk-TM': { ...tkTMLocaleData, ...tkTMFormattersData }
     };
+
+    for (const locale of Object.values(locales)) {
+        if (!Array.isArray(locale)) locale.codeBlock = { ...locale.codeBlock };
+    }
+
+    return locales;
 }
 
 export function KBQ_DEFAULT_LOCALE_DATA_FACTORY() {
