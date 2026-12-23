@@ -114,14 +114,15 @@
     @if (activeFile(); as file) {
         @if (lineLink()) {
             <span class="kbq-code-block__line-action">
+                <!-- Moving the button to the next row briefly takes it out from under the pointer. -->
                 <button
                     #lineButton
                     #lineTooltip="kbqTooltip"
                     type="button"
                     class="kbq-code-block__line-link"
                     tabindex="-1"
-                    kbqPlacement="top"
-                    [kbqPlacementPriority]="['top', 'bottom', 'topLeft', 'bottomLeft', 'topRight', 'bottomRight']"
+                    kbqPlacement="left"
+                    [kbqLeaveDelay]="100"
                     [ignoreTooltipPointerEvents]="true"
                     [kbqTooltip]="linkTooltipText()"
                     [attr.aria-label]="linkTooltipText()"

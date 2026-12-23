@@ -171,6 +171,42 @@ test.describe('KbqCodeBlockModule', () => {
             });
         });
 
+        test('keeps the same tooltip open when moving between line links', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const target = getScreenshotTarget(page, 'e2eCodeBlockLineSelection');
+            const block = target.locator('kbq-code-block').first();
+            const lines = block.locator('.kbq-code-block__line');
+            const link = block.locator('.kbq-code-block__line-link');
+            const tooltip = page.locator('.kbq-tooltip_visible');
+
+            await expectHighlighted(block, 1);
+            await target.evaluate((el) => (el.style.marginLeft = '240px'));
+            await lines.first().hover();
+            await link.hover();
+            await expect(tooltip).toBeVisible();
+            const original = await tooltip.evaluateHandle((el) => el);
+            const { x, width } = (await link.boundingBox())!;
+
+            for (const index of [1, 2, 3, 2]) {
+                const row = (await lines.nth(index).boundingBox())!;
+                const centerY = row.y + row.height / 2;
+
+                await page.mouse.move(x + width / 2, centerY);
+                await expect(lines.nth(index)).toHaveClass(/_hovered/);
+                await expect.poll(() => tooltip.evaluate((el, first) => el === first, original)).toBe(true);
+                await expect
+                    .poll(async () => {
+                        const tip = (await tooltip.boundingBox())!;
+
+                        return tip.x + tip.width <= x && Math.abs(tip.y + tip.height / 2 - centerY) < 1;
+                    })
+                    .toBe(true);
+            }
+
+            await lines.nth(2).hover();
+            await expect(tooltip).toBeHidden();
+        });
+
         test('keeps the line link under the pointer at the tooltip edge', async ({ page }) => {
             await page.goto('/E2eCodeBlockLineSelection');
             const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
@@ -593,9 +629,11 @@ test.describe('KbqCodeBlockModule', () => {
                 await expect.poll(() => viewport.evaluate((el) => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
                 const number = await row.evaluate((el) => {
                     const { x, y, width } = el.getBoundingClientRect();
-                    const offset = Math.abs(el.closest('.kbq-code-block__main')!.scrollLeft) + 47;
+                    const gutter = getComputedStyle(el, '::before');
+                    const scroll = Math.abs(el.closest('.kbq-code-block__main')!.scrollLeft);
+                    const offset = scroll + parseFloat(gutter.paddingInlineStart) + parseFloat(gutter.width) / 2;
 
-                    return { x: x + (getComputedStyle(el).direction === 'rtl' ? width - offset : offset), y: y + 10 };
+                    return { x: x + (gutter.direction === 'rtl' ? width - offset : offset), y: y + 10 };
                 });
 
                 await page.mouse.click(number.x, number.y);

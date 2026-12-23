@@ -49,51 +49,6 @@ Numbering lines is useful for referencing a specific location in the document. L
 
 <Example id="code-block-line-numbers" marks="[lineNumbers]" />
 
-### Marking lines and text
-
-To draw attention to specific lines, set the file’s `markedLines` field. You can combine line numbers, ranges, search strings and regular expressions in one array. For example, `markedLines: [6, [13, 14], /debug=True/]` marks lines 6, 13 and 14 and every line containing `debug=True`.
-
-To mark part of a line, pass an array of strings or regular expressions to `markedText`. For example, `markedText: ['request.args.get("name")']` highlights every occurrence of that call. Text searches include overlapping occurrences. If a regular expression contains capturing groups, only the text captured by those groups is highlighted.
-
-<Example id="code-block-with-marks" marks="markedLines: markedText:" />
-
-### Selecting lines
-
-Enable the `canSelectLines` attribute to let users select lines. Click a line number to select that line and click it again to clear the selection. To select a range, click the first line number, then hold <kbd>Shift</kbd> and click the last. If line numbers are hidden, click in the margin beside the code. You can still select text within the code as usual.
-
-Use `[(selectedLines)]` to read or set the selection in your application. For example, `{ fileIndex: 0, start: 2, end: 5 }` selects lines 2 through 5 in the first file. File indexes start at 0 and line numbers start at 1.
-
-In the example, select lines 2 through 5. The background changes across the range. Only line 3 keeps its blue stripe because it’s marked in `markedLines`.
-
-To clear the selection, set `selectedLines` to `null`. In the example, click “Reset” to try it. The marks from `markedLines` and `markedText` stay in place.
-
-<Example id="code-block-with-line-selection" marks="canSelectLines [(selectedLines)] selectedLines.set(null)" />
-
-#### Keyboard navigation
-
-Press <kbd>Tab</kbd> to focus the code, then <kbd>Enter</kbd> to navigate lines. Navigation always starts at the first line of the file and keeps the current selection. If the selection excludes line 1, pressing <kbd>Shift</kbd> with an arrow key starts a new range at the current line.
-
-After selecting a line with the mouse, press <kbd>↑</kbd> or <kbd>↓</kbd> to move directly to the adjacent line. Hold <kbd>Shift</kbd> to adjust the selection.
-
-| <div style="min-width: 180px;">Key</div>                                                                                                 | Action                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span>                                                  | Move to the previous or next line.                                                              |
-| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Move to the first or last line of the file.                                                     |
-| <span class="docs-hot-key-button">Page Up</span> / <span class="docs-hot-key-button">Page Down</span>                                    | Move up or down one page.                                                                       |
-| <span class="docs-hot-key-button">Space</span>                                                                                           | Select the current line. Press again to clear the selection.                                    |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span> | Select up to the previous or next line. Shift also works with Home, End, Page Up and Page Down. |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">Space</span>                                          | Select the range from the line where you started the selection to the current line.             |
-| <span class="docs-hot-key-button">Enter</span>                                                                                           | Copy a link to the current line or selected range if the `lineLink` attribute is set.           |
-| <span class="docs-hot-key-button">Esc</span>                                                                                             | Exit line navigation and keep the selection. The arrow keys scroll the code again.              |
-
-#### Links to lines
-
-Pass a function to the `lineLink` attribute that takes a `{ fileIndex, start, end }` object and returns a URL. Hover over a line or tap it on a touchscreen to reveal the copy link button. To let users copy a link to a range, also enable `canSelectLines`.
-
-In the example, click the link icon on line 2 or 3 to copy a link to the entire selection. Click the icon on line 4 to select just that line and copy its link. The link below the code opens the selected lines on GitHub. The header button copies the contents of the entire file.
-
-<Example id="code-block-with-line-link" marks="[lineLink] fileAnchor(selection)" />
-
 ### Header with title
 
 In the header, you can specify the document name or define the syntax. A shadow appears in the header when scrolling.
@@ -185,6 +140,45 @@ The user can copy the document text; this option is enabled by default and can b
 The address is taken from the `link` field. The link opens in a new tab.
 
 <Example id="code-block-with-link" marks="link:" />
+
+### Marking lines and text
+
+To draw attention to specific lines, set the file’s `markedLines` field. You can combine line numbers, ranges, search strings and regular expressions in one array. For example, `markedLines: [6, [13, 14], /debug=True/]` marks lines 6, 13 and 14 and every line containing `debug=True`.
+
+To mark part of a line, pass an array of strings or regular expressions to `markedText`. For example, `markedText: ['request.args.get("name")']` highlights every occurrence of that call. Text searches include overlapping occurrences. If a regular expression contains capturing groups, only the text captured by those groups is highlighted.
+
+<Example id="code-block-with-marks" marks="markedLines: markedText:" />
+
+### Selecting lines
+
+Enable `canSelectLines` to select a line by clicking its number or the margin beside the code if numbers are hidden. Shift-click to extend the selection to another line. With `lineLink`, users can copy a link to the selected range. Use [`[(selectedLines)]`](/en/components/code-block/api?member=KbqCodeBlock-selectedLines) to set or read the selection in your application.
+
+<Example id="code-block-with-line-selection" marks="canSelectLines [(selectedLines)] selectedLines.set(null)" />
+
+#### Keyboard navigation
+
+Press <kbd>Tab</kbd> to focus the code, then <kbd>Enter</kbd> to navigate lines. Navigation always starts at the first line of the file and keeps the current selection. If the selection excludes line 1, pressing <kbd>Shift</kbd> with an arrow key starts a new range at the current line.
+
+After selecting a line with the mouse, press <kbd>↑</kbd> or <kbd>↓</kbd> to move directly to the adjacent line. Hold <kbd>Shift</kbd> to adjust the selection.
+
+| <div style="min-width: 180px;">Key</div>                                                                                                 | Action                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span>                                                  | Move to the previous or next line.                                                              |
+| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Move to the first or last line of the file.                                                     |
+| <span class="docs-hot-key-button">Page Up</span> / <span class="docs-hot-key-button">Page Down</span>                                    | Move up or down one page.                                                                       |
+| <span class="docs-hot-key-button">Space</span>                                                                                           | Select the current line. Press again to clear the selection.                                    |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span> | Select up to the previous or next line. Shift also works with Home, End, Page Up and Page Down. |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">Space</span>                                          | Select the range from the line where you started the selection to the current line.             |
+| <span class="docs-hot-key-button">Enter</span>                                                                                           | Copy a link to the current line or selected range if the `lineLink` attribute is set.           |
+| <span class="docs-hot-key-button">Esc</span>                                                                                             | Exit line navigation and keep the selection. The arrow keys scroll the code again.              |
+
+#### Links to lines
+
+Pass a function to the `lineLink` attribute that takes a `{ fileIndex, start, end }` object and returns a URL. Hover over a line or tap it on a touchscreen to reveal the copy link button. To let users copy a link to a range, also enable `canSelectLines`.
+
+In the example, click the link icon on line 2 or 3 to copy a link to the entire selection. Click the icon on line 4 to select just that line and copy its link. The link below the code opens the selected lines on GitHub. The header button copies the contents of the entire file.
+
+<Example id="code-block-with-line-link" marks="[lineLink] fileAnchor(selection)" />
 
 ### Default settings
 

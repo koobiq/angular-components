@@ -145,7 +145,7 @@
     }
 
     &.kbq-code-block_has-line-link {
-        --kbq-code-block-line-action-width: var(--kbq-size-xxl);
+        --kbq-code-block-line-action-width: var(--kbq-size-xl);
 
         .kbq-code-block__pre {
             position: relative;
@@ -153,8 +153,9 @@
     }
 
     .kbq-code-block__main .kbq-code-block__line {
-        --kbq-code-block-margin: calc(
-            var(--kbq-code-block-code-padding-horizontal) + var(--kbq-code-block-line-action-width, 0px)
+        --kbq-code-block-margin: max(
+            var(--kbq-code-block-code-padding-horizontal),
+            var(--kbq-code-block-line-action-width, 0px)
         );
 
         padding-inline-start: calc(var(--kbq-code-block-margin) + var(--kbq-code-block-line-numbers-indent, 0px));
@@ -169,6 +170,16 @@
 
             user-select: none;
         }
+    }
+
+    // Without numbers the margin beside the button is the only target for selecting a line.
+    &.kbq-code-block_can-select-lines.kbq-code-block_hide-line-numbers .kbq-code-block__line,
+    &.kbq-code-block_can-select-lines
+        .kbq-code-block__code:not(.kbq-code-block__code_line-numbers)
+        .kbq-code-block__line {
+        --kbq-code-block-margin: calc(
+            var(--kbq-code-block-code-padding-horizontal) + var(--kbq-code-block-line-action-width, 0px)
+        );
     }
 
     &.kbq-code-block_hide-line-numbers .kbq-code-block__line::before,
@@ -208,7 +219,7 @@
 
     .kbq-code-block__line-link {
         position: absolute;
-        inset-inline-start: var(--kbq-size-xxs);
+        inset-inline-start: 0;
 
         display: grid;
         place-items: center;

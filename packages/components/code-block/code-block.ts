@@ -1,4 +1,5 @@
 import { A11yModule, FocusMonitor, LiveAnnouncer } from '@angular/cdk/a11y';
+import { Directionality } from '@angular/cdk/bidi';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { Platform } from '@angular/cdk/platform';
@@ -299,7 +300,13 @@ export class KbqCodeBlock implements AfterViewInit {
         }
     });
 
-    /** Reader selection, independent of the file's marks. Defaults to `null`. */
+    /**
+     * Bind `[(selectedLines)]` to set or read one continuous range. `fileIndex` starts at 0.
+     * The range includes both `start` and `end`. Line numbers start at 1.
+     * For example, `{ fileIndex: 0, start: 2, end: 5 }` selects lines 2 through 5 in the first file.
+     * Set the value to `null` (the default) to clear the selection. Changing or clearing the selection
+     * preserves the file's `markedLines` and `markedText`.
+     */
     readonly selectedLines = model<KbqCodeBlockLineSelection | null>(null);
 
     /** Builds a URL to copy for a line or range. Defaults to `undefined`, hiding the link button. */
@@ -366,6 +373,7 @@ export class KbqCodeBlock implements AfterViewInit {
     private readonly destroyRef = inject(DestroyRef);
     private readonly platform = inject(Platform);
     private readonly focusMonitor = inject(FocusMonitor);
+    private readonly directionality = inject(Directionality);
     private readonly liveAnnouncer = inject(LiveAnnouncer);
     private readonly clipboard = inject(Clipboard);
     private readonly domSanitizer = inject(DomSanitizer);
@@ -905,10 +913,27 @@ export class KbqCodeBlock implements AfterViewInit {
     }
 
     private positionLineButton(button: HTMLButtonElement, row: HTMLElement): void {
+        // CDK positions 'left' at inline-start. A local dir attribute can override the overlay direction.
+        const side = this.window.getComputedStyle(row).direction === this.directionality.value ? 'left' : 'right';
+
         button.style.top = `${row.offsetTop}px`;
         const tooltip = this.lineTooltip();
 
-        if (this.keyboardLine() !== null || tooltip?.isOpen) tooltip?.showForElement(button);
+        if (!tooltip) return;
+
+        if (tooltip.tooltipPlacementPriority?.[0] !== side) {
+            tooltip.tooltipPlacementPriority = [
+                side,
+                'top',
+                'bottom',
+                'topLeft',
+                'bottomLeft',
+                'topRight',
+                'bottomRight'
+            ];
+        }
+
+        if (this.keyboardLine() !== null || tooltip.isOpen) tooltip.showForElement(button);
     }
 
     // The block may grow to its full height inside a scrolling article. A wrapped row may span a page by itself.
