@@ -46,11 +46,17 @@ are still supported.
     For a `21.*.*` tag, [docs-stable.yml](../../.github/workflows/docs-stable.yml) also deploys the docs
     and re-runs the Algolia crawler.
 
+While 21 is the current major, `v21.koobiq.io` temporarily redirects to `koobiq.io`: the redirect-only
+`v21` target of `firebase.json` is deployed by the same workflow. The redirect is a 302, so browsers do
+not cache it past the release of the next major.
+
 Once a new major takes `koobiq.io`, the branch of the previous line deploys its docs to `v<major>.koobiq.io`:
 `20.4.x` points the `target` of its `docs-stable.yml` at `v20`. From 21 on, that job also changes
 `KOOBIQ_DOCS_ORIGIN` to `https://v<major>.koobiq.io`. The canonical links of the pages, the sitemap and the
 Markdown for agents name that address, and without it the pages of `v21.koobiq.io` would lead to `koobiq.io`,
-the docs of the newer major.
+the docs of the newer major. The `21.x` branch replaces the redirect target `v21` with the docs target of the
+same name, and `main` replaces its redirect with `v<new major>`, mapped in `.firebaserc` to the
+`koobiq-v<new major>` Firebase site created and connected to the domain.
 
 Nothing has to be done on github.com afterwards. The release body is GitHub's auto-generated pull
 request list, grouped by the categories in [release.yml](../../.github/release.yml); those categories

@@ -87,6 +87,18 @@ describe('docs origin', () => {
         expect(() => parseOrigin(value)).toThrow(/KOOBIQ_DOCS_ORIGIN/);
     });
 
+    it('deploys the current major redirect from docs-stable', () => {
+        const workflow = parseDocument(readCommitted('.github/workflows/docs-stable.yml'));
+        const targets = workflow
+            .toJS()
+            .jobs.build.steps.filter((step: { uses?: string }) =>
+                step.uses?.startsWith('FirebaseExtended/action-hosting-deploy@')
+            )
+            .map((step: { with: { target: string } }) => step.with.target);
+
+        expect(targets).toEqual(['stable', 'v21']);
+    });
+
     it.each([
         ['stable', KOOBIQ_SITE_ORIGIN],
         ['next', NEXT_ORIGIN]

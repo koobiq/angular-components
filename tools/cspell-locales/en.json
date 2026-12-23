@@ -24,6 +24,7 @@
         "EBUSY",
         "ERESOLVE",
         "fiedset",
+        "firebaserc",
         "focusin",
         "focusout",
         "frontends",

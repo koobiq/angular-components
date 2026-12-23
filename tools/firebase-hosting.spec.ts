@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { globSync } from 'glob';
@@ -24,6 +24,28 @@ const follow = (path: string): string => {
 
     throw new Error(`${path} redirects in a loop`);
 };
+
+describe('v21', () => {
+    it.each(['/', '/en/components/alert/overview', '/ru/main/installation/api.md', '/llms.txt', '/assets/foo.js'])(
+        'temporarily redirects %s to koobiq.io',
+        (path) => {
+            expect(findRedirect(readHostingTarget('v21'), path)).toEqual({
+                location: `https://koobiq.io${path}`,
+                status: 302
+            });
+        }
+    );
+
+    it('serves no content of its own', () => {
+        expect(readHostingTarget('v21').rewrites ?? []).toEqual([]);
+    });
+
+    it('maps to the koobiq-v21 site', () => {
+        const firebaserc = JSON.parse(readFileSync('.firebaserc', 'utf8'));
+
+        expect(firebaserc.targets.koobiq.hosting.v21).toEqual(['koobiq-v21']);
+    });
+});
 
 describe('firebase.json', () => {
     it.each(['stable', 'next'])('leaves missing examples and Markdown tabs to the 404 page on %s', (target) => {
