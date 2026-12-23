@@ -3,6 +3,36 @@ import { marked, type MarkedOptions } from 'marked';
 import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS } from './markdown.values';
 import { recordSanitizedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
+const TASK_LIST_BLOCK_TAGS: ReadonlySet<string> = new Set([
+    'address',
+    'article',
+    'aside',
+    'blockquote',
+    'dd',
+    'details',
+    'div',
+    'dl',
+    'dt',
+    'figcaption',
+    'figure',
+    'footer',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'header',
+    'p',
+    'pre',
+    'section',
+    'summary',
+    'table',
+    'td',
+    'th',
+    'tr'
+]);
+
 /**
  * Service for converting Markdown into HTML.
  *
@@ -58,6 +88,18 @@ export class KbqMarkdownService {
                 element.setAttribute('tabindex', '0');
             }
 
+            if (
+                name === 'input' &&
+                element.getAttribute('type') === 'checkbox' &&
+                !element.getAttribute('aria-label')?.trim()
+            ) {
+                const label = this.getTaskListItemLabel(element);
+
+                if (label) {
+                    element.setAttribute('aria-label', label);
+                }
+            }
+
             if (name === 'table' && !element.parentElement?.classList.contains('kbq-markdown__table-scroll')) {
                 const wrapper = element.ownerDocument.createElement('div');
 
@@ -65,6 +107,63 @@ export class KbqMarkdownService {
                 wrapper.tabIndex = 0;
                 element.replaceWith(wrapper);
                 wrapper.appendChild(element);
+            }
+        }
+    }
+
+    private getTaskListItemLabel(checkbox: Element): string {
+        const listItem = checkbox.closest('li');
+
+        if (!listItem) {
+            return '';
+        }
+
+        const parts: string[] = [];
+
+        this.collectTaskListItemText(listItem, parts);
+
+        return parts.join('').replace(/\s+/g, ' ').trim();
+    }
+
+    private collectTaskListItemText(node: Node, parts: string[]): void {
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+            if (child.nodeType === 3) {
+                if (child.nodeValue) {
+                    parts.push(child.nodeValue);
+                }
+            } else if (child.nodeType === 1) {
+                const element = child as Element;
+
+                if (element.localName === 'ul' || element.localName === 'ol') {
+                    continue;
+                }
+
+                if (element.localName === 'br' || element.localName === 'hr') {
+                    parts.push(' ');
+                    continue;
+                }
+
+                if (element.localName === 'img') {
+                    const alt = element.getAttribute('alt')?.trim();
+
+                    if (alt) {
+                        parts.push(' ', alt, ' ');
+                    }
+
+                    continue;
+                }
+
+                const isBlock = TASK_LIST_BLOCK_TAGS.has(element.localName);
+
+                if (isBlock) {
+                    parts.push(' ');
+                }
+
+                this.collectTaskListItemText(element, parts);
+
+                if (isBlock) {
+                    parts.push(' ');
+                }
             }
         }
     }

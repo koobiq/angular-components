@@ -504,7 +504,10 @@ test.describe('KbqMarkdown', () => {
                     'table'
                 );
                 await expect(items.locator(':scope > .kbq-markdown__table-scroll + hr')).toBeVisible();
-                await expect(items.getByRole('checkbox')).toBeChecked();
+                const checkbox = items.getByRole('checkbox', { name: 'Dependencies installed' });
+
+                await expect(checkbox).toBeChecked();
+                await expect(checkbox).toBeDisabled();
                 await expect(items.locator(':scope > p + ul')).toHaveCSS('display', 'block');
                 await expect(items.locator(':scope > ul > li')).toHaveText(['Run yarn why marked.', 'Keep the log.']);
                 await expect(items.locator(':scope > ol > li')).toHaveText(['Run yarn test.', 'Review output.']);
@@ -515,6 +518,40 @@ test.describe('KbqMarkdown', () => {
             await expect(target).toHaveScreenshot('02-nested-list-blocks-light.png');
             await e2eEnableDarkTheme(page);
             await expect(target).toHaveScreenshot('02-nested-list-blocks-dark.png');
+        });
+
+        test('gives nested and multiline task list checkboxes accessible names without axe label violations', async ({
+            page
+        }) => {
+            await page.goto('/E2eMarkdownListContent');
+            await page.addScriptTag({ content: axe.source });
+
+            const taskList = page.getByTestId('task-list');
+
+            await expect(taskList.getByRole('checkbox', { name: 'Parent task' })).toBeChecked();
+            await expect(taskList.getByRole('checkbox', { name: 'Parent task' })).toBeDisabled();
+            await expect(taskList.getByRole('checkbox', { name: 'Nested unchecked task' })).not.toBeChecked();
+            await expect(taskList.getByRole('checkbox', { name: 'Nested unchecked task' })).toBeDisabled();
+            await expect(taskList.getByRole('checkbox', { name: 'Nested checked task' })).toBeChecked();
+            await expect(taskList.getByRole('checkbox', { name: 'Multiline task item' })).not.toBeChecked();
+
+            const violations = await page.evaluate(async () => {
+                const browserAxe = (
+                    window as unknown as {
+                        axe: { run(context: string, options: RunOptions): Promise<AxeResults> };
+                    }
+                ).axe;
+                const result = await browserAxe.run('[data-testid="e2eMarkdownListContent"]', {
+                    runOnly: { type: 'rule', values: ['label'] }
+                });
+
+                return result.violations.map(({ id, nodes }) => ({
+                    id,
+                    targets: nodes.map(({ target }) => target)
+                }));
+            });
+
+            expect(violations).toEqual([]);
         });
 
         test('keeps the last column of a wide table reachable inside each list', async ({ page }) => {

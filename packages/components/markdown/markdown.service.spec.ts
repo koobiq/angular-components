@@ -451,4 +451,84 @@ describe(KbqMarkdownService.name, () => {
             expect(service.parseToHtml('# Async', { async: true })).toBe('');
         });
     });
+
+    describe('task list checkboxes', () => {
+        const renderCheckboxes = (markdown: string): HTMLInputElement[] => {
+            const host = document.createElement('div');
+
+            host.innerHTML = service.parseToHtml(markdown);
+
+            return Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+        };
+
+        it('adds aria-label from the item text and preserves checked/disabled state', () => {
+            const checkboxes = renderCheckboxes('- [x] Dependencies installed\n- [ ] Run tests');
+
+            expect(checkboxes).toHaveLength(2);
+            expect(checkboxes[0].getAttribute('aria-label')).toBe('Dependencies installed');
+            expect(checkboxes[0].checked).toBe(true);
+            expect(checkboxes[0].disabled).toBe(true);
+            expect(checkboxes[1].getAttribute('aria-label')).toBe('Run tests');
+            expect(checkboxes[1].checked).toBe(false);
+            expect(checkboxes[1].disabled).toBe(true);
+        });
+
+        it('excludes nested ul and ol text from parent checkbox aria-label', () => {
+            const checkboxes = renderCheckboxes(
+                '- [x] Parent task\n  - [ ] Child task\n  - [x] Another child\n- [ ] Ordered parent\n  1. First step\n  2. Second step'
+            );
+
+            expect(checkboxes.map((el) => el.getAttribute('aria-label'))).toEqual([
+                'Parent task',
+                'Child task',
+                'Another child',
+                'Ordered parent'
+            ]);
+        });
+
+        it('normalizes whitespace for multiline, hard breaks, adjacent blocks, and formatted task items', () => {
+            const checkboxes = renderCheckboxes(
+                '- [ ] First line\n  second line\n\n- [ ] Hard break  \n  next line\n\n- [x] Run `yarn test` and **verify**'
+            );
+
+            expect(checkboxes.map((el) => el.getAttribute('aria-label'))).toEqual([
+                'First line second line',
+                'Hard break next line',
+                'Run yarn test and verify'
+            ]);
+
+            const [multiBlock] = renderCheckboxes(
+                '<ul><li><p><input type="checkbox" disabled="">First paragraph</p><p>Second paragraph</p></li></ul>'
+            );
+
+            expect(multiBlock?.getAttribute('aria-label')).toBe('First paragraph Second paragraph');
+        });
+
+        it('uses image alt text when building task item aria-label', () => {
+            const checkboxes = renderCheckboxes(
+                '- [x] ![Build passing](https://example.com/badge.png)\n- [ ] ![Critical](https://example.com/crit.png) Fix leak'
+            );
+
+            expect(checkboxes.map((el) => el.getAttribute('aria-label'))).toEqual([
+                'Build passing',
+                'Critical Fix leak'
+            ]);
+        });
+
+        it('preserves an explicit aria-label and strips a whitespace-only one', () => {
+            const [explicit] = renderCheckboxes(
+                '<ul><li><input type="checkbox" disabled="" aria-label="Custom name"> Text</li></ul>'
+            );
+            const [whitespaceWithText] = renderCheckboxes(
+                '<ul><li><input type="checkbox" disabled="" aria-label="   "> Fallback</li></ul>'
+            );
+            const [whitespaceEmpty] = renderCheckboxes(
+                '<ul><li><input type="checkbox" disabled="" aria-label="   "></li></ul>'
+            );
+
+            expect(explicit?.getAttribute('aria-label')).toBe('Custom name');
+            expect(whitespaceWithText?.getAttribute('aria-label')).toBe('Fallback');
+            expect(whitespaceEmpty?.hasAttribute('aria-label')).toBe(false);
+        });
+    });
 });

@@ -29,7 +29,15 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     - Второй пункт третьего уровня
   - Второй подпункт
 - Третий пункт
-- Четвертый пункт`
+- Четвертый пункт
+
+### Список задач
+
+- [x] Первый пункт
+- [ ] Второй пункт
+  - [x] Первый подпункт
+  - [ ] Второй подпункт
+- [ ] Третий пункт`
     },
     default: {
         sizeLabel: 'Article size',
@@ -53,6 +61,14 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
     - Second item on the third level
   - Second subitem
 - Third item
-- Fourth item`
+- Fourth item
+
+### Task List
+
+- [x] First item
+- [ ] Second item
+  - [x] First subitem
+  - [ ] Second subitem
+- [ ] Third item`
     }
 };
