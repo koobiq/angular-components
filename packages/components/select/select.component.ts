@@ -143,6 +143,7 @@ import {
     KbqSelectTriggerBridgeHost,
     type KbqSiblingPopup,
     kbqSiblingPopupProvider,
+    KbqTestId,
     KbqVirtualOption,
     runClearPredicate,
     runCompareWith,
@@ -250,7 +251,8 @@ export const minimumTimeToDisplayLoading = 300;
         KbqIconModule,
         KbqOption,
         KbqPseudoCheckbox,
-        KbqScrollbarViewport
+        KbqScrollbarViewport,
+        KbqTestId
     ],
     templateUrl: './select.html',
     styleUrls: ['./select.scss', './select-tokens.scss'],

@@ -1,6 +1,7 @@
 <div class="kbq-calendar-header__select-group">
     <kbq-select
         #monthSelect="kbqSelect"
+        kbqTestId="datepicker-month-select"
         class="kbq-calendar-header__select"
         panelClass="kbq-calendar-select-panel"
         [aria-label]="a11yLocaleConfiguration().month"
@@ -30,6 +31,7 @@
 
     <kbq-select
         #yearSelect="kbqSelect"
+        kbqTestId="datepicker-year-select"
         panelClass="kbq-calendar-select-panel"
         [aria-label]="a11yLocaleConfiguration().year"
         [tabIndex]="-1"
@@ -60,6 +62,7 @@
 <div class="kbq-calendar-header__button-group">
     <button
         kbq-button
+        kbqTestId="datepicker-prev-month"
         type="button"
         class="kbq-calendar-header__previous-button"
         color="contrast"
@@ -74,6 +77,7 @@
 
     <button
         kbq-button
+        kbqTestId="datepicker-today"
         type="button"
         color="contrast"
         kbqStyle="transparent"
@@ -87,6 +91,7 @@
 
     <button
         kbq-button
+        kbqTestId="datepicker-next-month"
         type="button"
         class="kbq-calendar-header__next-button"
         color="contrast"

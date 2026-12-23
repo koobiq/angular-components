@@ -67,6 +67,7 @@ import {
     type KbqPanelWidth,
     type KbqPoint,
     type KbqSearchFieldPopup,
+    KbqTestId,
     type ListKeyManager
 } from '@koobiq/components/core';
 import { KBQ_FORM_FIELD_PARENT, type KbqFormField } from '@koobiq/components/form-field';
@@ -119,7 +120,7 @@ export class KbqDropdownGroupHeader {}
 
 @Component({
     selector: 'kbq-dropdown',
-    imports: [KbqScrollbarViewport, NgTemplateOutlet],
+    imports: [NgTemplateOutlet, KbqScrollbarViewport, KbqTestId],
     templateUrl: './dropdown.html',
     /* Component inherits styles from `list`, so `list` variables are imported as the single source of truth. */
     styleUrls: ['./dropdown.scss', './dropdown-tokens.scss'],

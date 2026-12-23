@@ -4,7 +4,8 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
     KbqLocaleOverridesDirective,
-    KbqOverflowShadowContainer
+    KbqOverflowShadowContainer,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
@@ -16,7 +17,8 @@ import { KBQ_MODAL } from './modal.type';
     imports: [
         KbqIconModule,
         KbqButtonModule,
-        KbqTitleDirective
+        KbqTitleDirective,
+        KbqTestId
     ],
     template: `
         <div class="kbq-modal-header-content">
@@ -35,6 +37,7 @@ import { KBQ_MODAL } from './modal.type';
             <button
                 class="kbq-modal-close kbq-button_transparent"
                 type="button"
+                kbqTestId="modal-close-button"
                 kbq-button
                 color="contrast"
                 [attr.aria-label]="a11yLocaleConfiguration().close"

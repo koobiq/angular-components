@@ -14,7 +14,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { map, startWith } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqHighlightModule, tokenizeSearchQuery } from '@koobiq/components/core';
+import { KbqHighlightModule, KbqTestId, tokenizeSearchQuery } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqIcon } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -39,7 +39,8 @@ import { kbqFilterSelectValueNameKey, kbqFilterSelectValuesBySearch } from './se
         KbqIcon,
         KbqInputModule,
         ReactiveFormsModule,
-        KbqHighlightModule
+        KbqHighlightModule,
+        KbqTestId
     ],
     templateUrl: './pipe-select.html',
     styleUrl: './base-pipe.scss',

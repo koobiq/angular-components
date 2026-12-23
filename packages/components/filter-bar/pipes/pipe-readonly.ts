@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqTestId } from '@koobiq/components/core';
 import { KbqTitleModule } from '@koobiq/components/title';
 import { KbqBasePipe } from './base-pipe';
 import { KbqPipeButton } from './pipe-button';
@@ -11,10 +12,18 @@ import { KbqPipeState } from './pipe-state';
         KbqButtonModule,
         KbqTitleModule,
         KbqPipeState,
-        KbqPipeButton
+        KbqPipeButton,
+        KbqTestId
     ],
     template: `
-        <button kbq-button type="button" [disabled]="data.disabled" [kbqPipeState]="data" [kbq-title]="pipeTooltip">
+        <button
+            kbq-button
+            kbqTestId="filter-bar-pipe-readonly-button"
+            type="button"
+            [disabled]="data.disabled"
+            [kbqPipeState]="data"
+            [kbq-title]="pipeTooltip"
+        >
             <span #kbqTitleText class="kbq-pipe__name">{{ pipeName }}</span>
             <span #kbqTitleText class="kbq-pipe__value" [class.kbq-pipe__value_empty]="!data.value">
                 {{ data.value }}

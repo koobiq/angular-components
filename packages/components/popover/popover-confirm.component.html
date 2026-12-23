@@ -2,6 +2,7 @@
     #popover
     role="dialog"
     class="kbq-popover-confirm kbq-popover kbq-pop-up_exit-animated"
+    kbqTestId="popover-confirm-panel"
     [attr.aria-label]="confirmText"
     [id]="panelId"
     [class.kbq-popover_arrowless]="!arrow"
@@ -15,11 +16,25 @@
         <div class="kbq-popover__content" [class.kbq-popover__content_default-paddings]="defaultPaddings">
             <div>{{ confirmText }}</div>
             <div [class.kbq-popover-confirm__actions]="cancelButtonText">
-                <button kbq-button type="button" [color]="componentColors.Contrast" (click)="onConfirm.next()">
+                <button
+                    kbq-button
+                    type="button"
+                    kbqTestId="popover-confirm-button"
+                    [color]="componentColors.Contrast"
+                    (click)="onConfirm.next()"
+                >
                     {{ confirmButtonText }}
                 </button>
                 @if (cancelButtonText; as caption) {
-                    <button kbq-button cdkFocusInitial type="button" (click)="onCancel($event)">{{ caption }}</button>
+                    <button
+                        kbq-button
+                        cdkFocusInitial
+                        type="button"
+                        kbqTestId="popover-confirm-cancel-button"
+                        (click)="onCancel($event)"
+                    >
+                        {{ caption }}
+                    </button>
                 }
             </div>
         </div>

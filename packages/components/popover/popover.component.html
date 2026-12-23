@@ -5,6 +5,7 @@
 <div
     #popover
     class="kbq-popover kbq-pop-up_exit-animated"
+    kbqTestId="popover-panel"
     [attr.role]="labelledByHeader || ariaLabel ? 'dialog' : null"
     [attr.aria-label]="labelledByHeader ? null : ariaLabel"
     [attr.aria-labelledby]="labelledByHeader ? headerId : null"
@@ -78,6 +79,7 @@
                     kbq-button
                     type="button"
                     class="kbq-button_transparent"
+                    kbqTestId="popover-close-button"
                     [attr.aria-label]="a11yLocaleConfiguration().close"
                     [color]="componentColors.Contrast"
                     (click)="onClose()"

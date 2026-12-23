@@ -10,6 +10,7 @@
     @if (isMaskEnabled()) {
         <div
             class="kbq-modal-mask"
+            kbqTestId="modal-backdrop"
             [class]="maskAnimationClasses()"
             [class.kbq-modal-mask-hidden]="hidden"
             [style]="kbqMaskStyle()"
@@ -28,6 +29,7 @@
             #modalContainer
             cdkTrapFocus
             role="dialog"
+            kbqTestId="modal-container"
             tabindex="-1"
             [attr.aria-describedby]="ariaDescribedBy"
             [attr.aria-label]="ariaLabel"
@@ -114,6 +116,7 @@
                     kbq-button
                     type="button"
                     class="kbq-modal-close kbq-button_transparent"
+                    kbqTestId="modal-close-button"
                     color="contrast"
                     [attr.aria-label]="a11yLocaleConfiguration().close"
                     (click)="onClickCloseBtn()"
@@ -147,6 +150,7 @@
                             <button
                                 kbq-button
                                 type="button"
+                                kbqTestId="modal-footer-button"
                                 [attr.autofocus]="button.autoFocus ? '' : null"
                                 [attr.kbq-modal-main-action]="button.kbqModalMainAction ? '' : null"
                                 [class.kbq-progress]="getButtonCallableProp(button, 'loading')"
@@ -164,6 +168,7 @@
                         <button
                             kbq-button
                             type="button"
+                            kbqTestId="modal-ok-button"
                             [attr.autofocus]="true"
                             [class.kbq-progress]="loading('ok')"
                             [color]="componentColors.Contrast"
@@ -176,6 +181,7 @@
                         <button
                             kbq-button
                             type="button"
+                            kbqTestId="modal-cancel-button"
                             [class.kbq-progress]="loading('cancel')"
                             (click)="onClickOkCancel('cancel')"
                         >
@@ -206,6 +212,7 @@
                 <button
                     kbq-button
                     type="button"
+                    kbqTestId="modal-ok-button"
                     [attr.autofocus]="true"
                     [class.kbq-progress]="loading('ok')"
                     [color]="kbqOkType()"
@@ -218,6 +225,7 @@
                 <button
                     kbq-button
                     type="button"
+                    kbqTestId="modal-cancel-button"
                     [class.kbq-progress]="loading('cancel')"
                     (click)="onClickOkCancel('cancel')"
                 >

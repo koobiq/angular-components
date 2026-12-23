@@ -2701,6 +2701,9 @@ export const KBQ_STATE_SAVING_TTL: InjectionToken<number>;
 export const KBQ_STATE_STORE: InjectionToken<KbqStateStore>;
 
 // @public
+export const KBQ_TEST_ID_PREFIX: InjectionToken<Signal<string>>;
+
+// @public
 export const KBQ_THEME_CONFIG: InjectionToken<KbqThemeSettings<KbqThemeConfig>>;
 
 // @public
@@ -4492,6 +4495,9 @@ export function kbqResolvePanelMaxHeightToken(panelMaxHeight: KbqPanelMaxHeight 
 export function kbqResolvePanelWidth(panelWidth: KbqPanelWidth | undefined, panelMinWidth: KbqPanelMinWidth | undefined, triggerWidth: number): KbqResolvedPanelWidth;
 
 // @public
+export const kbqResolveTestId: (prefix: string, suffix: string) => string;
+
+// @public
 export const kbqResolveTimezoneOffset: (timezone: KbqTimezoneLike, timestamp: number) => number | null;
 
 // @public
@@ -4820,6 +4826,30 @@ export class KbqTableNumberPipe implements KbqNumericPipe, PipeTransform {
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<KbqTableNumberPipe>;
 }
+
+// @public
+export class KbqTestId {
+    readonly kbqTestId: i0.InputSignal<string>;
+    // (undocumented)
+    readonly testId: Signal<string>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTestId, "[kbqTestId]", never, { "kbqTestId": { "alias": "kbqTestId"; "required": true; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTestId, never>;
+}
+
+// @public
+export class KbqTestIdPrefix {
+    readonly kbqTestIdPrefix: i0.InputSignal<string>;
+    readonly prefix: Signal<string>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTestIdPrefix, "[kbqTestIdPrefix]", never, { "kbqTestIdPrefix": { "alias": "kbqTestIdPrefix"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTestIdPrefix, never>;
+}
+
+// @public
+export const kbqTestIdPrefixProvider: (prefix: string) => Provider;
 
 // @public
 export type KbqTextAnchor = HTMLInputElement | HTMLTextAreaElement | HTMLElement;

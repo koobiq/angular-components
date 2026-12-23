@@ -31,6 +31,7 @@ import {
     KbqDataSizePipe,
     KbqLocaleOverridesDirective,
     type KbqMultipleFileUploadLocaleConfiguration,
+    KbqTestId,
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
@@ -75,7 +76,8 @@ export const KBQ_MULTIPLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqMultipleFileUplo
         KbqScrollbar,
         KbqEllipsisCenterDirective,
         KbqFileUploadCaption,
-        KbqFileUploadEmptyState
+        KbqFileUploadEmptyState,
+        KbqTestId
     ],
     templateUrl: './multiple-file-upload.component.html',
     styleUrls: ['./file-upload.scss', './file-upload-tokens.scss', './multiple-file-upload.component.scss'],

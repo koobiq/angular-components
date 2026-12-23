@@ -22,6 +22,7 @@ import {
     KbqOption,
     KbqPseudoCheckboxModule,
     type KbqPseudoCheckboxState,
+    KbqTestId,
     tokenizeSearchQuery
 } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
@@ -52,7 +53,8 @@ import { kbqFilterSelectValueNameKey, kbqFilterSelectValuesBySearch } from './se
         KbqInputModule,
         ReactiveFormsModule,
         KbqPseudoCheckboxModule,
-        KbqHighlightModule
+        KbqHighlightModule,
+        KbqTestId
     ],
     templateUrl: './pipe-multi-select.html',
     styleUrls: ['./base-pipe.scss', './pipe-multiselect.scss'],

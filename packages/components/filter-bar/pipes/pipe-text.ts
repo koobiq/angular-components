@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { PopUpPlacements } from '@koobiq/components/core';
+import { KbqTestId, PopUpPlacements } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqPopoverModule, KbqPopoverTrigger } from '@koobiq/components/popover';
@@ -33,7 +33,8 @@ import { KbqPipeState } from './pipe-state';
         KbqPipeButton,
         ReactiveFormsModule,
         KbqTitleModule,
-        KbqPipeState
+        KbqPipeState,
+        KbqTestId
     ],
     templateUrl: './pipe-text.html',
     styleUrl: './base-pipe.scss',

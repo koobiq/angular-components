@@ -44,7 +44,8 @@ import {
     kbqAnimationsDisabled,
     kbqAnimationsSettled,
     kbqConnectedOverlayExit,
-    KbqLocaleOverridesDirective
+    KbqLocaleOverridesDirective,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqCalendar } from './calendar.component';
 import type { KbqCalendarCellCssClasses } from './calendar-body.component';
@@ -93,7 +94,8 @@ export const KBQ_DATEPICKER_SCROLL_STRATEGY_FACTORY_PROVIDER = {
 @Component({
     selector: 'kbq-datepicker__content',
     imports: [
-        KbqCalendar
+        KbqCalendar,
+        KbqTestId
     ],
     templateUrl: './datepicker-content.html',
     styleUrls: ['./datepicker-content.scss', './datepicker-tokens.scss'],

@@ -7,7 +7,7 @@
          text fields and the calendar button are not announced as part of the group. -->
     <div class="kbq-time-range-editor__container">
         @if (types.length) {
-            <kbq-radio-group [formControl]="form.controls.type">
+            <kbq-radio-group kbqTestId="time-range-editor-presets" [formControl]="form.controls.type">
                 <div class="kbq-time-range-editor__predefined">
                     @for (type of types; track type) {
                         <kbq-radio-button class="kbq-time-range-editor__predefined-option" [value]="type.type">
@@ -34,6 +34,7 @@
 
         @if (isRangeVisible()) {
             <div
+                kbqTestId="time-range-editor-range"
                 class="kbq-time-range-editor__range"
                 role="group"
                 [attr.aria-label]="localeConfig.editor.rangeLabel"
@@ -52,6 +53,7 @@
                             <i kbq-icon="kbq-clock_16" kbqPrefix [autoColor]="true"></i>
                             <input
                                 kbqTimepicker
+                                kbqTestId="time-range-editor-from-time"
                                 data-time-range-field="fromTime"
                                 [attr.aria-labelledby]="fromLabelId"
                                 [format]="timepickerFormat"
@@ -62,13 +64,18 @@
 
                         <kbq-form-field>
                             <input
+                                kbqTestId="time-range-editor-from-date"
                                 data-time-range-field="fromDate"
                                 [attr.aria-labelledby]="fromLabelId"
                                 [kbqDatepicker]="datepickerFrom"
                                 [formControl]="form.controls.fromDate"
                                 [errorStateMatcher]="rangeStateMatcher"
                             />
-                            <kbq-datepicker-toggle-icon kbqSuffix [for]="datepickerFrom" />
+                            <kbq-datepicker-toggle-icon
+                                kbqTestId="time-range-editor-from-date-toggle"
+                                kbqSuffix
+                                [for]="datepickerFrom"
+                            />
                             <kbq-datepicker #datepickerFrom [minDate]="minDate()" [maxDate]="maxDate()" />
                         </kbq-form-field>
                     </kbq-fieldset>
@@ -87,6 +94,7 @@
                             <i kbq-icon="kbq-clock_16" kbqPrefix [autoColor]="true"></i>
                             <input
                                 kbqTimepicker
+                                kbqTestId="time-range-editor-to-time"
                                 data-time-range-field="toTime"
                                 [attr.aria-labelledby]="toLabelId"
                                 [format]="timepickerFormat"
@@ -97,13 +105,18 @@
 
                         <kbq-form-field>
                             <input
+                                kbqTestId="time-range-editor-to-date"
                                 data-time-range-field="toDate"
                                 [attr.aria-labelledby]="toLabelId"
                                 [kbqDatepicker]="datepickerTo"
                                 [formControl]="form.controls.toDate"
                                 [errorStateMatcher]="rangeStateMatcher"
                             />
-                            <kbq-datepicker-toggle-icon kbqSuffix [for]="datepickerTo" />
+                            <kbq-datepicker-toggle-icon
+                                kbqTestId="time-range-editor-to-date-toggle"
+                                kbqSuffix
+                                [for]="datepickerTo"
+                            />
                             <kbq-datepicker #datepickerTo [minDate]="minDate()" [maxDate]="maxDate()" />
                         </kbq-form-field>
 

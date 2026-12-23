@@ -17,7 +17,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { distinctUntilChanged, filter, merge } from 'rxjs';
 import { KbqAlertModule } from '@koobiq/components/alert';
 import { type KbqButton, KbqButtonModule } from '@koobiq/components/button';
-import { KbqFormsModule } from '@koobiq/components/core';
+import { KbqFormsModule, KbqTestId } from '@koobiq/components/core';
 import { KbqInputModule } from '@koobiq/components/input';
 import type { KbqPopoverTrigger } from '@koobiq/components/popover';
 import type { KbqFilterBar } from './filter-bar';
@@ -41,7 +41,7 @@ import {
  */
 @Component({
     selector: 'kbq-filter-save-popover',
-    imports: [ReactiveFormsModule, KbqButtonModule, KbqFormsModule, KbqInputModule, KbqAlertModule],
+    imports: [ReactiveFormsModule, KbqButtonModule, KbqFormsModule, KbqInputModule, KbqAlertModule, KbqTestId],
     template: `
         @let strings = filterBar().localeConfiguration().filters;
 
@@ -50,6 +50,7 @@ import {
         <ng-template #content>
             @if (showFilterSavingError) {
                 <kbq-alert
+                    kbqTestId="filter-bar-save-popover-error"
                     class="kbq-filters__save-error"
                     role="alert"
                     alertColor="error"
@@ -65,6 +66,7 @@ import {
                         <input
                             #newFilterName
                             kbqInput
+                            kbqTestId="filter-bar-save-popover-name-input"
                             type="text"
                             [attr.aria-label]="popoverHeader"
                             [formControl]="filterName"
@@ -79,6 +81,7 @@ import {
             <button
                 #saveFilterButton
                 kbq-button
+                kbqTestId="filter-bar-save-popover-save-button"
                 type="button"
                 class="kbq-filters__save-button"
                 color="contrast"
@@ -91,6 +94,7 @@ import {
             </button>
             <button
                 kbq-button
+                kbqTestId="filter-bar-save-popover-cancel-button"
                 type="button"
                 color="contrast-fade"
                 kbqStyle="filled"

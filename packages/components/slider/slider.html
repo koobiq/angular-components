@@ -33,6 +33,7 @@
                 @if (mark.label && !vertical()) {
                     <span
                         class="kbq-slider__mark-label"
+                        kbqTestId="slider-mark-label"
                         [class.kbq-slider__mark-label_selectable]="isMarkLabelSelectable(mark.value)"
                         (click)="selectMark(mark.value)"
                     >
@@ -54,6 +55,7 @@
                 <input
                     #thumbInput
                     class="kbq-slider__input"
+                    kbqTestId="slider-input"
                     type="range"
                     [step]="step() === null ? 'any' : bounds().step"
                     [min]="thumbMin($index)"
@@ -105,6 +107,7 @@
             @if (mark.label) {
                 <span
                     class="kbq-slider__mark-label"
+                    kbqTestId="slider-mark-label"
                     [class.kbq-slider__mark-label_selectable]="isMarkLabelSelectable(mark.value)"
                     [style.--kbq-slider-position]="`${position(mark.value)}%`"
                     (click)="selectMark(mark.value)"

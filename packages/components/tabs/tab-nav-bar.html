@@ -1,6 +1,7 @@
 <div
     #previousPaginator
     class="kbq-tab-header__pagination kbq-tab-header__pagination_before"
+    kbqTestId="tab-nav-bar-previous"
     [class.kbq-disabled]="disableScrollBefore"
     (click)="handlePaginatorClick('before')"
     (mousedown)="handlePaginatorPress('before', $event)"
@@ -12,6 +13,7 @@
 <div
     #tabListContainer
     kbqScrollbarViewport
+    kbqTestId="tab-nav-bar-scroll-container"
     class="kbq-tab-link__container kbq-tab-header__scroll-container"
     [kbqScrollbarMode]="scrollbarMode"
     [class.kbq-tab-header__scroll-container_overflow-before]="overflowBefore"
@@ -36,6 +38,7 @@
 <div
     #nextPaginator
     class="kbq-tab-header__pagination kbq-tab-header__pagination_after"
+    kbqTestId="tab-nav-bar-next"
     [class.kbq-disabled]="disableScrollAfter"
     (click)="handlePaginatorClick('after')"
     (mousedown)="handlePaginatorPress('after', $event)"

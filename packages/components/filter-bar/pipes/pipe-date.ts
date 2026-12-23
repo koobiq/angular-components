@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqFormattersModule } from '@koobiq/components/core';
+import { KbqFormattersModule, KbqTestId } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -31,7 +31,8 @@ import { KbqPipeState } from './pipe-state';
         KbqFormattersModule,
         KbqPipeButton,
         KbqTitleModule,
-        FormsModule
+        FormsModule,
+        KbqTestId
     ],
     templateUrl: './pipe-date.html',
     styleUrls: ['./base-pipe.scss', './pipe-date.scss'],

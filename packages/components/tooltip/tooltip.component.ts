@@ -48,6 +48,7 @@ import {
     type KbqPopUpPlacementValues,
     KbqPopUpTrigger,
     type KbqSiblingPopup,
+    KbqTestId,
     type KbqTextAnchor,
     PopUpPlacements,
     PopUpTriggers,
@@ -140,7 +141,8 @@ let nextTooltipUniqueId = 0;
 @Component({
     selector: 'kbq-tooltip-component',
     imports: [
-        NgTemplateOutlet
+        NgTemplateOutlet,
+        KbqTestId
     ],
     templateUrl: './tooltip.component.html',
     styleUrls: ['./tooltip.scss', './tooltip-tokens.scss'],
