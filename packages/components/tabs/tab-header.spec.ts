@@ -1177,10 +1177,10 @@ describe('KbqTabHeader', () => {
         });
 
         it('should render the label strip as a tablist', () => {
-            const content: HTMLElement = fixture.nativeElement.querySelector('.kbq-tab-list__content');
+            const tablist: HTMLElement = fixture.nativeElement.querySelector('[role="tablist"]');
 
-            expect(content.getAttribute('role')).toBe('tablist');
-            expect(content.hasAttribute('aria-orientation')).toBe(false);
+            expect(tablist).toBeTruthy();
+            expect(tablist.hasAttribute('aria-orientation')).toBe(false);
         });
 
         it('should hide the decorative underline from assistive technology', () => {

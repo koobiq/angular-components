@@ -1,9 +1,11 @@
 import { type Direction, Directionality } from '@angular/cdk/bidi';
+import { ENTER, TAB } from '@angular/cdk/keycodes';
 import { Component } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
-import { KBQ_ANIMATIONS_CONFIG } from '@koobiq/components/core';
+import { createKeyboardEvent, dispatchKeyboardEvent, KBQ_ANIMATIONS_CONFIG } from '@koobiq/components/core';
+import { KbqIconButton } from '@koobiq/components/icon';
 import { KBQ_SCROLLBAR_OPTIONS, KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTabLink, KbqTabNavBar } from './tab-nav-bar';
 import { KbqTabsModule } from './tabs.module';
@@ -522,6 +524,89 @@ describe(KbqTabNavBar.name, () => {
             });
         });
     });
+
+    describe('tab action on kbqTabLink', () => {
+        let fixture: ComponentFixture<TabNavBarWithLinkAction>;
+        let component: TabNavBarWithLinkAction;
+
+        beforeEach(() => {
+            TestBed.configureTestingModule({ imports: [KbqTabsModule, TabNavBarWithLinkAction] });
+            fixture = TestBed.createComponent(TabNavBarWithLinkAction);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+        });
+
+        it('should project the action next to the inner link', () => {
+            const wrapper = fixture.nativeElement.querySelector('.kbq-tab-link-with-action');
+            const action = wrapper.querySelector('.kbq-tab-label__action .link-tab-action');
+
+            expect(action).toBeTruthy();
+            expect(wrapper.querySelector('a[role="tab"]')).toBeTruthy();
+            expect(wrapper.getAttribute('role')).toBe('none');
+        });
+
+        it('should not activate the tab when the action is clicked', () => {
+            fixture.nativeElement.querySelector('.link-tab-action').click();
+            fixture.detectChanges();
+
+            expect(component.activeIndex).toBe(0);
+        });
+
+        it('should move focus to the action with Tab from the tab', () => {
+            const tab = fixture.nativeElement.querySelector('.kbq-tab-link-with-action a[role="tab"]') as HTMLElement;
+            const action = fixture.nativeElement.querySelector('.link-tab-action') as HTMLButtonElement;
+
+            tab.focus();
+            fixture.detectChanges();
+
+            const event = dispatchKeyboardEvent(tab, 'keydown', TAB);
+
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(action);
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        it('should return focus to the tab with Shift+Tab from the action', () => {
+            const tab = fixture.nativeElement.querySelector('.kbq-tab-link-with-action a[role="tab"]') as HTMLElement;
+            const action = fixture.nativeElement.querySelector('.link-tab-action') as HTMLButtonElement;
+
+            tab.focus();
+            fixture.detectChanges();
+            dispatchKeyboardEvent(tab, 'keydown', TAB);
+            fixture.detectChanges();
+
+            const event = createKeyboardEvent('keydown', TAB);
+
+            Object.defineProperty(event, 'shiftKey', { get: () => true });
+            action.dispatchEvent(event);
+            fixture.detectChanges();
+
+            expect(document.activeElement).toBe(tab);
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        it('should not select the tab when Enter is pressed on the action', () => {
+            const action = fixture.nativeElement.querySelector('.link-tab-action') as HTMLButtonElement;
+
+            dispatchKeyboardEvent(action, 'keydown', ENTER);
+            fixture.detectChanges();
+
+            expect(component.activeIndex).toBe(0);
+        });
+
+        it('should use a detached tablist when a link has an action', () => {
+            const nav = fixture.nativeElement.querySelector('nav');
+            const hiddenTablist = fixture.nativeElement.querySelector('.kbq-tab-list__tablist[role="tablist"]');
+
+            expect(nav.getAttribute('role')).toBeNull();
+            expect(hiddenTablist).toBeTruthy();
+        });
+
+        it('should have no axe violations with a wrapper tab link and action', async () => {
+            await expect(fixture.nativeElement).toHaveNoViolations();
+        });
+    });
 });
 
 @Component({
@@ -597,5 +682,26 @@ class TabNavBarWithPanel {
     disabled = false;
     vertical = false;
     tabs = [0, 1, 2];
+    activeIndex = 0;
+}
+
+@Component({
+    imports: [KbqTabsModule, KbqIconButton],
+    template: `
+        <nav kbqTabNavBar [tabNavPanel]="tabNavPanel">
+            <div kbqTabLink class="kbq-tab-link-with-action" [active]="activeIndex === 0" (click)="activeIndex = 0">
+                <a>First</a>
+                <ng-template kbqTabAction>
+                    <button type="button" class="link-tab-action" tabindex="-1">More</button>
+                </ng-template>
+            </div>
+            <div kbqTabLink [active]="activeIndex === 1" (click)="activeIndex = 1">
+                <a>Second</a>
+            </div>
+        </nav>
+        <div #tabNavPanel="kbqTabNavPanel" kbqTabNavPanel>Panel</div>
+    `
+})
+class TabNavBarWithLinkAction {
     activeIndex = 0;
 }

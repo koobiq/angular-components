@@ -6,6 +6,7 @@
 
 import { AfterContentChecked } from '@angular/core';
 import { AfterContentInit } from '@angular/core';
+import { AfterViewChecked } from '@angular/core';
 import { AfterViewInit } from '@angular/core';
 import * as _angular_core from '@angular/core';
 import { CdkPortal } from '@angular/cdk/portal';
@@ -26,6 +27,7 @@ import * as i6 from '@angular/cdk/observers';
 import { InjectionToken } from '@angular/core';
 import { KbqScrollbarMode } from '@koobiq/components/scrollbar';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
+import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { OnChanges } from '@angular/core';
 import { OnDestroy } from '@angular/core';
 import { OnInit } from '@angular/core';
@@ -261,8 +263,9 @@ export class KbqTabContent {
 }
 
 // @public
-export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, AfterContentChecked, OnDestroy {
+export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, AfterViewChecked, AfterContentChecked, OnDestroy {
     constructor();
+    actionAriaHidden(index: number): boolean;
     // (undocumented)
     get activeTab(): KbqTab | null;
     set activeTab(value: KbqTabSelectBy | null);
@@ -279,13 +282,23 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
     getTabContentId(i: number): string;
     getTabIndex(tab: KbqTab, tabHeader: KbqTabHeader, index: number): number;
     getTabLabelId(i: number): string;
+    // Warning: (ae-forgotten-export) The symbol "handleTabActionFocusIn" needs to be exported by the entry point koobiq-components-tabs.d.ts
+    handleActionFocusIn: typeof handleTabActionFocusIn;
+    // Warning: (ae-forgotten-export) The symbol "handleTabActionKeydown" needs to be exported by the entry point koobiq-components-tabs.d.ts
+    handleActionKeydown: typeof handleTabActionKeydown;
     handleClick(tab: KbqTab, tabHeader: KbqTabHeader, index: number): void;
+    handleLabelFocusIn(event: FocusEvent, tooltip: KbqTooltipTrigger): void;
+    handleLabelFocusOut(event: FocusEvent, tooltip: KbqTooltipTrigger): void;
+    handleLabelKeydown(event: KeyboardEvent): void;
     get hasSavedState(): boolean;
     headerPosition: KbqTabHeaderPosition;
     readonly headerPositionInput: _angular_core.InputSignal<KbqTabHeaderPosition | undefined>;
+    // Warning: (ae-forgotten-export) The symbol "lockActionTabIndex" needs to be exported by the entry point koobiq-components-tabs.d.ts
+    lockActionTabIndex: typeof lockActionTabIndex;
     ngAfterContentChecked(): void;
     // (undocumented)
     ngAfterContentInit(): void;
+    ngAfterViewChecked(): void;
     // (undocumented)
     ngAfterViewInit(): void;
     // (undocumented)
@@ -336,6 +349,7 @@ export class KbqTabHeader extends KbqPaginatedTabHeader {
     protected get scrollbarViewport(): KbqScrollbarViewport;
     get tabList(): ElementRef;
     get tabListContainer(): ElementRef;
+    protected get tablistOwnedTabIds(): string | null;
     readonly underlined: _angular_core.InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
     static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTabHeader, "kbq-tab-header", never, { "underlined": { "alias": "underlined"; "required": false; "isSignal": true; }; }, { "selectFocusedIndex": "selectFocusedIndex"; "indexFocused": "indexFocused"; }, ["itemsQuery"], ["*"], true, never>;
@@ -389,29 +403,61 @@ export class KbqTabLabelWrapper implements OnChanges, AfterViewInit {
 }
 
 // @public
-export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit {
+export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterContentChecked, AfterViewChecked {
+    protected actionAriaHidden(): boolean;
+    protected actionTemplate(): KbqTabAction | undefined;
     get active(): boolean;
     set active(value: boolean);
     readonly activeInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
-    protected get ariaControls(): string | null;
-    protected get ariaCurrent(): string | null;
-    protected get ariaSelected(): string | null;
     disabled: boolean;
     readonly disabledInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     // (undocumented)
     readonly elementRef: ElementRef<HTMLElement>;
+    // (undocumented)
     focus(): void;
-    protected handleFocus(): void;
+    // (undocumented)
+    protected handleActionFocusIn: typeof handleTabActionFocusIn;
+    // (undocumented)
+    protected handleActionKeydown: typeof handleTabActionKeydown;
+    // (undocumented)
+    protected handleChromeFocusIn(event: FocusEvent): void;
+    // (undocumented)
+    protected handleChromeFocusOut(event: FocusEvent): void;
+    // (undocumented)
+    protected handleHostFocus(): void;
+    // (undocumented)
+    protected handleHostKeydown(event: KeyboardEvent): void;
+    // (undocumented)
     protected handleKeydown(event: KeyboardEvent): void;
+    protected hasAction(): boolean;
+    // (undocumented)
+    protected get hostAriaControls(): string | null;
+    // (undocumented)
+    protected get hostAriaCurrent(): string | null;
+    // (undocumented)
+    protected get hostAriaDisabled(): string | null;
+    // (undocumented)
+    protected get hostAriaSelected(): string | null;
+    // (undocumented)
+    protected get hostId(): string | null;
+    // (undocumented)
+    protected get hostRole(): string | null;
+    // (undocumented)
+    protected get hostTabIndex(): number | null;
     id: string;
     readonly idInput: _angular_core.InputSignal<string | undefined>;
+    // (undocumented)
+    protected lockActionTabIndex: typeof lockActionTabIndex;
+    // (undocumented)
+    ngAfterContentChecked(): void;
+    // (undocumented)
+    ngAfterViewChecked(): void;
     // (undocumented)
     ngAfterViewInit(): void;
     // (undocumented)
     ngOnChanges(changes: SimpleChanges): void;
     // (undocumented)
     ngOnDestroy(): void;
-    protected get role(): string | null;
     get tabIndex(): number;
     set tabIndex(value: number);
     readonly tabIndexInput: _angular_core.InputSignalWithTransform<number | undefined, string | number | null | undefined>;
@@ -420,7 +466,7 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit {
     // (undocumented)
     get vertical(): boolean;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqTabLink, "[kbqTabLink], [kbq-tab-link]", ["kbqTabLink"], { "idInput": { "alias": "id"; "required": false; "isSignal": true; }; "activeInput": { "alias": "active"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTabLink, "[kbqTabLink], [kbq-tab-link]", ["kbqTabLink"], { "idInput": { "alias": "id"; "required": false; "isSignal": true; }; "activeInput": { "alias": "active"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, {}, ["actionQuery"], ["*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTabLink, never>;
 }
@@ -434,6 +480,9 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
     // (undocumented)
     protected get activeTabOffsetWidth(): number | undefined;
     protected get ariaOrientation(): string | null;
+    // (undocumented)
+    protected get detachedTablist(): boolean;
+    hasDetachedTablist(): boolean;
     get items(): QueryList<KbqTabLink>;
     // (undocumented)
     protected itemSelected(): void;
@@ -451,12 +500,13 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
     protected get scrollbarViewport(): KbqScrollbarViewport;
     get tabList(): ElementRef;
     get tabListContainer(): ElementRef;
+    protected get tablistOwnedTabIds(): string | null;
     readonly tabNavPanel: _angular_core.InputSignal<KbqTabNavPanel | undefined>;
     readonly transparent: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly underlined: _angular_core.InputSignalWithTransform<boolean, unknown>;
     updateActiveLink(): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTabNavBar, "[kbqTabNavBar], [kbq-tab-nav-bar]", ["kbqTabNavBar"], { "transparent": { "alias": "transparent"; "required": false; "isSignal": true; }; "onSurface": { "alias": "onSurface"; "required": false; "isSignal": true; }; "underlined": { "alias": "underlined"; "required": false; "isSignal": true; }; "tabNavPanel": { "alias": "tabNavPanel"; "required": false; "isSignal": true; }; }, {}, ["itemsQuery"], ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTabNavBar, "[kbqTabNavBar], [kbq-tab-nav-bar]", ["kbqTabNavBar"], { "transparent": { "alias": "transparent"; "required": false; "isSignal": true; }; "onSurface": { "alias": "onSurface"; "required": false; "isSignal": true; }; "underlined": { "alias": "underlined"; "required": false; "isSignal": true; }; "tabNavPanel": { "alias": "tabNavPanel"; "required": false; "isSignal": true; }; }, {}, ["itemsQuery", "linkTabActionsQuery"], ["*"], true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTabNavBar, never>;
 }

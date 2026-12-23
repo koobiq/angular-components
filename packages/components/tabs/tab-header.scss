@@ -56,26 +56,10 @@
 
 .kbq-tab-label {
     @include tabs-common.tab-label;
+    @include tabs-common.tab-label-action-overlay;
     @include vendor-prefixes.user-select(none);
 
     gap: var(--kbq-tabs-size-tab-item-content-gap-horizontal);
-
-    // Hidden until the tab is selected, hovered or focused. `:focus-within` also covers
-    // the moment Tab has moved onto the action. An open menu keeps `aria-expanded`.
-    .kbq-tab-label__action {
-        display: none;
-        flex-shrink: 0;
-        align-items: center;
-    }
-
-    &:is(.kbq-selected, :hover, :focus-within) .kbq-tab-label__action,
-    .kbq-tab-label__action:has([aria-expanded='true']) {
-        display: flex;
-    }
-
-    &.kbq-tab-label_vertical .kbq-tab-label__action {
-        margin-inline-start: auto;
-    }
 
     .kbq-tab-group_stretch-labels & {
         flex-grow: 1;

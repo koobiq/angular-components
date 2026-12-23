@@ -1,4 +1,13 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, inject, Injector, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    inject,
+    Injector,
+    signal,
+    ViewEncapsulation
+} from '@angular/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { kbqScrollbarOptionsProvider } from '@koobiq/components/scrollbar';
 import { KbqTabsModule } from '@koobiq/components/tabs';
@@ -493,3 +502,126 @@ export class E2eTabsVerticalScrollMask {
     protected readonly groups = ['e2eTabsScrollMaskAfter', 'e2eTabsScrollMaskBoth', 'e2eTabsScrollMaskBefore'];
     protected readonly tabs: string[] = Array.from({ length: 10 }, (_, index) => `Tab ${index + 1}`);
 }
+
+@Component({
+    selector: 'e2e-tabs-tab-action',
+    imports: [KbqTabsModule, KbqIconModule, NgTemplateOutlet],
+    template: `
+        <ng-template #tabAction>
+            <button
+                type="button"
+                kbq-icon-button="kbq-ellipsis-vertical_16"
+                color="contrast-fade"
+                size="compact"
+                aria-label="Actions"
+            ></button>
+        </ng-template>
+
+        <div class="e2e-tabs-tab-action__stack">
+            <!-- Selected tab has an action and a label mask. The last tab has no action and no mask. -->
+            <kbq-tab-group class="e2e-tabs-tab-action__truncated" data-testid="e2eTabsTabActionHorizontal">
+                <kbq-tab label="Zero-Day Exploit">
+                    <ng-template kbqTabAction>
+                        <ng-container [ngTemplateOutlet]="tabAction" />
+                    </ng-template>
+                </kbq-tab>
+                <kbq-tab label="Complex Attack">
+                    <ng-template kbqTabAction>
+                        <ng-container [ngTemplateOutlet]="tabAction" />
+                    </ng-template>
+                </kbq-tab>
+                <kbq-tab label="Plain tab" />
+            </kbq-tab-group>
+
+            <kbq-tab-group underlined class="e2e-tabs-tab-action__truncated" data-testid="e2eTabsTabActionUnderlined">
+                <kbq-tab label="Zero-Day Exploit">
+                    <ng-template kbqTabAction>
+                        <ng-container [ngTemplateOutlet]="tabAction" />
+                    </ng-template>
+                </kbq-tab>
+                <kbq-tab label="Complex Attack">
+                    <ng-template kbqTabAction>
+                        <ng-container [ngTemplateOutlet]="tabAction" />
+                    </ng-template>
+                </kbq-tab>
+            </kbq-tab-group>
+
+            <nav
+                kbqTabNavBar
+                class="e2e-tabs-tab-action__truncated"
+                data-testid="e2eTabsTabActionNavBar"
+                [tabNavPanel]="tabNavPanel"
+            >
+                <div kbqTabLink [active]="true">
+                    <a>Zero-Day Exploit</a>
+                    <ng-template kbqTabAction>
+                        <ng-container [ngTemplateOutlet]="tabAction" />
+                    </ng-template>
+                </div>
+                <div kbqTabLink>
+                    <a>Complex Attack</a>
+                    <ng-template kbqTabAction>
+                        <ng-container [ngTemplateOutlet]="tabAction" />
+                    </ng-template>
+                </div>
+                <div kbqTabLink>
+                    <a>Plain tab</a>
+                </div>
+            </nav>
+            <div #tabNavPanel="kbqTabNavPanel" kbqTabNavPanel class="e2e-tabs-tab-action__panel"></div>
+        </div>
+
+        <kbq-tab-group vertical class="e2e-tabs-tab-action__vertical" data-testid="e2eTabsTabActionVertical">
+            <kbq-tab label="Zero-Day Exploit">
+                <ng-template kbqTabAction>
+                    <ng-container [ngTemplateOutlet]="tabAction" />
+                </ng-template>
+            </kbq-tab>
+            <kbq-tab label="Complex Attack">
+                <ng-template kbqTabAction>
+                    <ng-container [ngTemplateOutlet]="tabAction" />
+                </ng-template>
+            </kbq-tab>
+            <kbq-tab label="HIPS alert">
+                <ng-template kbqTabAction>
+                    <ng-container [ngTemplateOutlet]="tabAction" />
+                </ng-template>
+            </kbq-tab>
+        </kbq-tab-group>
+    `,
+    styles: `
+        :host {
+            display: inline-flex;
+            gap: var(--kbq-size-l);
+            align-items: flex-start;
+            padding: var(--kbq-size-m);
+        }
+
+        .e2e-tabs-tab-action__stack {
+            display: flex;
+            flex-direction: column;
+            gap: var(--kbq-size-l);
+        }
+
+        .e2e-tabs-tab-action__truncated .kbq-tab-label,
+        .e2e-tabs-tab-action__truncated .kbq-tab-link {
+            max-width: 7.5rem;
+        }
+
+        .e2e-tabs-tab-action__vertical {
+            width: 160px;
+        }
+
+        /* Bodies are out of shot: this scenario is the strip, the action overlay, and the label mask. */
+        .kbq-tab-body__wrapper,
+        .e2e-tabs-tab-action__panel {
+            display: none;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None,
+    host: {
+        'data-testid': 'e2eTabsTabAction'
+    }
+})
+export class E2eTabsTabAction {}

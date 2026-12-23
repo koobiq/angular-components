@@ -1,4 +1,8 @@
-import { LEFT_ARROW } from '@angular/cdk/keycodes';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FocusMonitor } from '@angular/cdk/a11y';
+import { ENTER, LEFT_ARROW, SPACE, TAB } from '@angular/cdk/keycodes';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { AsyncPipe } from '@angular/common';
 import {
@@ -17,7 +21,9 @@ import {
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Observable, Subject } from 'rxjs';
+import { KbqBadgeModule } from '@koobiq/components/badge';
 import {
+    createKeyboardEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     KBQ_PARENT_ANIMATION_COMPONENT,
@@ -25,6 +31,7 @@ import {
     KbqStateSavingService,
     type KbqStateStore
 } from '@koobiq/components/core';
+import { KbqIconButton } from '@koobiq/components/icon';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTab } from './tab.component';
 import { KBQ_TABS_CONFIG, KbqTabGroup, type KbqTabHeaderPosition, type KbqTabSelectBy } from './tab-group.component';
@@ -354,7 +361,7 @@ describe('KbqTabGroup', () => {
         it('should mark a disabled tab with aria-disabled rather than a bare disabled attribute', () => {
             fixture.detectChanges();
 
-            const labels = headerList.queryAll(By.css('.kbq-tab-label'));
+            const labels = headerList.queryAll(By.css('[role="tab"]'));
 
             // `disabled` is an HTML attribute of form controls only, and no assistive technology reads
             // it off a div.
@@ -368,7 +375,7 @@ describe('KbqTabGroup', () => {
 
             disabledFirst.detectChanges();
 
-            const labels: HTMLElement[] = Array.from(disabledFirst.nativeElement.querySelectorAll('.kbq-tab-label'));
+            const labels: HTMLElement[] = Array.from(disabledFirst.nativeElement.querySelectorAll('[role="tab"]'));
 
             expect(labels.map((label) => label.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
         });
@@ -404,7 +411,7 @@ describe('KbqTabGroup', () => {
 
             selectedSecond.detectChanges();
 
-            const labels: HTMLElement[] = Array.from(selectedSecond.nativeElement.querySelectorAll('.kbq-tab-label'));
+            const labels: HTMLElement[] = Array.from(selectedSecond.nativeElement.querySelectorAll('[role="tab"]'));
 
             expect(selectedSecond.componentInstance.selectedIndex).toBe(1);
             expect(labels.map((label) => label.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
@@ -776,15 +783,21 @@ describe('KbqTabGroup ARIA', () => {
     };
 
     const labelsOf = (fixture: ComponentFixture<unknown>): HTMLElement[] =>
-        Array.from(fixture.nativeElement.querySelectorAll('.kbq-tab-label'));
+        Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
 
     const bodiesOf = (fixture: ComponentFixture<unknown>): HTMLElement[] =>
         Array.from(fixture.nativeElement.querySelectorAll('kbq-tab-body'));
 
     it('should render the label strip as a tablist', () => {
         const fixture = createFixture();
+        const tablist = fixture.nativeElement.querySelector('[role="tablist"]');
 
-        expect(fixture.nativeElement.querySelector('.kbq-tab-list__content').getAttribute('role')).toBe('tablist');
+        expect(tablist).toBeTruthy();
+        expect(tablist.getAttribute('aria-owns')).toBe(
+            labelsOf(fixture)
+                .map((tab) => tab.id)
+                .join(' ')
+        );
     });
 
     it('should render every label as a tab', () => {
@@ -977,6 +990,30 @@ describe('KbqTabGroup overflow tooltip', () => {
 
         expect(group.tabs.first.isOverflown).toBe(false);
     });
+
+    it('should show the overflow tooltip when the tab is keyboard-focused', async () => {
+        vi.useFakeTimers();
+
+        const fixture = TestBed.createComponent(VerticalTabsTestApp);
+
+        fixture.detectChanges();
+
+        const label = fixture.debugElement.query(By.css('.kbq-tab-label'));
+        const tooltip = label.injector.get(KbqTooltipTrigger);
+        const tab = label.nativeElement.querySelector('[role="tab"]') as HTMLElement;
+
+        overflow(label.nativeElement, true);
+        resize(fixture);
+
+        expect(tooltip.disabled).toBe(false);
+
+        TestBed.inject(FocusMonitor).focusVia(tab, 'keyboard');
+        fixture.detectChanges();
+        await vi.runOnlyPendingTimersAsync();
+        fixture.detectChanges();
+
+        expect(tooltip.isOpen).toBe(true);
+    });
 });
 
 describe('KbqTabGroup focus management', () => {
@@ -987,7 +1024,7 @@ describe('KbqTabGroup focus management', () => {
     });
 
     const labelsOf = (fixture: ComponentFixture<unknown>): HTMLElement[] =>
-        Array.from(fixture.nativeElement.querySelectorAll('.kbq-tab-label'));
+        Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
 
     it('should move focus to the neighbouring tab when the focused one is removed', () => {
         const fixture = TestBed.createComponent(ClosableTabsTestApp);
@@ -1839,7 +1876,7 @@ describe('KbqTab isActive', () => {
             <kbq-tab label="Reports">Reports</kbq-tab>
             <kbq-tab #archive label="Archive">
                 <ng-template kbqTabAction>
-                    <button type="button" class="tab-action">More</button>
+                    <button type="button" class="tab-action" tabindex="-1">More</button>
                 </ng-template>
                 Archive
             </kbq-tab>
@@ -1857,7 +1894,44 @@ class TabsWithAction {
     readonly archive = viewChild<KbqTab>('archive');
 }
 
+@Component({
+    imports: [KbqTabsModule],
+    template: `
+        <kbq-tab-group>
+            <kbq-tab label="Reports">
+                <ng-template kbqTabAction>
+                    <button type="button" class="selected-tab-action" tabindex="-1">More</button>
+                </ng-template>
+                Reports
+            </kbq-tab>
+            <kbq-tab label="Archive">Archive</kbq-tab>
+        </kbq-tab-group>
+    `
+})
+class TabsWithSelectedAction {}
+
+@Component({
+    imports: [KbqTabsModule, KbqIconButton],
+    template: `
+        <kbq-tab-group>
+            <kbq-tab label="Reports">
+                <ng-template kbqTabAction>
+                    <button kbq-icon-button="kbq-ellipsis-vertical_16" type="button" aria-label="More"></button>
+                </ng-template>
+                Reports
+            </kbq-tab>
+        </kbq-tab-group>
+    `
+})
+class TabsWithIconButtonAction {}
+
 describe('KbqTab action', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            imports: [KbqTabsModule, TabsWithAction, TabsWithSelectedAction, TabsWithIconButtonAction]
+        });
+    });
+
     it('should project the action into the label and skip an icon-only tab', () => {
         const fixture = TestBed.createComponent(TabsWithAction);
 
@@ -1888,23 +1962,242 @@ describe('KbqTab action', () => {
         fixture.detectChanges();
         const actionButton = fixture.nativeElement.querySelector('.tab-action') as HTMLButtonElement;
 
-        // Simulate Enter key
-        const enterEvent = new KeyboardEvent('keydown', { key: 'Enter' });
+        const enterEvent = dispatchKeyboardEvent(actionButton, 'keydown', ENTER);
 
-        actionButton.dispatchEvent(enterEvent);
         fixture.detectChanges();
 
         expect(group.selectedIndex).toBe(0);
         expect(enterEvent.defaultPrevented).toBe(false);
 
-        // Simulate Space key
-        const spaceEvent = new KeyboardEvent('keydown', { key: ' ' });
+        const spaceEvent = dispatchKeyboardEvent(actionButton, 'keydown', SPACE);
 
-        actionButton.dispatchEvent(spaceEvent);
         fixture.detectChanges();
 
         expect(group.selectedIndex).toBe(0);
         expect(spaceEvent.defaultPrevented).toBe(false);
+    });
+
+    it('should focus the action when Tab is pressed on the focused tab', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
+        const actionButton = fixture.nativeElement.querySelector('.tab-action') as HTMLButtonElement;
+
+        tabs[1].focus();
+        fixture.detectChanges();
+
+        const event = dispatchKeyboardEvent(tabs[1], 'keydown', TAB);
+
+        fixture.detectChanges();
+
+        expect(document.activeElement).toBe(actionButton);
+        expect(event.defaultPrevented).toBe(true);
+        expect(tabs[1].classList.contains('cdk-keyboard-focused')).toBe(false);
+    });
+
+    it("should not reach the selected tab's action by Tab when that tab is not focused", () => {
+        const fixture = TestBed.createComponent(TabsWithSelectedAction);
+
+        fixture.detectChanges();
+
+        const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
+        const selectedAction = fixture.nativeElement.querySelector('.selected-tab-action') as HTMLButtonElement;
+
+        tabs[1].focus();
+        fixture.detectChanges();
+
+        const event = dispatchKeyboardEvent(tabs[1], 'keydown', TAB);
+
+        fixture.detectChanges();
+
+        expect(document.activeElement).not.toBe(selectedAction);
+        expect(event.defaultPrevented).toBe(false);
+        expect(selectedAction.tabIndex).toBe(-1);
+    });
+
+    it('should keep a default icon-button action out of the tab order after later change detection', () => {
+        const fixture = TestBed.createComponent(TabsWithIconButtonAction);
+
+        fixture.detectChanges();
+
+        const action = fixture.nativeElement.querySelector('.kbq-icon-button') as HTMLButtonElement;
+
+        expect(action.tabIndex).toBe(-1);
+
+        fixture.detectChanges();
+
+        expect(action.tabIndex).toBe(-1);
+    });
+
+    it('should return focus to the tab when Shift+Tab is pressed on the action', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
+        const actionButton = fixture.nativeElement.querySelector('.tab-action') as HTMLButtonElement;
+
+        tabs[1].focus();
+        fixture.detectChanges();
+        dispatchKeyboardEvent(tabs[1], 'keydown', TAB);
+        fixture.detectChanges();
+
+        expect(document.activeElement).toBe(actionButton);
+
+        const event = createKeyboardEvent('keydown', TAB);
+
+        Object.defineProperty(event, 'shiftKey', { get: () => true });
+        actionButton.dispatchEvent(event);
+        fixture.detectChanges();
+
+        expect(document.activeElement).toBe(tabs[1]);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('should expose the action to AT when its tab is focused', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
+        const actionHost = fixture.nativeElement
+            .querySelectorAll('.kbq-tab-label')[1]
+            .querySelector('.kbq-tab-label__action') as HTMLElement;
+
+        expect(actionHost.getAttribute('aria-hidden')).toBe('true');
+
+        tabs[1].focus();
+        fixture.detectChanges();
+
+        expect(actionHost.getAttribute('aria-hidden')).toBeNull();
+    });
+
+    it('should have no axe violations with a tab action', async () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        await expect(fixture.nativeElement).toHaveNoViolations();
+    });
+
+    it('should have no axe violations when the tab with an action is focused', async () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
+
+        tabs[1].focus();
+        fixture.detectChanges();
+
+        await expect(fixture.nativeElement).toHaveNoViolations();
+    });
+
+    it('should have no axe violations when the tab action is focused', async () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
+
+        tabs[1].focus();
+        fixture.detectChanges();
+        dispatchKeyboardEvent(tabs[1], 'keydown', TAB);
+        fixture.detectChanges();
+
+        await expect(fixture.nativeElement).toHaveNoViolations();
+    });
+
+    it('should not widen the tab when the action becomes visible', () => {
+        const fixture = TestBed.createComponent(TabsWithAction);
+
+        fixture.detectChanges();
+
+        const label = fixture.nativeElement.querySelectorAll('.kbq-tab-label')[1] as HTMLElement;
+        const widthAtRest = label.offsetWidth;
+
+        label.classList.add('kbq-selected');
+        fixture.detectChanges();
+
+        expect(label.offsetWidth).toBe(widthAtRest);
+    });
+
+    it('should hide a vertical tab badge while the action is visible', () => {
+        const tabsCommonStyles = readFileSync(
+            join(dirname(fileURLToPath(import.meta.url)), '_tabs-common.scss'),
+            'utf8'
+        );
+
+        expect(tabsCommonStyles).toContain(
+            '&.kbq-tab-label_vertical:is(.kbq-selected, :hover, :focus-within) kbq-badge'
+        );
+        expect(tabsCommonStyles).toContain('visibility: hidden');
+
+        @Component({
+            imports: [KbqTabsModule, KbqIconButton, KbqBadgeModule],
+            template: `
+                <kbq-tab-group vertical>
+                    <kbq-tab>
+                        <ng-template kbqTabLabel>
+                            Reports
+                            <kbq-badge class="tab-badge">3</kbq-badge>
+                        </ng-template>
+                        <ng-template kbqTabAction>
+                            <button type="button" class="tab-action">More</button>
+                        </ng-template>
+                        Reports
+                    </kbq-tab>
+                    <kbq-tab label="Archive">Archive</kbq-tab>
+                </kbq-tab-group>
+            `
+        })
+        class VerticalTabWithBadge {}
+
+        TestBed.configureTestingModule({ imports: [VerticalTabWithBadge] });
+        const fixture = TestBed.createComponent(VerticalTabWithBadge);
+        const group = fixture.debugElement.query(By.directive(KbqTabGroup)).componentInstance as KbqTabGroup;
+
+        fixture.detectChanges();
+
+        const label = fixture.nativeElement.querySelector('.kbq-tab-label_vertical') as HTMLElement;
+
+        group.selectedIndex = 1;
+        fixture.detectChanges();
+        expect(label.classList.contains('kbq-selected')).toBe(false);
+
+        group.selectedIndex = 0;
+        fixture.detectChanges();
+
+        expect(label.classList.contains('kbq-selected')).toBe(true);
+        expect(label.querySelector('.kbq-tab-label__action .tab-action')).toBeTruthy();
+    });
+
+    it('should keep the action visible while its menu is open', () => {
+        @Component({
+            imports: [KbqTabsModule],
+            template: `
+                <kbq-tab-group>
+                    <kbq-tab label="Reports">
+                        <ng-template kbqTabAction>
+                            <button type="button" aria-expanded="true">More</button>
+                        </ng-template>
+                        Reports
+                    </kbq-tab>
+                </kbq-tab-group>
+            `
+        })
+        class TabWithOpenMenu {}
+
+        TestBed.configureTestingModule({ imports: [TabWithOpenMenu] });
+        const fixture = TestBed.createComponent(TabWithOpenMenu);
+
+        fixture.detectChanges();
+
+        const actionHost = fixture.nativeElement.querySelector('.kbq-tab-label__action') as HTMLElement;
+
+        expect(getComputedStyle(actionHost).display).not.toBe('none');
     });
 
     it('should not render the action button when the tab is disabled', () => {

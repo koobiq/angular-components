@@ -131,6 +131,7 @@ export class KbqTab implements OnInit, OnChanges, OnDestroy {
     set disabled(value: boolean) {
         if (value !== this.disabled) {
             this._disabled = value;
+            this.stateChanges.next();
         }
     }
 

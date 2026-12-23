@@ -8,14 +8,11 @@
 >
     @for (tab of tabs; track tab) {
         <div
-            cdkMonitorElementFocus
+            #labelTooltip="kbqTooltip"
             kbqTabLabelWrapper
             class="kbq-tab-label"
-            role="tab"
+            role="none"
             kbqTrigger="hover, focus"
-            [attr.aria-controls]="getTabContentId($index)"
-            [attr.aria-selected]="selectedIndex === $index"
-            [attr.tabindex]="getTabIndex(tab, tabHeader, $index)"
             [class.kbq-selected]="selectedIndex === $index"
             [class.kbq-tab-label_empty]="tab.empty()"
             [class.kbq-tab-label_horizontal]="!vertical()"
@@ -23,14 +20,27 @@
             [class.kbq-tab-label_vertical]="vertical()"
             [class.kbq-tab-label_icon-only]="tab.iconOnlyLabel"
             [disabled]="tab.disabled"
-            [id]="getTabLabelId($index)"
             [kbqPlacement]="tab.tooltipPlacement()"
             [kbqTooltip]="tab.tooltipTitle"
             [kbqTooltipDisabled]="!tab.empty() && !tab.isOverflown"
             [tab]="tab"
             (click)="handleClick(tab, tabHeader, $index)"
+            (keydown)="handleLabelKeydown($event)"
+            (focusin)="handleLabelFocusIn($event, labelTooltip)"
+            (focusout)="handleLabelFocusOut($event, labelTooltip)"
         >
-            <div #labelContent class="kbq-tab-label__content" [class.kbq-tab-label__template]="tab.templateLabel">
+            <div
+                #labelContent
+                cdkMonitorElementFocus
+                class="kbq-tab-label__content"
+                role="tab"
+                [attr.aria-controls]="getTabContentId($index)"
+                [attr.aria-disabled]="tab.disabled"
+                [attr.aria-selected]="selectedIndex === $index"
+                [attr.tabindex]="getTabIndex(tab, tabHeader, $index)"
+                [class.kbq-tab-label__template]="tab.templateLabel"
+                [id]="getTabLabelId($index)"
+            >
                 <!-- If there is a label template, use it. -->
                 @if (tab.templateLabel) {
                     <ng-template [cdkPortalOutlet]="tab.templateLabel" />
@@ -42,11 +52,14 @@
             </div>
             @if (!tab.disabled && tab.action; as action) {
                 <div
+                    #actionHost
                     class="kbq-tab-label__action"
+                    [attr.aria-hidden]="actionAriaHidden($index) ? 'true' : null"
                     (click)="$event.stopPropagation()"
-                    (keydown)="$event.stopPropagation()"
+                    (keydown)="handleActionKeydown($event)"
+                    (focusin)="handleActionFocusIn($event)"
                 >
-                    <ng-template [cdkPortalOutlet]="action" />
+                    <ng-template [cdkPortalOutlet]="action" (attached)="lockActionTabIndex(actionHost)" />
                 </div>
             }
         </div>

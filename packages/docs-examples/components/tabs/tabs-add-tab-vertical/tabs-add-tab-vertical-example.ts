@@ -26,22 +26,20 @@ import { TRANSLATIONS } from './l10n';
         <div class="example-tab-nav-bar__wrapper">
             <nav kbqTabNavBar vertical class="example-tab-nav-bar" [tabNavPanel]="tabNavPanel">
                 @for (tab of tabs; track tab) {
-                    <a kbqTabLink class="example-tab-link" [active]="activeTab === tab" (click)="activeTab = tab">
-                        {{ tab }}
-                        @if (activeTab === tab) {
-                            <div class="example-tab-close">
-                                <button
-                                    type="button"
-                                    color="contrast-fade"
-                                    kbq-icon-button="kbq-xmark-s_16"
-                                    kbqTooltip="Remove tab"
-                                    aria-label="Remove tab"
-                                    (click)="removeTab(tab, $event)"
-                                    (keydown)="$event.stopPropagation()"
-                                ></button>
-                            </div>
-                        }
-                    </a>
+                    <div kbqTabLink class="example-tab-link" [active]="activeTab === tab" (click)="activeTab = tab">
+                        <a>{{ tab }}</a>
+                        <ng-template kbqTabAction>
+                            <button
+                                type="button"
+                                color="contrast-fade"
+                                kbq-icon-button="kbq-xmark_16"
+                                kbqTooltip="Remove tab"
+                                aria-label="Remove tab"
+                                size="compact"
+                                (click)="removeTab(tab, $event)"
+                            ></button>
+                        </ng-template>
+                    </div>
                 }
             </nav>
             <button

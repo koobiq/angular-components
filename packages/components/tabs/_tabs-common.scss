@@ -3,6 +3,60 @@
 @use '../core/styles/common/tokens';
 @use '../core/styles/common/vendor-prefixes';
 
+@mixin tab-label-action-overlay {
+    // Figma mask: 20px fade, then a 20px button zone. The label itself is masked, so the tab fill stays unchanged.
+    $fade: var(--kbq-size-xl);
+    $button: var(--kbq-size-xl);
+    $mask: linear-gradient(to right, #000 calc(100% - #{$fade} - #{$button}), transparent calc(100% - #{$button}));
+
+    .kbq-tab-label__action {
+        position: absolute;
+        top: 0;
+        right: var(--kbq-size-xxs);
+        bottom: 0;
+
+        display: none;
+        align-items: center;
+        align-self: center;
+        justify-content: flex-end;
+
+        pointer-events: none;
+    }
+
+    .kbq-tab-label__action > * {
+        pointer-events: auto;
+    }
+
+    &:is(.kbq-selected, :hover, :focus-within) .kbq-tab-label__action,
+    .kbq-tab-label__action:has([aria-expanded='true']) {
+        display: flex;
+    }
+
+    &:not(.kbq-tab-label_vertical):has(.kbq-tab-label__action):is(.kbq-selected, :hover, :focus-within),
+    &:not(.kbq-tab-label_vertical):has(.kbq-tab-label__action [aria-expanded='true']) {
+        & > .kbq-tab-label__content,
+        & > a {
+            display: flex;
+            align-items: center;
+            align-self: stretch;
+            justify-content: flex-start;
+
+            overflow: hidden;
+
+            text-overflow: clip;
+
+            mask-image: $mask;
+            mask-repeat: no-repeat;
+            mask-size: 100% 100%;
+        }
+    }
+
+    &.kbq-tab-label_vertical:is(.kbq-selected, :hover, :focus-within) kbq-badge,
+    &.kbq-tab-label_vertical:has(.kbq-tab-label__action [aria-expanded='true']) kbq-badge {
+        visibility: hidden;
+    }
+}
+
 @mixin tab-label {
     @include squircle.kbq-squircle(var(--kbq-tabs-size-tab-item-border-radius));
 
@@ -36,7 +90,9 @@
         cursor: default;
     }
 
-    &.cdk-keyboard-focused {
+    &.cdk-keyboard-focused,
+    &:has(.kbq-tab-label__content.cdk-keyboard-focused),
+    &:has(> a.cdk-keyboard-focused) {
         z-index: 1;
     }
 
@@ -48,7 +104,18 @@
         display: flex;
         gap: var(--kbq-tabs-size-tab-item-content-gap-horizontal);
         align-items: center;
+
+        min-width: 0;
         overflow: hidden;
+
+        outline: none;
+    }
+
+    & .kbq-tab-label__content:not(.kbq-tab-label__template) {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     &.kbq-tab-label_underlined:not(.kbq-tab-label_vertical)::before {

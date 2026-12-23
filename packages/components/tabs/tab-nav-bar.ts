@@ -1,33 +1,29 @@
-import { FocusMonitor } from '@angular/cdk/a11y';
-import { ENTER, SPACE } from '@angular/cdk/keycodes';
 import { CdkObserveContent } from '@angular/cdk/observers';
 import { Platform } from '@angular/cdk/platform';
 import {
     type AfterContentInit,
-    type AfterViewInit,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
     contentChildren,
     Directive,
-    ElementRef,
+    type ElementRef,
     forwardRef,
     inject,
     input,
-    type OnChanges,
-    type OnDestroy,
     type QueryList,
-    Renderer2,
-    type SimpleChanges,
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
-import { isUndefined, kbqOptionalNumberAttribute, kbqQueryListFrom } from '@koobiq/components/core';
+import { isUndefined, kbqQueryListFrom } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqPaginatedTabHeader } from './paginated-tab-header';
+import { KBQ_TAB_ACTION } from './tab-action.directive';
+import { KbqTabLink } from './tab-link';
+import { KBQ_TAB_NAV_BAR } from './tab-nav-bar.token';
 
 // Increasing integer for generating unique ids for tab nav components.
 let nextUniqueId = 0;
@@ -49,9 +45,9 @@ const TAB_PADDING = 12;
     styleUrls: [
         './tab-nav-bar.scss',
         './tabs-tokens.scss',
-        // KbqTabLink is a directive and can't have self styles, so we need to include its styles here.
         './tab-link.scss'
     ],
+    providers: [{ provide: KBQ_TAB_NAV_BAR, useExisting: KbqTabNavBar }],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
@@ -93,6 +89,7 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
         forwardRef(() => KbqTabLink),
         { descendants: true }
     );
+    private readonly linkTabActionsQuery = contentChildren(KBQ_TAB_ACTION, { descendants: true });
 
     private readonly itemsList = kbqQueryListFrom(this.itemsQuery);
 
@@ -129,7 +126,32 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
     }
 
     get role(): string | null {
-        return this.tabNavPanel() ? 'tablist' : this.elementRef.nativeElement.getAttribute('role');
+        if (!this.tabNavPanel()) {
+            return this.elementRef.nativeElement.getAttribute('role');
+        }
+
+        if (this.hasTabActionSlots()) {
+            return null;
+        }
+
+        return 'tablist';
+    }
+
+    /** Tab ids for a visually hidden tablist when action buttons cannot sit inside it. */
+    protected get tablistOwnedTabIds(): string | null {
+        if (!this.tabNavPanel() || !this.hasTabActionSlots()) {
+            return null;
+        }
+
+        const ids = this.items
+            .map((item) => item.elementRef.nativeElement.querySelector('[role="tab"]')?.id)
+            .filter((id): id is string => !!id);
+
+        return ids.length ? ids.join(' ') : null;
+    }
+
+    protected get detachedTablist(): boolean {
+        return !!this.tablistOwnedTabIds;
     }
 
     /**
@@ -185,6 +207,15 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
         }
     }
 
+    /** @docs-private */
+    hasDetachedTablist(): boolean {
+        return this.detachedTablist;
+    }
+
+    private hasTabActionSlots(): boolean {
+        return this.linkTabActionsQuery().length > 0;
+    }
+
     protected itemSelected() {}
 
     /** Notifies the component that the active link has been changed. */
@@ -204,7 +235,10 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
                 const tabNavPanel = this.tabNavPanel();
 
                 if (tabNavPanel) {
-                    tabNavPanel.activeTabId = item.id;
+                    const tabId =
+                        item.elementRef.nativeElement.querySelector<HTMLElement>('[role="tab"]')?.id ?? item.id;
+
+                    tabNavPanel.activeTabId = tabId;
                 }
 
                 return;
@@ -216,222 +250,7 @@ export class KbqTabNavBar extends KbqPaginatedTabHeader implements AfterContentI
     }
 }
 
-/**
- * Link inside of a KbqTabNavBar.
- */
-@Directive({
-    selector: '[kbqTabLink], [kbq-tab-link]',
-    host: {
-        class: 'kbq-tab-link',
-        '[class.kbq-selected]': 'active',
-        '[class.kbq-tab-label_vertical]': 'vertical',
-        '[class.kbq-tab-label_horizontal]': '!vertical',
-        '[class.kbq-tab-label_underlined]': 'underlined',
-        '[class.kbq-disabled]': 'disabled',
-
-        '[attr.id]': 'id',
-        '[attr.tabindex]': 'tabIndex',
-        // No `[attr.disabled]`: the directive sits on an `<a>`, where `disabled` is not a valid
-        // attribute and no assistive technology reads it. Styling goes through `.kbq-disabled`.
-        '[attr.aria-disabled]': 'disabled',
-        '[attr.aria-selected]': 'ariaSelected',
-        '[attr.role]': 'role',
-        '[attr.aria-controls]': 'ariaControls',
-        '[attr.aria-current]': 'ariaCurrent',
-
-        '(focus)': 'handleFocus()',
-        '(keydown)': 'handleKeydown($event)'
-    },
-    exportAs: 'kbqTabLink'
-})
-export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit {
-    readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
-    private readonly focusMonitor = inject(FocusMonitor);
-    private readonly renderer = inject(Renderer2);
-    private readonly tabNavBar = inject(KbqTabNavBar);
-
-    /** @docs-private */
-    readonly idInput = input<string | undefined>(undefined, { alias: 'id' });
-
-    /** @docs-private */
-    readonly activeInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
-        alias: 'active',
-        transform: booleanAttribute
-    });
-
-    /** @docs-private */
-    readonly disabledInput = input<boolean | undefined, boolean | string | null | undefined>(undefined, {
-        alias: 'disabled',
-        transform: booleanAttribute
-    });
-
-    /** @docs-private */
-    readonly tabIndexInput = input<number | undefined, number | string | null | undefined>(undefined, {
-        alias: 'tabIndex',
-        transform: kbqOptionalNumberAttribute
-    });
-
-    private readonly uniqueId = `kbq-tab-link-${nextUniqueId++}`;
-
-    /** Whether the tab link is active or not. */
-    private _active: boolean = false;
-    private _tabIndex: number = 0;
-
-    /** Unique id for the link. */
-    id = this.uniqueId;
-
-    /** Whether the tab link is disabled. */
-    disabled: boolean = false;
-
-    /** Whether the link is active. */
-    get active(): boolean {
-        return this._active;
-    }
-
-    set active(value: boolean) {
-        if (value !== this._active) {
-            this._active = value;
-            this.tabNavBar.updateActiveLink();
-        }
-    }
-
-    get vertical(): boolean {
-        return this.tabNavBar.vertical;
-    }
-
-    get underlined(): boolean {
-        return this.tabNavBar.underlined();
-    }
-
-    /** Link tab index. */
-    get tabIndex(): number {
-        if (this.tabNavBar.tabNavPanel()) {
-            return this.active && !this.disabled ? this._tabIndex : -1;
-        } else {
-            return this.disabled ? -1 : this._tabIndex;
-        }
-    }
-
-    set tabIndex(value: number) {
-        this._tabIndex = value;
-    }
-
-    /** Link aria-selected attribute value. */
-    protected get ariaSelected(): string | null {
-        if (this.tabNavBar.tabNavPanel()) {
-            return this.active ? 'true' : 'false';
-        } else {
-            return this.elementRef.nativeElement.getAttribute('aria-selected');
-        }
-    }
-
-    /** Link role attribute value. */
-    protected get role(): string | null {
-        return this.tabNavBar.tabNavPanel() ? 'tab' : this.elementRef.nativeElement.getAttribute('role');
-    }
-
-    /** Link aria-controls attribute value. */
-    protected get ariaControls(): string | null {
-        const tabNavPanel = this.tabNavBar.tabNavPanel();
-
-        return tabNavPanel ? tabNavPanel?.id() : this.elementRef.nativeElement.getAttribute('aria-controls');
-    }
-
-    /** Link aria-current attribute value. */
-    protected get ariaCurrent(): string | null {
-        return this.active && !this.tabNavBar.tabNavPanel() ? 'page' : null;
-    }
-
-    ngOnChanges(changes: SimpleChanges): void {
-        // A bound input is handed to its member, except that `undefined` resets a member
-        // typed without it to its default; unbound, it leaves what code wrote.
-        if (changes['idInput']) {
-            this.id = this.idInput() ?? this.uniqueId;
-        }
-
-        if (changes['disabledInput']) {
-            const disabled = this.disabledInput();
-
-            if (disabled !== undefined) this.disabled = disabled;
-        }
-
-        if (changes['tabIndexInput']) this.tabIndex = this.tabIndexInput() ?? 0;
-
-        // Last: the nav bar reads the id of the link that becomes active.
-        if (changes['activeInput']) {
-            const active = this.activeInput();
-
-            if (active !== undefined) this.active = active;
-        }
-    }
-
-    ngAfterViewInit(): void {
-        void this.focusMonitor.monitor(this.elementRef.nativeElement);
-
-        this.addClassModifierForIcons(Array.from(this.elementRef.nativeElement.querySelectorAll('.kbq-icon')));
-    }
-
-    ngOnDestroy() {
-        this.focusMonitor.stopMonitoring(this.elementRef.nativeElement);
-    }
-
-    private addClassModifierForIcons(icons: HTMLElement[]) {
-        const twoIcons = 2;
-        const [firstIconElement, secondIconElement] = icons;
-
-        if (firstIconElement && icons.length === 1) {
-            const COMMENT_NODE = 8;
-
-            if (firstIconElement.nextSibling && firstIconElement.nextSibling.nodeType !== COMMENT_NODE) {
-                this.renderer.addClass(firstIconElement, 'kbq-icon_left');
-            }
-
-            if (firstIconElement.previousSibling && firstIconElement.previousSibling.nodeType !== COMMENT_NODE) {
-                this.renderer.addClass(firstIconElement, 'kbq-icon_right');
-            }
-        } else if (icons.length === twoIcons) {
-            this.renderer.addClass(firstIconElement, 'kbq-icon_left');
-            this.renderer.addClass(secondIconElement, 'kbq-icon_right');
-        }
-    }
-
-    /**
-     * Focuses the tab link.
-     *
-     * `preventScroll: true`: `FocusKeyManager.setActiveItem` calls this itself, right after (and
-     * unconditionally on) the `change` emission that runs `KbqPaginatedTabHeader.setTabFocus` — so
-     * without the guard here too, that call's own `preventScroll: true` is immediately undone by
-     * this one, and an overflowing nav bar double-jumps (native scroll-into-view, then the
-     * paginator-aware `scrollCorrection`) on every arrow-key press.
-     */
-    focus(): void {
-        this.elementRef.nativeElement.focus({ preventScroll: true });
-    }
-
-    /** Handles the focus event. */
-    protected handleFocus() {
-        // Since we allow navigation through tabbing in the nav bar, we have to update the focused index whenever the
-        // link receives focus.
-        this.tabNavBar.focusIndex = this.tabNavBar.items.toArray().indexOf(this);
-    }
-
-    /** Handles the keydown event. */
-    protected handleKeydown(event: KeyboardEvent) {
-        if (event.keyCode === SPACE || event.keyCode === ENTER) {
-            if (this.disabled) {
-                event.preventDefault();
-            } else if (this.tabNavBar.tabNavPanel()) {
-                // Only prevent the default action on space since it can scroll the page.
-                // Don't prevent enter since it can break link navigation.
-                if (event.keyCode === SPACE) {
-                    event.preventDefault();
-                }
-
-                this.elementRef.nativeElement.click();
-            }
-        }
-    }
-}
+export { KbqTabLink } from './tab-link';
 
 /**
  * Tab panel component associated with KbqTabNav.
