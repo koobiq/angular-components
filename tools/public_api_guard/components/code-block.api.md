@@ -6,6 +6,7 @@
 
 import { AfterViewInit } from '@angular/core';
 import * as _angular_core from '@angular/core';
+import { FocusOrigin } from '@angular/cdk/a11y';
 import { HLJSApi } from 'highlight.js';
 import * as i1 from '@koobiq/components/core';
 import { InjectionToken } from '@angular/core';
@@ -87,7 +88,9 @@ export class KbqCodeBlock implements AfterViewInit {
     protected onCodeBlur(): void;
     protected onCodeClick(event: MouseEvent): void;
     protected onCodeMousedown(event: MouseEvent): void;
+    protected onLineFocus(origin: FocusOrigin): void;
     protected onLineKeydown(event: KeyboardEvent): void;
+    protected onScrollFocus(event: FocusEvent): void;
     protected onSelectedTabChange(index: number): void;
     protected onViewAllEnterKeydown(event: Event): void;
     protected openLink(): void;

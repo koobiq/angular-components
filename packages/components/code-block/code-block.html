@@ -104,8 +104,8 @@
     kbqTabNavPanel
     class="kbq-code-block__main"
     tabindex="0"
-    [attr.aria-description]="navigationHint()"
     [style.max-height.px]="calculatedMaxHeight()"
+    (focus)="onScrollFocus($event)"
     (keydown)="onLineKeydown($event)"
     (focusout)="onCodeBlur()"
     (pointercancel)="leaveCode()"
@@ -138,8 +138,12 @@
             #codeBlockCode
             kbqCodeBlockHighlight
             class="kbq-code-block__code"
+            cdkMonitorElementFocus
+            [attr.tabindex]="file.content && (canSelectLines() || lineLink()) ? 0 : null"
+            [attr.aria-description]="navigationHint()"
             [file]="file"
             [selection]="selection()"
+            (cdkFocusChange)="onLineFocus($event)"
             (click)="onCodeClick($event)"
             (mousedown)="onCodeMousedown($event)"
         ></code></pre>

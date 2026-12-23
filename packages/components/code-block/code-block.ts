@@ -1,4 +1,4 @@
-import { A11yModule, FocusMonitor, LiveAnnouncer } from '@angular/cdk/a11y';
+import { A11yModule, FocusMonitor, type FocusOrigin, LiveAnnouncer } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
@@ -472,12 +472,9 @@ export class KbqCodeBlock implements AfterViewInit {
     /** @docs-private */
     protected readonly scrolled = signal(false);
 
-    /** The viewport is the only tab stop for scrolling and navigating source lines. */
+    /** The viewport is a tab stop when it can scroll. */
     private get canCodeContentBeFocused(): boolean {
-        return (
-            this.interactive() ||
-            (!this.calculatedMaxHeight() && this.hasScroll(this.scrollbarViewport().getNativeElement()))
-        );
+        return !this.calculatedMaxHeight() && this.hasScroll(this.scrollbarViewport().getNativeElement());
     }
 
     constructor() {
@@ -664,8 +661,6 @@ export class KbqCodeBlock implements AfterViewInit {
 
         const locale = this.lineLocale();
 
-        if (this.keyboardLine() === null) return locale.lineNavigationStartHint;
-
         return [
             locale.lineNavigationHint,
             this.canSelectLines() && locale.lineSelectionHint,
@@ -714,7 +709,10 @@ export class KbqCodeBlock implements AfterViewInit {
         } else if (event.currentTarget === this.lineButton()?.nativeElement) {
             // The button moves between rows. Keep focus on the stable keyboard target.
             event.preventDefault();
-            viewport.focus({ preventScroll: true });
+
+            if (this.document.activeElement !== this.codeElementRef()?.nativeElement) {
+                viewport.focus({ preventScroll: true });
+            }
         }
 
         this.clickedLine.set(null);
@@ -803,7 +801,11 @@ export class KbqCodeBlock implements AfterViewInit {
             if (this.destroyRef.destroyed) return;
             const active = this.document.activeElement;
 
-            if (active !== viewport && active !== this.lineButton()?.nativeElement) {
+            if (
+                active !== viewport &&
+                active !== this.codeElementRef()?.nativeElement &&
+                active !== this.lineButton()?.nativeElement
+            ) {
                 this.keyboardLine.set(null);
                 this.clickedLine.set(null);
             }
@@ -972,12 +974,51 @@ export class KbqCodeBlock implements AfterViewInit {
     }
 
     /** @docs-private */
+    protected onScrollFocus(event: FocusEvent): void {
+        if (event.relatedTarget === this.codeElementRef()?.nativeElement) this.keyboardLine.set(null);
+    }
+
+    /** @docs-private */
+    protected onLineFocus(origin: FocusOrigin): void {
+        if (
+            (origin === 'keyboard' || origin === 'program') &&
+            this.keyboardLine() === null &&
+            this.interactive() &&
+            this.rowAt(1)
+        ) {
+            this.startLineNavigation();
+        }
+    }
+
+    private startLineNavigation(): void {
+        this.clickedLine.set(null);
+        this.leaveCode();
+        if (this.calculatedMaxHeight()) this.toggleViewAll();
+
+        const selection = this.selection();
+
+        // Shift adjusts an existing range only if the first line is already part of it.
+        this.keyboardAnchor.set(selection?.start === 1 ? selection.end : undefined);
+        this.keyboardLine.set(1);
+        this.announceLine(1);
+    }
+
+    /** @docs-private */
     protected onLineKeydown(event: KeyboardEvent): void {
         const viewport = this.scrollbarViewport().getNativeElement();
 
-        if (event.target !== viewport || !this.interactive() || event.altKey || event.ctrlKey || event.metaKey) return;
+        const code = this.codeElementRef()?.nativeElement;
 
-        const lines = this.codeElementRef()?.nativeElement.children;
+        if (
+            (event.target !== viewport && event.target !== code) ||
+            !this.interactive() ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey
+        )
+            return;
+
+        const lines = code?.children;
         let current = this.keyboardLine();
 
         if (!lines?.length) return;
@@ -1004,12 +1045,7 @@ export class KbqCodeBlock implements AfterViewInit {
 
             if (!fromClick) {
                 event.preventDefault();
-                const selection = this.selection();
-
-                // Shift adjusts an existing range only if the first line is already part of it.
-                this.keyboardAnchor.set(selection?.start === 1 ? selection.end : undefined);
-                this.keyboardLine.set(1);
-                this.announceLine(1);
+                this.startLineNavigation();
 
                 return;
             }
@@ -1041,6 +1077,7 @@ export class KbqCodeBlock implements AfterViewInit {
             case 'Escape':
                 event.preventDefault();
                 this.keyboardLine.set(null);
+                if (event.target === code) this.focusMonitor.focusVia(viewport, 'keyboard', { preventScroll: true });
 
                 return;
             case ' ':

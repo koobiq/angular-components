@@ -221,6 +221,7 @@ export class E2eCodeBlockMarks {
             <kbq-code-block canSelectLines lineNumbers [files]="[markedFile]" [lineLink]="lineLink" />
             <kbq-code-block canSelectLines softWrap [files]="[markedFile]" [lineLink]="lineLink" />
         </div>
+        <kbq-code-block data-testid="lineSelectionFocusOrder" canSelectLines [files]="[markedFile, diffFile]" />
         <kbq-code-block canSelectLines filled lineNumbers [files]="[filledFile]" />
         <kbq-code-block canSelectLines lineNumbers [files]="[diffFile]" [lineLink]="lineLink" />
     `,

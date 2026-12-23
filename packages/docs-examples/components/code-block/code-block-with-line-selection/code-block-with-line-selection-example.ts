@@ -65,13 +65,6 @@ export class CodeBlockWithLineSelectionExample {
 }`,
             markedLines: [3],
             markedText: ['critical']
-        },
-        {
-            filename: 'events.log',
-            content: `09:00:04 Login failed
-09:00:05 Login failed
-09:00:06 Account locked`,
-            markedLines: ['locked']
         }
     ];
 

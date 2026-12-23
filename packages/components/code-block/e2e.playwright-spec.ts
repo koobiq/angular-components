@@ -136,16 +136,16 @@ test.describe('KbqCodeBlockModule', () => {
                 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
                 await page.goto('/E2eCodeBlockLineSelection');
                 const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
-                const viewport = block.locator('.kbq-code-block__main');
+                const code = block.locator('code');
 
                 await expectHighlighted(block, 1);
-                await viewport.press('Enter');
-                await viewport.press('ArrowDown');
+                await code.focus();
+                await code.press('ArrowDown');
                 await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/id: 1/);
                 await block.locator('.kbq-code-block__line-link').tap();
                 await expect(block.locator('.kbq-code-block__line_selected')).toHaveText(/id: 1/);
                 await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L2-L2');
-                await expect(viewport).toBeFocused();
+                await expect(code).toBeFocused();
                 await page.keyboard.press('ArrowDown');
                 await expect(block.locator('.kbq-code-block__line_active')).toHaveText(/John/);
             });
@@ -482,18 +482,47 @@ test.describe('KbqCodeBlockModule', () => {
                 )
                 .toBe(true);
             await block.locator('.kbq-code-block__actionbar__copy-button').press('Tab');
-            await expect(viewport).toBeFocused();
-            await page.keyboard.press('Enter');
+            await expect(block.locator('code')).toBeFocused();
             const active = block.locator('.kbq-code-block__line_active');
 
             await expect(active).toHaveText(/const user/);
             await forEachTheme(page, async () => {
-                const focusColor = await viewport.evaluate((el) => getComputedStyle(el).outlineColor);
-
                 await expect(active).toHaveCSS('outline-style', 'solid');
                 await expect(active).toHaveCSS('outline-width', '2px');
-                await expect(active).toHaveCSS('outline-color', focusColor);
             });
+        });
+
+        test('tabs through file tabs, actions, scrolling and selection in both directions', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = page.getByTestId('lineSelectionFocusOrder');
+            const viewport = block.locator('.kbq-code-block__main');
+            const code = block.locator('code');
+            const copy = block.locator('.kbq-code-block__actionbar__copy-button');
+            const lines = code.locator('.kbq-code-block__line');
+
+            await expectHighlighted(block, 1);
+            await viewport.evaluate((el) => (el.style.width = '125px'));
+            await expect(viewport).toHaveAttribute('tabindex', '0');
+            const tab = block.getByRole('tab', { name: 'user.ts' });
+
+            await tab.press('Tab');
+            await expect(copy).toBeFocused();
+            await page.keyboard.press('Tab');
+            await expect(viewport).toBeFocused();
+            await page.keyboard.press('Tab');
+            await expect(code).toBeFocused();
+            await expect(lines.first()).toHaveClass(/_active/);
+            await expect(code.locator('.kbq-code-block__line_selected')).toHaveCount(0);
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Space');
+            await expect(lines.nth(1)).toHaveClass(/_selected/);
+            await page.keyboard.press('Shift+Tab');
+            await expect(viewport).toBeFocused();
+            await expect(code.locator('.kbq-code-block__line_active')).toHaveCount(0);
+            await page.keyboard.press('Shift+Tab');
+            await expect(copy).toBeFocused();
+            await page.keyboard.press('Shift+Tab');
+            await expect(tab).toBeFocused();
         });
 
         test('moves from the clicked line with an arrow without pressing Enter', async ({ page }) => {
@@ -524,6 +553,7 @@ test.describe('KbqCodeBlockModule', () => {
             const row = block.locator('.kbq-code-block__line').nth(1);
 
             await expectHighlighted(block, 1);
+            await viewport.evaluate((el) => (el.style.width = '125px'));
             await clickLineNumber(row);
             await page.keyboard.press('Shift+Tab');
             await expect(viewport).not.toBeFocused();

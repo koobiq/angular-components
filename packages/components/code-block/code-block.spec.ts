@@ -1818,16 +1818,13 @@ describe(KbqCodeBlock.name, () => {
         });
 
         it('explains movement, exit and copying without offering disabled selection', async () => {
-            const { fixture, host } = await setUp();
-            const viewport = getScrollbarViewport(fixture).getNativeElement();
+            const { fixture, host, code } = await setUp();
 
             host.canSelectLines = false;
             host.lineLink = ({ start }) => '#L' + start;
             fixture.detectChanges();
-            viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-            fixture.detectChanges();
 
-            const hint = viewport.getAttribute('aria-description');
+            const hint = code.getAttribute('aria-description');
 
             expect(hint).toMatch(/стрелки/i);
             expect(hint).toContain('Esc');
@@ -1835,7 +1832,7 @@ describe(KbqCodeBlock.name, () => {
             expect(hint).not.toContain('Shift');
             host.canSelectLines = true;
             fixture.detectChanges();
-            expect(viewport.getAttribute('aria-description')).toContain('Shift');
+            expect(code.getAttribute('aria-description')).toContain('Shift');
         });
 
         it('ignores pointerover from focus scrolling before the first navigation render', async () => {
@@ -1869,9 +1866,9 @@ describe(KbqCodeBlock.name, () => {
             const button: HTMLButtonElement = fixture.nativeElement.querySelector('.kbq-code-block__line-link');
 
             expect(button.getAttribute('aria-label')).toBe('Скопировать ссылку');
-            expect(getScrollbarViewport(fixture).getNativeElement().getAttribute('aria-description')).toBe(
-                enUSLocaleData.codeBlock.lineNavigationStartHint
-            );
+            const code: HTMLElement = fixture.nativeElement.querySelector('.kbq-code-block__code');
+
+            expect(code.getAttribute('aria-description')).toContain(enUSLocaleData.codeBlock.copyLineLinkHint);
         });
 
         it('keeps the link label when a shared locale section loses an optional translation', async () => {
