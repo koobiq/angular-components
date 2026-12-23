@@ -3,9 +3,9 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    effect,
     inject,
     Injector,
+    signal,
     viewChildren
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
@@ -14,7 +14,9 @@ import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTabLink, KbqTabsModule } from '@koobiq/components/tabs';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { TRANSLATIONS } from './l10n';
+import { type ExampleTranslation, TRANSLATIONS } from './l10n';
+
+type TabSource = { key: keyof ExampleTranslation } | { added: number };
 
 /**
  * @title Tabs add tab vertical
@@ -25,10 +27,15 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <div class="example-tab-nav-bar__wrapper">
             <nav kbqTabNavBar vertical class="example-tab-nav-bar" [tabNavPanel]="tabNavPanel">
-                @for (tab of tabs; track tab) {
-                    <a kbqTabLink class="example-tab-link" [active]="activeTab === tab" (click)="activeTab = tab">
-                        {{ tab }}
-                        @if (activeTab === tab) {
+                @for (tab of tabs(); track tab.id) {
+                    <a
+                        kbqTabLink
+                        class="example-tab-link"
+                        [active]="activeTabId() === tab.id"
+                        (click)="activeTabId.set(tab.id)"
+                    >
+                        {{ tab.label }}
+                        @if (activeTabId() === tab.id) {
                             <div class="example-tab-close">
                                 <button
                                     type="button"
@@ -36,7 +43,7 @@ import { TRANSLATIONS } from './l10n';
                                     kbq-icon-button="kbq-xmark-s_16"
                                     kbqTooltip="Remove tab"
                                     aria-label="Remove tab"
-                                    (click)="removeTab(tab, $event)"
+                                    (click)="removeTab(tab.id, $event)"
                                     (keydown)="$event.stopPropagation()"
                                 ></button>
                             </div>
@@ -64,7 +71,7 @@ import { TRANSLATIONS } from './l10n';
             kbqTabNavPanel
             class="example-tabs-add-tab-vertical__content"
         >
-            <h2 [style.margin-top.px]="0">{{ activeTab }}</h2>
+            <h2 [style.margin-top.px]="0">{{ activeTab().label }}</h2>
             <p>
                 In cryptography, a brute-force attack consists of an attacker submitting many passwords or passphrases
                 with the hope of eventually guessing correctly. The attacker systematically checks all possible
@@ -91,51 +98,56 @@ export class TabsAddTabVerticalExample {
 
     private readonly tabLinks = viewChildren(KbqTabLink);
 
+    private readonly baseTabSources: readonly TabSource[] = [
+        { key: 'bruteforce' },
+        { key: 'complexAttack' },
+        { key: 'ddos' },
+        { key: 'hipsAlert' }
+    ];
+    private nextAddedTabNumber = this.baseTabSources.length + 1;
+    private readonly tabSources = signal<TabSource[]>([...this.baseTabSources]);
+
     protected readonly t = injectTranslation(TRANSLATIONS);
-
-    private readonly defaultTabs = computed(() => [
-        this.t().bruteforce,
-        this.t().complexAttack,
-        this.t().ddos,
-        this.t().hipsAlert
-    ]);
-    private baseTabs: string[] = [];
-
-    protected tabs: string[] = [];
-    protected activeTab: string = '';
-
-    constructor() {
-        effect(() => {
-            // Rebuild the localized tabs on a locale switch, keeping the tabs added at runtime.
-            const base = this.defaultTabs();
-            const added = this.tabs.filter((tab) => !this.baseTabs.includes(tab));
-
-            this.baseTabs = base;
-            this.tabs = [...base, ...added];
-
-            if (!this.tabs.includes(this.activeTab)) {
-                this.activeTab = this.tabs[0]!;
+    protected readonly tabs = computed(() =>
+        this.tabSources().map((source) => {
+            if ('key' in source) {
+                return { id: source.key, label: this.t()[source.key] };
             }
-        });
-    }
+
+            return { id: `added-${source.added}`, label: `${this.t().longTab} ${source.added}` };
+        })
+    );
+    protected readonly activeTabId = signal<string>('bruteforce');
+    protected readonly activeTab = computed(
+        () => this.tabs().find((tab) => tab.id === this.activeTabId()) ?? { id: '', label: '' }
+    );
 
     protected addTab(): void {
-        const newTab = `${this.t().longTab} ${this.tabs.length + 1}`;
+        const number = this.nextAddedTabNumber++;
+        const id = `added-${number}`;
 
-        this.tabs = [...this.tabs, newTab];
-        this.activeTab = newTab;
+        this.tabSources.update((sources) => [...sources, { added: number }]);
+        this.activeTabId.set(id);
 
         afterNextRender(() => this.tabLinks().at(-1)?.focus(), { injector: this.injector });
     }
 
-    protected removeTab(tab: string, event: Event): void {
+    protected removeTab(id: string, event: Event): void {
         event.stopPropagation();
-        const index = this.tabs.indexOf(tab);
 
-        this.tabs = this.tabs.filter((t) => t !== tab);
+        const tabs = this.tabs();
+        const index = tabs.findIndex((tab) => tab.id === id);
 
-        if (this.tabs.length > 0) {
-            this.activeTab = this.tabs[Math.max(0, index - 1)]!;
+        if (index === -1) return;
+
+        this.tabSources.update((sources) =>
+            sources.filter((source) => ('key' in source ? source.key : `added-${source.added}`) !== id)
+        );
+
+        const remaining = this.tabs();
+
+        if (remaining.length > 0) {
+            this.activeTabId.set(remaining[Math.max(0, index - 1)]!.id);
         }
     }
 }

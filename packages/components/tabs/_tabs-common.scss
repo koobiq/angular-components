@@ -146,6 +146,19 @@
     }
 }
 
+// One column bounded by `--kbq-tabs-size-tab-stack-vertical-min-width` /
+// `--kbq-tabs-size-tab-stack-vertical-max-width`. The default `100%` fills the container as before;
+// `max-content` sizes the column to the longest label, capped by the container width; a fixed length
+// caps it at that length. `fit-content()` is avoided: Chromium ignores its argument for nowrap labels
+// and grows the track to the container width.
+@mixin vertical-tab-list-content {
+    display: grid;
+    grid-template-columns: minmax(
+        var(--kbq-tabs-size-tab-stack-vertical-min-width),
+        var(--kbq-tabs-size-tab-stack-vertical-max-width)
+    );
+}
+
 // Common styles for paginated tabs, used by `.kbq-tab-header` and `.kbq-tab-nav-bar`
 @mixin paginated-tab-header {
     .kbq-tab-header__pagination {

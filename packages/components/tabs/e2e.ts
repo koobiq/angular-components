@@ -493,3 +493,59 @@ export class E2eTabsVerticalScrollMask {
     protected readonly groups = ['e2eTabsScrollMaskAfter', 'e2eTabsScrollMaskBoth', 'e2eTabsScrollMaskBefore'];
     protected readonly tabs: string[] = Array.from({ length: 10 }, (_, index) => `Tab ${index + 1}`);
 }
+
+@Component({
+    selector: 'e2e-tabs-vertical-sizing',
+    imports: [KbqTabsModule],
+    template: `
+        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingShort">
+            <kbq-tab-group vertical class="e2e-tabs-vertical-sizing__stack">
+                <kbq-tab [tabId]="shortTab" [label]="shortTab">{{ shortTab }}</kbq-tab>
+            </kbq-tab-group>
+        </div>
+
+        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingLong">
+            <kbq-tab-group vertical class="e2e-tabs-vertical-sizing__stack">
+                <kbq-tab [tabId]="longTab" [label]="longTab">{{ longTab }}</kbq-tab>
+            </kbq-tab-group>
+        </div>
+
+        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingNavBarShort">
+            <nav kbqTabNavBar vertical class="e2e-tabs-vertical-sizing__stack">
+                <a kbqTabLink [active]="true">{{ shortTab }}</a>
+            </nav>
+        </div>
+
+        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingNavBarLong">
+            <nav kbqTabNavBar vertical class="e2e-tabs-vertical-sizing__stack">
+                <a kbqTabLink [active]="true">{{ longTab }}</a>
+            </nav>
+        </div>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            gap: var(--kbq-size-l);
+            padding: var(--kbq-size-m);
+        }
+
+        .e2e-tabs-vertical-sizing__cap {
+            width: 120px;
+        }
+
+        .e2e-tabs-vertical-sizing__cap .e2e-tabs-vertical-sizing__stack {
+            --kbq-tabs-size-tab-stack-vertical-max-width: max-content;
+
+            width: 100%;
+            height: 160px;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eTabsVerticalSizing'
+    }
+})
+export class E2eTabsVerticalSizing {
+    protected readonly shortTab = 'Short';
+    protected readonly longTab = 'A very very very very long label that overflows the capped column';
+}

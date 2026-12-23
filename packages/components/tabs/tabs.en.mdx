@@ -10,7 +10,7 @@ You can place a long list of tabs vertically so all elements can be visible with
 
 <Example id="tabs-vertical" />
 
-By default, vertical tabs fill the width of their container. To size the column to the longest label, set `--kbq-tabs-size-tab-stack-vertical-max-width` to `max-content` or `fit-content(<width>)` — the content width capped at `<width>`. The minimum width is controlled by `--kbq-tabs-size-tab-stack-vertical-min-width`.
+By default, vertical tabs fill the width of their container (`--kbq-tabs-size-tab-stack-vertical-max-width: 100%`). Set `--kbq-tabs-size-tab-stack-vertical-max-width` to `max-content` to size the column to the longest label, capped by the container width, or to a fixed length such as `240px`. The minimum width is controlled by `--kbq-tabs-size-tab-stack-vertical-min-width`. To cap a `max-content` column, constrain the width of its container.
 
 You can use untitled vertical tabs. In this case, add a tooltip for icons to clarify the name of each section.
 

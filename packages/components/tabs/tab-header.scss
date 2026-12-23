@@ -8,8 +8,11 @@
     @include squircle.kbq-squircle(var(--kbq-tabs-size-tab-stack-horizontal-border-radius));
 
     position: relative;
+
     display: flex;
     flex-shrink: 0;
+
+    max-width: 100%;
     overflow: hidden;
 
     &.kbq-tab-header_underlined {
@@ -35,15 +38,8 @@
     }
 }
 
-// One column bounded by `--kbq-tabs-size-tab-stack-vertical-min-width` /
-// `--kbq-tabs-size-tab-stack-vertical-max-width`. The default `100%` fills the container as before;
-// `max-content` or `fit-content(...)` sizes the column to the longest label.
 .kbq-tab-header_vertical .kbq-tab-list__content {
-    display: grid;
-    grid-template-columns: minmax(
-        var(--kbq-tabs-size-tab-stack-vertical-min-width),
-        var(--kbq-tabs-size-tab-stack-vertical-max-width)
-    );
+    @include tabs-common.vertical-tab-list-content;
 }
 
 .kbq-tab-header__container {
