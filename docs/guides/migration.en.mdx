@@ -45,6 +45,7 @@ New versions include improvements but also contain **breaking changes**; they mu
 - **21.3.0**: standalone button and badge imports.
 - **21.3.0**: native buttons and links for icon-button, link and tag-remove actions.
 - **21.3.1**: Markdown now defaults to `normal`.
+- **21.3.1**: Markdown sanitizes rendered HTML by default.
 - **21.4.0**: prefix the flex layout utility classes.
 
 ### Upgrade to 18.5.3
@@ -3731,6 +3732,18 @@ To keep the previous body text size, set `size="big"` on the component or add `k
 `markdown-size-default` reports articles without an explicit size and style overrides for manual review. It does not insert `size="big"` automatically. The source content and existing input bindings stay unchanged.
 
 In prepared HTML, wrap wide tables in `<div class="kbq-markdown__table-scroll" tabindex="0">` so the table scrolls while the article text stays in place. Add `tabindex="0"` to `pre` for keyboard scrolling. The component adds this markup automatically.
+
+### Markdown HTML sanitization (21.3.1)
+
+{/* migration-step-components(markdown) */}
+
+`<kbq-markdown>` and `KbqMarkdownService.parseToHtml` now sanitize rendered HTML by default for both `markdownText` and projected content, including output from custom `marked` options, renderers, hooks and extensions.
+
+Unsupported raw HTML elements (`<script>`, `<style>`, `<iframe>`, `<svg>`, `<math>`, `<form>`, etc.), inline `style`, `id`, `name`, `data-*` and event-handler attributes, and unsafe URLs (`javascript:`, `vbscript:`, `data:` links and `data:image/svg+xml` images) are stripped. Standard Markdown syntax, task list checkboxes, table alignment, `language-*` code blocks, safe links, images and Koobiq article classes (`kbq-markdown__*`, `kbq-markdown-table-full-width`, `kbq-markdown__hot-key-button`) remain supported.
+
+For embedded images, only base64 `data:` URLs with the MIME types `image/png`, `image/jpeg`, `image/jpg`, `image/gif`, `image/webp` and `image/avif` are supported.
+
+If an application renders trusted raw HTML that relies on stripped elements or inline styles, render it as prepared HTML with Koobiq article classes instead of passing it through `<kbq-markdown>`.
 
 ### Layout utility classes (21.4.0)
 
