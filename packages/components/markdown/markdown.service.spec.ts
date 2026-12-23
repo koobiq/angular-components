@@ -6,8 +6,20 @@ import { sanitizeMarkdownHtml } from './markdown-sanitizer';
 describe(KbqMarkdownService.name, () => {
     let service: KbqMarkdownService;
 
+    const parse = (markdown: string): HTMLElement => {
+        const host = document.createElement('div');
+
+        host.innerHTML = service.parseToHtml(markdown);
+
+        return host;
+    };
+
     beforeEach(() => {
         service = TestBed.inject(KbqMarkdownService);
+    });
+
+    afterEach(() => {
+        marked.setOptions(marked.getDefaults());
     });
 
     it.each(['textarea', 'title', 'xmp'])('drops %s subtrees without creating a table scroll wrapper', (tag) => {
@@ -116,16 +128,56 @@ describe(KbqMarkdownService.name, () => {
         expect(service.parseToHtml('[title](https://koobiq.io)')).toContain('class="kbq-markdown__a"');
     });
 
-    // `marked` hands raw HTML through untouched, so an author's own markup is what reaches the tag
-    // aliasing — including the spacing a generated document would never produce.
-    it('should alias a whole tag written with whitespace before the closing bracket', () => {
+    it('should alias th and p with authored attributes and keep them', () => {
+        const host = parse('<p class="lead">lead</p><table><tr><th scope="col">h</th></tr></table>');
+
+        expect(host.querySelector('p')?.className).toBe('lead kbq-markdown__p');
+        expect(host.querySelector('th')?.className).toBe('kbq-markdown__th');
+        expect(host.querySelector('th')?.getAttribute('scope')).toBe('col');
         expect(service.parseToHtml('<p >spaced</p>')).toBe('<p class="kbq-markdown__p">spaced</p>');
-        expect(service.parseToHtml('<table><tr><th\t>spaced</th></tr></table>')).toContain(
-            '<th class="kbq-markdown__th">spaced</th>'
-        );
     });
 
-    it('should leave a tag whose name merely starts with a whole-tag name to its own alias', () => {
+    it('should alias th of an aligned marked table', () => {
+        const host = parse('| a | b |\n| :-: | --: |\n| 1 | 2 |');
+
+        expect(host.querySelectorAll('th.kbq-markdown__th')).toHaveLength(2);
+        expect(host.querySelector('th')?.getAttribute('align')).toBe('center');
+        expect(host.querySelectorAll('td.kbq-markdown__td')).toHaveLength(2);
+    });
+
+    it('should keep language class of a code block', () => {
+        const code = parse('```bash\nnpm i\n```').querySelector('pre > code')!;
+
+        expect([...code.classList]).toEqual(['language-bash', 'kbq-markdown__code']);
+        expect(code.getAttributeNames().filter((name) => name === 'class')).toHaveLength(1);
+    });
+
+    it('should keep authored class of a link', () => {
+        const link = parse('<a class="x" href="#">y</a>').querySelector('a')!;
+
+        expect([...link.classList]).toEqual(['x', 'kbq-markdown__a']);
+        expect(link.getAttribute('href')).toBe('#');
+    });
+
+    it('should not touch a tag inside an attribute value', () => {
+        const div = parse('<div title="See <code> tag">text</div>').querySelector('div')!;
+
+        expect(div.getAttribute('title')).toBe('See <code> tag');
+        expect(div.textContent).toBe('text');
+        expect(div.querySelector('code')).toBeNull();
+    });
+
+    it('should alias the output of a custom marked renderer once', () => {
+        marked.use({ renderer: { heading: () => '<h2 class="custom">Test</h2>' } });
+
+        const html = service.parseToHtml('## Test');
+        const h2 = parse('## Test').querySelector('h2')!;
+
+        expect(html.match(/class=/g)).toHaveLength(1);
+        expect([...h2.classList]).toEqual(['custom', 'kbq-markdown__h2']);
+    });
+
+    it('should alias th and p without matching thead and pre', () => {
         const table = service.parseToHtml('| a |\n| - |\n| 1 |');
 
         expect(table).toContain('<thead class="kbq-markdown__thead">');

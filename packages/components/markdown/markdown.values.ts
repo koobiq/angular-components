@@ -10,9 +10,11 @@ export const MARKDOWN_TAGS_TO_CLASS_ALIAS = [
     'h6',
     'hr',
     'li',
+    'p',
     'ol',
     'table',
     'tbody',
+    'th',
     'thead',
     'td',
     'tr',
@@ -20,16 +22,6 @@ export const MARKDOWN_TAGS_TO_CLASS_ALIAS = [
     'pre',
     'code',
     'img'
-];
-
-/**
- * Only add the default article class to these tags when they have no authored attributes.
- *
- * @internal
- */
-export const MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS = [
-    'th',
-    'p'
 ];
 
 /** @docs-private */

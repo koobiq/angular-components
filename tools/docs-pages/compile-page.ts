@@ -5,11 +5,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import {
-    CLASS_PREFIX,
-    MARKDOWN_TAGS_TO_CLASS_ALIAS,
-    MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS
-} from '../../packages/components/markdown/markdown.values';
+import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS } from '../../packages/components/markdown/markdown.values';
 import type { LiveExample } from '../../packages/docs-examples/example-module';
 import { canRenderExampleOnServer } from '../../packages/docs-examples/server-rendering';
 
@@ -129,7 +125,7 @@ const BLOCK_NODES = new Set(['blockquote', 'code', 'heading', 'list', 'paragraph
 
 /** Classes of the documentation typography for an element the page writes in HTML. */
 const getElementClass = (tag: string): string | null => {
-    if (!MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(tag) && !MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS.includes(tag)) return null;
+    if (!MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(tag)) return null;
 
     return `${CLASS_PREFIX}__${tag}`;
 };
