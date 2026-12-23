@@ -162,7 +162,8 @@
         align-items: center;
         justify-content: center;
 
-        padding: 0 var(--kbq-size-m);
+        padding-block: 0;
+        padding-inline: var(--kbq-size-s);
 
         opacity: 1;
         visibility: visible;
@@ -187,6 +188,10 @@
         }
     }
 
+    .kbq-tab-header_underlined .kbq-tab-header__pagination {
+        padding-inline: var(--kbq-size-m);
+    }
+
     .kbq-tab-header__pagination_before {
         inset-inline-start: 0;
     }
@@ -203,7 +208,7 @@
         // underneath fades in for a few pixels *before* it clears the paginator it's still hidden
         // behind, which is a band that's visible but can't be clicked (the paginator, not the
         // label, is what's on top there).
-        --mask-size: calc(var(--kbq-size-m) * 2 + 16px);
+        --mask-size: calc(var(--kbq-size-s) * 2 + 16px);
 
         overflow-x: auto;
         overflow-y: hidden;
@@ -271,6 +276,10 @@
                 #000 calc(100% - var(--mask-size) * 1.5),
                 transparent calc(100% - var(--mask-size))
             );
+        }
+
+        .kbq-tab-header_underlined & {
+            --mask-size: calc(var(--kbq-size-m) * 2 + 16px);
         }
 
         .kbq-tab-group_vertical & {
