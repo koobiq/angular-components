@@ -8,6 +8,9 @@
 }
 
 .example-tab-nav-bar {
+    --kbq-tabs-size-tab-stack-vertical-min-width: 120px;
+    --kbq-tabs-size-tab-stack-vertical-max-width: fit-content(240px);
+
     min-height: 0;
 }
 
@@ -45,6 +48,7 @@
     flex-direction: column;
     gap: var(--kbq-size-s);
 
-    width: 240px;
+    width: fit-content;
+    max-width: 240px;
     height: 100%;
 }

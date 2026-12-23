@@ -35,8 +35,15 @@
     }
 }
 
+// One column bounded by `--kbq-tabs-size-tab-stack-vertical-min-width` /
+// `--kbq-tabs-size-tab-stack-vertical-max-width`. The default `100%` fills the container as before;
+// `max-content` or `fit-content(...)` sizes the column to the longest label.
 .kbq-tab-header_vertical .kbq-tab-list__content {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(
+        var(--kbq-tabs-size-tab-stack-vertical-min-width),
+        var(--kbq-tabs-size-tab-stack-vertical-max-width)
+    );
 }
 
 .kbq-tab-header__container {
