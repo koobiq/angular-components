@@ -79,7 +79,6 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     protected onPanelEscape(event: Event): void;
     protected onPanelTab(event: Event, panel: HTMLElement, backwards: boolean): void;
     protected readonly overlayDir: Signal<CdkConnectedOverlay>;
-    protected readonly overlayOffsetY: i0.WritableSignal<number>;
     protected readonly overlayOrigin: Signal<HTMLElement>;
     readonly overlayPanelClass: i0.InputSignal<string | string[]>;
     protected readonly overlayPositions: ConnectedPosition[];

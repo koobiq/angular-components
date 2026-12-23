@@ -88,7 +88,7 @@ const baseClass = 'kbq-inline-edit';
  */
 const KBQ_INLINE_EDIT_CONNECTED_POSITION: ConnectedPosition = {
     originX: 'start',
-    originY: 'bottom',
+    originY: 'top',
     overlayX: 'start',
     overlayY: 'top'
 };
@@ -447,9 +447,6 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     /** @docs-private */
     protected readonly overlayWidth = signal<number | string>('');
 
-    /** Distance the panel is pulled up by so that it covers the view it replaces. */
-    protected readonly overlayOffsetY = signal(0);
-
     /**
      * Single overlay position that keeps the panel anchored to the view mode element. Fallback positions are
      * intentionally omitted so the panel does not flip or get pushed away from the origin when space is tight.
@@ -516,6 +513,7 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
     private readonly presetEnter = signal<KbqInlineEditEnter>('save');
     private presetToken: object | null = null;
     private readonly displayedValueState = signal<KbqInlineEditValue | undefined>(undefined);
+    private displayedValueInitialized = false;
 
     /** Value View Mode renders. Frozen while Edit Mode is open. */
     readonly displayedValue: Signal<KbqInlineEditValue | undefined> = this.displayedValueState.asReadonly();
@@ -598,16 +596,8 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
             this.stopValidationWait();
         });
 
-        // The panel is pulled up by exactly the height of the view it replaces. Measured on every entry
-        // into edit mode, including an external `[(mode)]` write that never passes through `toggleMode()`,
-        // and before the overlay is attached — reading it from a template binding would force a layout
-        // flush on every tick.
         effect(() => {
-            if (this.mode() === 'edit') {
-                untracked(() => this.overlayOffsetY.set(-this.overlayOrigin().offsetHeight));
-
-                return;
-            }
+            if (this.mode() === 'edit') return;
 
             untracked(() => this.stopValidationWait());
         });
@@ -631,10 +621,25 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
         // Reading `getValue()` while Edit Mode is open would track the handler signal and publish the draft.
         // Without a handler or a preset directive, `displayedValue` changes only in `save()` and `rollback()`.
         effect(() => {
-            if (this.mode() !== 'view' || this.saveStatus() !== 'idle') return;
+            const mode = this.mode();
+            const saveStatus = this.saveStatus();
+            const getValueHandler = this.getValueHandler();
+            const presetRead = this.presetRead();
 
-            if (!this.getValueHandler() && !this.presetRead()) return;
+            if (mode !== 'view' || saveStatus !== 'idle') {
+                // Starting in Edit Mode never passes through View Mode, so seed the frozen view value once
+                // the value source is available. Later draft changes stay unpublished while Edit Mode is open.
+                if (mode === 'edit' && !this.displayedValueInitialized && (getValueHandler || presetRead)) {
+                    this.displayedValueInitialized = true;
+                    this.displayedValueState.set(untracked(() => this.getValue()) as KbqInlineEditValue);
+                }
 
+                return;
+            }
+
+            if (!getValueHandler && !presetRead) return;
+
+            this.displayedValueInitialized = true;
             this.displayedValueState.set(this.getValue() as KbqInlineEditValue);
         });
     }
@@ -1657,7 +1662,6 @@ export class KbqInlineEdit implements KbqConnectedOverlayOriginProvider, KbqInli
                 .pipe(takeUntil(overlayRef.detachments()))
                 .subscribe(() => {
                     this.overlayWidth.set(element.offsetWidth);
-                    this.overlayOffsetY.set(-this.overlayOrigin().offsetHeight);
                     overlayRef.updatePosition();
                 });
         }

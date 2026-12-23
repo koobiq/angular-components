@@ -587,7 +587,7 @@ describe('KbqInlineEdit', () => {
         expect(overlayDir.positions).toEqual([
             {
                 originX: 'start',
-                originY: 'bottom',
+                originY: 'top',
                 overlayX: 'start',
                 overlayY: 'top'
             }
@@ -1880,25 +1880,6 @@ describe('KbqInlineEdit', () => {
         });
     });
 
-    it('should update the overlay offset when the surrounding layout resizes', () => {
-        const resize$ = new Subject<void>();
-        const fixture = setup(TestComponent, [
-            { provide: SharedResizeObserver, useValue: { observe: () => resize$ } }
-        ]);
-        const { debugElement } = fixture;
-        const inlineEdit = getInlineEditDebugElement(debugElement).componentInstance as any;
-
-        getInlineEditDebugElement(debugElement).nativeElement.click();
-        fixture.detectChanges();
-
-        vi.spyOn(inlineEdit.overlayOrigin(), 'offsetHeight', 'get').mockReturnValue(64);
-
-        resize$.next();
-        fixture.detectChanges();
-
-        expect(inlineEdit.overlayOffsetY()).toBe(-64);
-    });
-
     describe('saveHandler', () => {
         const openEditMode = async (fixture: ComponentFixture<TestWithSaveHandler>) => {
             const inlineEditDebugElement = getInlineEditDebugElement(fixture.debugElement);
@@ -2638,21 +2619,30 @@ describe('KbqInlineEdit', () => {
             expect(componentInstance.mode()).toBe('edit');
         });
 
-        it('should measure the overlay offset before the panel attaches on an external mode write', () => {
+        it('should align the panel with the top of the view on an external mode write', () => {
             const fixture = setupWithoutResizeObserver();
             const { componentInstance, debugElement } = fixture;
             const inlineEdit = getInlineEditDebugElement(debugElement).componentInstance as any;
 
-            vi.spyOn(inlineEdit.overlayOrigin(), 'offsetHeight', 'get').mockReturnValue(48);
-
-            let offsetAtAttach: number | null = null;
-
-            inlineEdit.overlayDir().attach.subscribe(() => (offsetAtAttach = inlineEdit.overlayOffsetY()));
-
             componentInstance.mode.set('edit');
             fixture.detectChanges();
 
-            expect(offsetAtAttach).toBe(-48);
+            expect(inlineEdit.overlayPositions[0]).toEqual({
+                originX: 'start',
+                originY: 'top',
+                overlayX: 'start',
+                overlayY: 'top'
+            });
+        });
+
+        it('should show the value in view mode when mounted in edit mode', () => {
+            const fixture = setup(TestStartingInEditMode);
+            const { debugElement } = fixture;
+            const inlineEdit = getInlineEditDebugElement(debugElement).componentInstance as KbqInlineEdit;
+
+            expect(inlineEdit.mode()).toBe('edit');
+            expect(inlineEdit.displayedValue()).toBe('Alpha');
+            expect(getViewContentDebugElement(debugElement).nativeElement.textContent.trim()).toBe('Alpha');
         });
     });
 
@@ -3915,6 +3905,29 @@ export class TestWithProgrammaticMode {
     readonly value = model('value');
 
     readonly mode = signal<KbqInlineEditMode>('view');
+}
+
+@Component({
+    selector: 'starting-in-edit-mode',
+    imports: [FormsModule, KbqInputModule, KbqInlineEditModule],
+    template: `
+        <kbq-inline-edit #edit="kbqInlineEdit" [getValueHandler]="read" [setValueHandler]="write" [(mode)]="mode">
+            <div kbqInlineEditViewMode>{{ edit.displayedValue() }}</div>
+            <kbq-form-field kbqInlineEditEditMode>
+                <input kbqInput [(ngModel)]="value" />
+            </kbq-form-field>
+        </kbq-inline-edit>
+    `
+})
+export class TestStartingInEditMode {
+    value = 'Alpha';
+    readonly mode = signal<KbqInlineEditMode>('edit');
+
+    readonly read = () => this.value;
+
+    readonly write = (next: unknown): void => {
+        this.value = typeof next === 'string' ? next : '';
+    };
 }
 
 @Component({
