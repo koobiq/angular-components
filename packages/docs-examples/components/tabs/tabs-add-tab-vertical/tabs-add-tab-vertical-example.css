@@ -9,7 +9,7 @@
 
 .example-tab-nav-bar {
     --kbq-tabs-size-tab-stack-vertical-min-width: 120px;
-    --kbq-tabs-size-tab-stack-vertical-max-width: fit-content(240px);
+    --kbq-tabs-size-tab-stack-vertical-max-width: max-content;
 
     min-height: 0;
 }

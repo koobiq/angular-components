@@ -227,6 +227,33 @@ test.describe('KbqTabsModule', () => {
         });
     });
 
+    test.describe('E2eTabsVerticalSizing', () => {
+        const columnWidth = (page: Page, testId: string) =>
+            page
+                .getByTestId(testId)
+                .locator('.kbq-tab-list__content > :first-child')
+                .evaluate((item) => item.getBoundingClientRect().width);
+
+        test('sizes a max-content column to its label and caps it at the container width', async ({ page }) => {
+            await page.goto('/E2eTabsVerticalSizing');
+            await e2eWaitForFonts(page);
+
+            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingShort')).toBeLessThan(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingLong')).toBeLessThanOrEqual(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingNavBarShort')).toBeLessThan(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingNavBarLong')).toBeLessThanOrEqual(120);
+
+            const labelContent = page.getByTestId('e2eTabsVerticalSizingLong').locator('.kbq-tab-label__content');
+
+            await expect
+                .poll(() => labelContent.evaluate((content) => content.scrollWidth > content.clientWidth))
+                .toBe(true);
+
+            await page.getByTestId('e2eTabsVerticalSizingLong').locator('.kbq-tab-label').hover();
+            await expect(page.locator('.kbq-tooltip')).toContainText('A very very very very long label');
+        });
+    });
+
     test.describe('E2eTabNavBar', () => {
         test('should make disabled links unclickable', async ({ page }) => {
             await page.goto('/E2eTabNavBar');
