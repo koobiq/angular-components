@@ -125,7 +125,8 @@ describe('KbqLocaleService', () => {
             // ...and every untouched section stays referentially identical to the shipped data, which is
             // what lets consumers keep comparing sections by reference.
             expect(service.getParams('a11y')).toBe(ruRULocaleData.a11y);
-            expect(service.getParams('codeBlock')).toBe(ruRULocaleData.codeBlock);
+            expect(service.getParams('codeBlock')).toEqual(ruRULocaleData.codeBlock);
+            expect(service.getParams('codeBlock')).not.toBe(ruRULocaleData.codeBlock);
         });
 
         it('should complete a partial override of a shipped locale from that same locale', () => {

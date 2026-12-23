@@ -600,12 +600,13 @@ export class KbqCodeBlock implements AfterViewInit {
 
         return null;
     });
+    private readonly hasLineLink = computed(() => !!this.lineLink());
 
     // Only server-rendered rows need a number. The browser replaces them when highlight.js loads.
     private readonly hoveredLine = linkedSignal<HTMLElement | number | null>(() => {
         this.renderedFileIndex();
         this.content();
-        this.lineLink();
+        this.hasLineLink();
 
         return null;
     });
@@ -626,7 +627,7 @@ export class KbqCodeBlock implements AfterViewInit {
         () => {
             this.actionLine();
             this.selection();
-            this.lineLink();
+            this.hasLineLink();
 
             return false;
         },
@@ -710,12 +711,10 @@ export class KbqCodeBlock implements AfterViewInit {
             event.preventDefault();
             if (event.detail > 1) return;
             viewport.focus({ preventScroll: true });
-        } else if (
-            event.currentTarget === this.lineButton()?.nativeElement &&
-            this.document.activeElement === viewport
-        ) {
-            // A link hidden on pointerleave must not take focus away from the viewport.
+        } else if (event.currentTarget === this.lineButton()?.nativeElement) {
+            // The button moves between rows. Keep focus on the stable keyboard target.
             event.preventDefault();
+            viewport.focus({ preventScroll: true });
         }
 
         this.clickedLine.set(null);
@@ -841,7 +840,7 @@ export class KbqCodeBlock implements AfterViewInit {
         const navigating = computed(() => this.keyboardLine() !== null);
 
         afterRenderEffect((onCleanup) => {
-            if (!this.lineLink()) return;
+            if (!this.hasLineLink()) return;
 
             const viewport = this.scrollbarViewport().getNativeElement();
             const movement = fromEvent<PointerEvent>(viewport, 'pointermove');
@@ -884,7 +883,14 @@ export class KbqCodeBlock implements AfterViewInit {
             const state = keyboard ? 'kbq-code-block__line_active' : 'kbq-code-block__line_hovered';
 
             row.classList.add(state);
-            if (keyboard) row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+
+            if (keyboard) {
+                const viewport = this.scrollbarViewport().getNativeElement();
+                const scrollLeft = viewport.scrollLeft;
+
+                row.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+                if (viewport.scrollLeft !== scrollLeft) viewport.scrollTo({ left: scrollLeft, behavior: 'instant' });
+            }
 
             const button = this.lineButton()?.nativeElement;
 

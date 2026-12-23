@@ -155,23 +155,6 @@ Enable `canSelectLines` to select a line by clicking its number or the margin be
 
 <Example id="code-block-with-line-selection" marks="canSelectLines [(selectedLines)] selectedLines.set(null)" />
 
-#### Keyboard navigation
-
-Press <kbd>Tab</kbd> to focus the code, then <kbd>Enter</kbd> to navigate lines. Navigation always starts at the first line of the file and keeps the current selection. If the selection excludes line 1, pressing <kbd>Shift</kbd> with an arrow key starts a new range at the current line.
-
-After selecting a line with the mouse, press <kbd>↑</kbd> or <kbd>↓</kbd> to move directly to the adjacent line. Hold <kbd>Shift</kbd> to adjust the selection.
-
-| <div style="min-width: 180px;">Key</div>                                                                                                 | Action                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span>                                                  | Move to the previous or next line.                                                              |
-| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Move to the first or last line of the file.                                                     |
-| <span class="docs-hot-key-button">Page Up</span> / <span class="docs-hot-key-button">Page Down</span>                                    | Move up or down one page.                                                                       |
-| <span class="docs-hot-key-button">Space</span>                                                                                           | Select the current line. Press again to clear the selection.                                    |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span> | Select up to the previous or next line. Shift also works with Home, End, Page Up and Page Down. |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">Space</span>                                          | Select the range from the line where you started the selection to the current line.             |
-| <span class="docs-hot-key-button">Enter</span>                                                                                           | Copy a link to the current line or selected range if the `lineLink` attribute is set.           |
-| <span class="docs-hot-key-button">Esc</span>                                                                                             | Exit line navigation and keep the selection. The arrow keys scroll the code again.              |
-
 #### Links to lines
 
 Pass a function to the `lineLink` attribute that takes a `{ fileIndex, start, end }` object and returns a URL. Hover over a line or tap it on a touchscreen to reveal the copy link button. To let users copy a link to a range, also enable `canSelectLines`.
@@ -189,3 +172,22 @@ bootstrapApplication(AppComponent, {
     providers: [kbqCodeBlockDefaultOptionsProvider({ lineNumbers: true, alwaysShowActionbar: true })]
 });
 ```
+
+### Keyboard navigation
+
+Press <kbd>Tab</kbd> to reach the file tabs and the action panel. Use the arrow keys to move between file tabs. Press <kbd>Enter</kbd> or <kbd>Space</kbd> to activate a focused action button.
+
+Press <kbd>Tab</kbd> to focus the code, then <kbd>Enter</kbd> to navigate lines. Navigation always starts at the first line of the file and keeps the current selection. If the selection excludes line 1, pressing <kbd>Shift</kbd> with an arrow key starts a new range at the current line.
+
+After selecting a line with the mouse, press <kbd>↑</kbd> or <kbd>↓</kbd> to move directly to the adjacent line. Hold <kbd>Shift</kbd> to adjust the selection.
+
+| <div style="min-width: 180px;">Key</div>                                                                                                 | Action                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span>                                                  | Move to the previous or next line.                                                              |
+| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Move to the first or last line of the file.                                                     |
+| <span class="docs-hot-key-button">Page Up</span> / <span class="docs-hot-key-button">Page Down</span>                                    | Move up or down one page.                                                                       |
+| <span class="docs-hot-key-button">Space</span>                                                                                           | Select the current line. Press again to clear the selection.                                    |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">↑</span> / <span class="docs-hot-key-button">↓</span> | Select up to the previous or next line. Shift also works with Home, End, Page Up and Page Down. |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">Space</span>                                          | Select the range from the line where you started the selection to the current line.             |
+| <span class="docs-hot-key-button">Enter</span>                                                                                           | Copy a link to the current line or selected range if the `lineLink` attribute is set.           |
+| <span class="docs-hot-key-button">Esc</span>                                                                                             | Exit line navigation and keep the selection. The arrow keys scroll the code again.              |

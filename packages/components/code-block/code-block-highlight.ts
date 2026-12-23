@@ -678,8 +678,8 @@ export class KbqCodeBlockHighlight {
             return matches;
         }
 
-        // A copy that finds every match and the indices of its groups, whatever the flags of the original.
-        const regExp = new RegExp(pattern.source, `${pattern.flags.replace(/[dg]/g, '')}dg`);
+        // A copy that finds every match and the indices of its groups, without sticky matching.
+        const regExp = new RegExp(pattern.source, `${pattern.flags.replace(/[dgy]/g, '')}dg`);
 
         return Array.from(content.matchAll(regExp), ({ indices }) => indices!).flatMap(([match, ...groups]) =>
             groups.length ? groups.filter(Boolean) : [match!]

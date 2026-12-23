@@ -768,9 +768,9 @@ describe(KbqCodeBlockHighlight.name, () => {
             expect(getMarks(code)[0].closest('.kbq-code-block__line')).toBe(getLines(code)[3]);
         });
 
-        it('should keep the flags of a regular expression and leave the regular expression itself alone', async () => {
+        it('should find matches throughout the file even with a sticky pattern', async () => {
             const { fixture, code } = createSingleBlock();
-            const regExp = /^O\w+/gim;
+            const regExp = /^O\w+/gimy;
 
             regExp.lastIndex = 5;
             fixture.componentInstance.file.set({

@@ -2425,6 +2425,27 @@ describe(KbqCodeBlock.name, () => {
             expect(host.selectedLines).toBeNull();
         });
 
+        it('preserves the hovered link and copy confirmation when the link factory changes', async () => {
+            const { fixture, host, code } = await setUp();
+            const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
+
+            host.lineLink = ({ start }) => `#L${start}`;
+            fixture.detectChanges();
+            code.children[0].dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+            fixture.detectChanges();
+            const button: HTMLButtonElement = fixture.nativeElement.querySelector('.kbq-code-block__line-link');
+
+            button.click();
+            fixture.detectChanges();
+            host.lineLink = ({ start }) => `#line-${start}`;
+            fixture.detectChanges();
+
+            expect(button.hidden).toBe(false);
+            expect(button.querySelector('.kbq-check_16')).not.toBeNull();
+            button.click();
+            expect(copy).toHaveBeenLastCalledWith('#line-1');
+        });
+
         it('keeps the confirmation for two seconds after the last successful copy of the same link', async () => {
             const { fixture, host, code } = await setUp();
 

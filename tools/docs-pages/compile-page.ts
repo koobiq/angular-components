@@ -54,8 +54,8 @@ export interface CompilePageOptions {
     path: string;
     /** Catalogue that `<Example id>` is resolved against. */
     examples: Record<string, LiveExample>;
-    /** Reads the files of an example the viewer shows, which `<Example marks>` has to find its code in. */
-    readExampleSources?: (example: LiveExample) => string[];
+    /** Reads the static source files shown by the viewer. Generated Markdown cannot be validated at build time. */
+    readExampleSources?: (example: LiveExample, showMarkdown: boolean) => string[];
     /** URL of the page, which links to its own fragments resolve against; `null` when no route renders it. */
     url: string | null;
     /**
@@ -363,7 +363,7 @@ export function compilePage(
 
         if (marks?.length === 0) return fail(element, '<Example marks> names no code to mark');
 
-        const sources = marks && readExampleSources?.(example);
+        const sources = marks && readExampleSources?.(example, attributes.has('source'));
         const missingMark = sources && marks.find((mark) => !sources.some((source) => source.includes(mark)));
 
         if (missingMark) return fail(element, `the source of the example "${id}" has no "${missingMark}" to mark`);

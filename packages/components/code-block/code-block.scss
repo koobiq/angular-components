@@ -73,7 +73,11 @@
             outline: none;
         }
 
-        &.cdk-keyboard-focused {
+        &:has(.kbq-code-block__line_active) {
+            outline: none;
+        }
+
+        &.cdk-keyboard-focused:not(:has(.kbq-code-block__line_active)) {
             outline-width: var(--kbq-code-block-size-container-border-width-focused);
             outline-style: solid;
             outline-offset: -1px;
@@ -286,7 +290,7 @@
 
         // The floating plate stacks over the main scrollport. An outline on main is painted under that plate;
         // on the host it stays visible around the whole block.
-        &:has(.kbq-code-block__main.cdk-keyboard-focused) {
+        &:has(.kbq-code-block__main.cdk-keyboard-focused):not(:has(.kbq-code-block__line_active)) {
             outline-width: var(--kbq-code-block-size-container-border-width-focused);
             outline-style: solid;
             outline-offset: -1px;

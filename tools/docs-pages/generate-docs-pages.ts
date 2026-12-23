@@ -58,8 +58,15 @@ const generate = (): void => {
         const page = compilePage(readFileSync(path, 'utf8'), {
             path,
             examples: EXAMPLE_COMPONENTS,
-            readExampleSources: ({ packagePath, files }) =>
-                files.map((file) => readFileSync(join(EXAMPLES_DIR, packagePath, file), 'utf8')),
+            readExampleSources: ({ packagePath, files, localImportFiles }, showMarkdown) => {
+                const shownImports = localImportFiles.filter((file) =>
+                    showMarkdown ? file !== 'l10n.ts' && !file.endsWith('/i18n/index.ts') : file === 'l10n.ts'
+                );
+
+                return Array.from(new Set([...files, ...shownImports]), (file) =>
+                    readFileSync(join(EXAMPLES_DIR, packagePath, file), 'utf8')
+                );
+            },
             url: source.url,
             layout: docsIsMigrationSource(path) ? docsMigrationGuideLayout(path, RELEASE) : undefined
         });

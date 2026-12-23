@@ -297,6 +297,18 @@ describe(compilePage.name, () => {
             expect(page.exampleMarks).toEqual([['[lineNumbers]', 'files'], ['[lineNumbers]="true"']]);
         });
 
+        it('validates marks against the static files for the requested source mode', () => {
+            const readExampleSources = (_example: LiveExample, showMarkdown: boolean) =>
+                showMarkdown ? ['exampleStyles'] : ['localizedLabel'];
+            const page = compilePage(
+                '<Example id="alert-status" marks="localizedLabel" />\n\n' +
+                    '<Example id="alert-status" marks="exampleStyles" source="markdown" />',
+                { path: 'alert.en.mdx', examples: EXAMPLES, readExampleSources, url: null }
+            );
+
+            expect(page.exampleMarks).toEqual([['localizedLabel'], ['exampleStyles']]);
+        });
+
         it.each([
             [
                 'code the source lacks',

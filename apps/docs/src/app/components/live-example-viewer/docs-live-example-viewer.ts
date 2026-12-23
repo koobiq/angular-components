@@ -144,11 +144,15 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
 
             const lines = this.parseLines(params.get(DOCS_CODE_LINES_PARAM));
 
-            return lines ? { file: params.get(DOCS_CODE_FILE_PARAM), lines } : null;
+            return lines ? { example: this.linkId(), file: params.get(DOCS_CODE_FILE_PARAM), lines } : null;
         },
         {
             // Changing the examples language keeps the same link and must leave the reader where they are.
-            equal: (a, b) => a?.file === b?.file && a?.lines[0] === b?.lines[0] && a?.lines[1] === b?.lines[1]
+            equal: (a, b) =>
+                a?.example === b?.example &&
+                a?.file === b?.file &&
+                a?.lines[0] === b?.lines[0] &&
+                a?.lines[1] === b?.lines[1]
         }
     );
 
@@ -405,7 +409,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
     }
 
     private linkKey(file: KbqCodeBlockFile | undefined, lines: DocsCodeLines): string {
-        return `${this.fileKey(file)}:${this.formatLines(lines)}`;
+        return `${this.linkId()}:${this.fileKey(file)}:${this.formatLines(lines)}`;
     }
 
     protected toggleFullscreen(): Promise<void> {

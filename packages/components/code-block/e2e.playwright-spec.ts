@@ -547,6 +547,45 @@ test.describe('KbqCodeBlockModule', () => {
             await expect(lines.nth(3)).toHaveClass(/_selected/);
         });
 
+        test('moves focus from the line link to the code viewport and shows only the active row outline', async ({
+            page,
+            context
+        }) => {
+            await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const viewport = block.locator('.kbq-code-block__main');
+            const row = block.locator('.kbq-code-block__line').first();
+
+            await expectHighlighted(block, 1);
+            await row.hover();
+            await block.locator('.kbq-code-block__line-link').click();
+            await expect(viewport).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(row).toHaveClass(/_active/);
+            await expect(row).toHaveCSS('outline-style', 'solid');
+            await expect(viewport).toHaveCSS('outline-style', 'none');
+        });
+
+        test('preserves horizontal scroll when moving to a shorter row', async ({ page }) => {
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const viewport = block.locator('.kbq-code-block__main');
+            const row = block.locator('.kbq-code-block__line').nth(1);
+
+            await expectHighlighted(block, 1);
+            await viewport.evaluate((el) => (el.style.width = '125px'));
+            await row.evaluate((el) => (el.style.width = '70px'));
+            await viewport.press('Enter');
+            await viewport.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+            const offset = await viewport.evaluate((el) => el.scrollLeft);
+
+            expect(offset).toBeGreaterThan(70);
+            await page.keyboard.press('ArrowDown');
+            await expect(row).toHaveClass(/_active/);
+            await expect.poll(() => viewport.evaluate((el) => el.scrollLeft)).toBe(offset);
+        });
+
         test('keeps focus while extending a selection and copies the whole range', async ({ page, context }) => {
             await context.grantPermissions(['clipboard-read', 'clipboard-write']);
             await page.goto('/E2eCodeBlockLineSelection');

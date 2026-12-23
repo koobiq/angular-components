@@ -850,6 +850,30 @@ describe(DocsLiveExampleViewerComponent.name, () => {
                 ]);
             });
 
+            it('scrolls to the same file and range when a different example is linked', async () => {
+                const other = 'other-select-example';
+                const router = TestBed.inject(Router);
+
+                EXAMPLE_COMPONENTS[other] = EXAMPLE_COMPONENTS[EXAMPLE_ID]!;
+
+                try {
+                    showSource();
+                    await selectLines(0, [[2, 3]]);
+                    expect(scrollIntoView).not.toHaveBeenCalled();
+
+                    fixture.componentRef.setInput('example', other);
+                    await router.navigate([], {
+                        queryParams: { example: other, file: 'html', lines: '2-3' }
+                    });
+                    await fixture.whenStable();
+
+                    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                    expect(selectedLines()).toEqual(['One', '</p>']);
+                } finally {
+                    Reflect.deleteProperty(EXAMPLE_COMPONENTS, other);
+                }
+            });
+
             it('opens the source of another example on its first file with marked code', async () => {
                 const OTHER_ID = 'other-select-example';
 
