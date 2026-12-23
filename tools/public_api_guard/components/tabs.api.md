@@ -413,7 +413,6 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
     readonly disabledInput: _angular_core.InputSignalWithTransform<boolean | undefined, string | boolean | null | undefined>;
     // (undocumented)
     readonly elementRef: ElementRef<HTMLElement>;
-    // (undocumented)
     focus(): void;
     // (undocumented)
     protected handleActionFocusIn: typeof handleTabActionFocusIn;
