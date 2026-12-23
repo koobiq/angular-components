@@ -22,7 +22,8 @@ import {
     AgGridRowSelectionStateExample,
     AgGridSettingsMenuExample,
     AgGridSkeletonCellRendererExample,
-    AgGridStatusBarExample
+    AgGridStatusBarExample,
+    AgGridTreeDataExample
 } from 'packages/docs-examples/components/ag-grid';
 import { DevThemeToggle } from '../theme-toggle';
 
@@ -34,6 +35,7 @@ import { DevThemeToggle } from '../theme-toggle';
         AgGridOverviewExample,
         AgGridRowDraggingExample,
         AgGridRowGroupExample,
+        AgGridTreeDataExample,
         AgGridCopySelectedExample,
         AgGridExportExample,
         AgGridStatusBarExample,
@@ -85,6 +87,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <ag-grid-row-dragging-example />
         <hr />
         <ag-grid-row-group-example />
+        <hr />
+        <ag-grid-tree-data-example />
         <hr />
         <ag-grid-copy-selected-example />
         <hr />

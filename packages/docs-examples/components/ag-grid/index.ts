@@ -22,6 +22,7 @@ import { AgGridRowSelectionStateExample } from './ag-grid-row-selection-state/ag
 import { AgGridSettingsMenuExample } from './ag-grid-settings-menu/ag-grid-settings-menu-example';
 import { AgGridSkeletonCellRendererExample } from './ag-grid-skeleton-cell-renderer/ag-grid-skeleton-cell-renderer-example';
 import { AgGridStatusBarExample } from './ag-grid-status-bar/ag-grid-status-bar-example';
+import { AgGridTreeDataExample } from './ag-grid-tree-data/ag-grid-tree-data-example';
 
 export {
     AgGridAndActionsPanelExample,
@@ -46,7 +47,8 @@ export {
     AgGridRowSelectionStateExample,
     AgGridSettingsMenuExample,
     AgGridSkeletonCellRendererExample,
-    AgGridStatusBarExample
+    AgGridStatusBarExample,
+    AgGridTreeDataExample
 };
 
 const EXAMPLES = [
@@ -54,6 +56,7 @@ const EXAMPLES = [
     AgGridOverviewExample,
     AgGridRowDraggingExample,
     AgGridRowGroupExample,
+    AgGridTreeDataExample,
     AgGridCopySelectedExample,
     AgGridExportExample,
     AgGridStatusBarExample,

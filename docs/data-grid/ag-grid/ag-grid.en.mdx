@@ -11,7 +11,7 @@ To maintain a consistent table style across projects, a theme [`@koobiq/ag-grid-
 Install the following packages:
 
 ```bash
-npm install @koobiq/ag-grid-angular-theme@^34 ag-grid-community@^34 ag-grid-angular@^34
+npm install @koobiq/ag-grid-angular-theme@^35 ag-grid-community@^35 ag-grid-angular@^35
 ```
 
 #### Applying the theme
@@ -61,6 +61,12 @@ The `kbqAgGridRowGroup` directive implements client-side row grouping. Attach it
 Collapsed/expanded group state and row selection can each be persisted independently by setting `kbqAgGridRowGroupCollapsedState` and `kbqAgGridRowGroupSelectionState` to a unique key, connecting store providers via `kbqAgGridRowGroupCollapsedStateStoreProvider` and `kbqAgGridRowGroupSelectionStateStoreProvider`.
 
 <Example id="ag-grid-row-group" />
+
+### Tree data
+
+Incidents are grouped by severity. To expand or collapse a branch, click the severity badge or the arrow, or press Enter in the badge cell. Collapsing a branch preserves the row selection.
+
+<Example id="ag-grid-tree-data" />
 
 ### Expandable rows
 

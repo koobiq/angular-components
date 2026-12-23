@@ -384,7 +384,8 @@ const structure: DocsStructure = makeStructure({
                     },
                     svgPreview: 'ag-grid',
                     hasApi: false,
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-05')
                 },
                 {
                     id: DocsStructureItemId.Alert,
