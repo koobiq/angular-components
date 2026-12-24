@@ -24,7 +24,14 @@ import { TRANSLATIONS } from './l10n';
             </kbq-tab-group>
         </div>
     `,
-    styleUrl: 'tabs-min-width-example.css',
+    styles: `
+        .example-tabs-min-width .example-tabs-min-width__group[underlined] {
+            --kbq-tabs-size-tab-item-min-width: 44px;
+        }
+        .example-tabs-min-width .example-tabs-min-width__group:not([underlined]) {
+            --kbq-tabs-size-tab-item-min-width: 40px;
+        }
+    `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TabsMinWidthExample {

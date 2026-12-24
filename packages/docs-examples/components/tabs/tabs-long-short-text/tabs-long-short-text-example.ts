@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ViewEncapsulation } from '@angular/core';
 import { PopUpPlacements } from '@koobiq/components/core';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { KbqTitleModule } from '@koobiq/components/title';
@@ -14,20 +14,11 @@ import { TRANSLATIONS } from './l10n';
     template: `
         <div class="example-tabs-long-short-text kbq-layout-column kbq-layout-gap-l">
             <kbq-tab-group class="example-tabs-long-short-text__horizontal">
-                <kbq-tab [label]="t().short">
-                    <p>
-                        In cryptography, a brute-force attack consists of an attacker submitting many passwords or
-                        passphrases with the hope of eventually guessing correctly. The attacker systematically checks
-                        all possible passwords and passphrases until the correct one is found.
-                    </p>
-                </kbq-tab>
-                <kbq-tab [label]="t().long">
-                    <p>
-                        In cryptography, a brute-force attack consists of an attacker submitting many passwords or
-                        passphrases with the hope of eventually guessing correctly. The attacker systematically checks
-                        all possible passwords and passphrases until the correct one is found.
-                    </p>
-                </kbq-tab>
+                @for (tab of tabs(); track $index) {
+                    <kbq-tab [label]="tab">
+                        <p>{{ tabText }}</p>
+                    </kbq-tab>
+                }
             </kbq-tab-group>
 
             <kbq-tab-group vertical>
@@ -38,9 +29,7 @@ import { TRANSLATIONS } from './l10n';
                         </div>
                     </ng-template>
                     <p>
-                        In cryptography, a brute-force attack consists of an attacker submitting many passwords or
-                        passphrases with the hope of eventually guessing correctly. The attacker systematically checks
-                        all possible passwords and passphrases until the correct one is found.
+                        {{ tabText }}
                     </p>
                 </kbq-tab>
                 <kbq-tab>
@@ -50,9 +39,7 @@ import { TRANSLATIONS } from './l10n';
                         </div>
                     </ng-template>
                     <p>
-                        In cryptography, a brute-force attack consists of an attacker submitting many passwords or
-                        passphrases with the hope of eventually guessing correctly. The attacker systematically checks
-                        all possible passwords and passphrases until the correct one is found.
+                        {{ tabText }}
                     </p>
                 </kbq-tab>
             </kbq-tab-group>
@@ -65,4 +52,11 @@ import { TRANSLATIONS } from './l10n';
 export class TabsLongShortTextExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly PopUpPlacements = PopUpPlacements;
+    protected readonly tabs = computed(() => [
+        this.t().short,
+        this.t().long,
+        ...Array.from({ length: 6 }, () => this.t().short)
+    ]);
+    protected readonly tabText =
+        'In cryptography, a brute-force attack consists of an attacker submitting many passwords or passphrases with the hope of eventually guessing correctly. The attacker systematically checks all possible passwords and passphrases until the correct one is found.';
 }
