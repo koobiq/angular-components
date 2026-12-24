@@ -65,10 +65,37 @@ describe('getSafeTriangleVertices', () => {
         });
     });
 
-    it('should pick the nearer edge when the origin is directly above the panel', () => {
+    it('should use the top edge when the origin is directly above the panel', () => {
         const target = rect(0, 100, 200, 300);
 
-        expect(getSafeTriangleVertices({ x: 190, y: 50 }, target).b).toEqual({ x: 200, y: 100 });
-        expect(getSafeTriangleVertices({ x: 10, y: 50 }, target).b).toEqual({ x: 0, y: 100 });
+        for (const x of [10, 190]) {
+            const { b, c } = getSafeTriangleVertices({ x, y: 50 }, target);
+
+            expect([b, c]).toEqual([
+                { x: 0, y: 100 },
+                { x: 200, y: 100 }
+            ]);
+        }
+    });
+
+    it('should use the top corners for a pop-up below the origin', () => {
+        expect(getSafeTriangleVertices({ x: 150, y: 50 }, rect(100, 100, 300, 200))).toEqual({
+            a: { x: 150, y: 50 },
+            b: { x: 100, y: 100 },
+            c: { x: 300, y: 100 }
+        });
+    });
+
+    it('should use the bottom corners for a pop-up above the origin', () => {
+        expect(getSafeTriangleVertices({ x: 150, y: 250 }, rect(100, 100, 300, 200))).toEqual({
+            a: { x: 150, y: 250 },
+            b: { x: 100, y: 200 },
+            c: { x: 300, y: 200 }
+        });
+    });
+
+    it('should use the horizontal edge when the vertical gap is larger', () => {
+        // origin right of the pop-up by 10px, above it by 40px: a navbar trigger wider than its dropdown
+        expect(getSafeTriangleVertices({ x: 310, y: 60 }, rect(100, 100, 300, 200)).b).toEqual({ x: 100, y: 100 });
     });
 });
