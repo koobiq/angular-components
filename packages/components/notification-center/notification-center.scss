@@ -111,6 +111,7 @@
     height: 100%;
     padding-bottom: var(--kbq-size-xl);
     overflow: auto;
+    overscroll-behavior-y: contain;
 
     // Smoothly reveal the just-appended "load more" spinner / error row. The row is scrolled into
     // view via KbqScrollbarViewport.scrollTo(), which calls a behavior-less scroll on this element

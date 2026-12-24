@@ -149,3 +149,7 @@
 
 @include app-switcher-theme.kbq-app-switcher-theme();
 @include app-switcher-theme.kbq-app-switcher-typography();
+
+.kbq-app-switcher__scrollbar {
+    overscroll-behavior-y: contain;
+}

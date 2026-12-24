@@ -4,6 +4,7 @@ import {
     e2eEnableDarkTheme,
     e2eExpectNoScrollbarAfterFlash,
     e2eExpectPanelSearchSurface,
+    e2eSettleFrames,
     e2eWaitForSettledScrollbars
 } from '../../e2e/utils';
 
@@ -208,6 +209,41 @@ test.describe('KbqSelectModule', () => {
 
             await getViewport(page).hover();
             await expect(track).toHaveCSS('opacity', '1');
+        });
+
+        test('keeps wheel scrolling inside a capped virtual select', async ({ page }) => {
+            const viewport = getViewport(page);
+            const list = page.locator('.kbq-select__content');
+
+            await page.addStyleTag({
+                content: 'body { min-height: 3000px; } .kbq-select__content { max-height: 120px; }'
+            });
+            await expect
+                .poll(() =>
+                    list.evaluate((element) => {
+                        const viewport = element.querySelector('.cdk-virtual-scroll-viewport');
+
+                        return (
+                            element.scrollHeight === element.clientHeight &&
+                            !!viewport &&
+                            viewport.scrollHeight > viewport.clientHeight
+                        );
+                    })
+                )
+                .toBe(true);
+
+            await viewport.hover();
+            await viewport.evaluate((element) => (element.scrollTop = element.scrollHeight));
+            await e2eSettleFrames(page);
+
+            const pageScrollY = await page.evaluate(() => window.scrollY);
+
+            await page.mouse.wheel(0, 300);
+            await e2eSettleFrames(page);
+
+            const settledPageScrollY = await page.evaluate(() => window.scrollY);
+
+            expect(settledPageScrollY).toBe(pageScrollY);
         });
 
         test('thumb tracks the virtual viewport scroll position', async ({ page }) => {
@@ -1393,9 +1429,7 @@ test.describe('KbqSelectModule', () => {
 
             await viewport.waitFor();
 
-            // `min-height` and `max-height` are both pinned to the token, so with virtual scroll the value
-            // is an exact height: three 32px options still occupy the full 300px.
-            await expect(viewport).toHaveCSS('min-height', '300px');
+            // When the pane has enough room, three 32px options still occupy the full 300px.
             await expect(viewport).toHaveCSS('max-height', '300px');
             await expect.poll(async () => (await viewport.boundingBox())?.height).toBe(300);
         });

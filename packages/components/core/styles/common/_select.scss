@@ -280,6 +280,18 @@
     max-height: var(--kbq-select-panel-size-max-height, 256px);
     padding: var(--kbq-size-xxs);
     overflow: hidden auto;
+    overscroll-behavior-y: contain;
+
+    // Let the virtual viewport shrink with a viewport-capped pane so it owns the list's scroll range.
+    &:has(> .cdk-virtual-scroll-viewport) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .cdk-virtual-scroll-viewport {
+        min-height: 0;
+        overscroll-behavior-y: contain;
+    }
 }
 
 // The tokens are left undeclared: the value lives in the fallback, so one override reaches every panel

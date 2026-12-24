@@ -109,6 +109,7 @@ $z-index-above-content: 2;
 
 .kbq-popover__content {
     overflow-y: auto;
+    overscroll-behavior-y: contain;
 
     &.kbq-popover__content_default-paddings {
         padding: var(--kbq-popover-size-content-padding-top) var(--kbq-popover-size-content-padding-horizontal)

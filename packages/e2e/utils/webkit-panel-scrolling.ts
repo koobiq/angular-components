@@ -94,6 +94,29 @@ export function e2eDescribeWebkitPanelScrolling(config: E2eWebkitPanelScrollingC
             expect(Math.abs(settled - scrolled)).toBeLessThanOrEqual(1);
         });
 
+        test('keeps wheel scrolling inside the panel at its bottom boundary', async ({ page }) => {
+            const port = getPort(page);
+
+            await port.hover();
+            const bottom = await port.evaluate((element) => {
+                element.scrollTop = element.scrollHeight;
+
+                return element.scrollTop;
+            });
+
+            expect(bottom).toBeGreaterThan(0);
+            await e2eSettleFrames(page);
+
+            const pageScrollY = await page.evaluate(() => window.scrollY);
+
+            await page.mouse.wheel(0, 200);
+            await e2eSettleFrames(page);
+
+            const settledPageScrollY = await page.evaluate(() => window.scrollY);
+
+            expect(settledPageScrollY).toBe(pageScrollY);
+        });
+
         test('does not move the list when the pointer lands on a partially clipped row', async ({ page }) => {
             const port = getPort(page);
 
