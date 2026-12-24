@@ -9,6 +9,7 @@ import {
     viewChildren
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { PopUpPlacements } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTabLink, KbqTabsModule } from '@koobiq/components/tabs';
@@ -33,6 +34,7 @@ type TabSource = { key: keyof ExampleTranslation } | { added: number };
                         kbqTabLink
                         kbq-title
                         class="example-tab-link"
+                        [kbqPlacement]="PopUpPlacements.Right"
                         [active]="activeTabId() === tab.id"
                         (click)="activeTabId.set(tab.id)"
                     >
@@ -110,6 +112,7 @@ export class TabsAddTabVerticalExample {
     private readonly tabSources = signal<TabSource[]>([...this.baseTabSources]);
 
     protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly PopUpPlacements = PopUpPlacements;
     protected readonly tabs = computed(() =>
         this.tabSources().map((source) => {
             if ('key' in source) {

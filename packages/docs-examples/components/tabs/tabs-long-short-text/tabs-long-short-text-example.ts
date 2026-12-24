@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
+import { PopUpPlacements } from '@koobiq/components/core';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { KbqTitleModule } from '@koobiq/components/title';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -15,7 +16,9 @@ import { TRANSLATIONS } from './l10n';
             <kbq-tab-group vertical>
                 <kbq-tab>
                     <ng-template kbqTabLabel>
-                        <div class="example-tab-label" kbq-title>{{ t().short }}</div>
+                        <div class="example-tab-label" kbq-title [kbqPlacement]="PopUpPlacements.Right">
+                            {{ t().short }}
+                        </div>
                     </ng-template>
                     <p>
                         In cryptography, a brute-force attack consists of an attacker submitting many passwords or
@@ -25,7 +28,9 @@ import { TRANSLATIONS } from './l10n';
                 </kbq-tab>
                 <kbq-tab>
                     <ng-template kbqTabLabel>
-                        <div class="example-tab-label" kbq-title>{{ t().long }}</div>
+                        <div class="example-tab-label" kbq-title [kbqPlacement]="PopUpPlacements.Right">
+                            {{ t().long }}
+                        </div>
                     </ng-template>
                     <p>
                         In cryptography, a brute-force attack consists of an attacker submitting many passwords or
@@ -42,4 +47,5 @@ import { TRANSLATIONS } from './l10n';
 })
 export class TabsLongShortTextExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly PopUpPlacements = PopUpPlacements;
 }
