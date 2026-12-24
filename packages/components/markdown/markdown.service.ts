@@ -1,6 +1,6 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { marked, type MarkedOptions } from 'marked';
-import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS } from './markdown.values';
+import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS } from './markdown.values';
 import { recordSanitizedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
 /**
@@ -37,10 +37,7 @@ export class KbqMarkdownService {
             const element = elements[i]!;
             const name = element.localName;
 
-            if (
-                MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(name) ||
-                (MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS.includes(name) && !element.hasAttributes())
-            ) {
+            if (MARKDOWN_TAGS_TO_CLASS_ALIAS.includes(name)) {
                 element.classList.add(`${CLASS_PREFIX}__${name}`);
             }
 
