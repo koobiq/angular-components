@@ -9,7 +9,7 @@ import {
     model,
     ViewEncapsulation
 } from '@angular/core';
-import { KBQ_TITLE_TEXT_REF, KbqHighlightBackgroundPipe } from '@koobiq/components/core';
+import { KBQ_TITLE_TEXT_REF, KbqHighlightBackgroundPipe, KbqTestId } from '@koobiq/components/core';
 import { KbqDropdownItem } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
 import type { KbqAppSwitcherApp } from './app-switcher';
@@ -21,7 +21,8 @@ import { KbqAppSwitcherIconSanitizer } from './app-switcher-icon-sanitizer';
     imports: [
         KbqIconModule,
         NgOptimizedImage,
-        KbqHighlightBackgroundPipe
+        KbqHighlightBackgroundPipe,
+        KbqTestId
     ],
     template: `
         @if (safeIcon(); as icon) {
@@ -45,6 +46,7 @@ import { KbqAppSwitcherIconSanitizer } from './app-switcher-icon-sanitizer';
         @if (toggle()) {
             <div
                 class="kbq-app-switcher-list-item__toggle"
+                kbqTestId="app-switcher-list-item-toggle"
                 [class.kbq-app-switcher-list-item__toggle_inline]="!hasIcon()"
                 [class.kbq-expanded]="!collapsed()"
             >

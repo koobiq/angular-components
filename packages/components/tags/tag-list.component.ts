@@ -42,6 +42,7 @@ import {
     KbqErrorStateTracker,
     kbqLeaveTabOrderOnTabOut,
     kbqQueryListFrom,
+    KbqTestId,
     runClearPredicate
 } from '@koobiq/components/core';
 import { KbqCleaner, kbqCleanerFactoryProvider, KbqFormFieldControl } from '@koobiq/components/form-field';
@@ -69,8 +70,9 @@ export type KbqTagListDroppedEvent = Pick<CdkDragDrop<unknown>, 'event' | 'previ
 
 @Component({
     selector: 'kbq-tag-list',
+    imports: [KbqTestId],
     template: `
-        <div class="kbq-tags-list__list-container">
+        <div class="kbq-tags-list__list-container" kbqTestId="tags-list-container">
             <ng-content />
         </div>
 

@@ -24,6 +24,8 @@ export { type KbqPanelMaxHeight, kbqResolvePanelMaxHeightToken } from './overlay
 export * from './overlay/panel-width';
 export * from './overlay/reposition-scroll-strategy';
 export * from './overlay/safe-area';
+export * from './overlay/safe-area.directive';
+export * from './overlay/safe-area-trigger';
 export * from './overlay/shadow-dom-overlay-container';
 export * from './pointer-interaction/pointer-interaction';
 export * from './pop-up/index';
@@ -33,6 +35,7 @@ export * from './selection/index';
 export * from './services/measure-scrollbar.service';
 export * from './services/theme.service';
 export * from './state-saving/index';
+export * from './test-id/index';
 export * from './testing/index';
 export * from './title/index';
 export * from './tokens/index';

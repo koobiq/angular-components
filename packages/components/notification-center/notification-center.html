@@ -11,7 +11,7 @@ to everything the panel renders. -->
                 kbq-button
                 type="button"
                 class="kbq-notification-center-title__button"
-                data-testid="kbq-notification-center-silent-mode-toggle"
+                kbqTestId="notification-center-silent-mode-toggle"
                 kbqPlacement="right"
                 kbqStyle="transparent"
                 color="contrast"
@@ -38,7 +38,7 @@ to everything the panel renders. -->
                     kbq-button
                     type="button"
                     class="kbq-notification-center-toolbar__button"
-                    data-testid="kbq-notification-center-remove-all-button"
+                    kbqTestId="notification-center-remove-all-button"
                     kbqStyle="transparent"
                     color="contrast"
                     kbqPlacement="bottom"
@@ -57,7 +57,7 @@ to everything the panel renders. -->
                 kbq-button
                 type="button"
                 class="kbq-notification-center-toolbar__button"
-                data-testid="kbq-notification-center-close-button"
+                kbqTestId="notification-center-close-button"
                 kbqStyle="transparent"
                 color="contrast"
                 [attr.aria-label]="a11yLocaleConfiguration().close"
@@ -70,7 +70,7 @@ to everything the panel renders. -->
 
     <!-- One persistent live region for the whole panel: a region inserted together with its text is
     not reliably announced, so only the text below ever changes. -->
-    <div class="cdk-visually-hidden" data-testid="kbq-notification-center-status" role="status" aria-live="polite">
+    <div class="cdk-visually-hidden" kbqTestId="notification-center-status" role="status" aria-live="polite">
         {{ statusMessage }}
     </div>
 
@@ -79,7 +79,7 @@ to everything the panel renders. -->
         kbqScrollbarViewport
         kbqOverflowShadowContainer
         class="kbq-notification-center-container"
-        data-testid="kbq-notification-center-container"
+        kbqTestId="notification-center-container"
         shadow="var(--kbq-shadow-overflow-normal-bottom)"
         [class.kbq-animations-disabled]="animationsDisabled"
         [kbqOverflowShadowBottom]="notificationCenterContainer"
@@ -89,7 +89,7 @@ to everything the panel renders. -->
                 @for (group of service.groupedItems(); track group.id) {
                     <div
                         class="kbq-notification-center-sub-header"
-                        data-testid="kbq-notification-center-group"
+                        kbqTestId="notification-center-group"
                         [kbqOverflowShadowTop]="$first ? notificationCenterContainer : undefined"
                     >
                         <div class="kbq-notification-center-sub-header__date">{{ group.title }}</div>
@@ -98,7 +98,7 @@ to everything the panel renders. -->
                             kbq-button
                             type="button"
                             class="kbq-notification-center-sub-header__button"
-                            data-testid="kbq-notification-center-remove-group-button"
+                            kbqTestId="notification-center-remove-group-button"
                             kbqStyle="transparent"
                             color="contrast"
                             kbqPlacement="right"
@@ -116,10 +116,7 @@ to everything the panel renders. -->
                     }
                 } @empty {
                     @if (!service.loadingMore() && !service.loadMoreErrorMode()) {
-                        <div
-                            class="kbq-notification-center-empty-container"
-                            data-testid="kbq-notification-center-empty"
-                        >
+                        <div class="kbq-notification-center-empty-container" kbqTestId="notification-center-empty">
                             <i kbq-icon-item="kbq-bell_16" color="contrast-fade" [big]="true"></i>
                             {{ localeConfiguration().noNotifications }}
                         </div>
@@ -127,19 +124,19 @@ to everything the panel renders. -->
                 }
 
                 @if (service.loadingMore()) {
-                    <div class="kbq-notification-center-load-more" data-testid="kbq-notification-center-load-more">
+                    <div class="kbq-notification-center-load-more" kbqTestId="notification-center-load-more">
                         <kbq-progress-spinner mode="indeterminate" size="compact" />
                     </div>
                 } @else if (service.loadMoreErrorMode()) {
                     <div
                         class="kbq-notification-center-load-more-error"
-                        data-testid="kbq-notification-center-load-more-error"
+                        kbqTestId="notification-center-load-more-error"
                     >
                         {{ localeConfiguration().failedToLoadNotifications }}
                         <button
                             kbq-button
                             type="button"
-                            data-testid="kbq-notification-center-load-more-retry-button"
+                            kbqTestId="notification-center-load-more-retry-button"
                             kbqStyle="transparent"
                             color="theme"
                             (click)="retryLoadMore()"
@@ -149,16 +146,16 @@ to everything the panel renders. -->
                     </div>
                 }
             } @else {
-                <kbq-loader-overlay surface="card" data-testid="kbq-notification-center-loader" />
+                <kbq-loader-overlay surface="card" kbqTestId="notification-center-loader" />
             }
         } @else {
-            <div class="kbq-notification-center-error-container" data-testid="kbq-notification-center-error">
+            <div class="kbq-notification-center-error-container" kbqTestId="notification-center-error">
                 <i kbq-icon-item="kbq-bell_16" color="error" [big]="true" [fade]="true"></i>
                 {{ localeConfiguration().failedToLoadNotifications }}
                 <button
                     kbq-button
                     type="button"
-                    data-testid="kbq-notification-center-reload-button"
+                    kbqTestId="notification-center-reload-button"
                     kbqStyle="transparent"
                     color="theme"
                     (click)="service.onReload.next()"
@@ -175,7 +172,7 @@ to everything the panel renders. -->
         <button
             kbq-dropdown-item
             type="button"
-            data-testid="kbq-notification-center-show-notifications-button"
+            kbqTestId="notification-center-show-notifications-button"
             (click)="service.setSilentMode(false)"
         >
             <i
@@ -188,7 +185,7 @@ to everything the panel renders. -->
         <button
             kbq-dropdown-item
             type="button"
-            data-testid="kbq-notification-center-do-not-disturb-button"
+            kbqTestId="notification-center-do-not-disturb-button"
             (click)="service.setSilentMode(true)"
         >
             <i

@@ -8,11 +8,13 @@ import {
     Injector,
     isDevMode,
     type OnDestroy,
+    type Signal,
     TemplateRef,
     untracked
 } from '@angular/core';
 import {
     KBQ_STATE_STORE,
+    KBQ_TEST_ID_PREFIX,
     type KbqStateSavingRef,
     KbqStateSavingService,
     type KbqStateStore
@@ -344,11 +346,18 @@ export class KbqSidepanelService implements OnDestroy {
         this.setAnimationState(lower, KbqSidepanelAnimationState.Lower);
         this.setAnimationState(bottom, KbqSidepanelAnimationState.BottomPanel);
 
+        const customPrefix = config.injector?.get<Signal<string> | undefined>(KBQ_TEST_ID_PREFIX, undefined);
+        const testIdPrefix: Signal<string> =
+            customPrefix !== undefined ? customPrefix : this.injector.get(KBQ_TEST_ID_PREFIX);
+
         const injector = Injector.create({
             parent: this.injector,
             providers: [
                 { provide: KbqSidepanelConfig, useValue: config },
-                { provide: KBQ_SIDEPANEL_WITH_INDENT, useValue: openedSidepanelsWithSamePosition.length >= 1 }
+                { provide: KBQ_SIDEPANEL_WITH_INDENT, useValue: openedSidepanelsWithSamePosition.length >= 1 },
+                // The container carries library chrome around the content, so it follows the prefix
+                // the content gets from `config.injector`, not only the service's root one.
+                { provide: KBQ_TEST_ID_PREFIX, useValue: testIdPrefix }
             ]
         });
 

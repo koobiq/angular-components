@@ -91,6 +91,7 @@ import {
     kbqQueryListFrom,
     type KbqSelectAllAdapter,
     kbqSelectAllHandlerTransform,
+    KbqTestId,
     type KbqTitleTextRef,
     MultipleMode,
     resolveMultipleMode,
@@ -199,7 +200,8 @@ export type KbqListSelectionDroppedEvent = Pick<CdkDragDrop<KbqListSelection>, '
     selector: 'kbq-list-selection',
     imports: [
         forwardRef(() => KbqListOption),
-        KbqPseudoCheckbox
+        KbqPseudoCheckbox,
+        KbqTestId
     ],
     template: `
         @if (showSelectAll) {
@@ -216,6 +218,7 @@ export type KbqListSelectionDroppedEvent = Pick<CdkDragDrop<KbqListSelection>, '
             -->
             <kbq-list-option
                 #selectAllRow
+                kbqTestId="list-select-all"
                 class="kbq-list-selection__select-all"
                 [selectAllRow]="true"
                 [class.kbq-selected]="selectAllCheckboxState === 'checked'"

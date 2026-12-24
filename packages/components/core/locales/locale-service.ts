@@ -38,8 +38,8 @@ export const KBQ_LOCALE_ID = new InjectionToken<KbqLocaleIdLike>('KbqLocaleId');
 
 export const KBQ_DEFAULT_LOCALE_ID = 'ru-RU';
 
-export function KBQ_DEFAULT_LOCALE_DATA_FACTORY() {
-    return {
+function createLocaleData() {
+    const locales = {
         items: [
             { id: 'en-US', name: 'English' },
             { id: 'es-LA', name: 'Español' },
@@ -53,7 +53,18 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY() {
         'ru-RU': { ...ruRULocaleData, ...ruRUFormattersData },
         'tk-TM': { ...tkTMLocaleData, ...tkTMFormattersData }
     };
+
+    for (const locale of Object.values(locales)) {
+        if (!Array.isArray(locale)) locale.codeBlock = { ...locale.codeBlock };
+    }
+
+    return locales;
 }
+
+export function KBQ_DEFAULT_LOCALE_DATA_FACTORY() {
+    return createLocaleData();
+}
+
 export const KBQ_LOCALE_DATA = new InjectionToken<KbqLocaleDataInput>('KBQ_LOCALE_DATA', {
     providedIn: 'root',
     factory: KBQ_DEFAULT_LOCALE_DATA_FACTORY
@@ -69,7 +80,7 @@ export const KBQ_LOCALE_DATA = new InjectionToken<KbqLocaleDataInput>('KBQ_LOCAL
 const asLocaleDataMap = (locales: Record<string, KbqLocaleData>, items: KbqLocaleItem[]): KbqLocaleDataMap =>
     Object.assign(locales, { items }) as KbqLocaleDataMap;
 
-const { items: shippedLocaleItems, ...shippedLocales } = KBQ_DEFAULT_LOCALE_DATA_FACTORY();
+const { items: shippedLocaleItems, ...shippedLocales } = createLocaleData();
 
 /**
  * The locales shipped with the library, used as the merge base for consumer-supplied locale data: a

@@ -16,7 +16,11 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { kbqInjectPopoverConfirmLocaleConfiguration, kbqSiblingPopupProvider } from '@koobiq/components/core';
+import {
+    kbqInjectPopoverConfirmLocaleConfiguration,
+    kbqSiblingPopupProvider,
+    KbqTestId
+} from '@koobiq/components/core';
 import { KBQ_POPOVER_FOCUS_TRAP_PROVIDERS, KbqPopoverComponent, KbqPopoverTrigger } from './popover.component';
 
 /**
@@ -35,7 +39,8 @@ export const KBQ_POPOVER_CONFIRM_BUTTON_TEXT = new InjectionToken<string>('KbqPo
     selector: 'kbq-popover-confirm-component',
     imports: [
         CdkTrapFocus,
-        KbqButtonModule
+        KbqButtonModule,
+        KbqTestId
     ],
     templateUrl: './popover-confirm.component.html',
     styleUrls: ['./popover.scss', './popover-tokens.scss'],

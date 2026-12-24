@@ -1,4 +1,4 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
 
 export const esLALocaleData = {
     a11y: {
@@ -81,8 +81,16 @@ export const esLALocaleData = {
         copyTooltip: 'Copiar',
         viewAllText: 'Mostrar todo',
         viewLessText: 'Mostrar menos',
+        copyLineLinkTooltip: 'Copiar enlace',
+        lineNavigationStartHint: 'Presiona Enter para recorrer las líneas',
+        lineNavigationHint: 'Flechas para moverte, Esc para salir',
+        lineSelectionHint: 'Espacio para seleccionar una línea, Mayús con flechas para seleccionar un intervalo',
+        copyLineLinkHint: 'Enter para copiar el enlace',
+        lineLabel: 'Línea',
+        markedLineLabel: 'Marcada por el autor',
+        selectedLineCountLabel: 'Líneas seleccionadas',
         openExternalSystemTooltip: 'Abrir en el sistema externo'
-    },
+    } satisfies Required<KbqCodeBlockLocaleConfiguration> as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'Ciudad o zona horaria',
         otherCountriesLabel: 'Otros países'

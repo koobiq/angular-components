@@ -87,6 +87,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/ag-grid').then((m) => m.AgGridSkeletonCellRendererExample);
         case 'ag-grid-status-bar':
             return import('@koobiq/docs-examples/components/ag-grid').then((m) => m.AgGridStatusBarExample);
+        case 'ag-grid-tree-data':
+            return import('@koobiq/docs-examples/components/ag-grid').then((m) => m.AgGridTreeDataExample);
         case 'alert-close':
             return import('@koobiq/docs-examples/components/alert').then((m) => m.AlertCloseExample);
         case 'alert-content':
@@ -219,8 +221,14 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithCustomLocaleConfigurationExample);
         case 'code-block-with-filled':
             return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithFilledExample);
+        case 'code-block-with-line-link':
+            return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithLineLinkExample);
+        case 'code-block-with-line-selection':
+            return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithLineSelectionExample);
         case 'code-block-with-link':
             return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithLinkExample);
+        case 'code-block-with-marks':
+            return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithMarksExample);
         case 'code-block-with-max-height':
             return import('@koobiq/docs-examples/components/code-block').then((m) => m.CodeBlockWithMaxHeightExample);
         case 'code-block-with-no-border':
@@ -767,6 +775,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalItemSuffixExample);
         case 'navbar-vertical-open-over':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalOpenOverExample);
+        case 'navbar-vertical-safe-area':
+            return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalSafeAreaExample);
         case 'navbar-vertical':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalExample);
         case 'notification-center-empty':
@@ -823,6 +833,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverPlacementEdgesExample);
         case 'popover-relative-to-pointer':
             return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverRelativeToPointerExample);
+        case 'popover-safe-area':
+            return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverSafeAreaExample);
         case 'popover-scroll':
             return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverScrollExample);
         case 'popover-scrolling-and-layering-page':

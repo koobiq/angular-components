@@ -25,7 +25,7 @@ import {
     type ValidatorFn
 } from '@angular/forms';
 import { distinctUntilChanged, map } from 'rxjs';
-import type { ErrorStateMatcher, KbqTimeRangeLocaleConfiguration } from '@koobiq/components/core';
+import { type ErrorStateMatcher, KbqTestId, type KbqTimeRangeLocaleConfiguration } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqError, KbqFieldset, KbqFieldsetItem, KbqHint } from '@koobiq/components/form-field';
 import { KbqIcon } from '@koobiq/components/icon';
@@ -83,7 +83,8 @@ let nextUniqueId = 0;
         KbqDatepickerModule,
         KbqTimepickerModule,
         KbqRadioModule,
-        KbqIcon
+        KbqIcon,
+        KbqTestId
     ],
     templateUrl: './time-range-editor.html',
     providers: [

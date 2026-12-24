@@ -805,6 +805,27 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "ag-grid-status-bar-example.ts",
     "importPath": "components/ag-grid"
   },
+  "ag-grid-tree-data": {
+    "packagePath": "components/ag-grid/ag-grid-tree-data",
+    "title": "AG Grid with `KbqAgGridTreeData` directive",
+    "componentName": "AgGridTreeDataExample",
+    "files": [
+      "ag-grid-tree-data-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "../incident-cells.ts",
+      "../security-incidents.ts",
+      "l10n.ts",
+      "../cell-keyboard.ts",
+      "../incident-details.ts",
+      "../incident-headers.ts",
+      "../incident-techniques.ts"
+    ],
+    "selector": "ag-grid-tree-data-example",
+    "primaryFile": "ag-grid-tree-data-example.ts",
+    "importPath": "components/ag-grid"
+  },
   "alert-close": {
     "packagePath": "components/alert/alert-close",
     "title": "Alert close",
@@ -1801,6 +1822,33 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "code-block-with-filled-example.ts",
     "importPath": "components/code-block"
   },
+  "code-block-with-line-link": {
+    "packagePath": "components/code-block/code-block-with-line-link",
+    "title": "Code block with links to lines on GitHub",
+    "componentName": "CodeBlockWithLineLinkExample",
+    "files": [
+      "code-block-with-line-link-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "code-block-with-line-link-example",
+    "primaryFile": "code-block-with-line-link-example.ts",
+    "importPath": "components/code-block"
+  },
+  "code-block-with-line-selection": {
+    "packagePath": "components/code-block/code-block-with-line-selection",
+    "title": "Code-block with line selection",
+    "componentName": "CodeBlockWithLineSelectionExample",
+    "files": [
+      "code-block-with-line-selection-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "code-block-with-line-selection-example",
+    "primaryFile": "code-block-with-line-selection-example.ts",
+    "importPath": "components/code-block"
+  },
   "code-block-with-link": {
     "packagePath": "components/code-block/code-block-with-link",
     "title": "Code-block with link",
@@ -1811,6 +1859,18 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "localImportFiles": [],
     "selector": "code-block-with-link-example",
     "primaryFile": "code-block-with-link-example.ts",
+    "importPath": "components/code-block"
+  },
+  "code-block-with-marks": {
+    "packagePath": "components/code-block/code-block-with-marks",
+    "title": "Code-block with marks",
+    "componentName": "CodeBlockWithMarksExample",
+    "files": [
+      "code-block-with-marks-example.ts"
+    ],
+    "localImportFiles": [],
+    "selector": "code-block-with-marks-example",
+    "primaryFile": "code-block-with-marks-example.ts",
     "importPath": "components/code-block"
   },
   "code-block-with-max-height": {
@@ -1830,7 +1890,7 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
   },
   "code-block-with-no-border": {
     "packagePath": "components/code-block/code-block-with-no-border",
-    "title": "Code-block with noBorder attribute",
+    "title": "Code-block without borders",
     "componentName": "CodeBlockWithNoBorderExample",
     "files": [
       "code-block-with-no-border-example.ts"
@@ -5785,6 +5845,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "navbar-vertical-open-over-example.ts",
     "importPath": "components/navbar"
   },
+  "navbar-vertical-safe-area": {
+    "packagePath": "components/navbar/navbar-vertical-safe-area",
+    "title": "Navbar Vertical with Safe Area",
+    "componentName": "NavbarVerticalSafeAreaExample",
+    "files": [
+      "navbar-vertical-safe-area-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "navbar-vertical-safe-area-example",
+    "primaryFile": "navbar-vertical-safe-area-example.ts",
+    "importPath": "components/navbar"
+  },
   "navbar-vertical": {
     "packagePath": "components/navbar/navbar-vertical",
     "title": "Navbar vertical",
@@ -6217,6 +6292,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "popover-relative-to-pointer-example",
     "primaryFile": "popover-relative-to-pointer-example.ts",
+    "importPath": "components/popover"
+  },
+  "popover-safe-area": {
+    "packagePath": "components/popover/popover-safe-area",
+    "title": "Popover with Safe Area",
+    "componentName": "PopoverSafeAreaExample",
+    "files": [
+      "popover-safe-area-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "popover-safe-area-example",
+    "primaryFile": "popover-safe-area-example.ts",
     "importPath": "components/popover"
   },
   "popover-scroll": {
@@ -10734,6 +10824,7 @@ export type LiveExampleId =
   | 'ag-grid-settings-menu'
   | 'ag-grid-skeleton-cell-renderer'
   | 'ag-grid-status-bar'
+  | 'ag-grid-tree-data'
   | 'alert-close'
   | 'alert-content'
   | 'alert-dynamic'
@@ -10800,7 +10891,10 @@ export type LiveExampleId =
   | 'code-block-overview'
   | 'code-block-with-custom-locale-configuration'
   | 'code-block-with-filled'
+  | 'code-block-with-line-link'
+  | 'code-block-with-line-selection'
   | 'code-block-with-link'
+  | 'code-block-with-marks'
   | 'code-block-with-max-height'
   | 'code-block-with-no-border'
   | 'code-block-with-soft-wrap'
@@ -11074,6 +11168,7 @@ export type LiveExampleId =
   | 'navbar-vertical-app-long-name'
   | 'navbar-vertical-item-suffix'
   | 'navbar-vertical-open-over'
+  | 'navbar-vertical-safe-area'
   | 'navbar-vertical'
   | 'notification-center-empty'
   | 'notification-center-error'
@@ -11102,6 +11197,7 @@ export type LiveExampleId =
   | 'popover-placement-center'
   | 'popover-placement-edges'
   | 'popover-relative-to-pointer'
+  | 'popover-safe-area'
   | 'popover-scroll'
   | 'popover-scrolling-and-layering-page'
   | 'popover-scrolling-and-layering'

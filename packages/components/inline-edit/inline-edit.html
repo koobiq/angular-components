@@ -11,6 +11,7 @@
         <div
             #viewContent
             class="kbq-inline-edit__view-content"
+            kbqTestId="inline-edit-view-content"
             [attr.role]="viewContentRole()"
             [attr.tabindex]="tabIndex()"
             [attr.aria-label]="viewContentRole() ? accessibleName() : null"
@@ -25,6 +26,7 @@
             <div
                 #focusAnchor
                 class="kbq-inline-edit__focus-anchor cdk-visually-hidden"
+                kbqTestId="inline-edit-focus-anchor"
                 aria-expanded="false"
                 role="button"
                 tabindex="0"
@@ -63,6 +65,7 @@
             <div
                 #panel
                 class="kbq-inline-edit__panel"
+                kbqTestId="inline-edit-panel"
                 cdkTrapFocusAutoCapture
                 [class.kbq-inline-edit__panel_select]="isSingleSelect()"
                 [cdkTrapFocus]="false"
@@ -95,6 +98,7 @@
                                 kbq-button
                                 type="button"
                                 color="contrast"
+                                kbqTestId="inline-edit-save"
                                 [attr.aria-label]="a11yLocaleConfiguration().save"
                                 (click)="save($event)"
                             >
@@ -107,6 +111,7 @@
                                 kbq-button
                                 type="button"
                                 color="contrast-fade"
+                                kbqTestId="inline-edit-cancel"
                                 [attr.aria-label]="a11yLocaleConfiguration().cancel"
                                 (click)="cancel()"
                             >

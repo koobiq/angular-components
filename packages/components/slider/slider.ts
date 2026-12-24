@@ -40,7 +40,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { KBQ_WINDOW, kbqAnimationsDisabled, KbqLocaleOverridesDirective } from '@koobiq/components/core';
+import { KBQ_WINDOW, kbqAnimationsDisabled, KbqLocaleOverridesDirective, KbqTestId } from '@koobiq/components/core';
 import { KbqFormFieldControl } from '@koobiq/components/form-field';
 import { KBQ_TOOLTIP_DEFAULT_ENTER_DELAY, KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import type {
@@ -88,7 +88,7 @@ const MARK_ANIMATION_TIMING: KeyframeAnimationOptions = {
 /** Selects a number or range by dragging, clicking the scale or using the keyboard. */
 @Component({
     selector: 'kbq-slider',
-    imports: [KbqTooltipTrigger],
+    imports: [KbqTooltipTrigger, KbqTestId],
     templateUrl: './slider.html',
     styleUrls: ['./slider.scss', './slider-tokens.scss'],
     providers: [{ provide: KbqFormFieldControl, useExisting: forwardRef(() => KbqSlider) }],

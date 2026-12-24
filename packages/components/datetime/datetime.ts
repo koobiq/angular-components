@@ -44,9 +44,11 @@ import {
     KbqErrorStateTracker,
     KbqFieldSizingContent,
     kbqInjectA11yLocaleConfiguration,
+    kbqInjectA11yLocaleConfiguration,
     kbqIsDateTimeMaskDigitKey,
     kbqResolveTimeFormat,
-    kbqSetSelectionRange
+    kbqSetSelectionRange,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqDatepicker, KbqDatepickerInput } from '@koobiq/components/datepicker';
 import { KBQ_FORM_FIELD, KbqFormFieldControl } from '@koobiq/components/form-field';
@@ -86,10 +88,18 @@ const parentFormField = () => inject(KBQ_FORM_FIELD, { optional: true, skipSelf:
  */
 @Component({
     selector: 'kbq-datetime',
-    imports: [ReactiveFormsModule, KbqDatepicker, KbqDatepickerInput, KbqTimepicker, KbqFieldSizingContent],
+    imports: [
+        ReactiveFormsModule,
+        KbqDatepicker,
+        KbqDatepickerInput,
+        KbqTimepicker,
+        KbqFieldSizingContent,
+        KbqTestId
+    ],
     template: `
         <input
             class="kbq-datetime__date"
+            kbqTestId="datetime-date-input"
             kbqFieldSizingContent
             [id]="id() + '-date'"
             [kbqDatepicker]="calendar"
@@ -103,6 +113,7 @@ const parentFormField = () => inject(KBQ_FORM_FIELD, { optional: true, skipSelf:
         <input
             #timeElement
             class="kbq-datetime__time"
+            kbqTestId="datetime-time-input"
             kbqTimepicker
             [id]="id() + '-time'"
             [formControl]="timeControl"

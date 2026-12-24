@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { globSync } from 'glob';
@@ -9,6 +9,8 @@ import { findRedirect, findRewrite, readHostingTarget } from './firebase-hosting
 
 const next = readHostingTarget('next');
 const prerendered = new Set(docsGetPagePaths().map(({ path }) => path));
+const packageVersion: string = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const currentMajorTarget = `v${packageVersion.split('.')[0]}`;
 
 /** The address the path ends at after every redirect, as a client that runs no JavaScript follows them. */
 const follow = (path: string): string => {
@@ -24,6 +26,28 @@ const follow = (path: string): string => {
 
     throw new Error(`${path} redirects in a loop`);
 };
+
+describe(`version redirect ${currentMajorTarget}`, () => {
+    it.each(['/', '/en/components/alert/overview', '/ru/main/installation/api.md', '/llms.txt', '/assets/foo.js'])(
+        'temporarily redirects %s to koobiq.io',
+        (path) => {
+            expect(findRedirect(readHostingTarget(currentMajorTarget), path)).toEqual({
+                location: `https://koobiq.io${path}`,
+                status: 302
+            });
+        }
+    );
+
+    it('serves no content of its own', () => {
+        expect(readHostingTarget(currentMajorTarget).rewrites ?? []).toEqual([]);
+    });
+
+    it(`maps to the koobiq-${currentMajorTarget} site`, () => {
+        const firebaserc = JSON.parse(readFileSync('.firebaserc', 'utf8'));
+
+        expect(firebaserc.targets.koobiq.hosting[currentMajorTarget]).toEqual([`koobiq-${currentMajorTarget}`]);
+    });
+});
 
 describe('firebase.json', () => {
     it.each(['stable', 'next'])('leaves missing examples and Markdown tabs to the 404 page on %s', (target) => {

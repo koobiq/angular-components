@@ -76,6 +76,7 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
     ngOnDestroy(): void;
     startCloseAnimation(): void;
     startOpenAnimation(): void;
+    protected readonly testId: i0.Signal<string>;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<KbqActionsPanelContainer, "kbq-actions-panel-container", never, {}, {}, never, never, true, [{ directive: typeof i1.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;
     // (undocumented)

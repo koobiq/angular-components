@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqHighlightModule } from '@koobiq/components/core';
+import { KbqHighlightModule, KbqTestId } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -33,7 +33,8 @@ import { KbqTreeSelectPipeBase } from './tree-select-pipe-base';
         KbqTreeSelectModule,
         KbqSelectNoOptions,
         FormsModule,
-        NgTemplateOutlet
+        NgTemplateOutlet,
+        KbqTestId
     ],
     templateUrl: './pipe-tree-select.html',
     styleUrl: './base-pipe.scss',

@@ -42,9 +42,9 @@ export const DOCS_STACKBLITZ_OPTIONAL_DEPENDENCIES: Record<string, Record<string
         'highlight.js': '^11'
     },
     '@koobiq/ag-grid-angular-theme': {
-        '@koobiq/ag-grid-angular-theme': '^34',
-        'ag-grid-angular': '^34',
-        'ag-grid-community': '^34'
+        '@koobiq/ag-grid-angular-theme': '^35',
+        'ag-grid-angular': '^35',
+        'ag-grid-community': '^35'
     },
     // Used by packages/docs-examples/components/ag-grid/ag-grid-export/ag-grid-export-example.ts
     jspdf: {

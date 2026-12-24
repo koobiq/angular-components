@@ -10,7 +10,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { type KbqOption, KbqOptionModule } from '@koobiq/components/core';
+import { type KbqOption, KbqOptionModule, KbqTestId } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIcon } from '@koobiq/components/icon';
 import { KbqSelect, KbqSelectModule } from '@koobiq/components/select';
@@ -27,13 +27,15 @@ import { getId } from './pipes/base-pipe';
         KbqButtonModule,
         KbqIcon,
         KbqOptionModule,
-        KbqSelectModule
+        KbqSelectModule,
+        KbqTestId
     ],
     template: `
         <kbq-select #select [tabIndex]="-1" [multiple]="true" [value]="addedPipes()" [compareWith]="compareWith">
             <button
                 kbq-button
                 kbq-select-matcher
+                kbqTestId="filter-bar-pipe-add-button"
                 type="button"
                 color="contrast-fade"
                 kbqStyle="outline"

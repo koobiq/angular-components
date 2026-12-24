@@ -11,7 +11,7 @@ AG grid предназначен для работы с большими таб�
 Установите следующие пакеты:
 
 ```bash
-npm install @koobiq/ag-grid-angular-theme@^34 ag-grid-community@^34 ag-grid-angular@^34
+npm install @koobiq/ag-grid-angular-theme@^35 ag-grid-community@^35 ag-grid-angular@^35
 ```
 
 #### Подключение темы
@@ -61,6 +61,12 @@ import { AgGridModule } from 'ag-grid-angular';
 Состояние свёрнутых/развёрнутых групп и выделение строк можно сохранять независимо друг от друга: укажите уникальный ключ в `kbqAgGridRowGroupCollapsedState` и `kbqAgGridRowGroupSelectionState`, подключив провайдеры хранилища через `kbqAgGridRowGroupCollapsedStateStoreProvider` и `kbqAgGridRowGroupSelectionStateStoreProvider`.
 
 <Example id="ag-grid-row-group" />
+
+### Древовидные данные
+
+Инциденты распределены по уровням важности. Чтобы раскрыть или свернуть ветку, нажмите на метку уровня или стрелку либо нажмите Enter в ячейке с меткой. При сворачивании ветки выделение строк сохраняется.
+
+<Example id="ag-grid-tree-data" />
 
 ### Раскрывающиеся строки
 

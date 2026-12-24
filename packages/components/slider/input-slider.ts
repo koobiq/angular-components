@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { ErrorStateMatcher } from '@koobiq/components/core';
-import { KbqLocaleOverridesDirective } from '@koobiq/components/core';
+import { KbqLocaleOverridesDirective, KbqTestId } from '@koobiq/components/core';
 import { KbqFormFieldControl, KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputModule, KbqNumberInput } from '@koobiq/components/input';
 import { KbqSlider } from './slider';
@@ -29,7 +29,7 @@ type SliderDraft = { value: KbqSliderValue; formValue: KbqSliderValue | null };
 /** Numeric input and slider sharing a single value or range. */
 @Component({
     selector: 'kbq-input-slider',
-    imports: [FormsModule, KbqInputModule, KbqFormFieldModule, KbqSlider],
+    imports: [FormsModule, KbqInputModule, KbqFormFieldModule, KbqSlider, KbqTestId],
     templateUrl: './input-slider.html',
     styleUrl: './input-slider.scss',
     providers: [{ provide: KbqFormFieldControl, useExisting: forwardRef(() => KbqInputSlider) }],

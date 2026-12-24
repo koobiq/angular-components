@@ -188,8 +188,8 @@ export const DOCS_SEO_DESCRIPTIONS = {
         "ru": "Компоненты Koobiq выводят собственные строки — меню фильтров в filter bar, подсказки в code block, доступные имена всех кнопок-иконок, плейсхолдер поля даты и так далее. Все они приходят из одного…"
     },
     "markdown": {
-        "en": "KbqMarkdown - component that allows converting text written in Markdown markup language into HTML.",
-        "ru": "KbqMarkdown преобразует текст с разметкой Markdown в HTML. Компонент подходит для статей, инструкций и справки в приложении."
+        "en": "KbqMarkdown converts Markdown text into safe HTML, stripping unsafe tags, attributes and URLs. It works for articles, guides and in-app help, including content from external sources.",
+        "ru": "KbqMarkdown преобразует Markdown в безопасный HTML, удаляя небезопасные теги, атрибуты и ссылки. Подходит для статей, инструкций и справки в приложении, в том числе из внешних источников."
     },
     "migration": {
         "en": "New versions include improvements but also contain breaking changes; they must be applied step by step.",

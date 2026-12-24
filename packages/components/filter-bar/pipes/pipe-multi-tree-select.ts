@@ -4,7 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { KbqBadgeModule } from '@koobiq/components/badge';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqHighlightModule, KbqPseudoCheckboxModule, type KbqPseudoCheckboxState } from '@koobiq/components/core';
+import {
+    KbqHighlightModule,
+    KbqPseudoCheckboxModule,
+    type KbqPseudoCheckboxState,
+    KbqTestId
+} from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -71,7 +76,8 @@ export interface KbqMultiTreeSelectValueTemplateContext<T extends KbqTreeSelectN
         KbqBadgeModule,
         KbqPseudoCheckboxModule,
         KbqSelectNoOptions,
-        NgTemplateOutlet
+        NgTemplateOutlet,
+        KbqTestId
     ],
     templateUrl: './pipe-multi-tree-select.html',
     styleUrls: ['./base-pipe.scss', './pipe-multi-tree-select.scss'],

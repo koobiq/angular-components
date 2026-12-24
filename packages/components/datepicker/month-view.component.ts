@@ -12,7 +12,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { type DateAdapter, KbqDateTimezoneService } from '@koobiq/components/core';
+import { type DateAdapter, KbqDateTimezoneService, KbqTestId } from '@koobiq/components/core';
 import { KbqCalendarBody, KbqCalendarCell, type KbqCalendarCellCssClasses } from './calendar-body.component';
 import { injectRequiredDateAdapter } from './datepicker-errors';
 
@@ -26,7 +26,8 @@ const DAYS_PER_WEEK = 7;
 @Component({
     selector: 'kbq-month-view',
     imports: [
-        KbqCalendarBody
+        KbqCalendarBody,
+        KbqTestId
     ],
     templateUrl: './month-view.html',
     changeDetection: ChangeDetectionStrategy.OnPush,

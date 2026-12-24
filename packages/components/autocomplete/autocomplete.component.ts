@@ -35,7 +35,8 @@ import {
     type KbqOptionParentComponent,
     type KbqPanelMaxWidth,
     type KbqPanelWidth,
-    kbqQueryListFrom
+    kbqQueryListFrom,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KBQ_FORM_FIELD } from '@koobiq/components/form-field';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
@@ -90,7 +91,7 @@ function normalizeClassInput(
 
 @Component({
     selector: 'kbq-autocomplete',
-    imports: [KbqScrollbarViewport],
+    imports: [KbqScrollbarViewport, KbqTestId],
     templateUrl: './autocomplete.html',
     styleUrls: ['./autocomplete.scss', './autocomplete-tokens.scss'],
     providers: [

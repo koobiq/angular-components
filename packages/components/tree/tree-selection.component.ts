@@ -73,6 +73,7 @@ import {
     type KbqSelectAllAdapter,
     kbqSelectAllHandlerTransform,
     KbqStateSaving,
+    KbqTestId,
     MultipleMode,
     resolveMultipleMode,
     toggleSelectAll
@@ -183,7 +184,8 @@ export class KbqTreeSelectionChange<T, N = any, K = N> {
         KbqTreeNodeOutlet,
         KbqTreeOption,
         KbqTreeNodePadding,
-        KbqPseudoCheckbox
+        KbqPseudoCheckbox,
+        KbqTestId
     ],
     // `kbqTreeNodePadding` on the "select all" row falls back to level 0 when the option has no `data`,
     // which is exactly where the row belongs: aligned with the root nodes below it.
@@ -200,6 +202,7 @@ export class KbqTreeSelectionChange<T, N = any, K = N> {
             <kbq-tree-option
                 class="kbq-tree-option_select-all"
                 kbqTreeNodePadding
+                kbqTestId="tree-selection-select-all-row"
                 [selectAllRow]="true"
                 [selectable]="false"
                 [class.kbq-selected]="selectAllCheckboxState === 'checked'"

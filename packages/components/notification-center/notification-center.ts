@@ -59,6 +59,7 @@ import {
     KbqPopUpTrigger,
     kbqSiblingPopupProvider,
     type KbqStickToWindowPlacementValues,
+    KbqTestId,
     PopUpPlacements,
     PopUpSizes,
     PopUpTriggers,
@@ -144,7 +145,8 @@ export function kbqNotificationCenterScrollStrategyFactory(overlay: Overlay): ()
         KbqProgressSpinnerModule,
         KbqOverflowShadowContainer,
         KbqOverflowShadowTop,
-        KbqOverflowShadowBottom
+        KbqOverflowShadowBottom,
+        KbqTestId
     ],
     templateUrl: './notification-center.html',
     styleUrls: ['./notification-center.scss', './notification-center-tokens.scss'],

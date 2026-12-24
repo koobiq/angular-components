@@ -1,12 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqTestId } from '@koobiq/components/core';
 import { KBQ_FILTER_BAR_HOST, type KbqFilter } from './filter-bar.types';
 
 @Component({
     selector: 'kbq-filter-reset',
-    imports: [KbqButtonModule],
+    imports: [KbqButtonModule, KbqTestId],
     template: `
-        <button kbq-button type="button" color="theme" kbqStyle="transparent" (click)="resetFilter()">
+        <button
+            kbq-button
+            kbqTestId="filter-bar-reset-button"
+            type="button"
+            color="theme"
+            kbqStyle="transparent"
+            (click)="resetFilter()"
+        >
             <ng-content>{{ buttonName() }}</ng-content>
         </button>
     `,

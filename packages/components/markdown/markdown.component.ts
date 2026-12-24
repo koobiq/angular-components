@@ -6,6 +6,7 @@ import {
     Component,
     computed,
     DestroyRef,
+    DOCUMENT,
     type ElementRef,
     inject,
     InjectionToken,
@@ -21,6 +22,7 @@ import type { MarkedOptions } from 'marked';
 import type { KbqDefaultSizes } from '@koobiq/components/core';
 import { KbqNativeScrollbar, kbqNativeScrollbarOptionsProvider } from '@koobiq/components/scrollbar';
 import { KbqMarkdownService } from './markdown.service';
+import { consumeVerifiedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
 /** Available sizes for a Markdown article. */
 export type KbqMarkdownSize = Exclude<KbqDefaultSizes, 'compact'>;
@@ -56,6 +58,7 @@ export const kbqMarkdownMarkedOptionsProvider = (options: MarkedOptions): Provid
     hostDirectives: [KbqNativeScrollbar]
 })
 export class KbqMarkdown {
+    private readonly document = inject(DOCUMENT);
     private readonly markdownService = inject(KbqMarkdownService);
     private readonly sanitizer = inject(DomSanitizer);
     private readonly markedOptions =
@@ -109,6 +112,11 @@ export class KbqMarkdown {
     }
 
     private getResultHTML(markdown: string): SafeHtml {
-        return this.sanitizer.bypassSecurityTrustHtml(this.markdownService.parseToHtml(markdown, this.markedOptions));
+        const html = this.markdownService.parseToHtml(markdown, this.markedOptions);
+        const safeHtml = consumeVerifiedMarkdownHtml(this.markdownService, html)
+            ? html
+            : sanitizeMarkdownHtml(this.document, html);
+
+        return this.sanitizer.bypassSecurityTrustHtml(safeHtml);
     }
 }

@@ -39,6 +39,7 @@ import { InjectionToken } from '@angular/core';
 import { InjectOptions } from '@angular/core';
 import { Injector } from '@angular/core';
 import { InputSignal } from '@angular/core';
+import * as _koobiq_components_core from '@koobiq/components/core';
 import { ModelSignal } from '@angular/core';
 import { MonoTypeOperatorFunction } from 'rxjs';
 import { NgControl } from '@angular/forms';
@@ -491,16 +492,7 @@ export const enUSLocaleData: {
             remove: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -787,16 +779,7 @@ export const esLALocaleData: {
             remove: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -1186,6 +1169,9 @@ export const KBQ_ANIMATIONS_CONFIG: InjectionToken<KbqAnimationsConfig>;
 export const KBQ_CHECKABLE_CLICK_ACTION: InjectionToken<KbqCheckableClickAction>;
 
 // @public
+export const KBQ_CODE_BLOCK_DEFAULT_LOCALE: Readonly<Required<KbqCodeBlockLocaleConfiguration>>;
+
+// @public
 export const KBQ_CONNECTED_OVERLAY_ABOVE_CLASS = "kbq-connected-overlay_above";
 
 // @public
@@ -1330,16 +1316,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 remove: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -1601,16 +1578,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 remove: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -1868,16 +1836,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 remove: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -2141,16 +2100,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 remove: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -2410,16 +2360,7 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
                 remove: string;
             };
         };
-        codeBlock: {
-            softWrapOnTooltip: string;
-            softWrapOffTooltip: string;
-            downloadTooltip: string;
-            copiedTooltip: string;
-            copyTooltip: string;
-            viewAllText: string;
-            viewLessText: string;
-            openExternalSystemTooltip: string;
-        };
+        codeBlock: _koobiq_components_core.KbqCodeBlockLocaleConfiguration;
         timezone: {
             searchPlaceholder: string;
             otherCountriesLabel: string;
@@ -2653,6 +2594,9 @@ export const KBQ_POINTER_INTERACTION: InjectionToken<{
 export const KBQ_POPOVER_CONFIRM_LOCALE_CONFIGURATION: InjectionToken<KbqPopoverConfirmLocaleConfiguration>;
 
 // @public
+export const KBQ_SAFE_AREA_TRIGGER: InjectionToken<readonly KbqSafeAreaTrigger[]>;
+
+// @public
 export const KBQ_SELECT_DEFAULT_LOCALE_CONFIGURATION: KbqSelectLocaleConfiguration;
 
 // @public
@@ -2699,6 +2643,9 @@ export const KBQ_STATE_SAVING_TTL: InjectionToken<number>;
 
 // @public
 export const KBQ_STATE_STORE: InjectionToken<KbqStateStore>;
+
+// @public
+export const KBQ_TEST_ID_PREFIX: InjectionToken<Signal<string>>;
 
 // @public
 export const KBQ_THEME_CONFIG: InjectionToken<KbqThemeSettings<KbqThemeConfig>>;
@@ -2854,6 +2801,25 @@ export type KbqActionsPanelLocaleConfiguration = {
 };
 
 // @public
+export class KbqActiveSafeArea {
+    constructor();
+    activate(owner: KbqSafeArea): void;
+    closeOthers(entry: KbqSafeArea): void;
+    end(owner: KbqSafeArea): void;
+    readonly ended: Observable<KbqSafeArea>;
+    readonly entries: ReadonlySet<KbqSafeArea>;
+    followsTouch(): boolean;
+    isAncestor(ancestor: KbqSafeArea, entry: KbqSafeArea): boolean;
+    readonly owner: Signal<KbqSafeArea | null>;
+    register(entry: KbqSafeArea): void;
+    unregister(entry: KbqSafeArea): void;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqActiveSafeArea, never>;
+    // (undocumented)
+    static ɵprov: i0.ɵɵInjectableDeclaration<KbqActiveSafeArea>;
+}
+
+// @public
 export function kbqAdaptControlDate<D>(adapter: DateAdapter<D>, value: D | null): D | null;
 
 // @public
@@ -3001,6 +2967,14 @@ export type KbqCodeBlockLocaleConfiguration = {
     copyTooltip: string;
     viewAllText: string;
     viewLessText: string;
+    copyLineLinkTooltip?: string;
+    lineNavigationStartHint?: string;
+    lineNavigationHint?: string;
+    lineSelectionHint?: string;
+    copyLineLinkHint?: string;
+    lineLabel?: string;
+    markedLineLabel?: string;
+    selectedLineCountLabel?: string;
     openExternalSystemTooltip: string;
 };
 
@@ -3577,7 +3551,13 @@ export const kbqIsElementOrigin: (origin: KbqOverlayOrigin) => boolean;
 export function kbqIsEventPreventHide(event: object): boolean;
 
 // @public
+export const kbqIsInPeerDropdownPanel: (protectedPopup: HTMLElement, target: Node, isNestedTarget?: (target: Node) => boolean) => boolean;
+
+// @public
 export const kbqIsTextLaidOutFromStart: (computedStyle: CSSStyleDeclaration) => boolean;
+
+// @public
+export const kbqIsWithinPopupOpenedAfter: (overlayHost: HTMLElement, target: Node) => boolean;
 
 // @public
 export function kbqLeaveTabOrderOnTabOut(tabOut: Observable<void>, host: HTMLElement, renderedTabIndex: () => number | null, destroyRef: DestroyRef): void;
@@ -4295,13 +4275,14 @@ export type KbqPopUpPlacementValues = KbqEnumValues<PopUpPlacements>;
 export type KbqPopUpSizeValues = KbqEnumValues<PopUpSizes>;
 
 // @public
-export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup {
+export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup, KbqSafeAreaTrigger {
     abstract arrow: boolean;
     arrowCentered: boolean;
     protected readonly availablePositions: {
         [key: string]: ConnectionPositionPair;
     };
     protected clearListeners(): void;
+    closeProtectedPopup(): void;
     abstract closingActions(): Observable<unknown>;
     protected closingActionsSubscription: Subscription;
     container: HTMLElement | undefined;
@@ -4338,6 +4319,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     abstract getOverlayHandleComponentType(): Type<T>;
     protected getPrioritizedPositions(): ConnectionPositionPair[];
     protected getPriorityPlacementStrategy(value: string | string[]): ConnectionPositionPair[];
+    getProtectedPopup(): HTMLElement | null;
     protected getResolvedOrigin(): FlexibleConnectedPositionStrategyOrigin;
     handleHoverChange(): void;
     hide(delay?: number): void;
@@ -4349,6 +4331,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     get isAttached(): boolean;
     get isOpen(): boolean;
     set isOpen(value: boolean);
+    isWithinProtectedPopup(target: Node): boolean;
     keydownHandler(event: KeyboardEvent): void;
     leaveDelay: number;
     protected listeners: Map<string, EventListener>;
@@ -4357,7 +4340,10 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     ngOnInit(): void;
     protected readonly ngZone: NgZone;
     onPositionChange: ($event: ConnectedOverlayPositionChange) => void;
+    protected get openedBySafeArea(): boolean;
+    protected get openedByTapOnHoverOnly(): boolean;
     get openedChange(): Observable<boolean>;
+    openProtectedPopup(): void;
     protected origin: KbqOverlayOrigin | null;
     protected abstract originSelector: string;
     protected readonly overlay: Overlay;
@@ -4375,6 +4361,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     setExternalNativeElement(value: HTMLElement): void;
     protected setHovered(value: boolean): void;
     protected setOrigin(origin: FlexibleConnectedPositionStrategyOrigin | null): void;
+    setSafeAreaDriven(driven: boolean): boolean;
     show(delay?: number): void;
     stickToWindow: KbqStickToWindowPlacementValues | undefined;
     protected strategy: FlexibleConnectedPositionStrategy | undefined;
@@ -4594,6 +4581,9 @@ export function kbqResolvePanelMaxHeightToken(panelMaxHeight: KbqPanelMaxHeight 
 export function kbqResolvePanelWidth(panelWidth: KbqPanelWidth | undefined, panelMinWidth: KbqPanelMinWidth | undefined, triggerWidth: number): KbqResolvedPanelWidth;
 
 // @public
+export const kbqResolveTestId: (prefix: string, suffix: string) => string;
+
+// @public
 export function kbqResolveTimeFormat(variables: {
     [name: string]: string;
 } | undefined, withSeconds: boolean): string;
@@ -4616,6 +4606,34 @@ export class KbqRoundDecimalPipe implements PipeTransform {
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<KbqRoundDecimalPipe>;
 }
+
+// @public
+export class KbqSafeArea {
+    constructor();
+    close(): void;
+    contains(target: Node): boolean;
+    readonly element: HTMLElement;
+    // (undocumented)
+    protected handleMouseEnter(): void;
+    // (undocumented)
+    protected handleMouseLeave(event: MouseEvent): void;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSafeArea, "[kbqSafeArea]", ["kbqSafeArea"], {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSafeArea, never>;
+}
+
+// @public
+export interface KbqSafeAreaTrigger extends KbqSiblingPopup {
+    closeProtectedPopup(): void;
+    getProtectedPopup(): HTMLElement | null;
+    isWithinProtectedPopup(target: Node): boolean;
+    openProtectedPopup(): void;
+    setSafeAreaDriven(driven: boolean): boolean;
+}
+
+// @public
+export const kbqSafeAreaTriggerProvider: (trigger: Type<KbqSafeAreaTrigger>) => Provider;
 
 // @public
 export type KbqScrollAxis = 'horizontal' | 'vertical';
@@ -4929,6 +4947,30 @@ export class KbqTableNumberPipe implements KbqNumericPipe, PipeTransform {
 }
 
 // @public
+export class KbqTestId {
+    readonly kbqTestId: i0.InputSignal<string>;
+    // (undocumented)
+    readonly testId: Signal<string>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTestId, "[kbqTestId]", never, { "kbqTestId": { "alias": "kbqTestId"; "required": true; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTestId, never>;
+}
+
+// @public
+export class KbqTestIdPrefix {
+    readonly kbqTestIdPrefix: i0.InputSignal<string>;
+    readonly prefix: Signal<string>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTestIdPrefix, "[kbqTestIdPrefix]", never, { "kbqTestIdPrefix": { "alias": "kbqTestIdPrefix"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTestIdPrefix, never>;
+}
+
+// @public
+export const kbqTestIdPrefixProvider: (prefix: string) => Provider;
+
+// @public
 export type KbqTextAnchor = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
 
 // @public
@@ -5107,11 +5149,8 @@ export interface KbqToggleSelectAllOptions {
 
 // @public
 export interface KbqTriangle {
-    // (undocumented)
     a: KbqPoint;
-    // (undocumented)
     b: KbqPoint;
-    // (undocumented)
     c: KbqPoint;
 }
 
@@ -5555,16 +5594,7 @@ export const ptBRLocaleData: {
             remove: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -6038,16 +6068,7 @@ export const ruRULocaleData: {
             remove: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;
@@ -6396,16 +6417,7 @@ export const tkTMLocaleData: {
             remove: string;
         };
     };
-    codeBlock: {
-        softWrapOnTooltip: string;
-        softWrapOffTooltip: string;
-        downloadTooltip: string;
-        copiedTooltip: string;
-        copyTooltip: string;
-        viewAllText: string;
-        viewLessText: string;
-        openExternalSystemTooltip: string;
-    };
+    codeBlock: KbqCodeBlockLocaleConfiguration;
     timezone: {
         searchPlaceholder: string;
         otherCountriesLabel: string;

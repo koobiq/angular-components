@@ -89,6 +89,7 @@ export class KbqDropzoneContent {
         title: string;
         autoCapture: boolean;
     }> | null;
+    protected readonly testId: _angular_core.Signal<string>;
     protected readonly title: _angular_core.Signal<string>;
     // (undocumented)
     static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqDropzoneContent, "kbq-dropzone-content", never, {}, {}, never, never, true, [{ directive: typeof i1.CdkTrapFocus; inputs: {}; outputs: {}; }, { directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: {}; outputs: {}; }]>;

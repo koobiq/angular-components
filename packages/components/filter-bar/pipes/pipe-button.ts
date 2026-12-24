@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqTestId } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KBQ_FILTER_BAR_HOST } from '../filter-bar.types';
@@ -23,7 +24,8 @@ import { KbqPipeState } from './pipe-state';
         KbqIconModule,
         KbqButtonModule,
         KbqPipeState,
-        KbqTooltipTrigger
+        KbqTooltipTrigger,
+        KbqTestId
     ],
     template: `
         @let strings = localeConfiguration().pipe;
@@ -32,6 +34,7 @@ import { KbqPipeState } from './pipe-state';
             type="button"
             class="kbq-pipe__remove-button"
             kbq-button
+            kbqTestId="filter-bar-pipe-remove-button"
             [kbqTooltip]="pipe.data.cleanable ? strings.clearButtonTooltip : strings.removeButtonTooltip"
             [attr.aria-label]="pipe.data.cleanable ? strings.clearButtonTooltip : strings.removeButtonTooltip"
             [disabled]="pipe.data.disabled"

@@ -23,7 +23,8 @@ import {
     KBQ_PARENT_ANIMATION_COMPONENT,
     KBQ_STATE_STORE,
     KbqStateSavingService,
-    type KbqStateStore
+    type KbqStateStore,
+    KbqTestIdPrefix
 } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTab } from './tab.component';
@@ -1829,5 +1830,37 @@ describe('KbqTab isActive', () => {
         await settle();
 
         expect(activeTab()).toBe('second');
+    });
+});
+
+@Component({
+    selector: 'test-tabs-with-prefix',
+    imports: [KbqTabsModule, KbqTestIdPrefix],
+    template: `
+        <kbq-tab-group [kbqTestIdPrefix]="prefix()">
+            <kbq-tab label="One">One</kbq-tab>
+            <kbq-tab label="Two">Two</kbq-tab>
+        </kbq-tab-group>
+    `
+})
+class TabsWithTestIdPrefix {
+    readonly prefix = signal('kbq');
+}
+
+describe('KbqTabGroup test ids', () => {
+    it('marks internal header controls and follows the host prefix', () => {
+        const fixture = TestBed.createComponent(TabsWithTestIdPrefix);
+
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('[data-testid="kbq-tabs-next"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="kbq-tabs-previous"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="kbq-tabs-scroll-container"]')).not.toBeNull();
+
+        fixture.componentInstance.prefix.set('orders');
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('[data-testid="orders-tabs-next"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="kbq-tabs-next"]')).toBeNull();
     });
 });

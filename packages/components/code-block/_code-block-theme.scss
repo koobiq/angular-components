@@ -309,6 +309,93 @@
             color: kbq-code-block-hljs-attr(line-numbers-color);
         }
 
+        .kbq-code-block__line_marked {
+            --kbq-code-block-hljs-addition-color: var(--kbq-code-block-syntax-success);
+            --kbq-code-block-hljs-deletion-color: var(--kbq-code-block-syntax-error);
+
+            background-color: var(--kbq-code-block-marked-line-background);
+        }
+
+        .kbq-code-block__line_marked:dir(rtl) {
+            --kbq-code-block-mark-direction: -1;
+        }
+
+        &:not(.kbq-code-block_scrolled) .kbq-code-block__line_marked,
+        &.kbq-code-block_scrolled .kbq-code-block__line_marked::before {
+            box-shadow: inset
+                calc(var(--kbq-code-block-size-marked-line-border-width) * var(--kbq-code-block-mark-direction, 1)) 0 0
+                var(--kbq-code-block-marked-line-border-color);
+        }
+
+        .kbq-code-block__line_selected {
+            --kbq-code-block-selection: var(--kbq-code-block-selected-line-background);
+
+            background-image: linear-gradient(var(--kbq-code-block-selection), var(--kbq-code-block-selection));
+        }
+
+        // Keep hover lighter than the reduced selection fill on an already tinted row.
+        &.kbq-code-block_filled .kbq-code-block__line_marked {
+            --kbq-code-block-hovered-line-background: var(--kbq-code-block-selected-line-hover-background);
+
+            &.kbq-code-block__line_selected {
+                --kbq-code-block-selection: var(--kbq-code-block-filled-marked-line-selection-background);
+            }
+        }
+
+        // A translucent mark needs an opaque base to cover text passing under the sticky number.
+        &.kbq-code-block_scrolled {
+            --kbq-code-block-margin-background: var(--kbq-code-block-outline-container-background);
+
+            &.kbq-code-block_filled {
+                --kbq-code-block-margin-background: var(--kbq-code-block-filled-actionbar-plate-background);
+            }
+
+            .kbq-code-block__line_marked {
+                --kbq-code-block-margin-mark: var(--kbq-code-block-marked-line-background);
+            }
+
+            .kbq-code-block__line::before {
+                background:
+                    linear-gradient(var(--kbq-code-block-hover, transparent), var(--kbq-code-block-hover, transparent)),
+                    linear-gradient(
+                        var(--kbq-code-block-selection, transparent),
+                        var(--kbq-code-block-selection, transparent)
+                    ),
+                    linear-gradient(
+                        var(--kbq-code-block-margin-mark, transparent),
+                        var(--kbq-code-block-margin-mark, transparent)
+                    ),
+                    var(--kbq-code-block-margin-background);
+            }
+        }
+
+        // The translucent syntax and gutter colors need more contrast when the row fills overlap.
+        &.kbq-code-block_filled .kbq-code-block__line_marked,
+        .kbq-code-block__line_selected,
+        .kbq-code-block__line_hovered,
+        &.kbq-code-block_can-select-lines:not(.kbq-code-block_has-line-link) .kbq-code-block__line:hover {
+            @each $kind in built-in, meta, meta-string, name, selector-tag, symbol, title {
+                --kbq-code-block-hljs-#{$kind}-color: var(--kbq-code-block-syntax-theme);
+            }
+
+            --kbq-code-block-hljs-addition-color: var(--kbq-code-block-syntax-success);
+            --kbq-code-block-hljs-regexp-color: var(--kbq-code-block-syntax-success);
+            --kbq-code-block-hljs-string-color: var(--kbq-code-block-syntax-success);
+            --kbq-code-block-hljs-deletion-color: var(--kbq-code-block-syntax-error);
+            --kbq-code-block-hljs-literal-color: var(--kbq-code-block-syntax-visited);
+            --kbq-code-block-hljs-number-color: var(--kbq-code-block-syntax-visited);
+            --kbq-code-block-hljs-comment-color: var(--kbq-code-block-text-color);
+
+            &::before {
+                color: var(--kbq-code-block-text-color);
+            }
+        }
+
+        .kbq-code-block__mark {
+            color: var(--kbq-code-block-text-color);
+            background: var(--kbq-code-block-marked-text-background);
+        }
+
         &.kbq-code-block_outline {
             @include kbq-code-block-style(outline);
         }
@@ -318,8 +405,36 @@
         }
 
         &.kbq-code-block_hide-tabs:has(.kbq-code-block__main.cdk-keyboard-focused),
-        .kbq-code-block__main.cdk-keyboard-focused {
+        .kbq-code-block__main.cdk-keyboard-focused,
+        .kbq-code-block__line_active {
             outline-color: var(--kbq-states-line-focus-theme);
+        }
+
+        // The translucent focus ring needs a stronger blue on tinted backgrounds.
+        &.kbq-code-block_filled .kbq-code-block__line_active,
+        .kbq-code-block__line_active:is(.kbq-code-block__line_marked, .kbq-code-block__line_selected) {
+            outline-color: var(--kbq-foreground-theme);
+        }
+
+        // An image over the background color of a marked line, so that the hover shows on it too.
+        @media (hover: hover) {
+            &.kbq-code-block_can-select-lines:not(.kbq-code-block_has-line-link)
+                .kbq-code-block__line:hover:not(.kbq-code-block__line_active),
+            .kbq-code-block__line_hovered {
+                --kbq-code-block-hover: var(--kbq-code-block-hovered-line-background);
+
+                background-image:
+                    linear-gradient(var(--kbq-code-block-hover), var(--kbq-code-block-hover)),
+                    linear-gradient(
+                        var(--kbq-code-block-selection, transparent),
+                        var(--kbq-code-block-selection, transparent)
+                    );
+
+                // Leave enough contrast for text when hovering a selection over an author mark.
+                &.kbq-code-block__line_selected {
+                    --kbq-code-block-hover: var(--kbq-code-block-selected-line-hover-background);
+                }
+            }
         }
     }
 }
