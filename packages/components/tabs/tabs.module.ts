@@ -6,6 +6,7 @@ import { NgModule } from '@angular/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { KbqTab } from './tab.component';
+import { KbqTabAction } from './tab-action.directive';
 import { KbqTabBody, KbqTabBodyPortal } from './tab-body.component';
 import { KbqTabContent } from './tab-content.directive';
 import {
@@ -29,6 +30,7 @@ const STANDALONE_COMPONENTS = [
 const COMPONENTS = [
     KbqTabGroup,
     KbqTabLabel,
+    KbqTabAction,
     KbqTab,
     KbqTabLabelWrapper,
     KbqTabBody,

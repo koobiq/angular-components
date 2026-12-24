@@ -1109,6 +1109,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsStateSavingExample);
         case 'tabs-stretch':
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsStretchExample);
+        case 'tabs-tab-action':
+            return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsTabActionExample);
         case 'tabs-underlined':
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsUnderlinedExample);
         case 'tabs-vertical-icons':

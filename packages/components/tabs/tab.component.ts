@@ -24,6 +24,7 @@ import {
     PopUpPlacements
 } from '@koobiq/components/core';
 import { KBQ_DROPDOWN_SCROLL_STRATEGY } from '@koobiq/components/dropdown';
+import { KBQ_TAB_ACTION, type KbqTabAction } from './tab-action.directive';
 import { KbqTabContent } from './tab-content.directive';
 import { KBQ_TAB_LABEL, type KbqTabLabel } from './tab-label.directive';
 
@@ -63,6 +64,7 @@ export class KbqTab implements OnInit, OnChanges, OnDestroy {
     readonly tabId = input<string>(undefined!);
 
     private readonly templateLabelQuery = contentChild(KBQ_TAB_LABEL);
+    private readonly actionQuery = contentChild(KBQ_TAB_ACTION);
 
     /**
      * Template provided in the tab content that will be used if present, used to enable lazy-loading
@@ -129,12 +131,22 @@ export class KbqTab implements OnInit, OnChanges, OnDestroy {
     set disabled(value: boolean) {
         if (value !== this.disabled) {
             this._disabled = value;
+            this.stateChanges.next();
         }
     }
 
     /** Whether the tab label contains only an icon (no text). */
     get iconOnlyLabel(): boolean {
         return this.templateLabel?.iconOnly() ?? false;
+    }
+
+    /**
+     * Action template for this tab. Absent on an icon-only tab: the action is not part of that layout.
+     *
+     * @docs-private
+     */
+    get action(): KbqTabAction | undefined {
+        return this.iconOnlyLabel ? undefined : this.actionQuery();
     }
 
     /** Whether the tab is currently active. A template that reads it is updated when it changes. */

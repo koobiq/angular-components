@@ -6,6 +6,7 @@ import {
     type AfterContentChecked,
     type AfterContentInit,
     afterNextRender,
+    type AfterViewChecked,
     type AfterViewInit,
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -28,6 +29,7 @@ import {
     type SimpleChanges,
     untracked,
     viewChild,
+    viewChildren,
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -40,6 +42,12 @@ import {
 } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTab } from './tab.component';
+import {
+    handleTabActionFocusIn,
+    handleTabActionKeydown,
+    handleTabLabelActionKeydown,
+    lockActionTabIndex
+} from './tab-action-a11y';
 import { KbqTabBody } from './tab-body.component';
 import { KbqTabHeader } from './tab-header.component';
 import { KbqTabLabelWrapper } from './tab-label-wrapper.directive';
@@ -159,7 +167,9 @@ const normalizeTabsState = (parsed: unknown): KbqTabsState | null => {
     ],
     exportAs: 'kbqTabGroup'
 })
-export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, AfterContentChecked, OnDestroy {
+export class KbqTabGroup
+    implements OnChanges, AfterContentInit, AfterViewInit, AfterViewChecked, AfterContentChecked, OnDestroy
+{
     private readonly changeDetectorRef = inject(ChangeDetectorRef);
     private readonly destroyRef = inject(DestroyRef);
     private readonly resizeObserver = inject(SharedResizeObserver);
@@ -221,6 +231,7 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
     private readonly tabsQuery = contentChildren(KbqTab);
     readonly tabBodyWrapper = viewChild.required<ElementRef>('tabBodyWrapper');
     readonly tabHeader = viewChild.required<KbqTabHeader>('tabHeader');
+    private readonly actionHosts = viewChildren<ElementRef<HTMLElement>>('actionHost');
 
     private readonly tabsList = kbqQueryListFrom(this.tabsQuery);
     private readonly selectedIndexState = signal<number | undefined>(undefined);
@@ -247,11 +258,27 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
     private tabLabelSubscription = Subscription.EMPTY;
     private readonly groupId: number;
 
+    /**
+     * Index of the tab whose action is in the accessibility tree. Resting actions stay `aria-hidden`
+     * so a `role="none"` chrome does not lift a button into the tablist; the focused tab's action is
+     * unhidden. `aria-owns` on the tablist still names only the tabs.
+     */
+    private readonly actionAccessibleIndex = signal<number | null>(null);
+
     /** Position of the tab header. */
     headerPosition: KbqTabHeaderPosition = 'above';
 
     /** Duration for the tab animation. Must be a valid CSS value (e.g. 600ms). */
     animationDuration: string;
+
+    /** @docs-private */
+    handleActionKeydown = handleTabActionKeydown;
+
+    /** @docs-private */
+    lockActionTabIndex = lockActionTabIndex;
+
+    /** @docs-private */
+    handleActionFocusIn = handleTabActionFocusIn;
 
     /** The tabs of the group. */
     get tabs(): QueryList<KbqTab> {
@@ -455,6 +482,17 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
             });
     }
 
+    /**
+     * `KbqIconButton` host-binds `[attr.tabindex]` and defaults to `0`. A one-shot DOM write on
+     * portal attach is overwritten when that button is checked; re-lock after the view so projected
+     * actions stay out of the sequential tab order.
+     */
+    ngAfterViewChecked(): void {
+        for (const host of this.actionHosts()) {
+            this.lockActionTabIndex(host.nativeElement);
+        }
+    }
+
     ngOnDestroy() {
         this.tabsSubscription.unsubscribe();
         this.tabLabelSubscription.unsubscribe();
@@ -499,6 +537,81 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
         this.tabBodyWrapperHeight = this.tabBodyWrapper().nativeElement.clientHeight;
         this.tabBodyWrapper().nativeElement.style.height = '';
         this.animationDone.emit();
+    }
+
+    /**
+     * Tab from a focused tab moves onto that tab's action. Other visible actions are not tab stops:
+     * they carry `tabindex="-1"`, including the selected tab's action while it is not focused.
+     */
+    handleLabelKeydown(event: KeyboardEvent): void {
+        handleTabLabelActionKeydown(event);
+    }
+
+    /**
+     * Unhide this chrome's action while keyboard focus is on the tab or the action. `focus` does not
+     * bubble from `.kbq-tab-label__content`, so a keyboard-focused tab opens the chrome tooltip
+     * itself (`KbqPopUpTrigger` listens for `focus` on `.kbq-tab-label`).
+     *
+     * @docs-private
+     */
+    handleLabelFocusIn(event: FocusEvent, tooltip: KbqTooltipTrigger): void {
+        const chrome = event.currentTarget as HTMLElement;
+        const tab = chrome.querySelector('.kbq-tab-label__content');
+
+        this.actionAccessibleIndex.set(this.indexOfLabel(chrome));
+
+        if (tab?.contains(event.target as Node) && tab.classList.contains('cdk-keyboard-focused')) {
+            this.showLabelTooltipOnKeyboardFocus(tooltip);
+        }
+    }
+
+    /**
+     * Hide the action from the tablist again once focus leaves the chrome. `role="none"` on the
+     * chrome would otherwise lift a visible button into the tablist.
+     *
+     * @docs-private
+     */
+    handleLabelFocusOut(event: FocusEvent, tooltip: KbqTooltipTrigger): void {
+        const chrome = event.currentTarget as HTMLElement;
+        const tab = chrome.querySelector('.kbq-tab-label__content');
+
+        if (tab?.contains(event.target as Node) && tooltip.triggerName === 'focus') {
+            tooltip.hide();
+        }
+
+        if (chrome.contains(event.relatedTarget as Node)) {
+            return;
+        }
+
+        this.actionAccessibleIndex.set(null);
+    }
+
+    /** Opens the chrome tooltip the way `KbqPopUpTrigger`'s `focus` listener would. */
+    private showLabelTooltipOnKeyboardFocus(tooltip: KbqTooltipTrigger): void {
+        tooltip.triggerName = 'focus';
+        (tooltip as KbqTooltipTrigger & { lastFocusOrigin: 'keyboard' }).lastFocusOrigin = 'keyboard';
+        tooltip.show();
+    }
+
+    /** Whether the action is omitted from the accessibility tree so it is not a tablist child. */
+    actionAriaHidden(index: number): boolean {
+        return this.actionAccessibleIndex() !== index;
+    }
+
+    private indexOfLabel(label: Element | null): number | null {
+        if (!label) {
+            return null;
+        }
+
+        const labels = label.parentElement?.querySelectorAll(':scope > .kbq-tab-label');
+
+        if (!labels) {
+            return null;
+        }
+
+        const index = Array.from(labels).indexOf(label as HTMLElement);
+
+        return index === -1 ? null : index;
     }
 
     /** Handle click events, setting new selected index if appropriate. */

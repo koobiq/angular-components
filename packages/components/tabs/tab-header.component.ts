@@ -119,6 +119,18 @@ export class KbqTabHeader extends KbqPaginatedTabHeader {
         return !!this.items.get(this.selectedIndex)?.disabled;
     }
 
+    /**
+     * Tab ids owned by the tablist. The visual chrome is not a DOM child of `[role=tablist]`, so a
+     * visible action is not lifted into it; `aria-owns` still names the tabs as the required children.
+     */
+    protected get tablistOwnedTabIds(): string | null {
+        const ids = this.items
+            .map((item) => item.elementRef.nativeElement.querySelector('[role="tab"]')?.id)
+            .filter((id): id is string => !!id);
+
+        return ids.length ? ids.join(' ') : null;
+    }
+
     override ngAfterContentChecked(): void {
         super.ngAfterContentChecked();
 

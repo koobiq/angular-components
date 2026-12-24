@@ -227,6 +227,38 @@ test.describe('KbqTabsModule', () => {
         });
     });
 
+    test.describe('E2eTabsTabAction', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eScreenshotTarget');
+
+        test('tab action', async ({ page }) => {
+            await page.goto('/E2eTabsTabAction');
+            await e2eWaitForFonts(page);
+
+            const component = getComponent(page);
+            const viewport = page.viewportSize()!;
+
+            // Off the scenario: the pointer rests on the first group's first tab otherwise.
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+
+            await expect(component).toHaveScreenshot('03-tab-action-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(component).toHaveScreenshot('03-tab-action-dark.png');
+        });
+
+        test('tab action hover', async ({ page }) => {
+            await page.goto('/E2eTabsTabAction');
+            await e2eWaitForFonts(page);
+
+            const component = getComponent(page);
+
+            await page.getByTestId('e2eTabsTabActionHorizontal').locator('.kbq-tab-label').nth(1).hover();
+
+            await expect(component).toHaveScreenshot('04-tab-action-hover-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(component).toHaveScreenshot('04-tab-action-hover-dark.png');
+        });
+    });
+
     test.describe('E2eTabNavBar', () => {
         test('should make disabled links unclickable', async ({ page }) => {
             await page.goto('/E2eTabNavBar');

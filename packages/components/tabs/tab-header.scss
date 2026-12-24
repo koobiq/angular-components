@@ -56,7 +56,10 @@
 
 .kbq-tab-label {
     @include tabs-common.tab-label;
+    @include tabs-common.tab-label-action-overlay;
     @include vendor-prefixes.user-select(none);
+
+    gap: var(--kbq-tabs-size-tab-item-content-gap-horizontal);
 
     .kbq-tab-group_stretch-labels & {
         flex-grow: 1;

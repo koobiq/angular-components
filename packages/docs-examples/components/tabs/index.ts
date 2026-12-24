@@ -11,6 +11,7 @@ import { TabsNavBarOverviewExample } from './tabs-nav-bar-overview/tabs-nav-bar-
 import { TabsOverviewExample } from './tabs-overview/tabs-overview-example';
 import { TabsStateSavingExample } from './tabs-state-saving/tabs-state-saving-example';
 import { TabsStretchExample } from './tabs-stretch/tabs-stretch-example';
+import { TabsTabActionExample } from './tabs-tab-action/tabs-tab-action-example';
 import { TabsUnderlinedExample } from './tabs-underlined/tabs-underlined-example';
 import { TabsVerticalExample } from './tabs-vertical/tabs-vertical-example';
 import { TabsVerticalIconsExample } from './tabs-vertical-icons/tabs-vertical-icons-example';
@@ -30,6 +31,7 @@ export {
     TabsOverviewExample,
     TabsStateSavingExample,
     TabsStretchExample,
+    TabsTabActionExample,
     TabsUnderlinedExample,
     TabsVerticalExample,
     TabsVerticalIconsExample,
@@ -50,6 +52,7 @@ const EXAMPLES = [
     TabsOverviewExample,
     TabsStateSavingExample,
     TabsStretchExample,
+    TabsTabActionExample,
     TabsUnderlinedExample,
     TabsVerticalExample,
     TabsVerticalIconsExample,

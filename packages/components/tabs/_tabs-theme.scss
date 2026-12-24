@@ -50,7 +50,13 @@
         }
     }
 
-    &.cdk-keyboard-focused {
+    .kbq-tab-label__action:has([aria-expanded='true']) .kbq-icon-button.kbq-contrast-fade:not(.kbq-disabled) {
+        color: var(--kbq-icon-button-fade-contrast-states-active);
+    }
+
+    &.cdk-keyboard-focused,
+    &:has(.kbq-tab-label__content.cdk-keyboard-focused),
+    &:has(> a.cdk-keyboard-focused) {
         border-color: var(--kbq-tabs-tab-item-#{$type}-#{$sub-type}-states-focused-focus-outline-color);
     }
 

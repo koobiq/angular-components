@@ -32,6 +32,7 @@ paths:
 
 - Group variants by the visual behavior they share so reviewers can compare them side by side. The [radio scenarios](../../packages/components/radio/e2e.ts) group checked and unchecked controls across states in one target and use separate targets for label layout, hints and validation.
 - Use a compact `inline-grid` screenshot target. Use rows for one varying property and columns for another, in the same order in both themes, so that the cell that changed is easy to locate. Keep case names in the fixture and spec to avoid adding test labels to the image.
+- Crop the shot to the cases. Do not leave empty page background around them: put `data-testid="e2eScreenshotTarget"` on an element sized to its content (`width: max-content`, or a fixed size that fits the cases) and screenshot that target, not a full-width host. Extra padding beyond a few pixels is wasted baseline.
 - Include variants that exercise a distinct visual result. Check behavior such as value changes, keyboard navigation and pointer capture with Playwright actions and assertions, so an identical rendering does not need another baseline.
 
 ## Stable screenshots

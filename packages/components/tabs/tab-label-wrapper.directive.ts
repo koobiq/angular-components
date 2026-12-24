@@ -20,10 +20,7 @@ import type { KbqTab } from './tab.component';
 @Directive({
     selector: '[kbqTabLabelWrapper]',
     host: {
-        '[class.kbq-disabled]': 'disabled',
-        // A bare `disabled` attribute is only defined for form controls and is read by no assistive
-        // technology; the CSS hook is `.kbq-disabled`.
-        '[attr.aria-disabled]': 'disabled'
+        '[class.kbq-disabled]': 'disabled'
     }
 })
 export class KbqTabLabelWrapper implements OnChanges, AfterViewInit {
@@ -76,7 +73,11 @@ export class KbqTabLabelWrapper implements OnChanges, AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        this.addClassModifierForIcons(Array.from(this.elementRef.nativeElement.querySelectorAll('.kbq-icon')));
+        const labelContent = this.labelContentQuery();
+
+        if (labelContent) {
+            this.addClassModifierForIcons(Array.from(labelContent.nativeElement.querySelectorAll('.kbq-icon')));
+        }
     }
 
     /**
@@ -89,7 +90,9 @@ export class KbqTabLabelWrapper implements OnChanges, AfterViewInit {
      * paginator-aware `scrollCorrection`) on every arrow-key press.
      */
     focus(): void {
-        this.elementRef.nativeElement.focus({ preventScroll: true });
+        const tab = this.labelContentQuery()?.nativeElement ?? this.elementRef.nativeElement;
+
+        tab.focus({ preventScroll: true });
     }
 
     // TODO: nothing in the library uses it; kept as public API at the DS-2196 review. Document or deprecate it.

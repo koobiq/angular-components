@@ -2,10 +2,23 @@
 
 .kbq-tab-link {
     @include tabs-common.tab-label;
+    @include tabs-common.tab-label-action-overlay;
 
     text-decoration: none;
     vertical-align: top;
     -webkit-tap-highlight-color: transparent;
+
+    & > a {
+        min-width: 0;
+        overflow: hidden;
+
+        text-decoration: inherit;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        color: inherit;
+        outline: none;
+    }
 
     & .kbq-tab-group_stretch-labels & {
         flex-grow: 1;

@@ -1060,7 +1060,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tabs',
                     hasApi: true,
                     apiId: 'tabs',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-05')
                 },
                 {
                     id: DocsStructureItemId.Tag,

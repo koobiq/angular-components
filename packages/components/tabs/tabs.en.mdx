@@ -76,6 +76,14 @@ Vertical tabs
 
 <Example id="tabs-add-tab-vertical" />
 
+### Tab actions
+
+Each tab can host a compact action via the `kbqTabAction` template. The control overlays the right edge of the tab label and does not widen the tab. The same slot is available on `kbq-tab` and on a `kbqTabLink` wrapper that places the link and the action as siblings. It is shown when the tab is selected, hovered or focused, and while its menu is open. On vertical tabs the badge is hidden while the action is visible. The action can open a menu, for example `kbqDropdown`. The same action works on underlined tabs. From a focused tab, <kbd>Tab</kbd> moves to the action. It does not appear on icon-only tabs.
+
+<Example id="tabs-tab-action" />
+
+Clicking or pressing the action does not switch the tab.
+
 ### Hot keys
 
 Horizontal and vertical tabs take different arrows, and the pair that does not match the orientation does nothing.
@@ -94,7 +102,7 @@ Horizontal and vertical tabs take different arrows, and the pair that does not m
 
 **Activation is manual.** Arrow keys move the focus without changing the selection: the tab in focus becomes the current one only on <kbd>Space</kbd> or <kbd>Enter</kbd>. This lets a user walk a long strip without loading every panel on the way.
 
-**The strip is a single tab stop.** Exactly one tab carries `tabindex="0"` and the rest carry `-1`, so <kbd>Tab</kbd> enters and leaves the strip in one press and the arrows move within it. Disabled tabs stay in the strip but are skipped by the arrows, so a group whose first tab is disabled is still reachable.
+**The strip is a single tab stop.** Exactly one tab carries `tabindex="0"` and the rest carry `-1`, so <kbd>Tab</kbd> enters the strip in one press and the arrows move within it. From a focused tab, <kbd>Tab</kbd> moves to that tab's action if it has one, then on to the next stop; other visible actions are not tab stops. Disabled tabs stay in the strip but are skipped by the arrows, so a group whose first tab is disabled is still reachable.
 
 **`KbqTabGroup` emits the full tabs pattern.** The label strip is a `tablist` (with `aria-orientation="vertical"` when `vertical` is set), each label is a `tab` with `aria-selected` and `aria-controls`, and each content region is a `tabpanel` with `aria-labelledby` pointing back at its label. The active panel takes a tab stop of its own so it is reachable even when it holds nothing focusable.
 

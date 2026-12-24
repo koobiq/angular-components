@@ -656,6 +656,11 @@ export abstract class KbqPaginatedTabHeader
         } else if (key === LEFT_ARROW && !this.vertical) {
             this.keyManager?.setPreviousItemActive();
         } else if ([ENTER, SPACE].includes(key)) {
+            // The action is a sibling of the tab. Enter/Space on it must activate the action, not select the tab.
+            if ((event.target as HTMLElement | null)?.closest?.('.kbq-tab-label__action')) {
+                return;
+            }
+
             this.selectFocusedIndex.emit(this.focusIndex);
         }
 
@@ -722,7 +727,7 @@ export abstract class KbqPaginatedTabHeader
 
         // Prevent the browser's own scroll-into-view behavior so the scroll-correction request
         // below is the only thing driving the scroll position.
-        item.elementRef.nativeElement.focus({ preventScroll: true });
+        item.focus();
 
         if (this.showPaginationControls) {
             this.requestScrollCorrection(tabIndex, 'auto');
@@ -860,10 +865,10 @@ export abstract class KbqPaginatedTabHeader
         const items = this.items.toArray();
         const { activeElement } = this.document;
 
-        // The element holding focus is still one of the items, so nothing was lost. Testing against the
-        // query list rather than `document.activeElement === body` because the query list is updated
-        // before the removed element is actually detached.
-        if (activeElement && items.some(({ elementRef }) => elementRef.nativeElement === activeElement)) {
+        // Focus is still inside an item — the tab itself or its action — so nothing was lost. Testing
+        // against the query list rather than `document.activeElement === body` because the query list is
+        // updated before the removed element is actually detached.
+        if (activeElement && items.some(({ elementRef }) => elementRef.nativeElement.contains(activeElement))) {
             return;
         }
 
