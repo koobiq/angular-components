@@ -193,11 +193,24 @@
     &.kbq-tab-label_vertical {
         justify-content: flex-start;
 
-        & .kbq-tab-label__content:not(.kbq-tab-label__template) {
-            display: block;
+        & .kbq-tab-label__content {
+            display: flex;
+            flex: 1;
+
+            min-width: 0;
             overflow: hidden;
+
             text-overflow: ellipsis;
             white-space: nowrap;
+        }
+
+        & .kbq-tab-label__content:not(.kbq-tab-label__template) {
+            display: block;
+        }
+
+        & .kbq-tab-label__action {
+            position: static;
+            flex-shrink: 0;
         }
 
         &.kbq-tab-label_icon-only {
