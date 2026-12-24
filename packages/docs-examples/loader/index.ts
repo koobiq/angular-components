@@ -1129,6 +1129,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsWithScrollExample);
         case 'tag-autocomplete-cleaner-with-disabled':
             return import('@koobiq/docs-examples/components/tags').then((m) => m.TagAutocompleteCleanerWithDisabledExample);
+        case 'tag-autocomplete-copy':
+            return import('@koobiq/docs-examples/components/tags').then((m) => m.TagAutocompleteCopyExample);
         case 'tag-autocomplete-draggable':
             return import('@koobiq/docs-examples/components/tags').then((m) => m.TagAutocompleteDraggableExample);
         case 'tag-autocomplete-editable':
@@ -1157,6 +1159,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tags').then((m) => m.TagFillAndStyleExample);
         case 'tag-input-cleaner-with-disabled':
             return import('@koobiq/docs-examples/components/tags').then((m) => m.TagInputCleanerWithDisabledExample);
+        case 'tag-input-copy':
+            return import('@koobiq/docs-examples/components/tags').then((m) => m.TagInputCopyExample);
         case 'tag-input-draggable':
             return import('@koobiq/docs-examples/components/tags').then((m) => m.TagInputDraggableExample);
         case 'tag-input-editable':

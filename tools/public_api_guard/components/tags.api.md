@@ -23,6 +23,7 @@ import * as i1 from '@koobiq/components/core';
 import * as i2 from '@angular/cdk/drag-drop';
 import { IFocusableOption } from '@koobiq/components/core';
 import { InjectionToken } from '@angular/core';
+import { InputSignal } from '@angular/core';
 import { KbqAutocompleteTrigger } from '@koobiq/components/autocomplete';
 import { KbqCleaner } from '@koobiq/components/form-field';
 import { KbqColorDirective } from '@koobiq/components/core';
@@ -127,6 +128,12 @@ export class KbqTagAvatar {
 }
 
 // @public
+export type KbqTagCopyFormatter<T = KbqTag['value']> = (tags: readonly {
+    readonly label: string;
+    readonly value: T;
+}[], separator: string) => string | null;
+
+// @public
 export type KbqTagDragData = KbqTagEvent;
 
 // @public
@@ -193,6 +200,7 @@ export class KbqTagInput implements KbqTagTextControl, OnChanges, DoCheck {
     ngDoCheck(): void;
     // (undocumented)
     ngOnChanges(changes: SimpleChanges): void;
+    protected onCopy(event: ClipboardEvent): void;
     onFocus(): void;
     onInput(): void;
     onKeydown(event: KeyboardEvent): void;
@@ -227,6 +235,9 @@ export class KbqTagList implements AfterContentChecked, OnChanges, KbqFormFieldC
     clear(): void;
     readonly clearPredicate: _angular_core.InputSignalWithTransform<(tag: KbqTag) => boolean, (tag: KbqTag) => boolean>;
     readonly controlType: string;
+    readonly copyFormatter: InputSignal<KbqTagCopyFormatter | undefined>;
+    readonly copySeparator: InputSignal<string>;
+    copyTags(event: ClipboardEvent, focusedTag?: KbqTag): void;
     // (undocumented)
     defaultErrorStateMatcher: ErrorStateMatcher;
     readonly disabled: _angular_core.WritableSignal<boolean>;
@@ -240,7 +251,7 @@ export class KbqTagList implements AfterContentChecked, OnChanges, KbqFormFieldC
     protected elementRef: ElementRef<HTMLElement>;
     readonly empty: _angular_core.Signal<boolean>;
     readonly errorState: _angular_core.Signal<boolean>;
-    readonly errorStateMatcher: _angular_core.InputSignal<ErrorStateMatcher | undefined>;
+    readonly errorStateMatcher: InputSignal<ErrorStateMatcher | undefined>;
     focus(): void;
     readonly focused: _angular_core.Signal<boolean>;
     focusInput(): void;
@@ -273,7 +284,7 @@ export class KbqTagList implements AfterContentChecked, OnChanges, KbqFormFieldC
     // (undocumented)
     parentFormGroup: FormGroupDirective | null;
     readonly placeholder: _angular_core.Signal<string | undefined>;
-    readonly placeholderInput: _angular_core.InputSignal<string | undefined>;
+    readonly placeholderInput: InputSignal<string | undefined>;
     registerInput(inputElement: KbqTagTextControl): void;
     registerOnChange(fn: (value: any) => void): void;
     registerOnTouched(fn: () => void): void;
@@ -285,7 +296,7 @@ export class KbqTagList implements AfterContentChecked, OnChanges, KbqFormFieldC
     setDisabledState(isDisabled: boolean): void;
     get tabIndex(): number | null;
     set tabIndex(value: number);
-    readonly tabIndexInput: _angular_core.InputSignal<number | undefined>;
+    readonly tabIndexInput: InputSignal<number | undefined>;
     protected get tagBeforeRemoveChanges(): Observable<KbqTagEvent>;
     get tagBlurChanges(): Observable<KbqTagEvent>;
     get tagEditChanges(): Observable<KbqTagEditChange>;
@@ -300,10 +311,10 @@ export class KbqTagList implements AfterContentChecked, OnChanges, KbqFormFieldC
     userTabIndex: number | null;
     readonly value: _angular_core.WritableSignal<any>;
     readonly valueChange: _angular_core.OutputEmitterRef<any>;
-    readonly valueInput: _angular_core.InputSignal<any>;
+    readonly valueInput: InputSignal<any>;
     writeValue(value: any): void;
     // (undocumented)
-    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTagList, "kbq-tag-list", ["kbqTagList"], { "valueInput": { "alias": "value"; "required": false; "isSignal": true; }; "required": { "alias": "required"; "required": false; "isSignal": true; }; "placeholderInput": { "alias": "placeholder"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "selectable": { "alias": "selectable"; "required": false; "isSignal": true; }; "editable": { "alias": "editable"; "required": false; "isSignal": true; }; "clearPredicate": { "alias": "clearPredicate"; "required": false; "isSignal": true; }; "removable": { "alias": "removable"; "required": false; "isSignal": true; }; "errorStateMatcher": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "draggableInput": { "alias": "draggable"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, { "dropped": "dropped"; "valueChange": "valueChange"; "change": "change"; }, ["cleaner", "tagsQuery"], ["*", "kbq-cleaner"], true, [{ directive: typeof i2.CdkDropList; inputs: {}; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqTagList, "kbq-tag-list", ["kbqTagList"], { "valueInput": { "alias": "value"; "required": false; "isSignal": true; }; "required": { "alias": "required"; "required": false; "isSignal": true; }; "placeholderInput": { "alias": "placeholder"; "required": false; "isSignal": true; }; "disabledInput": { "alias": "disabled"; "required": false; "isSignal": true; }; "selectable": { "alias": "selectable"; "required": false; "isSignal": true; }; "copySeparator": { "alias": "copySeparator"; "required": false; "isSignal": true; }; "copyFormatter": { "alias": "copyFormatter"; "required": false; "isSignal": true; }; "editable": { "alias": "editable"; "required": false; "isSignal": true; }; "clearPredicate": { "alias": "clearPredicate"; "required": false; "isSignal": true; }; "removable": { "alias": "removable"; "required": false; "isSignal": true; }; "errorStateMatcher": { "alias": "errorStateMatcher"; "required": false; "isSignal": true; }; "draggableInput": { "alias": "draggable"; "required": false; "isSignal": true; }; "tabIndexInput": { "alias": "tabIndex"; "required": false; "isSignal": true; }; }, { "dropped": "dropped"; "valueChange": "valueChange"; "change": "change"; }, ["cleaner", "tagsQuery"], ["*", "kbq-cleaner"], true, [{ directive: typeof i2.CdkDropList; inputs: {}; outputs: {}; }]>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqTagList, never>;
 }

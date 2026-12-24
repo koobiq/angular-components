@@ -13,7 +13,8 @@ import {
     signal,
     type Type,
     viewChild,
-    viewChildren
+    viewChildren,
+    ViewEncapsulation
 } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
@@ -45,7 +46,7 @@ import {
 } from '@koobiq/components/core';
 import { KbqFormField, KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputModule } from '@koobiq/components/input';
-import { KbqTagList, KbqTagsModule } from './index';
+import { type KbqTagCopyFormatter, KbqTagList, KbqTagsModule } from './index';
 import { KbqTag, type KbqTagEvent } from './tag.component';
 import { KbqTagInput, type KbqTagInputEvent } from './tag-input';
 
@@ -100,6 +101,46 @@ const getTagInputElement = (debugElement: DebugElement): HTMLInputElement => {
 };
 
 const getFocusMonitor = () => TestBed.inject(FocusMonitor);
+
+const dispatchCopy = (target: HTMLElement, prevented = false) => {
+    const setData = vi.fn();
+    const event = Object.assign(new Event('copy', { bubbles: true, cancelable: true, composed: true }), {
+        clipboardData: { setData }
+    });
+
+    if (prevented) event.preventDefault();
+    target.dispatchEvent(event);
+
+    return { setData, defaultPrevented: event.defaultPrevented };
+};
+
+@Component({
+    imports: [KbqTagsModule],
+    template: `
+        <kbq-tag-list #list [selectable]="selectable()" [copySeparator]="separator()" [copyFormatter]="formatter()">
+            <kbq-tag [value]="{ id: 0 }">
+                <span kbqTagPrefix>prefix</span>
+                Zebra
+                <button kbqTagRemove>Remove</button>
+                <span kbqTagSuffix>suffix</span>
+            </kbq-tag>
+            <kbq-tag disabled selected>Disabled</kbq-tag>
+            <kbq-tag [value]="{ id: 2 }">Apple</kbq-tag>
+            @if (showInput()) {
+                <input [kbqTagInputFor]="list" />
+            }
+        </kbq-tag-list>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TagCopyField {
+    readonly list = viewChild.required(KbqTagList);
+
+    readonly selectable = signal(true);
+    readonly showInput = signal(true);
+    readonly separator = signal(', ');
+    readonly formatter = signal<KbqTagCopyFormatter<{ id: number }> | undefined>(undefined);
+}
 
 @Component({
     selector: 'test-tag-list',
@@ -1326,6 +1367,203 @@ describe(KbqTagList.name, () => {
         testComponent = fixture.debugElement.componentInstance;
         tags = tagListInstance.tags;
     }
+
+    describe('copy', () => {
+        it('keeps focus and selection when Ctrl+A precedes the first autocomplete render', async () => {
+            const fixture = createStandaloneComponent(TagListWithCleanerAndAutocomplete);
+            const input = getTagInputElement(fixture.debugElement);
+            const tags = getTagElements(fixture.debugElement);
+
+            input.focus();
+            input.dispatchEvent(new KeyboardEvent('keydown', { keyCode: A, ctrlKey: true, bubbles: true }));
+            expect(document.activeElement).toBe(tags[1]);
+
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.trigger().activeOption?.value).toBe('Delta');
+            expect(document.activeElement).toBe(tags[1]);
+            expect(getSelectedTags(fixture.debugElement)).toEqual(tags);
+            expect(dispatchCopy(tags[1]).setData).toHaveBeenCalledWith('text/plain', 'Alpha\nBeta');
+        });
+
+        it('copies a tag inside a shadow root', () => {
+            TestBed.overrideComponent(TagCopyField, { set: { encapsulation: ViewEncapsulation.ShadowDom } });
+            const fixture = createStandaloneComponent(TagCopyField);
+            const tag = fixture.componentInstance.list().tags.first;
+
+            tag.focus();
+            expect(dispatchCopy(tag.nativeElement).setData).toHaveBeenCalledWith('text/plain', 'Zebra');
+        });
+
+        it('starts copying when an input is registered while a tag already has focus', () => {
+            const fixture = TestBed.createComponent(TagCopyField);
+
+            fixture.componentInstance.showInput.set(false);
+            fixture.detectChanges();
+            const tag = getFirstTagElement(fixture.debugElement);
+
+            tag.focus();
+            expect(dispatchCopy(tag).defaultPrevented).toBe(false);
+            fixture.componentInstance.showInput.set(true);
+            fixture.detectChanges();
+            expect(dispatchCopy(tag).setData).toHaveBeenCalledWith('text/plain', 'Zebra');
+        });
+
+        it('ignores a previous selection after selection is disabled', () => {
+            const fixture = createStandaloneComponent(TagCopyField);
+            const field = fixture.componentInstance;
+            const { first, last } = field.list().tags;
+
+            last.focus();
+            first.select();
+            field.selectable.set(false);
+            fixture.detectChanges();
+
+            expect(dispatchCopy(last.nativeElement).setData).toHaveBeenCalledWith('text/plain', 'Apple');
+            expect(first.selected()).toBe(true);
+        });
+
+        it('copies only the focused label even when Firefox targets an ancestor outside the list', () => {
+            const { debugElement } = createStandaloneComponent(TagCopyField);
+            const tag = getFirstTagElement(debugElement);
+
+            tag.focus();
+            const { setData, defaultPrevented } = dispatchCopy(debugElement.nativeElement);
+
+            expect(setData).toHaveBeenCalledWith('text/plain', 'Zebra');
+            expect(defaultPrevented).toBe(true);
+            expect(document.activeElement).toBe(tag);
+
+            tag.blur();
+            expect(dispatchCopy(debugElement.nativeElement).defaultPrevented).toBe(false);
+        });
+
+        it('formats a snapshot of enabled tags in display order and preserves the selection', () => {
+            const fixture = createStandaloneComponent(TagCopyField);
+            const field = fixture.componentInstance;
+            const [first, , last] = field.list().tags.toArray();
+
+            last.focus();
+            last.select();
+            first.select();
+            const changed = vi.fn();
+
+            first.selectionChange.subscribe(changed);
+            last.selectionChange.subscribe(changed);
+            expect(dispatchCopy(last.nativeElement).setData).toHaveBeenCalledWith('text/plain', 'Zebra, Apple');
+
+            field.separator.set('|');
+            field.formatter.set((items, separator) =>
+                items
+                    .toSorted((a, b) => a.label.localeCompare(b.label))
+                    .map(({ value }) => value.id)
+                    .join(separator)
+            );
+            fixture.detectChanges();
+
+            const { setData, defaultPrevented } = dispatchCopy(last.nativeElement);
+
+            expect(setData).toHaveBeenCalledWith('text/plain', '2|0');
+            expect(defaultPrevented).toBe(true);
+            expect(field.list().selected).toEqual(field.list().tags.toArray());
+            expect(field.list().tags.first).toBe(first);
+            expect(changed).not.toHaveBeenCalled();
+        });
+
+        it.each([null, ''])('keeps native copy when the formatter returns %j', (result) => {
+            const fixture = createStandaloneComponent(TagCopyField);
+            const tag = getFirstTagElement(fixture.debugElement);
+
+            fixture.componentInstance.formatter.set(() => result);
+            fixture.detectChanges();
+            tag.focus();
+            const { setData, defaultPrevented } = dispatchCopy(tag);
+
+            expect(setData).not.toHaveBeenCalled();
+            expect(defaultPrevented).toBe(false);
+        });
+
+        it('respects handled events, missing clipboard data and the remove button', () => {
+            const { debugElement, componentInstance } = createStandaloneComponent(TagCopyField);
+            const tag = getFirstTagElement(debugElement);
+            const remove = tag.querySelector('button')!;
+
+            tag.focus();
+            componentInstance.list().tags.first.select();
+            expect(dispatchCopy(tag, true).setData).not.toHaveBeenCalled();
+            expect(tag.dispatchEvent(new Event('copy', { bubbles: true, cancelable: true }))).toBe(true);
+
+            remove.focus();
+            expect(dispatchCopy(remove).defaultPrevented).toBe(false);
+        });
+
+        it('leaves text in the tag editor to the browser even when the tag is selected', async () => {
+            const fixture = createStandaloneComponent(TestFormFieldTagList);
+            const field = fixture.componentInstance;
+            const tag = getFirstTagElement(fixture.debugElement);
+
+            field.editable.set(true);
+            fixture.detectChanges();
+            tag.focus();
+            field.tagList().tags.first.select();
+            dispatchKeyboardEvent(tag, 'keydown', ENTER);
+            await fixture.whenStable();
+
+            const editor = tag.querySelector('input')!;
+
+            editor.focus();
+            editor.value = 'draft';
+            editor.setSelectionRange(1, 3);
+            expect(field.tagList().tags.first.selected()).toBe(true);
+            expect(dispatchCopy(editor).defaultPrevented).toBe(false);
+
+            field.tagList().tags.last.select();
+            tag.focus();
+            expect(tag.querySelector('input')).toBe(editor);
+            const { setData, defaultPrevented } = dispatchCopy(tag);
+
+            expect(setData).not.toHaveBeenCalled();
+            expect(defaultPrevented).toBe(false);
+            expect(editor.value).toBe('draft');
+        });
+
+        it('preserves native copy when the input cannot report its text selection', () => {
+            const fixture = createStandaloneComponent(InputTagList);
+            const input = getTagInputElement(fixture.debugElement);
+
+            input.type = 'email';
+            input.value = 'alice@example.com';
+            input.focus();
+            fixture.componentInstance.tags()[0].select();
+            expect(input.selectionStart).toBeNull();
+            expect(dispatchCopy(input).defaultPrevented).toBe(false);
+
+            input.value = '';
+            expect(dispatchCopy(input).setData).toHaveBeenCalledWith('text/plain', 'Steak');
+        });
+
+        it('gives selected input text priority over a programmatic selection outside the input', () => {
+            const fixture = createStandaloneComponent(InputTagList);
+            const input = getTagInputElement(fixture.debugElement);
+
+            input.focus();
+            fixture.componentInstance.tags()[0].select();
+            input.value = 'draft';
+            input.select();
+            expect(dispatchCopy(input).defaultPrevented).toBe(false);
+
+            input.setSelectionRange(0, 0);
+            expect(dispatchCopy(input).setData).toHaveBeenCalledWith('text/plain', 'Steak');
+        });
+
+        it('leaves standalone tag lists unchanged', () => {
+            const { debugElement } = createStandaloneComponent(TestTagList);
+            const tag = getFirstTagElement(debugElement);
+
+            tag.focus();
+            expect(dispatchCopy(tag).defaultPrevented).toBe(false);
+        });
+    });
 
     it('should select all on Ctrl + A', async () => {
         const fixture = createStandaloneComponent(TestTagList);

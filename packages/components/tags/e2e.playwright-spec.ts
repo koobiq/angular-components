@@ -102,6 +102,61 @@ test.describe('KbqTagModule', () => {
         });
     });
 
+    test.describe('copying tags', () => {
+        test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+        const copy = async (page: Page) => {
+            await page.keyboard.press('ControlOrMeta+c');
+
+            return page.evaluate(() => navigator.clipboard.readText());
+        };
+
+        test('copies the focused tag or the selection in display order without moving focus', async ({ page }) => {
+            await page.goto('/E2eTagInputValidationColors');
+            const field = page.getByTestId('e2eTagInputValidationColors');
+            const tags = field.locator('kbq-tag');
+
+            await field.getByRole('textbox').press('ArrowLeft');
+            await expect(tags.last()).toBeFocused();
+            const focused = await copy(page);
+
+            expect(focused).toBe('error');
+
+            await page.keyboard.press('Space');
+            await page.keyboard.press('Home');
+            await page.keyboard.press('Space');
+            await page.keyboard.press('ArrowRight');
+
+            const selected = await copy(page);
+
+            expect(selected).toBe('contrast-fade\nerror');
+            await expect(tags.nth(1)).toBeFocused();
+            await expect(field.locator('.kbq-selected')).toHaveText(['contrast-fade', 'error']);
+            await expect(tags).toHaveCount(3);
+        });
+
+        test('copies all tags in autocomplete and preserves native copying in the search input', async ({ page }) => {
+            await page.goto('/E2eTagAutocompleteStates');
+            const input = page.getByTestId('e2eTagAutocompleteInput');
+
+            await input.press('ControlOrMeta+a');
+            const all = await copy(page);
+
+            expect(all).toBe('Tag\nTag\nTag\nTag\nTag');
+
+            await input.fill('Option');
+            await input.press('ArrowDown');
+            await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
+            await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(1, 4));
+            const text = await copy(page);
+
+            expect(text).toBe('pti');
+            await expect(input).toBeFocused();
+            await expect(input).toHaveValue('Option');
+            await expect(input).toHaveAttribute('aria-expanded', 'true');
+        });
+    });
+
     test.describe('E2eTagInputSeparators', () => {
         test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 

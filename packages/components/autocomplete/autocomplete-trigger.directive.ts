@@ -432,9 +432,14 @@ export class KbqAutocompleteTrigger
                 this.changeDetectorRef.markForCheck();
 
                 if (this.panelOpen) {
-                    this.scrollActiveOptionIntoView();
-                    // Focus returns to the input on every arrow key; it must not drag the scroll with it.
-                    this.elementRef.nativeElement.focus({ preventScroll: true });
+                    // Revealing the option moves focus. The user may have left the input before the panel rendered.
+                    const input = this.elementRef.nativeElement;
+
+                    if (_getFocusedElementPierceShadowDom() === input) {
+                        this.scrollActiveOptionIntoView();
+                        input.focus({ preventScroll: true });
+                    }
+
                     this.updateInlineHint();
                 } else if (!this.panelOpen && autocompleteValue.keyManager?.activeItem) {
                     autocompleteValue.keyManager.activeItem?.selectViaInteraction();

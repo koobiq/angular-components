@@ -1086,7 +1086,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tags autocomplete',
                     hasApi: true,
                     apiId: 'tags',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.TagInput,
@@ -1098,7 +1099,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tags input',
                     hasApi: true,
                     apiId: 'tags',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.TagList,

@@ -39,6 +39,16 @@ Pointer and keyboard interactions change the same range relative to its initial 
 
 The selection option is configured using the `selectable` attribute (enabled by default).
 
+### Copying tags
+
+Select tags and press `Ctrl+C` (`Cmd+C` on macOS). If no tags are selected, the focused tag is copied. If you select text in the input or while editing a tag, only the selected text is copied.
+
+By default, labels are copied in display order, one per line. To separate them with a comma and a space, set `copySeparator=", "` on `<kbq-tag-list>`. To copy tag values or change their order, pass a function to `[copyFormatter]`.
+
+Copy all three tags and paste the result into the second field. The protocol names are separated by a comma and a space — `TLS 1.3, SSH, HTTPS`.
+
+<Example id="tag-input-copy" />
+
 ### Editing
 
 To enable editing mode, you need to set the `editable` property for `kbq-tag-list` or individual `kbq-tag`.
@@ -116,15 +126,16 @@ When the error becomes visible is controlled by [ErrorStateMatcher](/en/other/va
 
 #### Focus on tag
 
-| <div style="min-width: 270px;">Key</div>                                                                                                 | Action                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| <span class="docs-hot-key-button">←</span> / <span class="docs-hot-key-button">→</span>                                                  | Move focus to previous/next tag. |
-| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">←</span> / <span class="docs-hot-key-button">→</span> | Change the range and move focus. |
-| <span class="docs-hot-key-button">Space</span>                                                                                           | Select/deselect tag.             |
-| <span class="docs-hot-key-button">Delete</span> / <span class="docs-hot-key-button">Backspace</span>                                     | Remove tag.                      |
-| <span class="docs-hot-key-button">F2</span> / <span class="docs-hot-key-button">Enter</span>                                             | Start editing.                   |
-| <span class="docs-hot-key-button">Ctrl</span> + <span class="docs-hot-key-button">A</span>                                               | Select all tags.                 |
-| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Move focus to first/last tag.    |
+| <div style="min-width: 270px;">Key</div>                                                                                                 | Action                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| <span class="docs-hot-key-button">←</span> / <span class="docs-hot-key-button">→</span>                                                  | Move focus to previous/next tag.       |
+| <span class="docs-hot-key-button">Shift</span> + <span class="docs-hot-key-button">←</span> / <span class="docs-hot-key-button">→</span> | Change the range and move focus.       |
+| <span class="docs-hot-key-button">Space</span>                                                                                           | Select/deselect tag.                   |
+| <span class="docs-hot-key-button">Delete</span> / <span class="docs-hot-key-button">Backspace</span>                                     | Remove tag.                            |
+| <span class="docs-hot-key-button">F2</span> / <span class="docs-hot-key-button">Enter</span>                                             | Start editing.                         |
+| <span class="docs-hot-key-button">Ctrl</span> + <span class="docs-hot-key-button">A</span>                                               | Select all tags.                       |
+| <span class="docs-hot-key-button">Ctrl</span> + <span class="docs-hot-key-button">C</span>                                               | Copy selected tags or the focused tag. |
+| <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Move focus to first/last tag.          |
 
 #### Tag editing mode
 
