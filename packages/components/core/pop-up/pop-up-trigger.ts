@@ -1,3 +1,4 @@
+import { InputModalityDetector } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { ENTER, ESCAPE, SPACE } from '@angular/cdk/keycodes';
@@ -40,6 +41,8 @@ import {
     POSITION_PRIORITY_STRATEGY,
     POSITION_TO_CSS_MAP
 } from '../overlay/overlay-position-map';
+import { kbqIsWithinPopupOpenedAfter, type KbqSafeAreaTrigger } from '../overlay/safe-area-trigger';
+import { KBQ_POINTER_INTERACTION } from '../pointer-interaction/pointer-interaction';
 import {
     ARROW_BOTTOM_MARGIN_AND_HALF_HEIGHT,
     type KbqPopUpPlacementValues,
@@ -52,6 +55,12 @@ import { kbqIsEventPreventHide } from './event-prevent-hide';
 import type { KbqPopUp } from './pop-up';
 
 type KbqPopupTriggerOffset = Pick<ConnectionPositionPair, 'offsetX' | 'offsetY'>;
+
+/**
+ * `triggerName` of an open made by `kbqSafeArea`. Not `mouseenter`, so that the pop-up binds no hide of its own on
+ * `mouseleave`: the directive closes it.
+ */
+const SAFE_AREA_TRIGGER_NAME = 'safe-area';
 
 const getOffset = (
     { originX, overlayX, originY, overlayY }: ConnectionPositionPair,
@@ -106,7 +115,9 @@ const getOffset = (
         '(mouseleave)': 'setHovered(false)'
     }
 })
-export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup {
+export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup, KbqSafeAreaTrigger {
+    private readonly pointerInteraction = inject(KBQ_POINTER_INTERACTION);
+
     private readonly hoveredState = signal(false);
 
     /**
@@ -178,6 +189,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
      * @docs-private
      */
     protected readonly scrollable = inject(CdkScrollable, { optional: true });
+    private readonly inputModalityDetector = inject(InputModalityDetector);
 
     /** Backing signal of `isOpen`, so that the host bindings and templates reading it follow it by themselves. */
     private readonly openState = signal(false);
@@ -199,6 +211,24 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
 
     /** Origin currently applied to the position strategy; `null` follows the configured origin or host. */
     private activeOrigin: FlexibleConnectedPositionStrategyOrigin | null = null;
+
+    /** Whether `kbqSafeArea` on the same element handles the hover in place of the `hover` trigger. */
+    private safeAreaDriven = false;
+
+    /** Whether the host listeners are bound, so that a hand-over re-binds them, and never on a destroyed host. */
+    private listenersBound = false;
+
+    /** Whether `kbqSafeArea` opened the pop-up on screen. */
+    private safeAreaOpen = false;
+
+    /** Whether a hover-only trigger opened from a touch `click` while `kbqSafeArea` handles hover. */
+    private tapOpened = false;
+
+    /**
+     * Whether the `show()` in progress is the one of `openProtectedPopup()`. `triggerName` cannot tell: nothing resets
+     * it on close, and a programmatic open does not write it.
+     */
+    private openingForSafeArea = false;
 
     /**
      * Factory returning the overlay scroll strategy; provided by the concrete subclass.
@@ -460,6 +490,24 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         return this.visibleChange;
     }
 
+    /**
+     * Whether `kbqSafeArea` opened the pop-up on screen, so that it neither captures nor restores focus.
+     *
+     * @docs-private
+     */
+    protected get openedBySafeArea(): boolean {
+        return this.safeAreaOpen;
+    }
+
+    /**
+     * Whether a hover-only pop-up was opened by a tap while `kbqSafeArea` handles hover.
+     *
+     * @docs-private
+     */
+    protected get openedByTapOnHoverOnly(): boolean {
+        return this.tapOpened;
+    }
+
     /** Binds the DOM event listeners for the configured triggers. */
     ngOnInit(): void {
         this.initListeners();
@@ -481,6 +529,74 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         this.listeners.forEach(this.removeEventListener);
 
         this.listeners.clear();
+        this.listenersBound = false;
+    }
+
+    /**
+     * Hands the hover over to `kbqSafeArea` or back to the `hover` trigger. Part of the {@link KbqSafeAreaTrigger}
+     * contract.
+     *
+     * @docs-private
+     */
+    setSafeAreaDriven(driven: boolean): boolean {
+        if (this.safeAreaDriven !== driven) {
+            this.safeAreaDriven = driven;
+
+            // `kbqSafeArea` hands it over before the inputs bind any listener, and back as it is destroyed, which can
+            // come after this trigger's own destroy.
+            if (this.listenersBound) this.initListeners();
+        }
+
+        return true;
+    }
+
+    /**
+     * Opens the pop-up for the pointer at once, without the enter delay. Part of the {@link KbqSafeAreaTrigger}
+     * contract.
+     *
+     * @docs-private
+     */
+    openProtectedPopup(): void {
+        this.triggerName = SAFE_AREA_TRIGGER_NAME;
+        this.openingForSafeArea = true;
+
+        try {
+            this.show(0);
+        } finally {
+            this.openingForSafeArea = false;
+        }
+    }
+
+    /**
+     * Closes the pop-up at once. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    closeProtectedPopup(): void {
+        this.hide(0);
+    }
+
+    /**
+     * The overlay element of the pop-up, `null` while it is closed. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    getProtectedPopup(): HTMLElement | null {
+        return this.instance ? (this.overlayRef?.overlayElement ?? null) : null;
+    }
+
+    /**
+     * Whether `target` is inside the pop-up, or inside an overlay attached after it — a pop-up opened from its
+     * content, such as a select or a dropdown. Part of the {@link KbqSafeAreaTrigger} contract.
+     *
+     * @docs-private
+     */
+    isWithinProtectedPopup(target: Node): boolean {
+        const popup = this.getProtectedPopup();
+
+        if (!popup || !this.overlayRef) return false;
+
+        return popup.contains(target) || kbqIsWithinPopupOpenedAfter(this.overlayRef.hostElement, target);
     }
 
     /**
@@ -603,7 +719,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
 
     /** Body of `show()`. */
     private attachAndShow(delay: number): void {
-        if (this.disabled) {
+        if (this.disabled || (this.triggerName === 'mouseenter' && this.pointerInteraction.active())) {
             return;
         }
 
@@ -612,7 +728,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
             // `KbqPopUp.show()` is the only thing that clears that timer. The wiring below stays untouched —
             // the visibility mirror is `distinctUntilChanged`, so re-showing a pop-up that is already visible
             // emits nothing and neither the single-instance registry nor `kbqVisibleChange` sees a second open.
-            if (this.triggerName === 'mouseenter') {
+            if (this.triggerName === 'mouseenter' || this.triggerName === SAFE_AREA_TRIGGER_NAME) {
                 this.ngZone.run(() => this.instance.show(delay));
             }
 
@@ -624,13 +740,49 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
 
         this.portal = this.portal || new ComponentPortal(this.getOverlayHandleComponentType(), this.hostView);
 
-        this.instance = this.overlayRef.attach(this.portal).instance as KbqPopUp;
+        // Read by the overlay as it attaches. A backdrop would cover the trigger under the pointer and end the hover
+        // at once, so a pop-up `kbqSafeArea` opens has none.
+        const overlayConfig = this.overlayRef.getConfig();
+        const hasBackdrop = overlayConfig.hasBackdrop;
+
+        if (this.openingForSafeArea) overlayConfig.hasBackdrop = false;
+
+        try {
+            this.instance = this.overlayRef.attach(this.portal).instance as KbqPopUp;
+        } finally {
+            overlayConfig.hasBackdrop = hasBackdrop;
+        }
+
+        this.safeAreaOpen = this.openingForSafeArea;
 
         // Subscribed once per attach and torn down by `detach`, so a closed pop-up keeps no document-level
         // listener alive and a reopened one does not stack a second subscription.
         this.subscribeOnClosingActions();
 
         this.instance.trigger = this;
+
+        // Capture on the body makes even the panel that owns the drag receive a mouseleave.
+        if (this.triggerName === 'mouseenter') {
+            this.pointerInteraction.changes.pipe(takeUntilDestroyed(this.instance.destroyRef)).subscribe((origin) => {
+                if (!origin) {
+                    this.armHoverHide();
+
+                    return;
+                }
+
+                const panel = this.overlayRef?.overlayElement;
+
+                if (!panel?.contains(origin) && !panel?.matches(':focus-within')) {
+                    this.hide(0);
+
+                    return;
+                }
+
+                this.disarmHoverHide();
+                // A first move outside the panel can queue a hide before CDK emits started.
+                if (this.instance?.isVisible() && !this.instance.hovered()) this.instance.show(0);
+            });
+        }
 
         this.instance.afterHidden().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.detach);
 
@@ -659,7 +811,11 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
             .pipe(takeUntilDestroyed(this.instance.destroyRef))
             .subscribe(() => this.instance?.setStickPosition());
 
-        if (this.hideWithTimeout && this.trigger.includes(PopUpTriggers.Hover)) {
+        this.armHoverHide();
+    }
+
+    private armHoverHide(): void {
+        if (this.hideWithTimeout && this.trigger.includes(PopUpTriggers.Hover) && !this.safeAreaDriven) {
             // Driven by the hover events of the trigger and the pop-up rather than by polling: a cursor that
             // returns to the trigger — or moves onto the pop-up itself — cancels a hide that is still pending.
             this.hoverHideArmed = true;
@@ -739,11 +895,19 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         this.closingActionsSubscription.unsubscribe();
         this.disarmHoverHide();
 
-        if (this.overlayRef?.hasAttached()) {
-            this.overlayRef.detach();
+        const wasAttached = !!this.overlayRef?.hasAttached();
+
+        if (wasAttached) {
+            this.overlayRef?.detach();
         }
 
         this.instance = null;
+        this.safeAreaOpen = false;
+
+        // Keep `tapOpened` through the pre-attach cleanup on first `show()` so click closing actions still wire up.
+        if (wasAttached) {
+            this.tapOpened = false;
+        }
 
         // A scroll strategy detaches the overlay without going through `hide()`, and a pop-up destroyed that
         // way completes its visibility stream instead of emitting `false`. Without this the trigger stays
@@ -904,10 +1068,27 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
             this.listeners.set(...this.createListener('click', this.show));
         }
 
-        if (this.trigger.includes(PopUpTriggers.Hover)) {
+        if (this.trigger.includes(PopUpTriggers.Hover) && !this.safeAreaDriven) {
             this.listeners
                 .set(...this.createListener('mouseenter', this.show))
                 .set(...this.createListener('mouseleave', this.getMouseLeaveListener()));
+        }
+
+        if (
+            this.trigger.includes(PopUpTriggers.Hover) &&
+            !this.trigger.includes(PopUpTriggers.Click) &&
+            this.safeAreaDriven
+        ) {
+            // `kbqSafeArea` ignores the mouse events a browser emulates after a tap, so a tap opens the pop-up as a
+            // click does, and the pop-up is left to this trigger. A mouse click changes nothing.
+            const [, showOnTap] = this.createListener('click', this.show);
+
+            this.listeners.set('click', (event) => {
+                if (this.inputModalityDetector.mostRecentModality === 'touch') {
+                    this.tapOpened = true;
+                    showOnTap(event);
+                }
+            });
         }
 
         if (this.trigger.includes(PopUpTriggers.Focus)) {
@@ -936,6 +1117,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         }
 
         this.listeners.forEach(this.addEventListener);
+        this.listenersBound = true;
     }
 
     /**
@@ -1095,7 +1277,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
         this.listeners.clear();
     }
 
-    /** Stops the delayed hide of `hideWithTimeout` for the pop-up being detached. */
+    /** Stops the delayed hide while the pointer is captured or the pop-up is detached. */
     private disarmHoverHide(): void {
         this.hoverHideArmed = false;
         clearTimeout(this.hoverHideTimeoutId);

@@ -1,19 +1,22 @@
-import { FocusTrap, InteractivityChecker } from '@angular/cdk/a11y';
+import { FocusMonitor, FocusTrap, InteractivityChecker } from '@angular/cdk/a11y';
 import { coerceElement } from '@angular/cdk/coercion';
 import { ENTER, ESCAPE, SPACE } from '@angular/cdk/keycodes';
 import {
     type ConnectedOverlayPositionChange,
     type ConnectionPositionPair,
     type FlexibleConnectedPositionStrategy,
+    Overlay,
     OverlayContainer,
     OverlayPositionBuilder
 } from '@angular/cdk/overlay';
+import { DomPortal } from '@angular/cdk/portal';
 import { type CdkScrollable, ScrollDispatcher } from '@angular/cdk/scrolling';
 import {
     Component,
     type DebugElement,
     effect,
     ElementRef,
+    MAX_ANIMATION_TIMEOUT,
     type Provider,
     signal,
     type TemplateRef,
@@ -30,12 +33,15 @@ import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
+    dispatchTouchEvent,
     enUSLocaleData,
     KBQ_LOCALE_SERVICE,
+    KbqActiveSafeArea,
     KbqLocaleService,
     KbqOverlayLayer,
     type KbqOverlayOrigin,
     type KbqPopUpPlacementValues,
+    KbqSafeArea,
     type KbqStickToWindowPlacementValues,
     POSITION_TO_CSS_MAP,
     ruRULocaleData
@@ -849,6 +855,20 @@ describe('KbqPopover', () => {
             expect(spy.mock.calls.map(([value]) => value)).toEqual([true, false, true, false, true, false]);
         });
 
+        it('should close on a second click on the trigger', async () => {
+            vi.useFakeTimers();
+
+            await open();
+
+            expect(isOpen()).toBe(true);
+
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await settleClose(closingFixture);
+
+            expect(isOpen()).toBe(false);
+        });
+
         it('should close on a backdrop click and use the configured backdrop class', async () => {
             vi.useFakeTimers();
 
@@ -1405,6 +1425,526 @@ describe('KbqPopover', () => {
             expect(overlayContainerElement.querySelector('.kbq-popover')).toBeFalsy();
 
             await vi.advanceTimersByTimeAsync(defaultHoverLeaveDelay);
+        });
+    });
+
+    describe('with kbqSafeArea', () => {
+        let safeAreaFixture: ComponentFixture<PopoverSafeArea>;
+        let host: PopoverSafeArea;
+
+        const hoverOpen = async (trigger: HTMLElement) => {
+            dispatchMouseEvent(trigger, 'mouseenter');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+        };
+
+        const panel = (): HTMLElement | null => overlayContainerElement.querySelector('.kbq-popover');
+
+        // With no buttons and no detail, CDK takes a mousedown for one from a screen reader.
+        const mouseDown = (target: HTMLElement) =>
+            dispatchMouseEvent(target, 'mousedown', 0, 0, new MouseEvent('mousedown', { buttons: 1, detail: 1 }));
+
+        beforeEach(() => {
+            safeAreaFixture = createComponent(PopoverSafeArea);
+            host = safeAreaFixture.componentInstance;
+
+            readOverlayContainer();
+        });
+
+        afterEach(() => {
+            safeAreaFixture.destroy();
+            overlayContainer.ngOnDestroy();
+            // Fake timers and `stubGlobal` must go first: `restoreAllMocks` alone drops
+            // `cancelAnimationFrame` and later popovers throw on overlay teardown.
+            vi.useRealTimers();
+            vi.unstubAllGlobals();
+            vi.restoreAllMocks();
+        });
+
+        it('should open on hover with the default click trigger', async () => {
+            vi.useFakeTimers();
+
+            await hoverOpen(host.trigger().nativeElement);
+
+            expect(panel()).toBeTruthy();
+        });
+
+        it('should keep a hover-opened popover open on a trigger click', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.trigger().nativeElement;
+
+            await hoverOpen(trigger);
+
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeTruthy();
+        });
+
+        it('should still close a hover-opened popover on an outside click', async () => {
+            vi.useFakeTimers();
+
+            await hoverOpen(host.trigger().nativeElement);
+
+            dispatchMouseEvent(document.body, 'mousedown');
+            dispatchMouseEvent(document.body, 'click');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+        });
+
+        it('should still close a click-opened popover on a trigger click', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.trigger().nativeElement;
+
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+        });
+
+        it('should treat a programmatic open after a hover cycle as a deliberate one', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.trigger().nativeElement;
+            const popoverTrigger = host.popoverTrigger();
+
+            await hoverOpen(trigger);
+            popoverTrigger.closeProtectedPopup();
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+
+            const focusFirstTabbableElement = vi.spyOn(FocusTrap.prototype, 'focusFirstTabbableElement');
+
+            popoverTrigger.show();
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+            expect(popoverTrigger.capturesFocusOnOpen).toBe(true);
+            expect(focusFirstTabbableElement).toHaveBeenCalled();
+
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+        });
+
+        it('should treat a programmatic open after a refused one as a deliberate one', async () => {
+            vi.useFakeTimers();
+
+            const popoverTrigger = host.disabledTrigger();
+
+            popoverTrigger.openProtectedPopup();
+
+            expect(popoverTrigger.isAttached).toBe(false);
+
+            host.disabledState.set(false);
+            safeAreaFixture.detectChanges();
+
+            popoverTrigger.show();
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+            expect(popoverTrigger.capturesFocusOnOpen).toBe(true);
+        });
+
+        it('should not move focus on a hover open', async () => {
+            vi.useFakeTimers();
+
+            const focusFirstTabbableElement = vi.spyOn(FocusTrap.prototype, 'focusFirstTabbableElement');
+            const outside = host.outside().nativeElement;
+
+            outside.focus();
+
+            await hoverOpen(host.trigger().nativeElement);
+
+            expect(panel()).toBeTruthy();
+            // jsdom lays nothing out, so the focus trap would find nothing to focus anyway: the call is what
+            // tells a hover open from a deliberate one here.
+            expect(host.popoverTrigger().capturesFocusOnOpen).toBe(false);
+            expect(focusFirstTabbableElement).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(outside);
+        });
+
+        it('should restore focus to the trigger when a hover-opened popover closes with focus inside it', async () => {
+            vi.useFakeTimers();
+
+            const focusVia = vi.spyOn(TestBed.inject(FocusMonitor), 'focusVia');
+            const trigger = host.trigger().nativeElement;
+
+            await hoverOpen(trigger);
+
+            // Where focus lands when the user clicks a control inside the panel.
+            panel()!.querySelector<HTMLElement>('.kbq-popover__close button')!.focus();
+
+            host.popoverTrigger().closeProtectedPopup();
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+            expect(focusVia).toHaveBeenCalledWith(trigger, 'program');
+            expect(document.activeElement).toBe(trigger);
+        });
+
+        it('should restore focus to the trigger when it closes with focus in a pop-up opened from it', async () => {
+            vi.useFakeTimers();
+
+            const focusVia = vi.spyOn(TestBed.inject(FocusMonitor), 'focusVia');
+            const trigger = host.trigger().nativeElement;
+
+            await hoverOpen(trigger);
+
+            const button = document.createElement('button');
+
+            // A DOM portal moves its element out of a parent and back on dispose.
+            document.body.appendChild(button);
+
+            const later = TestBed.inject(Overlay).create();
+
+            later.attach(new DomPortal(button));
+            button.focus();
+
+            host.popoverTrigger().closeProtectedPopup();
+            await settleClose(safeAreaFixture);
+
+            expect(focusVia).toHaveBeenCalledWith(trigger, 'program');
+
+            later.dispose();
+            button.remove();
+        });
+
+        it('should leave focus outside when a hover-opened popover closes', async () => {
+            vi.useFakeTimers();
+
+            const focusVia = vi.spyOn(TestBed.inject(FocusMonitor), 'focusVia');
+            const outside = host.outside().nativeElement;
+
+            outside.focus();
+
+            await hoverOpen(host.trigger().nativeElement);
+
+            host.popoverTrigger().closeProtectedPopup();
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+            expect(focusVia).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(outside);
+        });
+
+        it('should not hide on its own mouseleave when driven', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.hover().nativeElement;
+
+            await hoverOpen(trigger);
+
+            const popup = overlayContainerElement.querySelector('kbq-popover-component')!;
+
+            dispatchMouseEvent(trigger, 'mouseleave', 0, 0, new MouseEvent('mouseleave', { relatedTarget: popup }));
+            await vi.advanceTimersByTimeAsync(600);
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+        });
+
+        it('should still capture focus on a keyboard open', async () => {
+            vi.useFakeTimers();
+
+            const focusFirstTabbableElement = vi.spyOn(FocusTrap.prototype, 'focusFirstTabbableElement');
+            const trigger = host.trigger().nativeElement;
+
+            dispatchKeyboardEvent(trigger, 'keydown', ENTER);
+            // A native button activates itself on Enter.
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+            expect(host.popoverTrigger().capturesFocusOnOpen).toBe(true);
+            expect(focusFirstTabbableElement).toHaveBeenCalled();
+        });
+
+        it('should not count a disabled popover as opened', async () => {
+            vi.useFakeTimers();
+
+            await hoverOpen(host.disabled().nativeElement);
+
+            expect(panel()).toBeFalsy();
+            expect(host.disabledTrigger().isAttached).toBe(false);
+        });
+
+        it('should hand its panel to kbqSafeArea only while it is open', async () => {
+            vi.useFakeTimers();
+
+            const popoverTrigger = host.popoverTrigger();
+
+            expect(popoverTrigger.getProtectedPopup()).toBeNull();
+
+            await hoverOpen(host.trigger().nativeElement);
+
+            expect(popoverTrigger.getProtectedPopup()).toBe(popoverTrigger.overlayRef!.overlayElement);
+            expect(popoverTrigger.isWithinProtectedPopup(panel()!)).toBe(true);
+
+            popoverTrigger.closeProtectedPopup();
+            await settleClose(safeAreaFixture);
+
+            expect(popoverTrigger.getProtectedPopup()).toBeNull();
+        });
+
+        it('should count a pop-up opened from the popover as inside', async () => {
+            vi.useFakeTimers();
+
+            const overlay = TestBed.inject(Overlay);
+            const attachContent = () => {
+                const content = document.createElement('div');
+
+                // A DOM portal moves its element out of a parent and back on dispose.
+                document.body.appendChild(content);
+
+                const overlayRef = overlay.create();
+
+                overlayRef.attach(new DomPortal(content));
+
+                return { content, overlayRef };
+            };
+
+            const earlier = attachContent();
+
+            await hoverOpen(host.trigger().nativeElement);
+
+            const later = attachContent();
+            const popoverTrigger = host.popoverTrigger();
+
+            expect(popoverTrigger.isWithinProtectedPopup(later.content)).toBe(true);
+            expect(popoverTrigger.isWithinProtectedPopup(earlier.content)).toBe(false);
+            expect(popoverTrigger.isWithinProtectedPopup(host.outside().nativeElement)).toBe(false);
+
+            for (const { content, overlayRef } of [earlier, later]) {
+                overlayRef.dispose();
+                content.remove();
+            }
+        });
+
+        // `kbqSafeArea` hands the hover back as it is destroyed, which can come after the trigger's own destroy.
+        it('should bind no listener when handed back after it was destroyed', () => {
+            const popoverTrigger = host.hoverTrigger();
+            const addEventListener = vi.spyOn(host.hover().nativeElement, 'addEventListener');
+
+            popoverTrigger.ngOnDestroy();
+
+            expect(() => popoverTrigger.setSafeAreaDriven(false)).not.toThrow();
+            expect(addEventListener).not.toHaveBeenCalled();
+        });
+
+        it('should bind its hover listeners again when handed back', () => {
+            const addEventListener = vi.spyOn(host.hover().nativeElement, 'addEventListener');
+
+            host.hoverTrigger().setSafeAreaDriven(false);
+
+            expect(addEventListener).toHaveBeenCalledWith('mouseenter', expect.any(Function));
+            expect(addEventListener).toHaveBeenCalledWith('mouseleave', expect.any(Function));
+        });
+
+        it('should open a hover-only popover on a tap as a click does', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.hover().nativeElement;
+
+            dispatchTouchEvent(trigger, 'touchstart');
+            // The mouse events a browser emulates after a tap.
+            dispatchMouseEvent(trigger, 'mouseenter');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeFalsy();
+
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+            expect(TestBed.inject(KbqActiveSafeArea).entries.size).toBe(0);
+        });
+
+        it('should open a hover-only popover on a mouse hover and keep it open on a click', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.hover().nativeElement;
+
+            await hoverOpen(trigger);
+
+            expect(panel()).toBeTruthy();
+            expect([...TestBed.inject(KbqActiveSafeArea).entries].map(({ element }) => element)).toEqual([trigger]);
+
+            mouseDown(trigger);
+            dispatchMouseEvent(trigger, 'click');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeTruthy();
+        });
+
+        it('should not open a hover-only popover on a mouse click', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.hover().nativeElement;
+
+            mouseDown(trigger);
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeFalsy();
+        });
+
+        it('should close a hover-only popover opened by tap on an outside pointer event', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.hover().nativeElement;
+
+            dispatchTouchEvent(trigger, 'touchstart');
+            dispatchMouseEvent(trigger, 'mousedown');
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+
+            dispatchMouseEvent(document.body, 'mousedown');
+            dispatchMouseEvent(document.body, 'click');
+            await settleClose(safeAreaFixture);
+            await vi.advanceTimersByTimeAsync(defaultHoverLeaveDelay);
+            safeAreaFixture.detectChanges();
+
+            expect(host.hoverTrigger().isOpen).toBe(false);
+        });
+
+        it('should open without a backdrop on hover and with one on a click', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.backdrop().nativeElement;
+            const backdrop = () => overlayContainerElement.querySelector('.cdk-overlay-backdrop');
+
+            await hoverOpen(trigger);
+
+            expect(panel()).toBeTruthy();
+            expect(backdrop()).toBeNull();
+
+            dispatchMouseEvent(document.body, 'mousedown');
+            dispatchMouseEvent(document.body, 'click');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+
+            dispatchMouseEvent(trigger, 'mouseleave');
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            safeAreaFixture.detectChanges();
+
+            expect(panel()).toBeTruthy();
+            expect(backdrop()).not.toBeNull();
+        });
+
+        it('should close a hover-opened popover on a context menu over the trigger', async () => {
+            vi.useFakeTimers();
+
+            const trigger = host.trigger().nativeElement;
+
+            await hoverOpen(trigger);
+
+            dispatchMouseEvent(trigger, 'contextmenu');
+            await settleClose(safeAreaFixture);
+
+            expect(panel()).toBeFalsy();
+        });
+
+        const stubAnimationFrame = () => {
+            const rafCallbacks = new Map<number, ReturnType<typeof setTimeout>>();
+            let rafId = 0;
+
+            vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+                const id = ++rafId;
+
+                rafCallbacks.set(
+                    id,
+                    setTimeout(() => {
+                        rafCallbacks.delete(id);
+                        callback(0);
+                    }, 0)
+                );
+
+                return id;
+            });
+            vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+                const handle = rafCallbacks.get(id);
+
+                if (handle !== undefined) {
+                    clearTimeout(handle);
+                    rafCallbacks.delete(id);
+                }
+            });
+        };
+
+        const settlePopoverDetach = async (fixture: ComponentFixture<PopoverSafeArea>) => {
+            await settleClose(fixture);
+            await vi.advanceTimersByTimeAsync(fixture.debugElement.injector.get(MAX_ANIMATION_TIMEOUT));
+            await vi.runAllTimersAsync();
+            fixture.detectChanges();
+        };
+
+        it('should clear hover registration after the popover detaches and allow reopen', async () => {
+            vi.useFakeTimers();
+            stubAnimationFrame();
+
+            const activeSafeArea = TestBed.inject(KbqActiveSafeArea);
+            const trigger = host.neighborA().nativeElement;
+
+            await hoverOpen(trigger);
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+            expect(activeSafeArea.entries.size).toBe(1);
+
+            host.neighborATrigger().closeProtectedPopup();
+            await settlePopoverDetach(safeAreaFixture);
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeFalsy();
+            expect(activeSafeArea.entries.size).toBe(0);
+
+            await hoverOpen(trigger);
+
+            expect(overlayContainerElement.querySelector('.kbq-popover')).toBeTruthy();
+        });
+
+        it('should let a neighbor open after a hover close', async () => {
+            vi.useFakeTimers();
+            stubAnimationFrame();
+
+            const activeSafeArea = TestBed.inject(KbqActiveSafeArea);
+
+            await hoverOpen(host.neighborA().nativeElement);
+            expect(activeSafeArea.entries.size).toBe(1);
+
+            host.neighborATrigger().closeProtectedPopup();
+            await settlePopoverDetach(safeAreaFixture);
+
+            expect(activeSafeArea.entries.size).toBe(0);
+
+            await hoverOpen(host.neighborB().nativeElement);
+
+            expect(overlayContainerElement.querySelectorAll('.kbq-popover').length).toBe(1);
         });
     });
 
@@ -3168,6 +3708,46 @@ class PopoverHoverBehavior {
     readonly keyboard = viewChild.required<ElementRef>('keyboard');
     readonly keyboardTrigger = viewChild.required('keyboard', { read: KbqPopoverTrigger });
     readonly popoverTrigger = viewChild.required(KbqPopoverTrigger);
+}
+
+@Component({
+    selector: 'popover-safe-area',
+    imports: [KbqPopoverModule, KbqSafeArea],
+    template: `
+        <input #outside aria-label="Outside focus target" />
+        <button
+            #trigger
+            kbqPopover
+            kbqPopoverHasCloseButton
+            kbqPopoverHeader="HEADER"
+            kbqPopoverContent="SAFE AREA"
+            kbqSafeArea
+        >
+            Click
+        </button>
+        <button #hover kbqPopover kbqTrigger="hover" kbqPopoverContent="HOVER" kbqSafeArea>Hover</button>
+        <button #disabled kbqPopover kbqPopoverContent="DISABLED" kbqSafeArea [kbqPopoverDisabled]="disabledState()">
+            Disabled
+        </button>
+        <button #backdrop kbqPopover kbqPopoverHasBackdrop kbqPopoverContent="BACKDROP" kbqSafeArea>Backdrop</button>
+        <button #neighborA kbqPopover kbqPopoverContent="NEIGHBOR A" kbqSafeArea>Neighbor A</button>
+        <button #neighborB kbqPopover kbqPopoverContent="NEIGHBOR B" kbqSafeArea>Neighbor B</button>
+    `
+})
+class PopoverSafeArea {
+    readonly outside = viewChild.required<ElementRef<HTMLInputElement>>('outside');
+    readonly trigger = viewChild.required<ElementRef<HTMLElement>>('trigger');
+    readonly popoverTrigger = viewChild.required('trigger', { read: KbqPopoverTrigger });
+    readonly hover = viewChild.required<ElementRef<HTMLElement>>('hover');
+    readonly hoverTrigger = viewChild.required('hover', { read: KbqPopoverTrigger });
+    readonly disabled = viewChild.required<ElementRef<HTMLElement>>('disabled');
+    readonly disabledTrigger = viewChild.required('disabled', { read: KbqPopoverTrigger });
+    readonly backdrop = viewChild.required<ElementRef<HTMLElement>>('backdrop');
+    readonly neighborA = viewChild.required<ElementRef<HTMLElement>>('neighborA');
+    readonly neighborATrigger = viewChild.required('neighborA', { read: KbqPopoverTrigger });
+    readonly neighborB = viewChild.required<ElementRef<HTMLElement>>('neighborB');
+
+    readonly disabledState = signal(true);
 }
 
 @Component({

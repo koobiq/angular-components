@@ -15,6 +15,7 @@ import {
     ScrollDispatcher,
     type ScrollStrategy
 } from '@angular/cdk/overlay';
+import { _getEventTarget } from '@angular/cdk/platform';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
     type AfterContentInit,
@@ -41,7 +42,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { outputFromObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { merge, NEVER, take } from 'rxjs';
+import { defer, filter, merge, NEVER, take } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     applyPopupMargins,
@@ -64,6 +65,7 @@ import {
     type KbqPopUpSizeValues,
     KbqPopUpTrigger,
     kbqRepositionScrollStrategyFactory,
+    kbqSafeAreaTriggerProvider,
     kbqSiblingPopupProvider,
     type KbqStickToWindowPlacementValues,
     PopUpPlacements,
@@ -313,7 +315,7 @@ export const KBQ_POPOVER_SCROLL_STRATEGY_FACTORY_PROVIDER = {
 
 @Directive({
     selector: '[kbqPopover]',
-    providers: [kbqSiblingPopupProvider(KbqPopoverTrigger)],
+    providers: [kbqSiblingPopupProvider(KbqPopoverTrigger), kbqSafeAreaTriggerProvider(KbqPopoverTrigger)],
     host: {
         '[class.kbq-popover_open]': 'isOpen',
         '[class.kbq-active]': 'hasClickTrigger && isOpen',
@@ -820,10 +822,11 @@ export class KbqPopoverTrigger
 
     /**
      * Whether opening the popover should move the keyboard focus into the panel. Only deliberate opens
-     * (click, keyboard, programmatic) do — a hover- or focus-triggered popover must not steal focus.
+     * (click, keyboard, programmatic) do — a hover- or focus-triggered popover must not steal focus, nor does one
+     * that `kbqSafeArea` opened.
      */
     get capturesFocusOnOpen(): boolean {
-        return this.autoFocus && (this.hasClickTrigger || this.deliberateOpen);
+        return this.autoFocus && !this.openedBySafeArea && (this.hasClickTrigger || this.deliberateOpen);
     }
 
     /** @docs-private */
@@ -1249,7 +1252,7 @@ export class KbqPopoverTrigger
 
     /** @docs-private */
     closingActionsForClick() {
-        if (this.hasClickTrigger) {
+        if (this.hasClickTrigger || this.openedByTapOnHoverOnly) {
             return this.defaultClosingActions();
         }
 
@@ -1258,10 +1261,21 @@ export class KbqPopoverTrigger
 
     /** @docs-private */
     defaultClosingActions() {
-        return [
-            this.overlayRef!.backdropClick(),
-            this.hasBackdrop ? NEVER : this.overlayRef!.outsidePointerEvents()
-        ];
+        // A click on the trigger of a popover that `kbqSafeArea` opened lands while the pointer rests on it, and must
+        // not toggle it shut: the directive closes it once the pointer leaves. The trigger does not handle
+        // `contextmenu` and `auxclick`, so those close it as they do anywhere else.
+        const outsidePointerEvents = this.overlayRef!.outsidePointerEvents().pipe(
+            filter(
+                (event) =>
+                    !this.openedBySafeArea ||
+                    event.type !== 'click' ||
+                    !this.getNativeElement().contains(_getEventTarget<Node>(event))
+            )
+        );
+        // A popover that `kbqSafeArea` opened has no backdrop to click.
+        const backdrop = this.hasBackdrop && !this.openedBySafeArea;
+
+        return [this.overlayRef!.backdropClick(), backdrop ? NEVER : outsidePointerEvents];
     }
 
     /** @docs-private */
@@ -1269,7 +1283,10 @@ export class KbqPopoverTrigger
         // Inner panel scrolling must not trigger closeOnScroll.
         const scrolled = this.closeOnScroll ? this.scrollDispatcher.ancestorScrolled(this.getNativeElement()) : NEVER;
 
-        return merge(...this.closingActionsForClick(), scrolled);
+        return merge(
+            defer(() => merge(...this.closingActionsForClick())),
+            scrolled
+        );
     }
 
     /**
@@ -1278,7 +1295,14 @@ export class KbqPopoverTrigger
      * The focus origin lets the trigger display the keyboard focus indicator after Escape.
      */
     restoreFocus(origin: FocusOrigin = 'program'): void {
-        if (!this.overlayRef?.overlayElement?.contains(this.document.activeElement)) return;
+        const focused = this.document.activeElement;
+        // A popover that `kbqSafeArea` opened also gives focus back from a pop-up opened from its content, which closes
+        // with it.
+        const focusInside = this.openedBySafeArea
+            ? !!focused && this.isWithinProtectedPopup(focused)
+            : !!this.overlayRef?.overlayElement?.contains(focused);
+
+        if (!focusInside) return;
 
         this.focusMonitor.focusVia(this.getNativeElement(), origin);
     }

@@ -1,6 +1,7 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { marked, type MarkedOptions } from 'marked';
 import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS } from './markdown.values';
+import { recordSanitizedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
 /**
  * Service for converting Markdown into HTML.
@@ -12,20 +13,28 @@ export class KbqMarkdownService {
     private readonly document = inject(DOCUMENT);
 
     /**
-     * Converts a given Markdown string into HTML.
-     * NOTE! Method does not sanitize the output HTML string.
+     * Converts a given Markdown string into sanitized HTML.
      *
      * @param markdown - The Markdown string to be converted.
      * @param options - Optional MarkedOptions to customize the parsing behavior.
-     * @returns The transformed HTML string.
+     * @returns The sanitized and transformed HTML string.
      */
     parseToHtml(markdown: string, options?: MarkedOptions): string {
-        // Parse the complete fragment inertly so Markdown and raw HTML follow the same HTML nesting rules.
-        const template = this.document.createElement('template');
+        const parsed = marked.parse(markdown, options);
+        const sanitized = sanitizeMarkdownHtml(this.document, parsed, (container) =>
+            this.applyArticleMarkup(container)
+        );
 
-        template.innerHTML = marked.parse(markdown, options) as string;
+        recordSanitizedMarkdownHtml(this, sanitized);
 
-        for (const element of template.content.querySelectorAll('*')) {
+        return sanitized;
+    }
+
+    private applyArticleMarkup(container: Element): void {
+        const elements = container.querySelectorAll('*');
+
+        for (let i = 0; i < elements.length; i++) {
+            const element = elements[i]!;
             const name = element.localName;
 
             if (
@@ -58,7 +67,5 @@ export class KbqMarkdownService {
                 wrapper.appendChild(element);
             }
         }
-
-        return template.innerHTML;
     }
 }

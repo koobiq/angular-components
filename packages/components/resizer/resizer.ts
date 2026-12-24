@@ -12,12 +12,16 @@ import {
     NgZone,
     output,
     Renderer2,
-    RendererStyleFlags2,
     signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent } from 'rxjs';
-import { KBQ_WINDOW, kbqInjectNativeElement } from '@koobiq/components/core';
+import {
+    KBQ_POINTER_INTERACTION,
+    KBQ_WINDOW,
+    kbqInjectNativeElement,
+    type KbqPointerInteractionRef
+} from '@koobiq/components/core';
 
 /**
  * Directions for resizing.
@@ -86,6 +90,7 @@ export class KbqResizer {
     private readonly destroyRef = inject(DestroyRef);
     private readonly renderer = inject(Renderer2);
     private readonly window = inject(KBQ_WINDOW);
+    private readonly interaction = inject(KBQ_POINTER_INTERACTION);
 
     /**
      * Direction of element resizing.
@@ -118,18 +123,12 @@ export class KbqResizer {
      */
     readonly sizeChange = output<KbqResizerSizeChangeEvent>();
 
-    private x = NaN;
-    private y = NaN;
+    private x = 0;
+    private y = 0;
     private width = 0;
     private height = 0;
-    private readonly dragging = signal(false);
+    private readonly gesture = signal<KbqPointerInteractionRef | undefined>(undefined);
     private activePointerId: number | null = null;
-
-    /** Body cursor captured on pointer-down and restored when the drag finishes. `null` while not dragging. */
-    private previousBodyCursor: string | null = null;
-
-    // CSS priority is only ever `'important'` or `''`, so a boolean is enough to restore it faithfully.
-    private previousBodyCursorImportant = false;
 
     /**
      * @docs-private
@@ -151,12 +150,10 @@ export class KbqResizer {
 
     constructor() {
         effect(() => {
-            const cursor = this.resolvedCursor();
-
-            if (this.dragging()) this.updateDocumentCursor(cursor);
+            this.gesture()?.setCursor(this.resolvedCursor());
         });
 
-        this.destroyRef.onDestroy(() => this.finishDrag());
+        this.destroyRef.onDestroy(() => this.gesture()?.end());
 
         afterNextRender(() => {
             this.zone.runOutsideAngular(() => {
@@ -171,14 +168,6 @@ export class KbqResizer {
                 fromEvent<PointerEvent>(this.document, 'pointerup')
                     .pipe(takeUntilDestroyed(this.destroyRef))
                     .subscribe((event) => this.handleDocumentPointerUp(event));
-
-                fromEvent<PointerEvent>(this.document, 'pointercancel')
-                    .pipe(takeUntilDestroyed(this.destroyRef))
-                    .subscribe((event) => this.handleDocumentPointerUp(event));
-
-                fromEvent<PointerEvent>(this.element, 'lostpointercapture')
-                    .pipe(takeUntilDestroyed(this.destroyRef))
-                    .subscribe((event) => this.handleDocumentPointerUp(event));
             });
         });
     }
@@ -191,9 +180,22 @@ export class KbqResizer {
         // Start only on the primary left button, and never begin a second drag while one is active.
         if (event.button !== 0 || event.isPrimary === false || this.activePointerId !== null) return;
 
-        event.preventDefault();
+        const pointerId = this.getPointerId(event);
+        const gesture = this.interaction.start({
+            target: this.element,
+            pointerId,
+            cursor: this.resolvedCursor(),
+            onEnd: () => {
+                this.activePointerId = null;
+                this.gesture.set(undefined);
+            }
+        });
 
-        this.activePointerId = this.getPointerId(event);
+        if (!gesture) return;
+
+        event.preventDefault();
+        this.gesture.set(gesture);
+        this.activePointerId = pointerId;
         this.x = event.x;
         this.y = event.y;
 
@@ -202,10 +204,6 @@ export class KbqResizer {
         this.width = width;
         this.height = height;
 
-        // Keep the resize cursor when the pointer leaves a handle that has stopped at a size boundary.
-        this.element.setPointerCapture?.(this.activePointerId);
-        this.dragging.set(true);
-        this.applyDocumentCursor(this.resolvedCursor());
         this.resizeStart.emit({ width, height });
     }
 
@@ -244,22 +242,7 @@ export class KbqResizer {
         // Only the pointer that owns the drag can end it.
         if (!this.isActivePointer(event)) return;
 
-        this.finishDrag();
-    }
-
-    private finishDrag(): void {
-        const pointerId = this.activePointerId;
-
-        this.activePointerId = null;
-
-        this.x = NaN;
-        this.y = NaN;
-        this.dragging.set(false);
-        this.restoreDocumentCursor();
-
-        if (pointerId !== null && this.element.hasPointerCapture?.(pointerId)) {
-            this.element.releasePointerCapture?.(pointerId);
-        }
+        this.gesture()?.end();
     }
 
     private getPointerId(event: PointerEvent): number {
@@ -270,45 +253,7 @@ export class KbqResizer {
         return this.activePointerId !== null && this.activePointerId === this.getPointerId(event);
     }
 
-    /**
-     * Forces the resize cursor onto `document.body` for the whole drag: when the handle stops at a size
-     * boundary the pointer can leave its hit-area, and only a document-level cursor keeps the feedback from
-     * flickering to whatever sits underneath. The consumer's own body cursor is saved for {@link restoreDocumentCursor}.
-     */
-    private applyDocumentCursor(cursor: string): void {
-        const { style } = this.document.body;
-
-        this.previousBodyCursor = style.getPropertyValue('cursor');
-        this.previousBodyCursorImportant = style.getPropertyPriority('cursor') === 'important';
-        this.renderer.setStyle(this.document.body, 'cursor', cursor, RendererStyleFlags2.Important);
-    }
-
-    /** Reflects a mid-drag cursor change (e.g. the boundary switch to `e-resize`/`w-resize`) onto the document. */
-    private updateDocumentCursor(cursor: string): void {
-        this.renderer.setStyle(this.document.body, 'cursor', cursor, RendererStyleFlags2.Important);
-    }
-
-    private restoreDocumentCursor(): void {
-        if (this.previousBodyCursor === null) return;
-
-        if (this.previousBodyCursor) {
-            this.renderer.setStyle(
-                this.document.body,
-                'cursor',
-                this.previousBodyCursor,
-                this.previousBodyCursorImportant ? RendererStyleFlags2.Important : undefined
-            );
-        } else {
-            this.renderer.removeStyle(this.document.body, 'cursor');
-        }
-
-        this.previousBodyCursor = null;
-    }
-
     private updateSize({ x, y }: PointerEvent): void {
-        // Guard against moves that arrive before a drag has captured its origin.
-        if (Number.isNaN(this.x)) return;
-
         const [directionX, directionY] = this.direction();
         const width = this.width + directionX * (x - this.x);
         const height = this.height + directionY * (y - this.y);

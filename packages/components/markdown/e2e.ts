@@ -242,7 +242,7 @@ First block
 | --- | --- | --- | --- |
 | components-experimental | Ready | Detailed-release-verification-with-a-long-unbroken-value | Reachable |
 
-<figure><img alt="Release illustration" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='48'%3E%3Crect width='280' height='48' fill='%23d5e8f5'/%3E%3C/svg%3E"><figcaption>Review before publishing.</figcaption></figure>
+<figure><img alt="Release illustration" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARgAAAAwCAIAAABFZPI0AAAAfUlEQVR42u3TMQ0AAAgEsffvDw8YYMcDrE2q4JJL9QBPkQCMBEYCIwFGAiOBkcBIgJHASGAkMBJgJDASGAmMBBgJjARGAiMBRgIjgZHASICRwEhgJMBIYCQwEhgJMBIYCYwERgKMBEYCI4GRACOBkcBIYCTASGAkMBIYCbhYwhaJRGRx5vwAAAAASUVORK5CYII="><figcaption>Review before publishing.</figcaption></figure>
 
 https://example.com/a-very-long-path-that-must-wrap-without-widening-the-article`);
 
@@ -358,7 +358,7 @@ Second code block
 
 [Visited link](#visited) and [unvisited link](#unvisited).
 
-<figure><img alt="Illustration" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E"></figure>
+<figure><img alt="Illustration" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAADklEQVR42mNgGAWDEwAAAZoAAQDqGN4AAAAASUVORK5CYII="></figure>
 
 ~~~text
 Following block

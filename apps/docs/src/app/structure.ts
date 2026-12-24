@@ -326,7 +326,7 @@ const structure: DocsStructure = makeStructure({
                     isGuide: true,
                     hasApi: false,
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-25')
+                    isUpdated: expiresAt('2027-01-04')
                 }
             ]
         }
@@ -820,7 +820,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'markdown',
                     hasExamples: true,
-                    isUpdated: expiresAt('2027-01-01')
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.Modal,
@@ -844,7 +844,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'navbar',
                     hasApi: true,
                     apiId: 'navbar',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-23')
                 },
                 {
                     id: DocsStructureItemId.NotificationCenter,
@@ -879,7 +880,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'popover',
                     hasApi: true,
                     apiId: 'popover',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-23')
                 },
                 {
                     id: DocsStructureItemId.ProgressBar,

@@ -769,6 +769,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalItemSuffixExample);
         case 'navbar-vertical-open-over':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalOpenOverExample);
+        case 'navbar-vertical-safe-area':
+            return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalSafeAreaExample);
         case 'navbar-vertical':
             return import('@koobiq/docs-examples/components/navbar').then((m) => m.NavbarVerticalExample);
         case 'notification-center-empty':
@@ -825,6 +827,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverPlacementEdgesExample);
         case 'popover-relative-to-pointer':
             return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverRelativeToPointerExample);
+        case 'popover-safe-area':
+            return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverSafeAreaExample);
         case 'popover-scroll':
             return import('@koobiq/docs-examples/components/popover').then((m) => m.PopoverScrollExample);
         case 'popover-scrolling-and-layering-page':

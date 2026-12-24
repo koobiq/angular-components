@@ -10,6 +10,7 @@ import { AfterViewChecked } from '@angular/core';
 import { AfterViewInit } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { CdkConnectedOverlay } from '@angular/cdk/overlay';
+import { CdkDrag } from '@angular/cdk/drag-drop';
 import { CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { CdkScrollable } from '@angular/cdk/overlay';
 import { ChangeDetectorRef } from '@angular/core';
@@ -55,6 +56,7 @@ import { PipeTransform } from '@angular/core';
 import { Provider } from '@angular/core';
 import { QueryList } from '@angular/core';
 import { Renderer2 } from '@angular/core';
+import * as rxjs from 'rxjs';
 import { ScrollDispatcher } from '@angular/cdk/overlay';
 import { ScrollStrategy } from '@angular/cdk/overlay';
 import { Signal } from '@angular/core';
@@ -2641,7 +2643,17 @@ export const KBQ_PARENT_ANIMATION_COMPONENT: InjectionToken<{
 export const KBQ_PARENT_POPUP: InjectionToken<KbqParentPopup>;
 
 // @public
+export const KBQ_POINTER_INTERACTION: InjectionToken<{
+    active: i0.Signal<boolean>;
+    changes: rxjs.Observable<HTMLElement | null>;
+    start: (options: KbqPointerInteractionOptions) => KbqPointerInteractionRef | undefined;
+}>;
+
+// @public
 export const KBQ_POPOVER_CONFIRM_LOCALE_CONFIGURATION: InjectionToken<KbqPopoverConfirmLocaleConfiguration>;
+
+// @public
+export const KBQ_SAFE_AREA_TRIGGER: InjectionToken<readonly KbqSafeAreaTrigger[]>;
 
 // @public
 export const KBQ_SELECT_DEFAULT_LOCALE_CONFIGURATION: KbqSelectLocaleConfiguration;
@@ -2845,6 +2857,25 @@ export type KbqActionsPanelLocaleConfiguration = {
 };
 
 // @public
+export class KbqActiveSafeArea {
+    constructor();
+    activate(owner: KbqSafeArea): void;
+    closeOthers(entry: KbqSafeArea): void;
+    end(owner: KbqSafeArea): void;
+    readonly ended: Observable<KbqSafeArea>;
+    readonly entries: ReadonlySet<KbqSafeArea>;
+    followsTouch(): boolean;
+    isAncestor(ancestor: KbqSafeArea, entry: KbqSafeArea): boolean;
+    readonly owner: Signal<KbqSafeArea | null>;
+    register(entry: KbqSafeArea): void;
+    unregister(entry: KbqSafeArea): void;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqActiveSafeArea, never>;
+    // (undocumented)
+    static ɵprov: i0.ɵɵInjectableDeclaration<KbqActiveSafeArea>;
+}
+
+// @public
 export function kbqAdaptControlDate<D>(adapter: DateAdapter<D>, value: D | null): D | null;
 
 // @public
@@ -2913,6 +2944,9 @@ export interface KbqBaseFileUploadLocaleConfiguration {
     captionTextWithFolder: string;
     remove: string;
 }
+
+// @public
+export function kbqBindDragInteraction<T>(drag: CdkDrag<T>): void;
 
 // @public
 export type KbqCanClose = (reason: KbqCloseReason) => boolean | Promise<boolean> | Observable<boolean>;
@@ -3463,7 +3497,13 @@ export const kbqIsElementOrigin: (origin: KbqOverlayOrigin) => boolean;
 export function kbqIsEventPreventHide(event: object): boolean;
 
 // @public
+export const kbqIsInPeerDropdownPanel: (protectedPopup: HTMLElement, target: Node, isNestedTarget?: (target: Node) => boolean) => boolean;
+
+// @public
 export const kbqIsTextLaidOutFromStart: (computedStyle: CSSStyleDeclaration) => boolean;
+
+// @public
+export const kbqIsWithinPopupOpenedAfter: (overlayHost: HTMLElement, target: Node) => boolean;
 
 // @public
 export function kbqLeaveTabOrderOnTabOut(tabOut: Observable<void>, host: HTMLElement, renderedTabIndex: () => number | null, destroyRef: DestroyRef): void;
@@ -4084,6 +4124,24 @@ export type KbqPartialLocaleData = KbqDeepPartial<KbqLocaleData>;
 export type KbqPoint = Pick<DOMPointReadOnly, 'x' | 'y'>;
 
 // @public
+export interface KbqPointerInteractionOptions {
+    cursor?: string;
+    onEnd?: () => void;
+    origin?: HTMLElement;
+    pointerId?: number;
+    // (undocumented)
+    target: HTMLElement;
+}
+
+// @public
+export interface KbqPointerInteractionRef {
+    // (undocumented)
+    end(): void;
+    // (undocumented)
+    setCursor(cursor: string): void;
+}
+
+// @public
 export type KbqPopoverConfirmLocaleConfiguration = {
     confirmText: string;
     confirmButtonText: string;
@@ -4163,13 +4221,14 @@ export type KbqPopUpPlacementValues = KbqEnumValues<PopUpPlacements>;
 export type KbqPopUpSizeValues = KbqEnumValues<PopUpSizes>;
 
 // @public
-export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup {
+export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblingPopup, KbqSafeAreaTrigger {
     abstract arrow: boolean;
     arrowCentered: boolean;
     protected readonly availablePositions: {
         [key: string]: ConnectionPositionPair;
     };
     protected clearListeners(): void;
+    closeProtectedPopup(): void;
     abstract closingActions(): Observable<unknown>;
     protected closingActionsSubscription: Subscription;
     container: HTMLElement | undefined;
@@ -4206,6 +4265,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     abstract getOverlayHandleComponentType(): Type<T>;
     protected getPrioritizedPositions(): ConnectionPositionPair[];
     protected getPriorityPlacementStrategy(value: string | string[]): ConnectionPositionPair[];
+    getProtectedPopup(): HTMLElement | null;
     protected getResolvedOrigin(): FlexibleConnectedPositionStrategyOrigin;
     handleHoverChange(): void;
     hide(delay?: number): void;
@@ -4217,6 +4277,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     get isAttached(): boolean;
     get isOpen(): boolean;
     set isOpen(value: boolean);
+    isWithinProtectedPopup(target: Node): boolean;
     keydownHandler(event: KeyboardEvent): void;
     leaveDelay: number;
     protected listeners: Map<string, EventListener>;
@@ -4225,7 +4286,10 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     ngOnInit(): void;
     protected readonly ngZone: NgZone;
     onPositionChange: ($event: ConnectedOverlayPositionChange) => void;
+    protected get openedBySafeArea(): boolean;
+    protected get openedByTapOnHoverOnly(): boolean;
     get openedChange(): Observable<boolean>;
+    openProtectedPopup(): void;
     protected origin: KbqOverlayOrigin | null;
     protected abstract originSelector: string;
     protected readonly overlay: Overlay;
@@ -4243,6 +4307,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     setExternalNativeElement(value: HTMLElement): void;
     protected setHovered(value: boolean): void;
     protected setOrigin(origin: FlexibleConnectedPositionStrategyOrigin | null): void;
+    setSafeAreaDriven(driven: boolean): boolean;
     show(delay?: number): void;
     stickToWindow: KbqStickToWindowPlacementValues | undefined;
     protected strategy: FlexibleConnectedPositionStrategy | undefined;
@@ -4479,6 +4544,34 @@ export class KbqRoundDecimalPipe implements PipeTransform {
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<KbqRoundDecimalPipe>;
 }
+
+// @public
+export class KbqSafeArea {
+    constructor();
+    close(): void;
+    contains(target: Node): boolean;
+    readonly element: HTMLElement;
+    // (undocumented)
+    protected handleMouseEnter(): void;
+    // (undocumented)
+    protected handleMouseLeave(event: MouseEvent): void;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqSafeArea, "[kbqSafeArea]", ["kbqSafeArea"], {}, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqSafeArea, never>;
+}
+
+// @public
+export interface KbqSafeAreaTrigger extends KbqSiblingPopup {
+    closeProtectedPopup(): void;
+    getProtectedPopup(): HTMLElement | null;
+    isWithinProtectedPopup(target: Node): boolean;
+    openProtectedPopup(): void;
+    setSafeAreaDriven(driven: boolean): boolean;
+}
+
+// @public
+export const kbqSafeAreaTriggerProvider: (trigger: Type<KbqSafeAreaTrigger>) => Provider;
 
 // @public
 export type KbqScrollAxis = 'horizontal' | 'vertical';
@@ -4970,11 +5063,8 @@ export interface KbqToggleSelectAllOptions {
 
 // @public
 export interface KbqTriangle {
-    // (undocumented)
     a: KbqPoint;
-    // (undocumented)
     b: KbqPoint;
-    // (undocumented)
     c: KbqPoint;
 }
 

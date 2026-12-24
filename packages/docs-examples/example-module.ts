@@ -5800,6 +5800,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "navbar-vertical-open-over-example.ts",
     "importPath": "components/navbar"
   },
+  "navbar-vertical-safe-area": {
+    "packagePath": "components/navbar/navbar-vertical-safe-area",
+    "title": "Navbar Vertical with Safe Area",
+    "componentName": "NavbarVerticalSafeAreaExample",
+    "files": [
+      "navbar-vertical-safe-area-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "navbar-vertical-safe-area-example",
+    "primaryFile": "navbar-vertical-safe-area-example.ts",
+    "importPath": "components/navbar"
+  },
   "navbar-vertical": {
     "packagePath": "components/navbar/navbar-vertical",
     "title": "Navbar vertical",
@@ -6232,6 +6247,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "popover-relative-to-pointer-example",
     "primaryFile": "popover-relative-to-pointer-example.ts",
+    "importPath": "components/popover"
+  },
+  "popover-safe-area": {
+    "packagePath": "components/popover/popover-safe-area",
+    "title": "Popover with Safe Area",
+    "componentName": "PopoverSafeAreaExample",
+    "files": [
+      "popover-safe-area-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "popover-safe-area-example",
+    "primaryFile": "popover-safe-area-example.ts",
     "importPath": "components/popover"
   },
   "popover-scroll": {
@@ -11090,6 +11120,7 @@ export type LiveExampleId =
   | 'navbar-vertical-app-long-name'
   | 'navbar-vertical-item-suffix'
   | 'navbar-vertical-open-over'
+  | 'navbar-vertical-safe-area'
   | 'navbar-vertical'
   | 'notification-center-empty'
   | 'notification-center-error'
@@ -11118,6 +11149,7 @@ export type LiveExampleId =
   | 'popover-placement-center'
   | 'popover-placement-edges'
   | 'popover-relative-to-pointer'
+  | 'popover-safe-area'
   | 'popover-scroll'
   | 'popover-scrolling-and-layering-page'
   | 'popover-scrolling-and-layering'
