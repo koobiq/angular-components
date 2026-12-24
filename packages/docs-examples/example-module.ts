@@ -8069,6 +8069,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tabs-long-short-text-example.ts",
     "importPath": "components/tabs"
   },
+  "tabs-min-width": {
+    "packagePath": "components/tabs/tabs-min-width",
+    "title": "Tabs min width",
+    "componentName": "TabsMinWidthExample",
+    "files": [
+      "tabs-min-width-example.ts",
+      "tabs-min-width-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tabs-min-width-example",
+    "primaryFile": "tabs-min-width-example.ts",
+    "importPath": "components/tabs"
+  },
   "tabs-nav-bar-overview": {
     "packagePath": "components/tabs/tabs-nav-bar-overview",
     "title": "Tabs nav bar overview",
@@ -11036,6 +11052,7 @@ export type LiveExampleId =
   | 'tabs-disabled'
   | 'tabs-empty-label'
   | 'tabs-long-short-text'
+  | 'tabs-min-width'
   | 'tabs-nav-bar-overview'
   | 'tabs-overview'
   | 'tabs-state-saving'

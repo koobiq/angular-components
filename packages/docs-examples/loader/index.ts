@@ -1085,6 +1085,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsEmptyLabelExample);
         case 'tabs-long-short-text':
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsLongShortTextExample);
+        case 'tabs-min-width':
+            return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsMinWidthExample);
         case 'tabs-nav-bar-overview':
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsNavBarOverviewExample);
         case 'tabs-overview':
