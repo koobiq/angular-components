@@ -12,7 +12,8 @@
 
 .docs-live-example__example {
     &.docs-live-example__example_markdown-container,
-    &.docs-live-example__example_markdown-sizes {
+    &.docs-live-example__example_markdown-sizes,
+    &.docs-live-example__example_tabs-with-scroll-backgrounds {
         --docs-live-example-example-padding: 0;
     }
 
