@@ -9,6 +9,8 @@ import { findRedirect, findRewrite, readHostingTarget } from './firebase-hosting
 
 const next = readHostingTarget('next');
 const prerendered = new Set(docsGetPagePaths().map(({ path }) => path));
+const packageVersion: string = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const currentMajorTarget = `v${packageVersion.split('.')[0]}`;
 
 /** The address the path ends at after every redirect, as a client that runs no JavaScript follows them. */
 const follow = (path: string): string => {
@@ -25,11 +27,11 @@ const follow = (path: string): string => {
     throw new Error(`${path} redirects in a loop`);
 };
 
-describe('v21', () => {
+describe(`version redirect ${currentMajorTarget}`, () => {
     it.each(['/', '/en/components/alert/overview', '/ru/main/installation/api.md', '/llms.txt', '/assets/foo.js'])(
         'temporarily redirects %s to koobiq.io',
         (path) => {
-            expect(findRedirect(readHostingTarget('v21'), path)).toEqual({
+            expect(findRedirect(readHostingTarget(currentMajorTarget), path)).toEqual({
                 location: `https://koobiq.io${path}`,
                 status: 302
             });
@@ -37,13 +39,13 @@ describe('v21', () => {
     );
 
     it('serves no content of its own', () => {
-        expect(readHostingTarget('v21').rewrites ?? []).toEqual([]);
+        expect(readHostingTarget(currentMajorTarget).rewrites ?? []).toEqual([]);
     });
 
-    it('maps to the koobiq-v21 site', () => {
+    it(`maps to the koobiq-${currentMajorTarget} site`, () => {
         const firebaserc = JSON.parse(readFileSync('.firebaserc', 'utf8'));
 
-        expect(firebaserc.targets.koobiq.hosting.v21).toEqual(['koobiq-v21']);
+        expect(firebaserc.targets.koobiq.hosting[currentMajorTarget]).toEqual([`koobiq-${currentMajorTarget}`]);
     });
 });
 
