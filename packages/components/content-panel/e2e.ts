@@ -74,6 +74,36 @@ export class E2eContentPanelScrollOverflow {
 export class E2eContentPanelMinimalContent {}
 
 @Component({
+    selector: 'e2e-content-panel-docked',
+    imports: [KbqContentPanelModule],
+    template: `
+        <kbq-content-panel-container data-testid="e2eScreenshotTarget" docked opened width="350" minWidth="300">
+            <div data-testid="e2eMainContent">Main content</div>
+            <kbq-content-panel>
+                <kbq-content-panel-aside>Aside</kbq-content-panel-aside>
+                <kbq-content-panel-header>
+                    <div kbqContentPanelHeaderTitle>Title</div>
+                </kbq-content-panel-header>
+                <kbq-content-panel-body>Content</kbq-content-panel-body>
+                <kbq-content-panel-footer>Footer</kbq-content-panel-footer>
+            </kbq-content-panel>
+        </kbq-content-panel-container>
+    `,
+    styles: `
+        .kbq-content-panel-container {
+            width: 500px;
+            height: 160px;
+            background: var(--kbq-background-bg-secondary);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eContentPanelDocked'
+    }
+})
+export class E2eContentPanelDocked {}
+
+@Component({
     selector: 'e2e-content-panel-body-padding',
     imports: [KbqContentPanelModule],
     template: `

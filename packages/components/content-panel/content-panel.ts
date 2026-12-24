@@ -297,6 +297,7 @@ export type KbqContentPanelBeforeClose = () => boolean | Promise<boolean> | Obse
         // press on a button in WebKit, which does not focus buttons.
         tabindex: '-1',
         '[class.kbq-content-panel-container__opened]': 'openedState()',
+        '[class.kbq-content-panel-container_docked]': 'docked()',
         '(keydown.escape)': 'handleEscapeKeydown($any($event))'
     },
     // `useStateSaving` and `stateSavingKey` are the directive's inputs, surfaced on the container.
@@ -350,6 +351,9 @@ export class KbqContentPanelContainer implements OnInit {
      * Whether the content panel resizer is disabled.
      */
     readonly disableResizer = input(false, { transform: booleanAttribute });
+
+    /** Whether the panel sits flush against the container edges without rounded corners. Defaults to `false`. */
+    readonly docked = input<boolean, boolean | string | null | undefined>(false, { transform: booleanAttribute });
 
     /**
      * Minimum width of the `KbqContentPanel`. Defaults to `480`.

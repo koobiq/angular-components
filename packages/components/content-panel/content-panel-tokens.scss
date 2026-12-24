@@ -1,10 +1,21 @@
 .kbq-content-panel-container {
     --kbq-content-panel-resizer-width: var(--kbq-size-l);
+    --kbq-content-panel-outer-padding: 0 var(--kbq-size-s) var(--kbq-size-s) 0;
     --kbq-content-panel-border-radius: var(--kbq-size-l);
     --kbq-content-panel-background-color: var(--kbq-background-card);
     --kbq-content-panel-border: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+    --kbq-content-panel-box-shadow: none;
+    --kbq-content-panel-aside-border: var(--kbq-content-panel-border);
     --kbq-content-panel-header-overflow-box-shadow: var(--kbq-shadow-overflow-normal-bottom);
     --kbq-content-panel-footer-overflow-box-shadow: var(--kbq-shadow-overflow-normal-top);
     --kbq-content-panel-vertical-padding: var(--kbq-size-xxl);
     --kbq-content-panel-body-padding-bottom: 80px;
+
+    &.kbq-content-panel-container_docked {
+        --kbq-content-panel-outer-padding: 0;
+        --kbq-content-panel-border-radius: 0px;
+        --kbq-content-panel-border: none;
+        --kbq-content-panel-box-shadow: var(--kbq-shadow-overflow-compact-left);
+        --kbq-content-panel-aside-border: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+    }
 }

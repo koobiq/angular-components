@@ -243,6 +243,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/content-panel').then((m) => m.ContentPanelBeforeCloseExample);
         case 'content-panel-close-on-escape':
             return import('@koobiq/docs-examples/components/content-panel').then((m) => m.ContentPanelCloseOnEscapeExample);
+        case 'content-panel-docked':
+            return import('@koobiq/docs-examples/components/content-panel').then((m) => m.ContentPanelDockedExample);
         case 'content-panel-overview':
             return import('@koobiq/docs-examples/components/content-panel').then((m) => m.ContentPanelOverviewExample);
         case 'content-panel-state-saving':

@@ -4,7 +4,7 @@
 
 ```ts
 
-import * as i0 from '@angular/core';
+import * as _angular_core from '@angular/core';
 import { KbqButtonStyles } from '@koobiq/components/button';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqOverflowShadowContainer } from '@koobiq/components/core';
@@ -16,19 +16,19 @@ import { OnInit } from '@angular/core';
 
 // @public (undocumented)
 export class KbqContentPanel {
-    readonly bodyOverflow: i0.Signal<_koobiq_components_core.KbqOverflowShadowState>;
+    readonly bodyOverflow: _angular_core.Signal<_koobiq_components_core.KbqOverflowShadowState>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqContentPanel, "kbq-content-panel", never, {}, {}, ["contentPanelBody"], ["kbq-content-panel-aside", "kbq-content-panel-header", "kbq-content-panel-body", "kbq-content-panel-footer"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqContentPanel, "kbq-content-panel", never, {}, {}, ["contentPanelBody"], ["kbq-content-panel-aside", "kbq-content-panel-header", "kbq-content-panel-body", "kbq-content-panel-footer"], true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanel, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanel, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelAside {
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqContentPanelAside, "kbq-content-panel-aside", ["kbqContentPanelAside"], {}, {}, never, ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqContentPanelAside, "kbq-content-panel-aside", ["kbqContentPanelAside"], {}, {}, never, ["*"], true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelAside, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelAside, never>;
 }
 
 // @public
@@ -36,95 +36,96 @@ export type KbqContentPanelBeforeClose = () => boolean | Promise<boolean> | Obse
 
 // @public (undocumented)
 export class KbqContentPanelBody {
-    readonly overflowContainer: i0.Signal<KbqOverflowShadowContainer>;
-    readonly scrollbar: i0.Signal<KbqScrollbar>;
+    readonly overflowContainer: _angular_core.Signal<KbqOverflowShadowContainer>;
+    readonly scrollbar: _angular_core.Signal<KbqScrollbar>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqContentPanelBody, "kbq-content-panel-body", ["kbqContentPanelBody"], {}, {}, never, ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqContentPanelBody, "kbq-content-panel-body", ["kbqContentPanelBody"], {}, {}, never, ["*"], true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelBody, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelBody, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelContainer implements OnInit {
     constructor();
     protected readonly animationsDisabled: boolean;
-    readonly beforeClose: i0.InputSignal<KbqContentPanelBeforeClose | undefined>;
+    readonly beforeClose: _angular_core.InputSignal<KbqContentPanelBeforeClose | undefined>;
     clearSavedState(): void;
     close(): void;
-    protected readonly contentAnimating: i0.WritableSignal<boolean>;
-    protected readonly contentMargin: i0.Signal<number>;
-    readonly disableClose: i0.InputSignalWithTransform<boolean, unknown>;
-    readonly disableCloseByEscape: i0.InputSignalWithTransform<boolean, unknown>;
-    readonly disableResizer: i0.InputSignalWithTransform<boolean, unknown>;
+    protected readonly contentAnimating: _angular_core.WritableSignal<boolean>;
+    protected readonly contentMargin: _angular_core.Signal<number>;
+    readonly disableClose: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly disableCloseByEscape: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly disableResizer: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    readonly docked: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     protected handleEscapeKeydown(event: KeyboardEvent): void;
     protected handleResizerDBLClick(event: MouseEvent): void;
     protected handleResizerSizeChange(input: KbqResizerSizeChangeEvent): void;
     get hasSavedState(): boolean;
-    readonly isOpened: i0.Signal<boolean>;
-    readonly maxWidth: i0.InputSignalWithTransform<number, unknown>;
-    readonly minWidth: i0.InputSignalWithTransform<number, unknown>;
+    readonly isOpened: _angular_core.Signal<boolean>;
+    readonly maxWidth: _angular_core.InputSignalWithTransform<number, unknown>;
+    readonly minWidth: _angular_core.InputSignalWithTransform<number, unknown>;
     // (undocumented)
     ngOnInit(): void;
     open(): void;
-    readonly openedChange: i0.OutputEmitterRef<boolean>;
-    readonly openedInput: i0.InputSignalWithTransform<boolean | undefined, unknown>;
-    protected readonly openedState: i0.WritableSignal<boolean>;
+    readonly openedChange: _angular_core.OutputEmitterRef<boolean>;
+    readonly openedInput: _angular_core.InputSignalWithTransform<boolean | undefined, unknown>;
+    protected readonly openedState: _angular_core.WritableSignal<boolean>;
     saveState(): void;
     toggle(): void;
-    readonly width: i0.InputSignalWithTransform<number, unknown>;
-    protected readonly widthState: i0.WritableSignal<number>;
+    readonly width: _angular_core.InputSignalWithTransform<number, unknown>;
+    protected readonly widthState: _angular_core.WritableSignal<number>;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqContentPanelContainer, "kbq-content-panel-container", ["kbqContentPanelContainer"], { "openedInput": { "alias": "opened"; "required": false; "isSignal": true; }; "disableClose": { "alias": "disableClose"; "required": false; "isSignal": true; }; "disableCloseByEscape": { "alias": "disableCloseByEscape"; "required": false; "isSignal": true; }; "beforeClose": { "alias": "beforeClose"; "required": false; "isSignal": true; }; "disableResizer": { "alias": "disableResizer"; "required": false; "isSignal": true; }; "minWidth": { "alias": "minWidth"; "required": false; "isSignal": true; }; "width": { "alias": "width"; "required": false; "isSignal": true; }; "maxWidth": { "alias": "maxWidth"; "required": false; "isSignal": true; }; }, { "openedChange": "openedChange"; }, never, ["*", "kbq-content-panel"], true, [{ directive: typeof _koobiq_components_core.KbqStateSaving; inputs: { "useStateSaving": "useStateSaving"; "stateSavingKey": "stateSavingKey"; }; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqContentPanelContainer, "kbq-content-panel-container", ["kbqContentPanelContainer"], { "openedInput": { "alias": "opened"; "required": false; "isSignal": true; }; "disableClose": { "alias": "disableClose"; "required": false; "isSignal": true; }; "disableCloseByEscape": { "alias": "disableCloseByEscape"; "required": false; "isSignal": true; }; "beforeClose": { "alias": "beforeClose"; "required": false; "isSignal": true; }; "disableResizer": { "alias": "disableResizer"; "required": false; "isSignal": true; }; "docked": { "alias": "docked"; "required": false; "isSignal": true; }; "minWidth": { "alias": "minWidth"; "required": false; "isSignal": true; }; "width": { "alias": "width"; "required": false; "isSignal": true; }; "maxWidth": { "alias": "maxWidth"; "required": false; "isSignal": true; }; }, { "openedChange": "openedChange"; }, never, ["*", "kbq-content-panel"], true, [{ directive: typeof _koobiq_components_core.KbqStateSaving; inputs: { "useStateSaving": "useStateSaving"; "stateSavingKey": "stateSavingKey"; }; outputs: {}; }]>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelContainer, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelContainer, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelFooter {
     protected readonly contentPanel: KbqContentPanel;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqContentPanelFooter, "kbq-content-panel-footer", never, {}, {}, never, ["*"], true, never>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqContentPanelFooter, "kbq-content-panel-footer", never, {}, {}, never, ["*"], true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelFooter, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelFooter, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelHeader {
-    protected readonly a11yLocaleConfiguration: i0.Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
+    protected readonly a11yLocaleConfiguration: _angular_core.Signal<_koobiq_components_core.KbqA11yLocaleConfiguration>;
     protected readonly buttonStyles: typeof KbqButtonStyles;
     protected readonly componentColors: typeof KbqComponentColors;
     protected readonly contentPanel: KbqContentPanel;
     protected readonly contentPanelContainer: KbqContentPanelContainer;
     // (undocumented)
-    static ɵcmp: i0.ɵɵComponentDeclaration<KbqContentPanelHeader, "kbq-content-panel-header", never, {}, {}, never, ["[kbqContentPanelHeaderTitle]", "[kbqContentPanelHeaderActions]", "*"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
+    static ɵcmp: _angular_core.ɵɵComponentDeclaration<KbqContentPanelHeader, "kbq-content-panel-header", never, {}, {}, never, ["[kbqContentPanelHeaderTitle]", "[kbqContentPanelHeaderActions]", "*"], true, [{ directive: typeof _koobiq_components_core.KbqLocaleOverridesDirective; inputs: { "kbqLocaleOverrides": "localeOverrides"; }; outputs: {}; }]>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelHeader, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelHeader, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelHeaderActions {
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqContentPanelHeaderActions, "[kbqContentPanelHeaderActions]", ["kbqContentPanelHeaderActions"], {}, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqContentPanelHeaderActions, "[kbqContentPanelHeaderActions]", ["kbqContentPanelHeaderActions"], {}, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelHeaderActions, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelHeaderActions, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelHeaderTitle {
     // (undocumented)
-    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqContentPanelHeaderTitle, "[kbqContentPanelHeaderTitle]", ["kbqContentPanelHeaderTitle"], {}, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqContentPanelHeaderTitle, "[kbqContentPanelHeaderTitle]", ["kbqContentPanelHeaderTitle"], {}, {}, never, never, true, never>;
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelHeaderTitle, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelHeaderTitle, never>;
 }
 
 // @public (undocumented)
 export class KbqContentPanelModule {
     // (undocumented)
-    static ɵfac: i0.ɵɵFactoryDeclaration<KbqContentPanelModule, never>;
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqContentPanelModule, never>;
     // (undocumented)
-    static ɵinj: i0.ɵɵInjectorDeclaration<KbqContentPanelModule>;
+    static ɵinj: _angular_core.ɵɵInjectorDeclaration<KbqContentPanelModule>;
     // (undocumented)
-    static ɵmod: i0.ɵɵNgModuleDeclaration<KbqContentPanelModule, never, [typeof KbqContentPanelContainer, typeof KbqContentPanel, typeof KbqContentPanelAside, typeof KbqContentPanelHeader, typeof KbqContentPanelHeaderTitle, typeof KbqContentPanelHeaderActions, typeof KbqContentPanelBody, typeof KbqContentPanelFooter], [typeof KbqContentPanelContainer, typeof KbqContentPanel, typeof KbqContentPanelAside, typeof KbqContentPanelHeader, typeof KbqContentPanelHeaderTitle, typeof KbqContentPanelHeaderActions, typeof KbqContentPanelBody, typeof KbqContentPanelFooter]>;
+    static ɵmod: _angular_core.ɵɵNgModuleDeclaration<KbqContentPanelModule, never, [typeof KbqContentPanelContainer, typeof KbqContentPanel, typeof KbqContentPanelAside, typeof KbqContentPanelHeader, typeof KbqContentPanelHeaderTitle, typeof KbqContentPanelHeaderActions, typeof KbqContentPanelBody, typeof KbqContentPanelFooter], [typeof KbqContentPanelContainer, typeof KbqContentPanel, typeof KbqContentPanelAside, typeof KbqContentPanelHeader, typeof KbqContentPanelHeaderTitle, typeof KbqContentPanelHeaderActions, typeof KbqContentPanelBody, typeof KbqContentPanelFooter]>;
 }
 
 // @public
