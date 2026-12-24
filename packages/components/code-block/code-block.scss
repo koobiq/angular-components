@@ -67,7 +67,17 @@
         flex-grow: 1;
         flex-direction: column;
 
-        &.cdk-keyboard-focused {
+        // Focusing the viewport after a prevented mousedown can trigger the browser's focus ring.
+        &.cdk-mouse-focused,
+        &.cdk-touch-focused {
+            outline: none;
+        }
+
+        &:has(.kbq-code-block__line_active) {
+            outline: none;
+        }
+
+        &.cdk-keyboard-focused:not(:has(.kbq-code-block__line_active)) {
             outline-width: var(--kbq-code-block-size-container-border-width-focused);
             outline-style: solid;
             outline-offset: -1px;
@@ -80,11 +90,12 @@
 
         .kbq-code-block__code {
             --kbq-code-block-line-numbers-gap: var(--kbq-code-block-size-with-header-content-content-gap-horizontal);
+            --kbq-code-block-code-padding-horizontal: var(--kbq-code-block-size-with-header-content-padding-horizontal);
 
             padding: var(--kbq-code-block-size-with-header-content-padding-top)
-                var(--kbq-code-block-size-with-header-content-padding-horizontal)
+                var(--kbq-code-block-code-padding-horizontal)
                 var(--kbq-code-block-size-with-header-content-padding-bottom)
-                var(--kbq-code-block-size-with-header-content-padding-horizontal);
+                var(--kbq-code-block-code-padding-horizontal);
             tab-size: var(--kbq-code-block-tab-size);
 
             &:focus-visible {
@@ -97,8 +108,11 @@
             display: block;
         }
 
+        // A line spans the horizontal padding of the code, so that a marked line is marked from edge to edge.
         .kbq-code-block__line {
             display: block;
+            margin-inline: calc(var(--kbq-code-block-code-padding-horizontal) * -1);
+            padding-inline: var(--kbq-code-block-code-padding-horizontal);
         }
     }
 
@@ -115,7 +129,6 @@
 
         .kbq-code-block__line {
             counter-increment: kbq-code-block-line;
-            padding-inline-start: var(--kbq-code-block-line-numbers-indent);
             text-indent: calc(var(--kbq-code-block-line-numbers-indent) * -1);
 
             &::before {
@@ -125,7 +138,6 @@
                 display: inline-block;
 
                 width: var(--kbq-code-block-line-numbers-width);
-                margin-inline-end: var(--kbq-code-block-line-numbers-gap);
 
                 text-align: end;
                 // Otherwise the number would take the outdent of its line.
@@ -133,6 +145,111 @@
                 // Soft wrap would otherwise break a number that its column fits only to a fraction of a pixel.
                 white-space: nowrap;
             }
+        }
+    }
+
+    &.kbq-code-block_has-line-link {
+        --kbq-code-block-line-action-width: var(--kbq-size-xl);
+
+        .kbq-code-block__pre {
+            position: relative;
+        }
+    }
+
+    .kbq-code-block__main .kbq-code-block__line {
+        --kbq-code-block-margin: max(
+            var(--kbq-code-block-code-padding-horizontal),
+            var(--kbq-code-block-line-action-width, 0px)
+        );
+
+        padding-inline-start: calc(var(--kbq-code-block-margin) + var(--kbq-code-block-line-numbers-indent, 0px));
+
+        &::before {
+            position: sticky;
+            inset-inline-start: 0;
+
+            box-sizing: content-box;
+            margin-inline: calc(var(--kbq-code-block-margin) * -1) 0;
+            padding-inline: var(--kbq-code-block-margin) var(--kbq-code-block-line-numbers-gap);
+
+            user-select: none;
+        }
+    }
+
+    // Without numbers the margin beside the button is the only target for selecting a line.
+    &.kbq-code-block_can-select-lines.kbq-code-block_hide-line-numbers .kbq-code-block__line,
+    &.kbq-code-block_can-select-lines
+        .kbq-code-block__code:not(.kbq-code-block__code_line-numbers)
+        .kbq-code-block__line {
+        --kbq-code-block-margin: calc(
+            var(--kbq-code-block-code-padding-horizontal) + var(--kbq-code-block-line-action-width, 0px)
+        );
+    }
+
+    &.kbq-code-block_hide-line-numbers .kbq-code-block__line::before,
+    .kbq-code-block__code:not(.kbq-code-block__code_line-numbers) .kbq-code-block__line::before {
+        display: inline-block;
+        height: 1lh;
+        padding-inline-end: 0;
+        vertical-align: top;
+    }
+
+    .kbq-code-block__line_marked::before,
+    .kbq-code-block__line_selected::before,
+    &:is(.kbq-code-block_can-select-lines, .kbq-code-block_has-line-link) .kbq-code-block__line::before {
+        content: '';
+    }
+
+    &.kbq-code-block_can-select-lines .kbq-code-block__line::before {
+        cursor: pointer;
+    }
+
+    .kbq-code-block__line_active {
+        outline-width: var(--kbq-code-block-size-container-border-width-focused);
+        outline-style: solid;
+        outline-offset: calc(-1 * var(--kbq-code-block-size-container-border-width-focused));
+    }
+
+    .kbq-code-block__line-action {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+
+        display: block;
+
+        width: 0;
+        height: 0;
+    }
+
+    .kbq-code-block__line-link {
+        position: absolute;
+        inset-inline-start: 0;
+
+        display: grid;
+        place-items: center;
+
+        width: var(--kbq-code-block-line-action-width);
+        height: 1lh;
+        padding: 0;
+
+        font: inherit;
+
+        background: transparent;
+        border: 0;
+
+        cursor: pointer;
+
+        // The grid display above overrides the browser's default for a hidden button.
+        &[hidden] {
+            display: none;
+        }
+
+        .kbq-icon {
+            color: var(--kbq-icon-contrast);
+        }
+
+        &:hover .kbq-icon {
+            color: var(--kbq-states-icon-contrast-hover);
         }
     }
 
@@ -173,7 +290,7 @@
 
         // The floating plate stacks over the main scrollport. An outline on main is painted under that plate;
         // on the host it stays visible around the whole block.
-        &:has(.kbq-code-block__main.cdk-keyboard-focused) {
+        &:has(.kbq-code-block__main.cdk-keyboard-focused):not(:has(.kbq-code-block__line_active)) {
             outline-width: var(--kbq-code-block-size-container-border-width-focused);
             outline-style: solid;
             outline-offset: -1px;
@@ -185,12 +302,13 @@
 
         .kbq-code-block__actionbar {
             position: absolute;
+            inset-inline-end: 0;
             top: 0;
-            right: 0;
 
             display: none;
 
-            padding: var(--kbq-size-s) var(--kbq-size-s) 0 0;
+            padding-block-start: var(--kbq-size-s);
+            padding-inline-end: var(--kbq-size-s);
             overflow: visible;
 
             // Plate on a pseudo: radius plus stacking on this box clipped the buttons'
@@ -198,7 +316,7 @@
             &::before {
                 @include squircle.kbq-squircle(
                     var(--kbq-code-block-size-container-border-radius),
-                    border-top-right-radius
+                    border-start-end-radius
                 );
 
                 content: '';
@@ -229,9 +347,12 @@
 
             .kbq-code-block__code {
                 --kbq-code-block-line-numbers-gap: var(--kbq-code-block-size-no-header-content-content-gap-horizontal);
+                --kbq-code-block-code-padding-horizontal: var(
+                    --kbq-code-block-size-no-header-content-padding-horizontal
+                );
 
                 padding: var(--kbq-code-block-size-no-header-content-padding-vertical)
-                    var(--kbq-code-block-size-no-header-content-padding-horizontal);
+                    var(--kbq-code-block-code-padding-horizontal);
             }
         }
     }

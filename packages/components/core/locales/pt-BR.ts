@@ -1,4 +1,4 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
 
 export const ptBRLocaleData = {
     a11y: {
@@ -81,8 +81,16 @@ export const ptBRLocaleData = {
         copyTooltip: 'Copiar',
         viewAllText: 'Mostrar todos',
         viewLessText: 'Mostrar menos',
+        copyLineLinkTooltip: 'Copiar link',
+        lineNavigationStartHint: 'Pressione Enter para navegar pelas linhas',
+        lineNavigationHint: 'Setas para mover, Esc para sair',
+        lineSelectionHint: 'Espaço para selecionar uma linha, Shift com setas para selecionar um intervalo',
+        copyLineLinkHint: 'Enter para copiar o link',
+        lineLabel: 'Linha',
+        markedLineLabel: 'Marcada pelo autor',
+        selectedLineCountLabel: 'Linhas selecionadas',
         openExternalSystemTooltip: 'Abrir em sistema externo'
-    },
+    } satisfies Required<KbqCodeBlockLocaleConfiguration> as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'Cidade ou fuso horário',
         otherCountriesLabel: 'Outros países'

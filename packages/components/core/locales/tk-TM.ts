@@ -1,4 +1,4 @@
-import type { KbqLocaleStringsData } from './types';
+import type { KbqCodeBlockLocaleConfiguration, KbqLocaleStringsData } from './types';
 
 export const tkTMLocaleData = {
     a11y: {
@@ -82,8 +82,16 @@ export const tkTMLocaleData = {
         copyTooltip: 'Göçürmek',
         viewAllText: 'Hemmesini görkezmek',
         viewLessText: 'Ýygyrmak',
+        copyLineLinkTooltip: 'Baglanyşygy göçürmek',
+        lineNavigationStartHint: 'Setirler boýunça geçmek üçin Enter basyň',
+        lineNavigationHint: 'Geçmek üçin oklar, çykmak üçin Esc',
+        lineSelectionHint: 'Setiri saýlamak üçin boşluk, aralygy saýlamak üçin Shift we oklar',
+        copyLineLinkHint: 'Baglanyşygy göçürmek üçin Enter',
+        lineLabel: 'Setir',
+        markedLineLabel: 'Awtor tarapyndan bellendi',
+        selectedLineCountLabel: 'Saýlanan setirleriň sany',
         openExternalSystemTooltip: 'Daşarky ulgamda açmak'
-    },
+    } satisfies Required<KbqCodeBlockLocaleConfiguration> as KbqCodeBlockLocaleConfiguration,
     timezone: {
         searchPlaceholder: 'Şäher ýa-da sagat guşagy',
         otherCountriesLabel: 'Beýleki ýurtlar'

@@ -3,6 +3,7 @@ import {
     KbqCodeBlock,
     type KbqCodeBlockFile,
     kbqCodeBlockHighlightJsConfigProvider,
+    type KbqCodeBlockLineSelection,
     kbqCodeBlockLocaleConfigurationProvider
 } from '@koobiq/components/code-block';
 import { enUSLocaleData } from '@koobiq/components/core';
@@ -13,6 +14,7 @@ const HIGHLIGHT_JS_CONFIG = kbqCodeBlockHighlightJsConfigProvider({
     languages: {
         typescript: () => import('highlight.js/lib/languages/typescript'),
         css: () => import('highlight.js/lib/languages/css'),
+        diff: () => import('highlight.js/lib/languages/diff'),
         bash: () => import('highlight.js/lib/languages/bash')
     }
 });
@@ -30,6 +32,16 @@ const importsFile: KbqCodeBlockFile = {
 };
 
 const linkedImportsFile: KbqCodeBlockFile = { ...importsFile, link: 'https://koobiq.io/' };
+
+// The lines fit a 250px block, so every mark is in view: two adjacent marked lines, text on a plain line and text on
+// a marked one.
+const markedFile: KbqCodeBlockFile = {
+    language: 'typescript',
+    filename: 'user.ts',
+    content: `const user = {\n\tid: 1,\n\tname: 'John',\n\trole: 'admin'\n};`,
+    markedLines: [[2, 3]],
+    markedText: ['user', 'John']
+};
 
 // The URL is one token wider than the block, so soft wrap has to break inside it.
 const anchorFile: KbqCodeBlockFile = {
@@ -169,6 +181,91 @@ export class E2eCodeBlockTabs {
 })
 export class E2eCodeBlockLineNumbers {
     protected readonly importsFile = importsFile;
+}
+
+@Component({
+    selector: 'e2e-code-block-marks',
+    imports: [KbqCodeBlock],
+    template: `
+        <!-- A marked line spans the code's padding, which differs with and without the header, and its code starts
+        after the numbers when there are any. The first block shows the hover of a line under its marked text -->
+        <div class="e2e-code-block-grid" data-testid="e2eScreenshotTarget">
+            <kbq-code-block canSelectLines lineNumbers [files]="[markedFile]" />
+            <kbq-code-block hideTabs [files]="[markedFile]" />
+        </div>
+    `,
+    styles: `
+        .e2e-code-block-grid {
+            display: inline-grid;
+            grid-template-columns: repeat(2, 250px);
+            align-items: start;
+            gap: var(--kbq-size-s);
+            padding: var(--kbq-size-xs);
+        }
+    `,
+    providers: [kbqCodeBlockLocaleConfigurationProvider(enUSLocaleData.codeBlock), HIGHLIGHT_JS_CONFIG],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eCodeBlockMarks'
+    }
+})
+export class E2eCodeBlockMarks {
+    protected readonly markedFile = markedFile;
+}
+
+@Component({
+    selector: 'e2e-code-block-line-selection',
+    imports: [KbqCodeBlock],
+    template: `
+        <div class="e2e-code-block-grid" data-testid="e2eScreenshotTarget">
+            <kbq-code-block canSelectLines lineNumbers [files]="[markedFile]" [lineLink]="lineLink" />
+            <kbq-code-block canSelectLines softWrap [files]="[markedFile]" [lineLink]="lineLink" />
+        </div>
+        <kbq-code-block data-testid="lineSelectionFocusOrder" canSelectLines [files]="[markedFile, diffFile]" />
+        <kbq-code-block canSelectLines filled lineNumbers [files]="[filledFile]" />
+        <kbq-code-block canSelectLines lineNumbers [files]="[diffFile]" [lineLink]="lineLink" />
+    `,
+    styles: `
+        .e2e-code-block-grid {
+            display: inline-grid;
+            grid-template-columns: 250px;
+            gap: var(--kbq-size-s);
+            padding: var(--kbq-size-xs);
+        }
+    `,
+    providers: [kbqCodeBlockLocaleConfigurationProvider(enUSLocaleData.codeBlock), HIGHLIGHT_JS_CONFIG],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eCodeBlockLineSelection'
+    }
+})
+export class E2eCodeBlockLineSelection {
+    protected readonly markedFile = markedFile;
+    protected readonly filledFile = { ...markedFile, markedText: [] };
+    protected readonly diffFile: KbqCodeBlockFile = {
+        filename: 'changes.diff',
+        language: 'diff',
+        content: '-old\n+new',
+        markedLines: [1, 2]
+    };
+
+    protected readonly lineLink = ({ start, end }: KbqCodeBlockLineSelection) => `#L${start}-L${end}`;
+}
+
+@Component({
+    selector: 'e2e-code-block-rtl-actions',
+    imports: [KbqCodeBlock],
+    template: `
+        <kbq-code-block dir="rtl" hideTabs [files]="[file]" [lineLink]="lineLink" />
+    `,
+    providers: [HIGHLIGHT_JS_CONFIG],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-testid': 'e2eCodeBlockRtlActions' }
+})
+export class E2eCodeBlockRtlActions {
+    protected readonly file = markedFile;
+
+    protected readonly lineLink = ({ start }: KbqCodeBlockLineSelection) => `#L${start}`;
 }
 
 @Component({

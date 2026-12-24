@@ -1,11 +1,13 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, computed, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, map } from 'rxjs';
 import type { Mock } from 'vitest';
-import { kbqCodeBlockHighlightJsConfigProvider } from '@koobiq/components/code-block';
+import { KbqCodeBlock, kbqCodeBlockHighlightJsConfigProvider } from '@koobiq/components/code-block';
 import { KbqStateSavingService } from '@koobiq/components/core';
 import { EXAMPLE_COMPONENTS } from '@koobiq/docs-examples';
 import { DOCS_HIGHLIGHT_JS_LANGUAGES } from '../../constants/highlight-js';
@@ -64,16 +66,22 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
     // Separate from `beforeEach` so a spec can re-create the component after changing the Fullscreen
     // API stubs: the capability is resolved once, by the root service, on the first render.
-    const createFixture = async (): Promise<void> => {
+    const createFixture = async (
+        url = '/en/components/select/overview',
+        languages = DOCS_HIGHLIGHT_JS_LANGUAGES
+    ): Promise<void> => {
         TestBed.configureTestingModule({
             imports: [DocsLiveExampleViewerComponent],
             providers: [
                 provideDocsLocale(DocsLocale.En),
                 provideHttpClient(),
                 provideHttpClientTesting(),
-                kbqCodeBlockHighlightJsConfigProvider({ languages: DOCS_HIGHLIGHT_JS_LANGUAGES })
+                provideRouter([{ path: '**', children: [] }]),
+                kbqCodeBlockHighlightJsConfigProvider({ languages })
             ]
         });
+
+        await TestBed.inject(Router).navigateByUrl(url);
 
         fixture = TestBed.createComponent(DocsLiveExampleViewerComponent);
         httpMock = TestBed.inject(HttpTestingController);
@@ -218,13 +226,16 @@ describe(DocsLiveExampleViewerComponent.name, () => {
     });
 
     describe('with a registered example', () => {
+        const flushSource = (): void => {
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p>\n\tOne\n</p>');
+            fixture.detectChanges();
+        };
+
         const showSource = (): void => {
             toggle().click();
             fixture.detectChanges();
-
-            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
-            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p></p>');
-            fixture.detectChanges();
+            flushSource();
         };
 
         const replaceExample = (overrides: Partial<(typeof EXAMPLE_COMPONENTS)[string]>): void => {
@@ -263,8 +274,56 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
             showSource();
 
-            expect(fixture.componentInstance.files).toHaveLength(2);
+            expect(fixture.componentInstance.files()).toHaveLength(2);
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
+        });
+
+        it('ignores a failed source request after the viewer is destroyed', () => {
+            toggle().click();
+            fixture.detectChanges();
+            httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+            const pending = httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`);
+
+            fixture.destroy();
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            try {
+                // The document loader keeps shared requests alive after the last viewer unsubscribes.
+                pending.flush('', { status: 503, statusText: 'Unavailable' });
+                expect(error).not.toHaveBeenCalled();
+            } finally {
+                error.mockRestore();
+            }
+        });
+
+        it('keeps the new source open when a previous example fails to load', () => {
+            const otherId = 'other-select-example';
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            EXAMPLE_COMPONENTS[otherId] = { ...EXAMPLE_COMPONENTS[EXAMPLE_ID], files: ['other.ts'] };
+
+            try {
+                toggle().click();
+                fixture.detectChanges();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+                const pending = httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`);
+
+                fixture.componentRef.setInput('example', otherId);
+                fixture.detectChanges();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/other.ts`).flush('export class Other {}');
+                fixture.detectChanges();
+                pending.flush('', { status: 503, statusText: 'Unavailable' });
+                fixture.detectChanges();
+
+                expect(toggle().getAttribute('aria-expanded')).toBe('true');
+                expect(fixture.nativeElement.querySelector('kbq-code-block code')?.textContent).toBe(
+                    'export class Other {}'
+                );
+                expect(error).not.toHaveBeenCalled();
+            } finally {
+                error.mockRestore();
+                Reflect.deleteProperty(EXAMPLE_COMPONENTS, otherId);
+            }
         });
 
         it('shows the l10n source tab when l10n.ts is a local import', () => {
@@ -275,8 +334,13 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
             fixture.detectChanges();
 
-            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
-            expect(fixture.componentInstance.files[2]).toMatchObject({ filename: 'l10n', language: 'typescript' });
+            expect(fixture.componentInstance.files().map((file) => file.filename)).toEqual([
+                'HTML',
+                'TS',
+                'l10n',
+                'CSS'
+            ]);
+            expect(fixture.componentInstance.files()[2]).toMatchObject({ filename: 'l10n', language: 'typescript' });
             expect(tabLabels()).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
         });
 
@@ -293,7 +357,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
             fixture.detectChanges();
 
-            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['TS', 'l10n']);
+            expect(fixture.componentInstance.files().map((file) => file.filename)).toEqual(['TS', 'l10n']);
         });
 
         it('does not show shared local imports other than l10n.ts as tabs', () => {
@@ -305,7 +369,12 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
             fixture.detectChanges();
 
-            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'l10n', 'CSS']);
+            expect(fixture.componentInstance.files().map((file) => file.filename)).toEqual([
+                'HTML',
+                'TS',
+                'l10n',
+                'CSS'
+            ]);
         });
 
         it('keeps the example source tabs when the l10n file fails to load', () => {
@@ -318,7 +387,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
                 .flush('Not found', { status: 404, statusText: 'Not Found' });
             fixture.detectChanges();
 
-            expect(fixture.componentInstance.files.map((file) => file.filename)).toEqual(['HTML', 'TS', 'CSS']);
+            expect(fixture.componentInstance.files().map((file) => file.filename)).toEqual(['HTML', 'TS', 'CSS']);
             expect(fixture.nativeElement.querySelector('kbq-code-block')).not.toBeNull();
         });
 
@@ -492,8 +561,371 @@ describe(DocsLiveExampleViewerComponent.name, () => {
             toggle().click();
             fixture.detectChanges();
 
-            expect(fixture.componentInstance.files).toHaveLength(2);
+            expect(fixture.componentInstance.files()).toHaveLength(2);
             expect(fixture.componentInstance.exampleData()).toBeDefined();
+        });
+
+        describe('link to lines of the source', () => {
+            const scrollIntoView = vi.fn();
+            const selectedLines = (): string[] =>
+                Array.from<HTMLElement>(
+                    fixture.nativeElement.querySelectorAll('kbq-code-block .kbq-code-block__line_selected')
+                ).map(({ textContent }) => textContent?.trim() ?? '');
+
+            // jsdom does not implement scrolling into view.
+            beforeEach(() => (Element.prototype.scrollIntoView = scrollIntoView));
+            afterEach(() => Reflect.deleteProperty(Element.prototype, 'scrollIntoView'));
+
+            it('opens the source at the lines of the file the address names and scrolls to them', async () => {
+                TestBed.resetTestingModule();
+                await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2-3`);
+                fixture.componentRef.setInput('marks', ['<p>']);
+                flushSource();
+                await fixture.whenStable();
+
+                expect(fixture.nativeElement.querySelector('kbq-code-block mark')?.textContent).toBeTruthy();
+                expect(toggle().getAttribute('aria-expanded')).toBe('true');
+                expect(selectedLines()).toEqual(['One', '</p>']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                expect(scrollIntoView.mock.contexts[0]).toHaveProperty('textContent', '\tOne\n');
+            });
+
+            it('distinguishes the l10n source from the component TypeScript when linking lines', async () => {
+                replaceExample({ localImportFiles: ['l10n.ts'] });
+                const router = TestBed.inject(Router);
+                const url = `/en/components/select/overview?example=${EXAMPLE_ID}&file=l10n&lines=1`;
+
+                await router.navigateByUrl(url);
+                await fixture.whenStable();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/l10n.ts`).flush('export const strings = {};');
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual(['export const strings = {};']);
+                const block: KbqCodeBlock = fixture.debugElement.query(By.directive(KbqCodeBlock)).componentInstance;
+                const link = new URL(block.lineLink()!({ fileIndex: 2, start: 1, end: 1 }));
+
+                expect(link.pathname + link.search).toBe(url);
+                await router.navigateByUrl(url.replace('file=l10n', 'file=ts'));
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['export class X {}']);
+            });
+
+            it('resolves line links and marks against the tabs including the authored Markdown', async () => {
+                fixture.componentRef.setInput('showMarkdownSource', true);
+                fixture.componentRef.setInput('marks', ['Draft']);
+                fixture.detectChanges();
+                const router = TestBed.inject(Router);
+                const url = `/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2`;
+
+                await router.navigateByUrl(url);
+                await fixture.whenStable();
+                expect(tabLabels()).toEqual(['MDX']);
+                flushSource();
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['One']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+                const block: KbqCodeBlock = fixture.debugElement.query(By.directive(KbqCodeBlock)).componentInstance;
+                const link = new URL(block.lineLink()!({ fileIndex: 0, start: 1, end: 1 }));
+
+                expect(link.searchParams.get('file')).toBe('mdx');
+                await router.navigateByUrl(link.pathname + link.search);
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['# Draft']);
+                expect(code()?.querySelector('mark')?.textContent).toBe('Draft');
+            });
+
+            it('opens and copies SCSS line links by file extension', async () => {
+                TestBed.resetTestingModule();
+                EXAMPLE_COMPONENTS[EXAMPLE_ID].files.push('basic-select-example.scss');
+                await createFixture(
+                    '/en/components/select/overview?examples-lang=ru-RU&example=' + EXAMPLE_ID + '&file=scss&lines=2'
+                );
+                httpMock.expectOne(EXAMPLE_SOURCE_PATH + '/basic-select-example.scss').flush('p {\n    color: red;\n}');
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual(['color: red;']);
+                const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
+                const source: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block');
+
+                source
+                    .querySelector('.kbq-code-block__line')!
+                    .dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+                fixture.detectChanges();
+                source.querySelector<HTMLButtonElement>('.kbq-code-block__line-link')!.click();
+                await fixture.whenStable();
+                const link = new URL(copy.mock.calls[0][0]);
+
+                expect(link.searchParams.get('file')).toBe('scss');
+                expect(link.searchParams.get('lines')).toBe('1');
+                expect(link.searchParams.get('examples-lang')).toBe('ru-RU');
+                expect(TestBed.inject(Router).url).toBe(link.pathname + link.search);
+                toggle().click();
+                await fixture.whenStable();
+                expect(TestBed.inject(Router).url).toBe('/en/components/select/overview?examples-lang=ru-RU');
+            });
+
+            it('retries a failed source request when returning to a link on the same page', async () => {
+                TestBed.resetTestingModule();
+                const url = `/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2`;
+
+                await createFixture(url);
+                const router = TestBed.inject(Router);
+                const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+                try {
+                    httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`).flush('export class X {}');
+                    httpMock
+                        .expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`)
+                        .flush('', { status: 503, statusText: 'Unavailable' });
+                    expect(error).toHaveBeenCalledTimes(1);
+                } finally {
+                    error.mockRestore();
+                }
+
+                await fixture.whenStable();
+                expect(router.url).toBe(url);
+                expect(toggle().getAttribute('aria-expanded')).toBe('false');
+                await router.navigateByUrl('/en/components/select/overview#heading');
+                await fixture.whenStable();
+                await router.navigateByUrl(url);
+                await fixture.whenStable();
+                httpMock.expectOne(`${EXAMPLE_SOURCE_PATH}/basic-select-example.html`).flush('<p>\nOne\n</p>');
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['One']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+            });
+
+            it('opens the linked tab even when another tab has author marks', async () => {
+                TestBed.resetTestingModule();
+                await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=ts&lines=1`);
+                fixture.componentRef.setInput('marks', ['<p>']);
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual(['export class X {}']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+            });
+
+            it('marks nothing for an address that names another example', async () => {
+                TestBed.resetTestingModule();
+                await createFixture('/en/components/select/overview?example=other-example&file=html&lines=2');
+
+                expect(toggle().getAttribute('aria-expanded')).toBe('false');
+                httpMock.expectNone(`${EXAMPLE_SOURCE_PATH}/basic-select-example.ts`);
+            });
+
+            it('puts the lines the reader selects into the address, and takes them out with the source', async () => {
+                const router = TestBed.inject(Router);
+
+                showSource();
+
+                const codeBlock: KbqCodeBlock = fixture.debugElement.query(
+                    By.directive(KbqCodeBlock)
+                ).componentInstance;
+
+                const selection = { fileIndex: 0, start: 2, end: 3 };
+                const link = new URL(codeBlock.lineLink()!(selection));
+
+                expect(link.pathname + link.search).toBe(
+                    `/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2-3`
+                );
+                expect(router.url).toBe('/en/components/select/overview');
+                codeBlock.selectedLines.set(selection);
+                await fixture.whenStable();
+
+                expect(router.url).toBe(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=2-3`);
+                expect(selectedLines()).toEqual(['One', '</p>']);
+                // The reader is at the lines already.
+                expect(scrollIntoView).not.toHaveBeenCalled();
+
+                toggle().click();
+                await fixture.whenStable();
+
+                expect(router.url).toBe('/en/components/select/overview');
+            });
+
+            const selectLines = async (fileIndex: number, markedLines: [number, number][]): Promise<void> => {
+                const codeBlock: KbqCodeBlock = fixture.debugElement.query(
+                    By.directive(KbqCodeBlock)
+                ).componentInstance;
+
+                const [range] = markedLines;
+
+                codeBlock.selectedLines.set(range ? { fileIndex, start: range[0], end: range[1] } : null);
+                await fixture.whenStable();
+            };
+
+            it('keeps the reading position when only the examples language changes', async () => {
+                const router = TestBed.inject(Router);
+
+                showSource();
+                await selectLines(0, [[2, 3]]);
+                await router.navigate([], { queryParams: { 'examples-lang': 'ru-RU' }, queryParamsHandling: 'merge' });
+                await fixture.whenStable();
+
+                expect(router.url).toContain('examples-lang=ru-RU');
+                expect(selectedLines()).toEqual(['One', '</p>']);
+                expect(scrollIntoView).not.toHaveBeenCalled();
+            });
+
+            it('scrolls once to plain source rows when a language fails to load', async () => {
+                TestBed.resetTestingModule();
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+                try {
+                    await createFixture(
+                        '/en/components/select/overview?example=' + EXAMPLE_ID + '&file=html&lines=2-3',
+                        {
+                            html: vi.fn().mockRejectedValue(new Error('offline'))
+                        }
+                    );
+                    flushSource();
+                    await fixture.whenStable();
+
+                    expect(selectedLines()).toEqual(['One', '</p>']);
+                    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                    expect(scrollIntoView.mock.contexts[0]).toHaveProperty('textContent', '\tOne\n');
+                    const source: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block');
+                    const lookup = vi.spyOn(source, 'querySelector');
+
+                    fixture.detectChanges();
+                    expect(lookup).not.toHaveBeenCalled();
+                } finally {
+                    warn.mockRestore();
+                }
+            });
+
+            it('reopens the same selection when returning from a heading', async () => {
+                const router = TestBed.inject(Router);
+
+                showSource();
+                await selectLines(0, [[2, 3]]);
+                const link = router.url;
+
+                await router.navigateByUrl('/en/components/select/overview#heading');
+                await fixture.whenStable();
+                toggle().click();
+                await fixture.whenStable();
+                expect(toggle().getAttribute('aria-expanded')).toBe('false');
+
+                await router.navigateByUrl(link);
+                await fixture.whenStable();
+                expect(selectedLines()).toEqual(['One', '</p>']);
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+            });
+
+            it('keeps the reader on the file they unmark the lines of', async () => {
+                showSource();
+
+                const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.kbq-tab-link'));
+
+                tabs[1]?.click();
+                await selectLines(1, [[1, 1]]);
+                await selectLines(1, []);
+
+                expect(TestBed.inject(Router).url).toBe('/en/components/select/overview');
+                expect(fixture.nativeElement.querySelector('kbq-code-block code')?.textContent).toBe(
+                    'export class X {}'
+                );
+            });
+
+            it('marks the code the page names, and opens the first file that has it', async () => {
+                fixture.componentRef.setInput('marks', ['class X']);
+                showSource();
+                await fixture.whenStable();
+
+                const code: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block code');
+
+                expect(code.textContent).toBe('export class X {}');
+                // highlight.js splits the code into tokens, and the mark into pieces with them.
+                expect(Array.from(code.querySelectorAll('mark'), ({ textContent }) => textContent).join('')).toBe(
+                    'class X'
+                );
+                expect(fixture.componentInstance.files().map(({ markedText }) => markedText)).toEqual([
+                    undefined,
+                    ['class X']
+                ]);
+            });
+
+            it('scrolls to the same file and range when a different example is linked', async () => {
+                const other = 'other-select-example';
+                const router = TestBed.inject(Router);
+
+                EXAMPLE_COMPONENTS[other] = EXAMPLE_COMPONENTS[EXAMPLE_ID]!;
+
+                try {
+                    showSource();
+                    await selectLines(0, [[2, 3]]);
+                    expect(scrollIntoView).not.toHaveBeenCalled();
+
+                    fixture.componentRef.setInput('example', other);
+                    await router.navigate([], {
+                        queryParams: { example: other, file: 'html', lines: '2-3' }
+                    });
+                    await fixture.whenStable();
+
+                    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                    expect(selectedLines()).toEqual(['One', '</p>']);
+                } finally {
+                    Reflect.deleteProperty(EXAMPLE_COMPONENTS, other);
+                }
+            });
+
+            it('opens the source of another example on its first file with marked code', async () => {
+                const OTHER_ID = 'other-select-example';
+
+                EXAMPLE_COMPONENTS[OTHER_ID] = EXAMPLE_COMPONENTS[EXAMPLE_ID]!;
+
+                try {
+                    fixture.componentRef.setInput('marks', ['<p>']);
+                    showSource();
+                    (fixture.nativeElement.querySelectorAll('.kbq-tab-link')[1] as HTMLElement).click();
+                    await fixture.whenStable();
+
+                    // The other example has the same files, which the document loader answers from its cache.
+                    fixture.componentRef.setInput('example', OTHER_ID);
+                    await fixture.whenStable();
+
+                    expect(fixture.nativeElement.querySelector('kbq-code-block code')?.textContent).toBe(
+                        '<p>\n\tOne\n</p>'
+                    );
+                } finally {
+                    Reflect.deleteProperty(EXAMPLE_COMPONENTS, OTHER_ID);
+                }
+            });
+
+            it.each(['file=html&lines=99', 'file=unknown&lines=1'])(
+                'stops looking for a missing target after rendering %s',
+                async (params) => {
+                    TestBed.resetTestingModule();
+                    await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&${params}`);
+                    flushSource();
+                    await fixture.whenStable();
+
+                    const source: HTMLElement = fixture.nativeElement.querySelector('kbq-code-block');
+                    const lookup = vi.spyOn(source, 'querySelector');
+
+                    fixture.detectChanges();
+                    expect(lookup).not.toHaveBeenCalled();
+                    expect(scrollIntoView).not.toHaveBeenCalled();
+                }
+            );
+
+            it('scrolls to none of the lines the reader selects after a link to lines the source lacks', async () => {
+                TestBed.resetTestingModule();
+                await createFixture(`/en/components/select/overview?example=${EXAMPLE_ID}&file=html&lines=99`);
+                flushSource();
+                await fixture.whenStable();
+
+                expect(selectedLines()).toEqual([]);
+                await selectLines(0, [[2, 2]]);
+
+                expect(selectedLines()).toEqual(['One']);
+                expect(scrollIntoView).not.toHaveBeenCalled();
+            });
         });
 
         it('clears what the components inside the example persisted, and leaves the rest alone', () => {
