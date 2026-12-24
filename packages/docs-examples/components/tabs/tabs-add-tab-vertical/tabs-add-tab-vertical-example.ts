@@ -12,6 +12,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTabLink, KbqTabsModule } from '@koobiq/components/tabs';
+import { KbqTitleModule } from '@koobiq/components/title';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { type ExampleTranslation, TRANSLATIONS } from './l10n';
@@ -23,13 +24,14 @@ type TabSource = { key: keyof ExampleTranslation } | { added: number };
  */
 @Component({
     selector: 'tabs-add-tab-vertical-example',
-    imports: [KbqTabsModule, KbqButtonModule, KbqIconModule, KbqToolTipModule, KbqScrollbarViewport],
+    imports: [KbqTabsModule, KbqButtonModule, KbqIconModule, KbqTitleModule, KbqToolTipModule, KbqScrollbarViewport],
     template: `
         <div class="example-tab-nav-bar__wrapper">
             <nav kbqTabNavBar vertical class="example-tab-nav-bar" [tabNavPanel]="tabNavPanel">
                 @for (tab of tabs(); track tab.id) {
                     <a
                         kbqTabLink
+                        kbq-title
                         class="example-tab-link"
                         [active]="activeTabId() === tab.id"
                         (click)="activeTabId.set(tab.id)"
