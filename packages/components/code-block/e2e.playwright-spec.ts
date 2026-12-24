@@ -231,6 +231,27 @@ test.describe('KbqCodeBlockModule', () => {
             await expect(lines.first()).toHaveClass(/kbq-code-block__line_hovered/);
         });
 
+        test('keeps copy feedback on the hovered row when clipboard restores code focus', async ({ page, context }) => {
+            await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+            await page.goto('/E2eCodeBlockLineSelection');
+            const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();
+            const code = block.locator('code');
+            const row = code.locator('.kbq-code-block__line').nth(1);
+            const link = block.locator('.kbq-code-block__line-link');
+
+            await expectHighlighted(block, 1);
+            await code.focus();
+            await row.hover();
+            await expect(row).toHaveClass(/_hovered/);
+            // Preserve the code focus and let CDK restore it with a programmatic focus event.
+            await link.evaluate((button: HTMLButtonElement) => button.click());
+            await expect(code).toBeFocused();
+            await expect(row).toHaveClass(/_hovered/);
+            await expect(code.locator('.kbq-code-block__line_active')).toHaveCount(0);
+            await expect(link.locator('.kbq-check_16')).toBeVisible();
+            await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#L2-L2');
+        });
+
         test('restarts navigation at the first line after clicking a hovered line link', async ({ page }) => {
             await page.goto('/E2eCodeBlockLineSelection');
             const block = getScreenshotTarget(page, 'e2eCodeBlockLineSelection').locator('kbq-code-block').first();

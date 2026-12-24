@@ -394,6 +394,7 @@ export class KbqCodeBlock implements AfterViewInit {
     private readonly lineTooltip = viewChild<KbqTooltipTrigger>('lineTooltip');
     private readonly lineButton = viewChild<ElementRef<HTMLButtonElement>>('lineButton');
 
+    private copyingLineLink = false;
     private readonly actionbarHovered = signal(false);
     private readonly interactive = computed(
         () => !!this.activeFile()?.content && (this.canSelectLines() || !!this.lineLink())
@@ -828,7 +829,15 @@ export class KbqCodeBlock implements AfterViewInit {
         const range = inside ? selection : { fileIndex: this.renderedFileIndex(), start: line, end: line };
 
         if (!inside && this.canSelectLines()) this.selectLine(line, false);
-        this.copied.set(this.clipboard.copy(link(range)));
+        const url = link(range);
+
+        this.copyingLineLink = true;
+
+        try {
+            this.copied.set(this.clipboard.copy(url));
+        } finally {
+            this.copyingLineLink = false;
+        }
 
         if (this.copied()) {
             this.lineTooltip()?.show(0);
@@ -981,6 +990,8 @@ export class KbqCodeBlock implements AfterViewInit {
     /** @docs-private */
     protected onLineFocus(origin: FocusOrigin): void {
         if (
+            // Clipboard restores focus synchronously after copying through a temporary textarea.
+            !this.copyingLineLink &&
             (origin === 'keyboard' || origin === 'program') &&
             this.keyboardLine() === null &&
             this.interactive() &&
