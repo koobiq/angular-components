@@ -1123,6 +1123,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsVerticalIconsExample);
         case 'tabs-vertical':
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsVerticalExample);
+        case 'tabs-with-scroll-backgrounds':
+            return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsWithScrollBackgroundsExample);
         case 'tabs-with-scroll-vertical':
             return import('@koobiq/docs-examples/components/tabs').then((m) => m.TabsWithScrollVerticalExample);
         case 'tabs-with-scroll':
