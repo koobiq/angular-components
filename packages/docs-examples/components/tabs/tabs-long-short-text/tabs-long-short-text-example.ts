@@ -12,7 +12,24 @@ import { TRANSLATIONS } from './l10n';
     selector: 'tabs-long-short-text-example',
     imports: [KbqTabsModule, KbqTitleModule],
     template: `
-        <div class="example-tabs-long-short-text">
+        <div class="example-tabs-long-short-text kbq-layout-column kbq-layout-gap-l">
+            <kbq-tab-group class="example-tabs-long-short-text__horizontal">
+                <kbq-tab [label]="t().short">
+                    <p>
+                        In cryptography, a brute-force attack consists of an attacker submitting many passwords or
+                        passphrases with the hope of eventually guessing correctly. The attacker systematically checks
+                        all possible passwords and passphrases until the correct one is found.
+                    </p>
+                </kbq-tab>
+                <kbq-tab [label]="t().long">
+                    <p>
+                        In cryptography, a brute-force attack consists of an attacker submitting many passwords or
+                        passphrases with the hope of eventually guessing correctly. The attacker systematically checks
+                        all possible passwords and passphrases until the correct one is found.
+                    </p>
+                </kbq-tab>
+            </kbq-tab-group>
+
             <kbq-tab-group vertical>
                 <kbq-tab>
                     <ng-template kbqTabLabel>

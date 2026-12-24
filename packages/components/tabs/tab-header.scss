@@ -61,6 +61,17 @@
     @include tabs-common.tab-label;
     @include vendor-prefixes.user-select(none);
 
+    &.kbq-tab-label_horizontal:not(.kbq-tab-label_icon-only) {
+        min-width: var(--kbq-tabs-size-tab-item-min-width);
+        max-width: var(--kbq-tabs-size-tab-item-max-width);
+
+        .kbq-tab-label__content:not(.kbq-tab-label__template) {
+            display: block;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
     .kbq-tab-group_stretch-labels & {
         flex-grow: 1;
         flex-basis: 0;

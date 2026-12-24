@@ -8,6 +8,7 @@ import {
     TabsAddTabExample,
     TabsAddTabVerticalExample,
     TabsLongShortTextExample,
+    TabsMinWidthExample,
     TabsUnderlinedExample,
     TabsVerticalExample
 } from 'packages/docs-examples/components/tabs';
@@ -21,7 +22,8 @@ import { DevThemeToggle } from '../theme-toggle';
         TabsActionbarExample,
         TabsAddTabExample,
         TabsAddTabVerticalExample,
-        TabsLongShortTextExample
+        TabsLongShortTextExample,
+        TabsMinWidthExample
     ],
     template: `
         <tabs-vertical-example />
@@ -35,6 +37,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <tabs-add-tab-vertical-example />
         <hr />
         <tabs-long-short-text-example />
+        <hr />
+        <tabs-min-width-example />
         <hr />
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
