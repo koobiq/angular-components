@@ -44,7 +44,6 @@ import {
     KbqErrorStateTracker,
     KbqFieldSizingContent,
     kbqInjectA11yLocaleConfiguration,
-    kbqInjectA11yLocaleConfiguration,
     kbqIsDateTimeMaskDigitKey,
     kbqResolveTimeFormat,
     kbqSetSelectionRange,
