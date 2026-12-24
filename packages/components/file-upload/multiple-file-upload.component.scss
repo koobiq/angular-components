@@ -222,6 +222,11 @@
         padding-bottom: var(--kbq-size-xxl);
     }
 
+    &.kbq-file-upload_compact .kbq-file-upload__list-viewport {
+        min-height: 0;
+        padding-bottom: calc(var(--kbq-size-xxs) - var(--kbq-size-border-width));
+    }
+
     .kbq-file-upload__row {
         display: flex;
         flex: 1;
