@@ -805,6 +805,27 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "ag-grid-status-bar-example.ts",
     "importPath": "components/ag-grid"
   },
+  "ag-grid-tree-data": {
+    "packagePath": "components/ag-grid/ag-grid-tree-data",
+    "title": "AG Grid with `KbqAgGridTreeData` directive",
+    "componentName": "AgGridTreeDataExample",
+    "files": [
+      "ag-grid-tree-data-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "../incident-cells.ts",
+      "../security-incidents.ts",
+      "l10n.ts",
+      "../cell-keyboard.ts",
+      "../incident-details.ts",
+      "../incident-headers.ts",
+      "../incident-techniques.ts"
+    ],
+    "selector": "ag-grid-tree-data-example",
+    "primaryFile": "ag-grid-tree-data-example.ts",
+    "importPath": "components/ag-grid"
+  },
   "alert-close": {
     "packagePath": "components/alert/alert-close",
     "title": "Alert close",
@@ -10764,6 +10785,7 @@ export type LiveExampleId =
   | 'ag-grid-settings-menu'
   | 'ag-grid-skeleton-cell-renderer'
   | 'ag-grid-status-bar'
+  | 'ag-grid-tree-data'
   | 'alert-close'
   | 'alert-content'
   | 'alert-dynamic'

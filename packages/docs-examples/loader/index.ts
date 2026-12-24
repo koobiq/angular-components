@@ -87,6 +87,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/ag-grid').then((m) => m.AgGridSkeletonCellRendererExample);
         case 'ag-grid-status-bar':
             return import('@koobiq/docs-examples/components/ag-grid').then((m) => m.AgGridStatusBarExample);
+        case 'ag-grid-tree-data':
+            return import('@koobiq/docs-examples/components/ag-grid').then((m) => m.AgGridTreeDataExample);
         case 'alert-close':
             return import('@koobiq/docs-examples/components/alert').then((m) => m.AlertCloseExample);
         case 'alert-content':
