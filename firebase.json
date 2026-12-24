@@ -404,6 +404,20 @@
             "ignore": ["firebase.json", "**/node_modules/**"]
         },
         {
+            // While 21 is the current major, v21.koobiq.io temporarily redirects to koobiq.io. A 302, so browsers do
+            // not cache the redirect past 22, when the 21.x branch deploys its own docs to v21 instead.
+            "target": "v21",
+            "public": "dist/releases/koobiq-docs/browser",
+            "redirects": [
+                {
+                    "regex": "^/(?P<path>.*)$",
+                    "destination": "https://koobiq.io/:path",
+                    "type": 302
+                }
+            ],
+            "ignore": ["firebase.json", "**/node_modules/**"]
+        },
+        {
             "target": "v20",
             "public": "dist/releases/koobiq-docs/browser",
             "cleanUrls": true,

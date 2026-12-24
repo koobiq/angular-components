@@ -48,6 +48,16 @@ jobs:
           target: stable
           channelId: live
 
+      - name: Deploy version redirect
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_KOOBIQ }}'
+          firebaseToolsVersion: '15.3.1'
+          projectId: koobiq
+          target: v21
+          channelId: live
+
       - name: Run Algolia DocSearch Crawler
         uses: algolia/algoliasearch-crawler-github-actions@3ae4def15d82c60aa02b0e528b50167593cbaaf6 # v1.1.13
         id: algolia_docsearch_crawler

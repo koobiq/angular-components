@@ -16,6 +16,9 @@ const NEXT_ORIGIN = 'https://next.koobiq.io';
 /** A committed file as the generator writes it: a checkout with Windows line endings holds the same file. */
 const readCommitted = (path: string): string => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
+const packageVersion: string = JSON.parse(readCommitted('package.json')).version;
+const CURRENT_MAJOR_TARGET = `v${packageVersion.split('.')[0]}`;
+
 describe('generate-sitemap', () => {
     it('leaves koobiq.io in the committed files, which the deploy of another site rewrites; run docs:generate-sitemap to update', () => {
         const robotsTxt = readCommitted(ROBOTS_TXT_PATH);
@@ -85,6 +88,18 @@ describe('docs origin', () => {
 
     it.each(['next.koobiq.io', NEXT_ORIGIN + '/en', 'ftp://koobiq.io'])('rejects %s', (value) => {
         expect(() => parseOrigin(value)).toThrow(/KOOBIQ_DOCS_ORIGIN/);
+    });
+
+    it('deploys the current major redirect from docs-stable', () => {
+        const workflow = parseDocument(readCommitted('.github/workflows/docs-stable.yml'));
+        const targets = workflow
+            .toJS()
+            .jobs.build.steps.filter((step: { uses?: string }) =>
+                step.uses?.startsWith('FirebaseExtended/action-hosting-deploy@')
+            )
+            .map((step: { with: { target: string } }) => step.with.target);
+
+        expect(targets).toEqual(['stable', CURRENT_MAJOR_TARGET]);
     });
 
     it.each([
