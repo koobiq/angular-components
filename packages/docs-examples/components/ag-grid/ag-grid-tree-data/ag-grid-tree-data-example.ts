@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { AgGridModule } from 'ag-grid-angular';
 import { AllCommunityModule, type ColDef, type GetRowIdFunc, ModuleRegistry } from 'ag-grid-community';
-import { KBQ_AG_GRID_COLUMN_MENU_LABELS, KbqAgGridThemeModule } from '@koobiq/ag-grid-angular-theme';
+import {
+    KBQ_AG_GRID_COLUMN_MENU_LABELS,
+    type KbqAgGridColumnMenuLabels,
+    KbqAgGridThemeModule
+} from '@koobiq/ag-grid-angular-theme';
 import { KbqLink } from '@koobiq/components/link';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
 import { ExampleIncidentBadge, ExampleIncidentBadgeCell } from '../incident-cells';
@@ -45,7 +49,16 @@ const severityOrder: ExampleSeverity[] = ['Critical', 'High', 'Medium', 'Low'];
         />
     `,
     providers: [
-        { provide: KBQ_AG_GRID_COLUMN_MENU_LABELS, useFactory: () => injectTranslation(TRANSLATIONS)().columnMenu }
+        {
+            provide: KBQ_AG_GRID_COLUMN_MENU_LABELS,
+            useFactory: () => {
+                const translation = injectTranslation(TRANSLATIONS);
+
+                return new Proxy(translation().columnMenu, {
+                    get: (_labels, key: keyof KbqAgGridColumnMenuLabels) => translation().columnMenu[key]
+                });
+            }
+        }
     ],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
