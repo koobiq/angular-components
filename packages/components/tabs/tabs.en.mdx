@@ -66,6 +66,18 @@ A nav bar is a navigation landmark by default. It only becomes a real tablist wh
 
 <Example id="tabs-nav-bar-overview" />
 
+### Tab actions
+
+Each tab can host a compact action via the `kbqTabAction` template. The control overlays the right edge of the tab label and does not widen the tab. The same slot is available on `kbq-tab` and on a `kbqTabLink` wrapper that places the link and the action as siblings. It is shown when the tab is selected, hovered or focused, and while its menu is open. On vertical tabs the badge is hidden while the action is visible. The action can open a menu, for example `kbqDropdown`. The same action works on underlined tabs. From a focused tab, <kbd>Tab</kbd> moves to the action. It does not appear on icon-only tabs.
+
+On vertical tabs the action is right-aligned:
+
+<Example id="tabs-tab-action-vertical" />
+
+Clicking or pressing the action does not switch the tab.
+
+<Example id="tabs-tab-action" />
+
 ### Creating tabs
 
 Create and delete tabs like in a browser. The create button is located at the end of the list of tabs. When there is scrolling, the button moves to the right to remain visible.
@@ -76,13 +88,19 @@ Vertical tabs
 
 <Example id="tabs-add-tab-vertical" />
 
-### Tab actions
+### State Saving
 
-Each tab can host a compact action via the `kbqTabAction` template. The control overlays the right edge of the tab label and does not widen the tab. The same slot is available on `kbq-tab` and on a `kbqTabLink` wrapper that places the link and the action as siblings. It is shown when the tab is selected, hovered or focused, and while its menu is open. On vertical tabs the badge is hidden while the action is visible. The action can open a menu, for example `kbqDropdown`. The same action works on underlined tabs. From a focused tab, <kbd>Tab</kbd> moves to the action. It does not appear on icon-only tabs.
+A tab group remembers which tab was selected and restores the state after a page reload. On by default — use `[useStateSaving]="false"` to turn it off on a specific component.
 
-<Example id="tabs-tab-action" />
+<Example id="tabs-state-saving" />
 
-Clicking or pressing the action does not switch the tab.
+Nothing is persisted while `selectedIndex` or `activeTab` is bound: the selection belongs to whatever drives that binding.
+
+Give the tabs a `tabId`. It is the only identity that survives the tabs being reordered — without it the selection falls back to a position, and a dev-mode warning says so.
+
+`kbq-tab-nav-bar` never persists: the router decides which link is active, and the URL is the state worth restoring. `clearSavedState()` removes what is stored.
+
+Keys, storage and expiry work the same for every component that persists — see [Saving component state](/en/components/core/overview#saving-component-state).
 
 ### Hot keys
 
@@ -107,20 +125,6 @@ Horizontal and vertical tabs take different arrows, and the pair that does not m
 **`KbqTabGroup` emits the full tabs pattern.** The label strip is a `tablist` (with `aria-orientation="vertical"` when `vertical` is set), each label is a `tab` with `aria-selected` and `aria-controls`, and each content region is a `tabpanel` with `aria-labelledby` pointing back at its label. The active panel takes a tab stop of its own so it is reachable even when it holds nothing focusable.
 
 **`KbqTabNavBar` needs `[tabNavPanel]`.** Without it the nav bar is plain navigation: it emits no `role="tablist"`, its links emit no `role="tab"`/`aria-selected`, and the active link is marked with `aria-current="page"` instead. Bind `[tabNavPanel]` to a `kbqTabNavPanel` element whenever the nav bar switches a region on the same page rather than navigating away.
-
-### State Saving
-
-A tab group remembers which tab was selected and restores the state after a page reload. On by default — use `[useStateSaving]="false"` to turn it off on a specific component.
-
-<Example id="tabs-state-saving" />
-
-Nothing is persisted while `selectedIndex` or `activeTab` is bound: the selection belongs to whatever drives that binding.
-
-Give the tabs a `tabId`. It is the only identity that survives the tabs being reordered — without it the selection falls back to a position, and a dev-mode warning says so.
-
-`kbq-tab-nav-bar` never persists: the router decides which link is active, and the URL is the state worth restoring. `clearSavedState()` removes what is stored.
-
-Keys, storage and expiry work the same for every component that persists — see [Saving component state](/en/components/core/overview#saving-component-state).
 
 ### Recommendations
 

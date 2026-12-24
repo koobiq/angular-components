@@ -1059,7 +1059,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'tabs',
                     hasExamples: true,
-                    isUpdated: expiresAt('2027-01-05')
+                    isUpdated: expiresAt('2027-01-07')
                 },
                 {
                     id: DocsStructureItemId.Tag,

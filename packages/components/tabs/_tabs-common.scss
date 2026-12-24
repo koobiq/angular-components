@@ -50,13 +50,7 @@
             mask-size: 100% 100%;
         }
     }
-
-    &.kbq-tab-label_vertical:is(.kbq-selected, :hover, :focus-within) kbq-badge,
-    &.kbq-tab-label_vertical:has(.kbq-tab-label__action [aria-expanded='true']) kbq-badge {
-        visibility: hidden;
-    }
 }
-
 @mixin tab-label {
     @include squircle.kbq-squircle(var(--kbq-tabs-size-tab-item-border-radius));
 
