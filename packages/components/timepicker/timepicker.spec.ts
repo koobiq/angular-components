@@ -346,6 +346,20 @@ describe(KbqTimepicker.name, () => {
             expect(filler?.querySelector('.kbq-mask-filler__tail')?.textContent).toBe('ч:мм');
         });
 
+        it('should insert Persian digits typed as keys', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            dispatchKeyboardEvent(input, 'keydown', '۵'.charCodeAt(0), undefined, '۵');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('05:мм');
+        });
+
         it('should not show the mask template while readonly even when focused', () => {
             TestBed.resetTestingModule();
             TestBed.configureTestingModule({ imports: [TimepickerReadonly] }).compileComponents();

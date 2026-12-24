@@ -73,6 +73,7 @@ import {
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
+    kbqIsDateTimeMaskDigitKey,
     kbqLocaleConfigurationOverrideProvider,
     type KbqLocaleDataInput,
     KbqLocaleOverridesDirective,
@@ -731,6 +732,7 @@ export class KbqDatepickerInput<D>
                         element.blur();
                     }
 
+                    this.maskController.resetHistory();
                     this.maskController.stripPlaceholder();
                 }
             });
@@ -752,7 +754,10 @@ export class KbqDatepickerInput<D>
             this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
 
             if (readonly) {
-                untracked(() => this.maskController.stripPlaceholder());
+                untracked(() => {
+                    this.maskController.resetHistory();
+                    this.maskController.stripPlaceholder();
+                });
             } else {
                 untracked(() => {
                     if (this.focused() && !this.disabled()) {
@@ -939,6 +944,8 @@ export class KbqDatepickerInput<D>
 
     // Implemented as part of ControlValueAccessor.
     writeValue(value: D): void {
+        // A programmatic write is the new baseline: an old edit must not be restorable over it with Ctrl+Z.
+        this.maskController.resetHistory();
         untracked(() => this.setValue(value));
     }
 
@@ -997,7 +1004,7 @@ export class KbqDatepickerInput<D>
             event.preventDefault();
 
             this.changeCaretPosition(keyCode);
-        } else if (/^[\d０-９]$/.test(event.key)) {
+        } else if (kbqIsDateTimeMaskDigitKey(event.key)) {
             event.preventDefault();
 
             this.maskController.insertDigit(event.key);
@@ -1023,6 +1030,9 @@ export class KbqDatepickerInput<D>
     }
 
     onInput = () => {
+        // A fresh user edit invalidates an earlier calendar-pick notification: blur must emit the new value.
+        this.notifiedDateChange = false;
+
         if (this.readViewValue() || !this.mask.isComplete(this.viewValue)) {
             return;
         }
@@ -1100,6 +1110,9 @@ export class KbqDatepickerInput<D>
 
             return;
         }
+
+        // Native `change` precedes `blur`: mark the notification before it runs so blur does not emit twice.
+        this.notifiedDateChange = true;
 
         setTimeout(() => {
             this.dateChange.emit(new KbqDatepickerInputEvent(this, this.elementRef.nativeElement));
@@ -1248,16 +1261,14 @@ export class KbqDatepickerInput<D>
             return false;
         }
 
-        // A partially overwritten segment still looks complete. Rewriting it now would clamp the day
-        // to the intermediate month before the next digit arrives.
-        if (this.isMidSegmentEdit()) {
-            return true;
-        }
+        // A partially overwritten segment still looks complete. Rewriting the text now would clamp the day
+        // to the intermediate month before the next digit arrives; the form value still follows the text.
+        if (!this.isMidSegmentEdit()) {
+            this.setViewValue(this.getTimeStringFromDate(newTimeObj, this.dateInputFormat), true);
 
-        this.setViewValue(this.getTimeStringFromDate(newTimeObj, this.dateInputFormat), true);
-
-        if (selectionStart === selectionEnd && this.isAtSegmentEnd(cursorPosition)) {
-            this.selectNextDigitByCursor(cursorPosition);
+            if (selectionStart === selectionEnd && this.isAtSegmentEnd(cursorPosition)) {
+                this.selectNextDigitByCursor(cursorPosition);
+            }
         }
 
         this.updateValue(newTimeObj);
@@ -1336,6 +1347,7 @@ export class KbqDatepickerInput<D>
         this.lastValueValid = true;
         this.setViewValue(this.getTimeStringFromDate(newTimeObj, this.dateInputFormat));
 
+        this.notifiedDateChange = false;
         this.updateValue(newTimeObj);
     }
 

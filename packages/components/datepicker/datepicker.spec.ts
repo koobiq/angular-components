@@ -3172,6 +3172,108 @@ describe('KbqDatepicker', () => {
                 expect(onDateInputSpyFn).not.toHaveBeenCalled();
             });
 
+            it('should emit dateChange once when the native change precedes blur', async () => {
+                vi.useFakeTimers();
+
+                inputEl.focus();
+                fixture.detectChanges();
+
+                await typeIntoDatepickerInput(fixture, '12.12.2011');
+
+                dispatchFakeEvent(inputEl, 'change');
+                fixture.detectChanges();
+                dispatchFakeEvent(inputEl, 'blur');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(onDateChangeSpyFn).toHaveBeenCalledTimes(1);
+
+                const event = onDateChangeSpyFn.mock.calls[0]![0] as KbqDatepickerInputEvent<DateTime>;
+
+                expect(event.value?.toISODate()).toBe('2011-12-12');
+            });
+
+            it('should emit dateChange for a typed date committed after a calendar pick', async () => {
+                vi.useFakeTimers();
+
+                testComponent.datepicker().open();
+                fixture.detectChanges();
+
+                const cells = document.querySelectorAll('.kbq-calendar__body-cell');
+
+                dispatchMouseEvent(cells[0], 'click');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(onDateChangeSpyFn).toHaveBeenCalledTimes(1);
+
+                await typeIntoDatepickerInput(fixture, '13.12.2011');
+
+                dispatchFakeEvent(inputEl, 'blur');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(onDateChangeSpyFn).toHaveBeenCalledTimes(2);
+
+                const event = onDateChangeSpyFn.mock.calls[1]![0] as KbqDatepickerInputEvent<DateTime>;
+
+                expect(event.value?.toISODate()).toBe('2011-12-13');
+            });
+
+            it('should update the form value on an edit inside a segment', async () => {
+                vi.useFakeTimers();
+
+                await typeIntoDatepickerInput(fixture, '17.05.2024');
+
+                expect(testComponent.value?.toISODate()).toBe('2024-05-17');
+
+                inputEl.setSelectionRange(0, 0);
+                pressKey(inputEl, '1');
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                const expected = DateTime.fromFormat(inputEl.value, 'dd.MM.yyyy');
+
+                expect(expected.isValid).toBe(true);
+                expect(testComponent.value?.toISODate()).toBe(expected.toISODate());
+            });
+
+            it('should insert Persian digits typed as keys', async () => {
+                vi.useFakeTimers();
+
+                inputEl.focus();
+                fixture.detectChanges();
+
+                pressKey(inputEl, '۵');
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                expect(inputEl.value).toBe('05.мм.гггг');
+            });
+
+            it('should not restore an edit undone over a programmatic write', async () => {
+                vi.useFakeTimers();
+
+                await typeIntoDatepickerInput(fixture, '12.12.2011');
+
+                testComponent.value = DateTime.local(2020, 1, 2);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                expect(inputEl.value).toBe('02.01.2020');
+
+                inputEl.focus();
+                fixture.detectChanges();
+                dispatchEvent(inputEl, new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, cancelable: true }));
+                await vi.advanceTimersByTimeAsync(0);
+                fixture.detectChanges();
+
+                expect(testComponent.value).toEqual(DateTime.local(2020, 1, 2));
+                expect(inputEl.value).toBe('02.01.2020');
+            });
+
             it('should fire dateInput event when user selects calendar date', async () => {
                 vi.useFakeTimers();
 
@@ -4525,7 +4627,7 @@ class DatepickerWithFilterAndValidation {
 class DatepickerWithChangeAndInputEvents {
     readonly datepicker = viewChild.required<KbqDatepicker<DateTime>>('d');
 
-    value = null;
+    value: DateTime | null = null;
 
     onChange() {}
 

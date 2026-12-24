@@ -66,6 +66,7 @@ import {
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
+    kbqIsDateTimeMaskDigitKey,
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
     kbqResolveTimeFormat,
@@ -526,6 +527,7 @@ export class KbqTimepicker<D>
                         this.focusedValue.set(false);
                     }
 
+                    this.maskController.resetHistory();
                     this.maskController.stripPlaceholder();
                 });
             }
@@ -547,7 +549,10 @@ export class KbqTimepicker<D>
             this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
 
             if (readonly) {
-                untracked(() => this.maskController.stripPlaceholder());
+                untracked(() => {
+                    this.maskController.resetHistory();
+                    this.maskController.stripPlaceholder();
+                });
             } else {
                 untracked(() => {
                     if (this.focused() && !this.disabled()) {
@@ -858,7 +863,7 @@ export class KbqTimepicker<D>
             event.preventDefault();
 
             this.horizontalArrowKeyHandler(keyCode);
-        } else if (/^[\d０-９]$/.test(event.key)) {
+        } else if (kbqIsDateTimeMaskDigitKey(event.key)) {
             event.preventDefault();
 
             this.maskController.insertDigit(event.key);
@@ -896,6 +901,8 @@ export class KbqTimepicker<D>
     }
 
     writeValue(value: D | null): void {
+        // A programmatic write is the new baseline: an old edit must not be restorable over it with Ctrl+Z.
+        this.maskController.resetHistory();
         untracked(() => this.setValue(value));
     }
 

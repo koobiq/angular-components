@@ -44,6 +44,7 @@ import {
     KbqErrorStateTracker,
     KbqFieldSizingContent,
     kbqInjectA11yLocaleConfiguration,
+    kbqIsDateTimeMaskDigitKey,
     kbqResolveTimeFormat,
     kbqSetSelectionRange
 } from '@koobiq/components/core';
@@ -638,7 +639,7 @@ export class KbqDatetime<D>
             if (keyCode === RIGHT_ARROW && (dateInput.empty() || this.isCaretAtCleanEnd(dateElement))) {
                 this.moveFocus(event, timeElement);
                 this.selectHours(timeElement);
-            } else if (/^[\d０-９]$/.test(event.key)) {
+            } else if (kbqIsDateTimeMaskDigitKey(event.key)) {
                 this.advanceToTimeOnceDateIsTyped(dateElement, timeElement);
             }
         } else if (target === timeElement && timeInput && dateInput) {

@@ -129,11 +129,16 @@ function isDigit(char: string): boolean {
     return char >= '0' && char <= '9';
 }
 
+/** Returns whether a pressed key is a digit in any numeral system the mask accepts. */
+export function kbqIsDateTimeMaskDigitKey(key: string): boolean {
+    return !!key && /^\d$/.test(toHalfWidth(key));
+}
+
 function toHalfWidth(text: string): string {
     return text
         .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
-        .replace(/[٠-٩]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x0660))
-        .replace(/[۰-۹]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x06f0))
+        .replace(/[٠-٩]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x0630))
+        .replace(/[۰-۹]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x06c0))
         .replace(/：/g, ':')
         .replace(/．/g, '.')
         .replace(/／/g, '/');
@@ -1354,30 +1359,92 @@ function ensureMaskFillerStyles(root: Node): void {
 }
 
 interface NativeFormGuard {
-    readonly native: (submitter?: HTMLElement) => void;
+    readonly requestSubmit: (submitter?: HTMLElement) => void;
+    readonly checkValidity: () => boolean;
+    readonly reportValidity: () => boolean;
     readonly strip: Set<() => void>;
     readonly restore: Set<() => void>;
+    readonly onSubmitterClick: (event: Event) => void;
 }
 
 const nativeFormGuards = new WeakMap<HTMLFormElement, NativeFormGuard>();
 
+/**
+ * Shares one guard per form so several masked pickers in a single form cooperate: every path that
+ * reads values for submission or validation (`requestSubmit`, a submit-button click, `checkValidity`,
+ * `reportValidity`) sees the clean value, not the focused template.
+ */
 function bindNativeFormGuard(form: HTMLFormElement, strip: () => void, restore: () => void): () => void {
     let guard = nativeFormGuards.get(form);
 
     if (!guard) {
-        const native = form.requestSubmit.bind(form);
+        const requestSubmit = form.requestSubmit.bind(form);
+        const checkValidity = form.checkValidity.bind(form);
+        const reportValidity = form.reportValidity.bind(form);
+        const runStrip = (): void => guard!.strip.forEach((run) => run());
+        const runRestore = (): void => guard!.restore.forEach((run) => run());
 
-        guard = { native, strip: new Set(), restore: new Set() };
+        guard = {
+            requestSubmit,
+            checkValidity,
+            reportValidity,
+            strip: new Set(),
+            restore: new Set(),
+            onSubmitterClick: (event: Event) => {
+                const control = (event.target as HTMLElement | null)?.closest?.('button, input');
 
-        form.requestSubmit = (submitter?: HTMLElement) => {
-            guard!.strip.forEach((run) => run());
+                if (!control || (control as HTMLButtonElement).disabled) {
+                    return;
+                }
 
-            try {
-                return native(submitter);
-            } finally {
-                guard!.restore.forEach((run) => run());
+                const type = (control.getAttribute('type') || '').toLowerCase();
+                const submits =
+                    control.tagName === 'BUTTON'
+                        ? type !== 'button' && type !== 'reset'
+                        : type === 'submit' || type === 'image';
+
+                if (!submits) {
+                    return;
+                }
+
+                runStrip();
+
+                // Validation runs as the click's default action, after this listener: restore on a timer.
+                setTimeout(runRestore);
             }
         };
+
+        form.requestSubmit = (submitter?: HTMLElement) => {
+            runStrip();
+
+            try {
+                return requestSubmit(submitter);
+            } finally {
+                runRestore();
+            }
+        };
+
+        form.checkValidity = () => {
+            runStrip();
+
+            try {
+                return checkValidity();
+            } finally {
+                runRestore();
+            }
+        };
+
+        form.reportValidity = () => {
+            runStrip();
+
+            try {
+                return reportValidity();
+            } finally {
+                runRestore();
+            }
+        };
+
+        form.addEventListener('click', guard.onSubmitterClick, true);
 
         nativeFormGuards.set(form, guard);
     }
@@ -1396,7 +1463,10 @@ function bindNativeFormGuard(form: HTMLFormElement, strip: () => void, restore: 
         current.restore.delete(restore);
 
         if (current.strip.size === 0) {
-            form.requestSubmit = current.native;
+            form.removeEventListener('click', current.onSubmitterClick, true);
+            form.requestSubmit = current.requestSubmit;
+            form.checkValidity = current.checkValidity;
+            form.reportValidity = current.reportValidity;
             nativeFormGuards.delete(form);
         }
     };
@@ -1960,7 +2030,13 @@ export class KbqDateTimeMaskController {
     }
 
     private onMaskKeyDown(event: KeyboardEvent): void {
-        if (event.isComposing || this.isComposing || (!event.ctrlKey && !event.metaKey)) {
+        if (
+            event.isComposing ||
+            this.isComposing ||
+            this.options.isReadOnly() ||
+            this.options.isDisabled() ||
+            (!event.ctrlKey && !event.metaKey)
+        ) {
             return;
         }
 
@@ -1980,6 +2056,12 @@ export class KbqDateTimeMaskController {
         } else {
             this.redo();
         }
+    }
+
+    /** Drops the undo/redo stacks, e.g. after a programmatic write or when the field becomes read-only. */
+    resetHistory(): void {
+        this.history.length = 0;
+        this.redoStack.length = 0;
     }
 
     private undo(): void {
@@ -2092,10 +2174,39 @@ export class KbqDateTimeMaskController {
             () => this.restoreStrippedTemplate()
         );
 
+        // `required` and range validation read the element directly: keep the template out of a
+        // script-called `checkValidity`/`reportValidity` too, restoring it after the synchronous check.
+        const nativeCheckValidity = element.checkValidity.bind(element);
+        const nativeReportValidity = element.reportValidity.bind(element);
+
+        element.checkValidity = () => {
+            this.strippedForSubmit = element.value;
+            this.stripPlaceholder();
+
+            try {
+                return nativeCheckValidity();
+            } finally {
+                this.restoreStrippedTemplate();
+            }
+        };
+
+        element.reportValidity = () => {
+            this.strippedForSubmit = element.value;
+            this.stripPlaceholder();
+
+            try {
+                return nativeReportValidity();
+            } finally {
+                this.restoreStrippedTemplate();
+            }
+        };
+
         form.addEventListener('formdata', onFormData);
 
         this.formTeardown = () => {
             form.removeEventListener('formdata', onFormData);
+            element.checkValidity = nativeCheckValidity;
+            element.reportValidity = nativeReportValidity;
             nativeRequestSubmit();
         };
     }

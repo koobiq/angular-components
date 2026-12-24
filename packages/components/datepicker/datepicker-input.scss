@@ -1,7 +1,8 @@
 @use '../core/styles/common/tokens';
 
+// fits the widest locale value (`yyyy-MM-dd`): ten tabular digits plus separators, with the suffix icon
 .kbq-form-field-type-datepicker {
-    width: 136px;
+    width: 148px;
 }
 
 // tabular digits keep the field width stable when the value changes via stepper or keyboard

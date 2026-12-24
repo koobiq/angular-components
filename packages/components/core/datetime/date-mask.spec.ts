@@ -1,3 +1,4 @@
+import type { Renderer2 } from '@angular/core';
 import {
     enUS as luxonEnUS,
     esLA as luxonEsLA,
@@ -20,6 +21,7 @@ import {
     kbqAttachDateTimeMaskCaretGuard,
     kbqCreateDateTimeMask,
     KbqDateTimeMaskController,
+    kbqIsDateTimeMaskDigitKey,
     kbqResolveTimeFormat
 } from './date-mask';
 
@@ -417,6 +419,144 @@ describe('kbqCreateDateTimeMask', () => {
 
         expect(minutes?.kind).toBe('minutes');
         expect(mask.getNextSegment(minutes!)?.kind).toBe('seconds');
+    });
+});
+
+describe('KbqDateTimeMaskController', () => {
+    /** The dom subset `attach()` and the filler need; jsdom backs the created elements. */
+    const makeRenderer = (): Renderer2 =>
+        ({
+            listen: (node: Node, event: string, handler: (e: Event) => void) => {
+                node.addEventListener(event, handler);
+
+                return () => node.removeEventListener(event, handler);
+            },
+            createElement: (name: string) => document.createElement(name),
+            addClass: (element: Element, klass: string) => element.classList.add(klass),
+            setAttribute: (element: Element, name: string, value: string) => element.setAttribute(name, value),
+            appendChild: (parent: Node, child: Node) => parent.appendChild(child),
+            insertBefore: (parent: Node, child: Node, ref: Node | null) => parent.insertBefore(child, ref)
+        }) as unknown as Renderer2;
+
+    const setup = (initialValue: string, parent: HTMLElement = document.body) => {
+        const mask = kbqCreateDateTimeMask('dd.MM.yyyy', 'date', 'дд.мм.гггг');
+        const input = document.createElement('input');
+
+        parent.appendChild(input);
+
+        const state = { readonly: false, disabled: false };
+        const controller = new KbqDateTimeMaskController(mask, {
+            element: input,
+            renderer: makeRenderer(),
+            ngZone: { runOutsideAngular: <T>(fn: () => T) => fn() } as never,
+            isFocused: () => document.activeElement === input,
+            isReadOnly: () => state.readonly,
+            isDisabled: () => state.disabled,
+            setViewValue: (value: string) => {
+                input.value = value;
+            },
+            setSelection: (start: number, end: number) => input.setSelectionRange(start, end),
+            onInput: () => undefined,
+            onIncorrectInput: () => undefined,
+            restoreReadOnly: () => undefined,
+            defer: (work) => work(),
+            runDeferred: () => undefined
+        });
+        const detach = controller.attach();
+
+        input.value = initialValue;
+        input.focus();
+
+        return { controller, input, state, detach: () => detach() };
+    };
+
+    const pressUndo = (input: HTMLInputElement) => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, cancelable: true }));
+    };
+
+    it('blocks undo and redo while the field is read-only or disabled', () => {
+        const { controller, input, state, detach } = setup('дд.мм.гггг');
+
+        controller.insertDigit('1');
+        expect(input.value).toBe('1д.мм.гггг');
+
+        state.readonly = true;
+        pressUndo(input);
+        expect(input.value).toBe('1д.мм.гггг');
+
+        state.readonly = false;
+        state.disabled = true;
+        pressUndo(input);
+        expect(input.value).toBe('1д.мм.гггг');
+
+        state.disabled = false;
+        pressUndo(input);
+        expect(input.value).toBe('дд.мм.гггг');
+
+        detach();
+        input.remove();
+    });
+
+    it('drops the undo stack on resetHistory, so nothing restores over a programmatic write', () => {
+        const { controller, input, detach } = setup('дд.мм.гггг');
+
+        controller.insertDigit('1');
+        controller.resetHistory();
+        pressUndo(input);
+
+        expect(input.value).toBe('1д.мм.гггг');
+
+        detach();
+        input.remove();
+    });
+
+    it('accepts digits of every supported numeral system as key input', () => {
+        expect(kbqIsDateTimeMaskDigitKey('5')).toBe(true);
+        expect(kbqIsDateTimeMaskDigitKey('５')).toBe(true);
+        expect(kbqIsDateTimeMaskDigitKey('٥')).toBe(true);
+        expect(kbqIsDateTimeMaskDigitKey('۵')).toBe(true);
+        expect(kbqIsDateTimeMaskDigitKey('a')).toBe(false);
+        expect(kbqIsDateTimeMaskDigitKey('--')).toBe(false);
+    });
+
+    it('keeps the template out of a script-called checkValidity and restores it after', () => {
+        const form = document.createElement('form');
+
+        document.body.appendChild(form);
+
+        const { input, detach } = setup('дд.мм.гггг', form);
+
+        input.required = true;
+
+        expect(input.checkValidity()).toBe(false);
+        expect(input.value).toBe('дд.мм.гггг');
+
+        detach();
+        input.remove();
+    });
+
+    it('strips the template on a submit-button click and puts it back afterwards', async () => {
+        const form = document.createElement('form');
+        const button = document.createElement('button');
+
+        button.type = 'submit';
+        form.appendChild(button);
+        document.body.appendChild(form);
+        form.addEventListener('submit', (event) => event.preventDefault());
+
+        const { input, detach } = setup('дд.мм.гггг', form);
+
+        expect(input.value).toBe('дд.мм.гггг');
+
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(input.value).toBe('');
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(input.value).toBe('дд.мм.гггг');
+
+        detach();
+        input.remove();
+        form.remove();
     });
 });
 

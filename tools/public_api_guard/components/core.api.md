@@ -3118,6 +3118,7 @@ export class KbqDateTimeMaskController {
     isSeparatorKey(key: string, separator: string): boolean;
     // (undocumented)
     mask: KbqDateTimeMask;
+    resetHistory(): void;
     stripPlaceholder(): void;
     syncFiller(): void;
 }
@@ -3565,6 +3566,9 @@ export type KbqInputNumberLocaleConfiguration = {
     fractionSeparator: string;
     startFormattingFrom?: number;
 } & KbqNumberFormatOptions;
+
+// @public
+export function kbqIsDateTimeMaskDigitKey(key: string): boolean;
 
 // @public
 export const kbqIsElementOrigin: (origin: KbqOverlayOrigin) => boolean;
