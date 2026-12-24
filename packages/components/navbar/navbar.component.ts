@@ -55,7 +55,8 @@ import {
     type KbqOverflowFitSubject,
     kbqOverflowRecalculationTriggers,
     KbqOverlayLayerExclude,
-    kbqQueryListFrom
+    kbqQueryListFrom,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqDropdown, KbqDropdownTrigger } from '@koobiq/components/dropdown';
 import { KbqIcon } from '@koobiq/components/icon';
@@ -276,7 +277,8 @@ export class KbqNavbarContainer {}
         KbqNavbarFocusableItem,
         KbqNavbarRectangleElement,
         KbqDropdown,
-        KbqDropdownTrigger
+        KbqDropdownTrigger,
+        KbqTestId
     ],
     template: `
         <ng-content select="[kbq-navbar-container], kbq-navbar-container" />
@@ -284,6 +286,7 @@ export class KbqNavbarContainer {}
         <kbq-navbar-item
             #moreTrigger
             class="kbq-navbar__more-trigger kbq-navbar__more-trigger_hidden"
+            kbqTestId="navbar-more-trigger"
             [attr.inert]="!moreTriggerVisible() || null"
             [aria-label]="moreAriaLabel()"
             [kbqDropdownTriggerFor]="moreDropdown"

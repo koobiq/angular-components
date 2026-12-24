@@ -1,6 +1,7 @@
 @if (resizeDirection(); as direction) {
     <div
         class="kbq-sidepanel-resizer"
+        kbqTestId="sidepanel-resizer"
         role="separator"
         aria-orientation="vertical"
         [attr.data-direction]="`${direction[0]},${direction[1]}`"
@@ -22,7 +23,12 @@
         <div class="kbq-sidepanel-indent" (click)="indentClickEmitter.next($event)"></div>
     }
 
-    <div class="kbq-sidepanel-content" [cdkTrapFocus]="trapFocus" [cdkTrapFocusAutoCapture]="trapFocusAutoCapture">
+    <div
+        class="kbq-sidepanel-content"
+        kbqTestId="sidepanel-content"
+        [cdkTrapFocus]="trapFocus"
+        [cdkTrapFocusAutoCapture]="trapFocusAutoCapture"
+    >
         <ng-template cdkPortalOutlet />
     </div>
 </div>

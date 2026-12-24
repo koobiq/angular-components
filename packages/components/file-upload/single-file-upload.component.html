@@ -11,6 +11,7 @@
 
 <div
     kbqFileDrop
+    kbqTestId="file-upload-dropzone"
     class="kbq-file-upload"
     [class.kbq-disabled]="disabled"
     [class.kbq-error]="invalid"
@@ -54,6 +55,7 @@
             <button
                 type="button"
                 kbq-icon-button="kbq-circle-xmark_16"
+                kbqTestId="file-upload-remove"
                 class="kbq-file-upload__action"
                 [kbqTooltip]="localeConfiguration().single.remove"
                 [kbqTooltipArrow]="false"

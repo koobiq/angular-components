@@ -76,6 +76,7 @@ import {
     type KbqPanelWidth,
     type KbqPartialLocaleData,
     KbqRepositionScrollStrategy,
+    KbqTestIdPrefix,
     KbqVirtualOption,
     ruRULocaleData,
     ShowOnControlDirtyErrorStateMatcher,
@@ -13663,3 +13664,35 @@ class SelectFocusedFromEffect {
 class SelectWithDynamicNamedButtonInField {
     readonly label = signal<string | null>(null);
 }
+
+@Component({
+    selector: 'select-with-test-id-prefix',
+    imports: [KbqSelectModule, KbqTestIdPrefix],
+    template: `
+        <kbq-select [kbqTestIdPrefix]="prefix()">
+            <kbq-option value="one">One</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithTestIdPrefix {
+    readonly prefix = signal('orders');
+}
+
+describe('KbqSelect test ids', () => {
+    it('applies the host prefix to the trigger and to the overlay panel', () => {
+        const fixture = TestBed.createComponent(SelectWithTestIdPrefix);
+        const overlayContainer = TestBed.inject(OverlayContainer).getContainerElement();
+
+        fixture.detectChanges();
+
+        const trigger = fixture.nativeElement.querySelector('[data-testid="orders-select-trigger"]') as HTMLElement;
+
+        expect(trigger).not.toBeNull();
+
+        trigger.click();
+        fixture.detectChanges();
+
+        expect(overlayContainer.querySelector('[data-testid="orders-select-panel"]')).not.toBeNull();
+        expect(overlayContainer.querySelector('[data-testid="kbq-select-panel"]')).toBeNull();
+    });
+});

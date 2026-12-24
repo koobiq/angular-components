@@ -48,6 +48,7 @@ import {
     KbqPopUpTrigger,
     kbqQueryListFrom,
     kbqSiblingPopupProvider,
+    KbqTestId,
     PopUpPlacements,
     PopUpSizes,
     PopUpTriggers,
@@ -264,7 +265,8 @@ export function kbqAppSwitcherProvider(): Provider[] {
         KbqOptionModule,
         KbqAppSwitcherDropdownApp,
         KbqAppSwitcherDropdownSite,
-        KbqAppSwitcherListItem
+        KbqAppSwitcherListItem,
+        KbqTestId
     ],
     templateUrl: './app-switcher.html',
     styleUrls: ['./app-switcher.scss', './app-switcher-tokens.scss'],

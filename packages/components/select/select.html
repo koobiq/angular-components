@@ -2,6 +2,7 @@
     #fallbackOverlayOrigin="cdkOverlayOrigin"
     #trigger
     cdkOverlayOrigin
+    kbqTestId="select-trigger"
     class="kbq-select__trigger"
     [class.kbq-select__trigger_empty]="empty()"
     [class.kbq-select__trigger_multiline]="multiline()"
@@ -121,6 +122,7 @@
     <div
         #panel
         cdkMonitorSubtreeFocus
+        kbqTestId="select-panel"
         [class]="getPanelClasses()"
         [style.--kbq-select-panel-size-max-height]="panelMaxHeightToken()"
         [style.font-size.px]="triggerFontSize"
@@ -130,7 +132,7 @@
         (keydown)="handleKeydown($event)"
     >
         @if (search() && shouldShowSearch()) {
-            <div class="kbq-select__search-container">
+            <div kbqTestId="select-search" class="kbq-select__search-container">
                 <ng-content select="[kbqSelectSearch]" />
             </div>
         }
@@ -138,6 +140,7 @@
         <div
             #optionsContainer
             kbqScrollbarViewport
+            kbqTestId="select-listbox"
             role="listbox"
             class="kbq-select__content"
             [kbqScrollbarMode]="scrollbarMode"
@@ -160,6 +163,7 @@
                     and `option` carries the tri-state on `aria-checked` just as well.
                 -->
                 <kbq-option
+                    kbqTestId="select-select-all"
                     class="kbq-select__select-all"
                     [selectable]="false"
                     [class.kbq-selected]="selectAllCheckboxState === 'checked'"

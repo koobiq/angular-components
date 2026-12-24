@@ -25,7 +25,8 @@ import {
     KBQ_WINDOW,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
-    KbqLocaleOverridesDirective
+    KbqLocaleOverridesDirective,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobiq/components/resizer';
 import {
@@ -48,7 +49,8 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
     imports: [
         CdkPortalOutlet,
         CdkTrapFocus,
-        KbqResizer
+        KbqResizer,
+        KbqTestId
     ],
     templateUrl: './sidepanel-container.component.html',
     styleUrls: ['./sidepanel.scss', './sidepanel-tokens.scss'],

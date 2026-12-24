@@ -11,6 +11,7 @@
                 <input
                     #searchInput
                     kbqInput
+                    kbqTestId="app-switcher-search-input"
                     [placeholder]="localeConfiguration().searchPlaceholder"
                     [attr.aria-label]="localeConfiguration().searchPlaceholder"
                     [formControl]="searchControl"
@@ -165,7 +166,7 @@
                 }
             </div>
         } @else {
-            <div class="kbq-app-switcher__search-result">
+            <div class="kbq-app-switcher__search-result" kbqTestId="app-switcher-search-results">
                 @if (filteredSites.length) {
                     <div role="menu" aria-orientation="vertical">
                         <kbq-dropdown role="none" [class]="'kbq-app-switcher-sites'">
@@ -196,7 +197,11 @@
                     the DOM together with its text is announced unreliably. It collapses while there are results
                     (`:empty`, see app-switcher.scss).
                 -->
-                <div class="kbq-app-switcher__empty-search-result" role="status">
+                <div
+                    class="kbq-app-switcher__empty-search-result"
+                    kbqTestId="app-switcher-empty-search-result"
+                    role="status"
+                >
                     @if (!filteredSites.length) {
                         {{ localeConfiguration().searchEmptyResult }}
                     }

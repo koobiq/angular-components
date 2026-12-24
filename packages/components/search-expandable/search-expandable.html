@@ -3,6 +3,7 @@
         type="button"
         kbq-button
         class="kbq-search-expandable__button"
+        kbqTestId="search-expandable-button"
         color="contrast"
         kbqStyle="transparent"
         [attr.aria-label]="tooltipText"
@@ -20,6 +21,7 @@
 
         <input
             kbqInput
+            kbqTestId="search-expandable-input"
             type="text"
             [attr.aria-label]="placeholder"
             [tabIndex]="tabIndex"
@@ -34,6 +36,7 @@
         <button
             type="button"
             kbqSuffix
+            kbqTestId="search-expandable-suffix-button"
             kbq-icon-button="kbq-circle-xmark_16"
             [attr.aria-label]="value() ? a11yLocaleConfiguration().clear : a11yLocaleConfiguration().close"
             [disabled]="disabled"

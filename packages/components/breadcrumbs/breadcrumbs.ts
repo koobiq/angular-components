@@ -28,6 +28,7 @@ import {
     type KbqDefaultSizes,
     kbqInjectNativeElement,
     KbqLocaleOverridesDirective,
+    KbqTestId,
     PopUpPlacements
 } from '@koobiq/components/core';
 import { KbqDropdownModule, KbqDropdownTrigger } from '@koobiq/components/dropdown';
@@ -177,7 +178,8 @@ export class KbqBreadcrumbItem {
         KbqDropdownModule,
         KbqBreadcrumbButton,
         KbqTitleModule,
-        KbqOverflowItemsModule
+        KbqOverflowItemsModule,
+        KbqTestId
     ],
     templateUrl: './breadcrumbs.html',
     styleUrls: ['./breadcrumbs.scss', './breadcrumbs-tokens.scss'],

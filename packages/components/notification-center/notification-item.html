@@ -52,7 +52,7 @@
                 @if (isTemplateRef(data.title)) {
                     <ng-container [ngTemplateOutlet]="data.title" [ngTemplateOutletContext]="context" />
                 } @else {
-                    <p data-testid="kbq-notification-item-title">{{ data.title }}</p>
+                    <p kbqTestId="notification-item-title">{{ data.title }}</p>
                 }
 
                 @if (!read) {
@@ -64,10 +64,10 @@
 
                 <div
                     class="kbq-notification-item-time"
-                    data-testid="kbq-notification-item-time"
+                    kbqTestId="notification-item-time"
                     [class.kbq-notification-item-time_read]="read"
                 >
-                    <div class="kbq-notification-item-time__value" data-testid="kbq-notification-item-time-value">
+                    <div class="kbq-notification-item-time__value" kbqTestId="notification-item-time-value">
                         {{ time }}
                     </div>
                     <i
@@ -119,7 +119,7 @@
         kbq-button
         type="button"
         class="kbq-notification-item__remove-button"
-        data-testid="kbq-notification-item-remove-button"
+        kbqTestId="notification-item-remove-button"
         kbqStyle="transparent"
         color="contrast"
         [attr.aria-label]="panel.localeConfiguration().remove"

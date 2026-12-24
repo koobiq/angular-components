@@ -119,6 +119,7 @@ import {
     KbqSelectTrigger,
     type KbqSiblingPopup,
     kbqSiblingPopupProvider,
+    KbqTestId,
     MultipleMode,
     runClearPredicate,
     shouldSelectSearchText
@@ -231,7 +232,8 @@ export class KbqTreeSelectChange<T = any> {
         CdkMonitorFocus,
         KbqTag,
         KbqScrollbarViewport,
-        NgTemplateOutlet
+        NgTemplateOutlet,
+        KbqTestId
     ],
     templateUrl: './tree-select.html',
     styleUrls: ['./tree-select.scss', './tree-select-tokens.scss'],

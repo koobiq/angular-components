@@ -15,7 +15,8 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
     KbqLocaleOverridesDirective,
-    KbqOverflowShadowContainer
+    KbqOverflowShadowContainer,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
@@ -83,7 +84,8 @@ export class KbqSidepanelClose {
         KbqButtonModule,
         KbqSidepanelClose,
         KbqIconModule,
-        KbqTitleDirective
+        KbqTitleDirective,
+        KbqTestId
     ],
     template: `
         <div class="kbq-sidepanel-title" kbq-title [attr.id]="titleId">
@@ -94,6 +96,7 @@ export class KbqSidepanelClose {
             <button
                 kbq-button
                 kbq-sidepanel-close
+                kbqTestId="sidepanel-header-close"
                 type="button"
                 color="contrast"
                 kbqStyle="transparent"

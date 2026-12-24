@@ -23,11 +23,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, fromEvent, Subject, takeUntil } from 'rxjs';
 import {
     isHtmlElementOrNull,
+    KBQ_TEST_ID_PREFIX,
     KBQ_WINDOW,
     kbqAnimationsDisabled,
     type KbqDefaultSizes,
     kbqInjectNativeElement,
-    KbqLocaleOverridesDirective
+    KbqLocaleOverridesDirective,
+    kbqResolveTestId
 } from '@koobiq/components/core';
 import {
     KbqEmptyState,
@@ -467,7 +469,8 @@ export class KbqFileUploadEmptyState extends KbqEmptyState {
     encapsulation: ViewEncapsulation.None,
     host: {
         class: 'kbq-dropzone-content',
-        '[attr.tabindex]': '0'
+        '[attr.tabindex]': '0',
+        '[attr.data-testid]': 'testId()'
     },
     // The carrier exposes no input: the content is created through the overlay, so there is no element for
     // a consumer to bind on, and it backs the `read()` call below. It re-merges the ancestor carriers only
@@ -479,10 +482,14 @@ export class KbqDropzoneContent {
     /** @docs-private */
     protected readonly config = inject<KbqDropzoneData>(KBQ_DROPZONE_DATA, { optional: true });
     private readonly trapFocus = inject(CdkTrapFocus, { host: true });
+    private readonly testIdPrefix = inject(KBQ_TEST_ID_PREFIX);
     private readonly localeConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
         'fileUpload',
         KBQ_FILE_UPLOAD_LOCALE_CONFIGURATION
     );
+
+    /** @docs-private */
+    protected readonly testId = computed(() => kbqResolveTestId(this.testIdPrefix(), 'file-upload-overlay-content'));
 
     /** @docs-private */
     protected readonly title = computed(() => this.localeConfiguration().multiple.title);

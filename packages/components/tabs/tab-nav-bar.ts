@@ -24,7 +24,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
-import { isUndefined, kbqOptionalNumberAttribute, kbqQueryListFrom } from '@koobiq/components/core';
+import { isUndefined, kbqOptionalNumberAttribute, kbqQueryListFrom, KbqTestId } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqPaginatedTabHeader } from './paginated-tab-header';
@@ -43,7 +43,8 @@ const TAB_PADDING = 12;
     imports: [
         KbqIconModule,
         CdkObserveContent,
-        KbqScrollbarViewport
+        KbqScrollbarViewport,
+        KbqTestId
     ],
     templateUrl: './tab-nav-bar.html',
     styleUrls: [

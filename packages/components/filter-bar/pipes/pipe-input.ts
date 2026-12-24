@@ -9,16 +9,23 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { distinctUntilChanged, filter, map, Subject, switchMap, takeUntil, timer } from 'rxjs';
+import { KbqTestId } from '@koobiq/components/core';
 import { KbqInput, KbqInputModule } from '@koobiq/components/input';
 import { KbqBasePipe } from './base-pipe';
 
 @Component({
     selector: 'kbq-pipe-input',
     // KbqInputModule re-exports KbqFormFieldModule (KbqFormField, KbqCleaner, KbqTrim).
-    imports: [KbqInputModule, ReactiveFormsModule],
+    imports: [KbqInputModule, ReactiveFormsModule, KbqTestId],
     template: `
         <kbq-form-field>
-            <input kbqInput [attr.aria-label]="pipeName" [formControl]="control" [placeholder]="pipeName" />
+            <input
+                kbqInput
+                kbqTestId="filter-bar-pipe-input-control"
+                [attr.aria-label]="pipeName"
+                [formControl]="control"
+                [placeholder]="pipeName"
+            />
 
             <!-- Must stay a single root element: the compiler copies its tag name onto the block's template
                  so it still matches <ng-content select="kbq-cleaner">. A sibling node here (element or text)

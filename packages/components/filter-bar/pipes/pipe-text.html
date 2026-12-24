@@ -1,6 +1,7 @@
 <button
     kbq-button
     kbqPopover
+    kbqTestId="filter-bar-pipe-text-button"
     type="button"
     kbqPopoverSize="custom"
     kbqPopoverClass="kbq-pipe__popover"
@@ -27,12 +28,27 @@
 
 <ng-template #content>
     <kbq-form-field (keydown)="onKeydown($event)">
-        <textarea kbqTextarea rows="1" [formControl]="control" [freeRowsHeight]="0" [maxRows]="5"></textarea>
+        <textarea
+            kbqTextarea
+            kbqTestId="filter-bar-pipe-text-input"
+            rows="1"
+            [formControl]="control"
+            [freeRowsHeight]="0"
+            [maxRows]="5"
+        ></textarea>
     </kbq-form-field>
 </ng-template>
 
 <ng-template #footer>
-    <button kbq-button type="button" color="theme" kbqStyle="transparent" [disabled]="disabled" (click)="onApply()">
+    <button
+        kbq-button
+        kbqTestId="filter-bar-pipe-text-apply"
+        type="button"
+        color="theme"
+        kbqStyle="transparent"
+        [disabled]="disabled"
+        (click)="onApply()"
+    >
         <span>{{ localeConfiguration().pipe.applyButton }}</span>
         &nbsp;
         <span class="kbq-button_hot-key">{{ isMac ? '⌘ ' : 'Ctrl + ' }}Enter</span>

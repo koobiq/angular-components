@@ -194,3 +194,32 @@ Baselines can also be regenerated without a local Docker install by commenting `
 on a pull request. The branch has to be up to date with its base: the E2E run compares the
 screenshots on the merge with the base, so the workflow answers a branch that is behind with a
 request to rebase instead of committing baselines of a tree that run never renders.
+
+## Test ids
+
+Library-owned internal elements carry `data-testid` attributes with the default prefix `kbq`: for example,
+`kbq-tabs-next` on the next-page control of the tab header. Consumer content and elements the consumer owns
+are not marked; add your own `data-testid` there when a test needs to find them.
+
+Override the prefix for a component, or for everything rendered from a template under an element, with the
+`kbqTestIdPrefix` directive:
+
+```html
+<kbq-tab-group kbqTestIdPrefix="orders">...</kbq-tab-group>
+```
+
+All internal markers under it swap the `kbq` prefix for `orders` (`orders-tabs-next`). An empty prefix removes
+it entirely. Nested directives use the nearest prefix. For an application-wide prefix, provide
+`kbqTestIdPrefixProvider('app')` in the root injector.
+
+Overlays opened from a template (popover, tooltip, dropdown, select, datepicker and the rest) inherit the
+prefix from their trigger. Overlays opened through root services — `KbqModalService`, `KbqSidepanelService`,
+`KbqActionsPanel`, `KbqToastService` and the notification center — do not see a directive around the call
+site: they use the root prefix unless the open call receives an `injector` carrying one (the `injector` field
+of `KbqModalService.create`, `KbqSidepanelService.open` or `KbqActionsPanel.open` config) or the application
+sets a global prefix.
+
+The suffix identifies the element's role, never its text, class or index. Repeated elements (tabs, nodes,
+options) share a suffix; locate a concrete one through its accessible role and name, the component host, or a
+prefix. Values are a stable test contract: renaming a suffix breaks consumer tests even though it is not part
+of the typed public API.
