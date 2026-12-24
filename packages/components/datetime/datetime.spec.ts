@@ -1,12 +1,12 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { BACKSPACE, LEFT_ARROW, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
-import { ChangeDetectionStrategy, Component, signal, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, signal, type Type } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { DateTime } from 'luxon';
-import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
-import { dispatchFakeEvent, dispatchKeyboardEvent, KBQ_LOCALE_SERVICE } from '@koobiq/components/core';
+import { KbqLuxonDateModule, LuxonDateAdapter } from '@koobiq/angular-luxon-adapter/adapter';
+import { DateAdapter, dispatchFakeEvent, dispatchKeyboardEvent, KBQ_LOCALE_SERVICE } from '@koobiq/components/core';
 import { KbqDatepickerModule } from '@koobiq/components/datepicker';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { TimeFormats } from '@koobiq/components/timepicker';
@@ -225,6 +225,15 @@ describe('KbqDatetime', () => {
             expect(value()).toBe('2026-11-11T00:00:00.000');
         });
 
+        it('should focus the time with midnight once the date is completed', async () => {
+            getDateInput(fixture).focus();
+            await type(fixture, '11112026');
+
+            expect(getDateInput(fixture).value).toBe('11.11.2026');
+            expect(getTimeInput(fixture).value).toBe('00:00');
+            expect(document.activeElement).toBe(getTimeInput(fixture));
+        });
+
         it('should keep the date when the time is typed', async () => {
             getDateInput(fixture).focus();
             await type(fixture, '11112026');
@@ -337,6 +346,28 @@ describe('KbqDatetime', () => {
             expect([timeInput.selectionStart, timeInput.selectionEnd]).toEqual([0, 2]);
         });
 
+        it('should move from the end of a partial date to the time on the right arrow', async () => {
+            control.reset();
+            await settle(fixture);
+
+            const dateInput = getDateInput(fixture);
+
+            dateInput.focus();
+            await type(fixture, '11');
+
+            const cleanEnd = dateInput.value.search(/\p{L}/u);
+
+            dateInput.setSelectionRange(0, 0);
+            await press(fixture, 'ArrowRight', RIGHT_ARROW);
+
+            expect(document.activeElement).toBe(dateInput);
+
+            dateInput.setSelectionRange(cleanEnd, cleanEnd);
+            await press(fixture, 'ArrowRight', RIGHT_ARROW);
+
+            expect(document.activeElement).toBe(getTimeInput(fixture));
+        });
+
         it('should leave the right arrow to the date input before its last part', async () => {
             const dateInput = getDateInput(fixture);
 
@@ -361,14 +392,18 @@ describe('KbqDatetime', () => {
             expect([dateInput.selectionStart, dateInput.selectionEnd]).toEqual([6, 10]);
         });
 
-        it('should move to the date on Backspace in an empty time', async () => {
+        it('should move to the date on Backspace in an empty time and place the caret at the start', async () => {
             control.reset();
             await settle(fixture);
 
             getTimeInput(fixture).focus();
             await press(fixture, 'Backspace', BACKSPACE);
 
-            expect(document.activeElement).toBe(getDateInput(fixture));
+            const dateInput = getDateInput(fixture);
+
+            expect(document.activeElement).toBe(dateInput);
+            expect(dateInput.value).toBe('дд.мм.гггг');
+            expect([dateInput.selectionStart, dateInput.selectionEnd]).toEqual([0, 0]);
         });
 
         it('should move to the hours once the last part of the date is typed', async () => {
@@ -396,7 +431,54 @@ describe('KbqDatetime', () => {
             dateInput.setSelectionRange(6, 10);
             await type(fixture, '2026');
 
-            expect(document.activeElement).toBe(getTimeInput(fixture));
+            const timeInput = getTimeInput(fixture);
+
+            expect(document.activeElement).toBe(timeInput);
+            // Existing time selects hours only so minutes are not wiped out on the next digit.
+            expect([timeInput.selectionStart, timeInput.selectionEnd]).toEqual([0, 2]);
+        });
+
+        it('should not jump focus to time on the first digit when overwriting the year in a filled date', async () => {
+            const dateInput = getDateInput(fixture);
+            const timeInput = getTimeInput(fixture);
+
+            dateInput.focus();
+            dateInput.setSelectionRange(6, 6);
+
+            await press(fixture, '2');
+            expect(document.activeElement).toBe(dateInput);
+
+            await press(fixture, '0');
+            expect(document.activeElement).toBe(dateInput);
+
+            await press(fixture, '2');
+            expect(document.activeElement).toBe(dateInput);
+
+            await press(fixture, '5');
+            expect(document.activeElement).toBe(timeInput);
+            expect(value()).toBe('2025-11-11T20:20:00.000');
+            expect([timeInput.selectionStart, timeInput.selectionEnd]).toEqual([0, 2]);
+
+            // Typing hours replaces only hours and keeps the existing minutes (:20).
+            await type(fixture, '14');
+            expect(value()).toBe('2025-11-11T14:20:00.000');
+        });
+
+        it('should update seconds when editing a filled HH:mm:ss value', async () => {
+            fixture.componentInstance.format.set(TimeFormats.HHmmss);
+            control.setValue(DateTime.fromISO('2026-11-11T20:20:35'));
+            await settle(fixture);
+
+            const timeInput = getTimeInput(fixture);
+
+            expect(timeInput.value).toBe('20:20:35');
+
+            timeInput.focus();
+            timeInput.setSelectionRange(6, 8);
+            await type(fixture, '45');
+
+            expect(timeInput.value).toBe('20:20:45');
+            expect(value()).toBe('2026-11-11T20:20:45.000');
         });
     });
 
@@ -408,6 +490,15 @@ describe('KbqDatetime', () => {
             expect(getDateInput(fixture).value).toBe('15.11.2026');
             expect(getTimeInput(fixture).value).toBe('14:45');
             expect(value()).toBe('2026-11-15T14:45:00.000');
+        });
+
+        it('should paste a combined date and time through both masks', async () => {
+            const event = await paste(fixture, getDateInput(fixture), '11.11.2026 20:35');
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(getDateInput(fixture).value).toBe('11.11.2026');
+            expect(getTimeInput(fixture).value).toBe('20:35');
+            expect(value()).toBe('2026-11-11T20:35:00.000');
         });
 
         it('should split a date and time pasted into the time part, seconds included', async () => {
@@ -468,6 +559,67 @@ describe('KbqDatetime', () => {
             expect(value()).toBe('2026-11-15T14:45:00.000');
             expect(fixture.nativeElement.ownerDocument.activeElement).toBe(getTimeInput(fixture));
             expect(control.touched).toBe(true);
+        });
+
+        it('should take a pasted time and select its hours when the separator is not a colon', async () => {
+            TestBed.resetTestingModule();
+
+            @Injectable()
+            class DotTimeLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH.mm', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                selector: 'test-dot-time',
+                imports: [
+                    ReactiveFormsModule,
+                    KbqFormFieldModule,
+                    KbqDatepickerModule,
+                    KbqDatetime,
+                    KbqLuxonDateModule
+                ],
+                template: `
+                    <kbq-form-field>
+                        <kbq-datetime [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: DotTimeLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class DotTimeDatetime {
+                readonly control = new FormControl<DateTime | null>(null);
+            }
+
+            const dotFixture = TestBed.configureTestingModule({ imports: [DotTimeDatetime] }).createComponent(
+                DotTimeDatetime
+            );
+
+            dotFixture.detectChanges();
+            await settle(dotFixture);
+
+            const event = await paste(dotFixture, getDateInput(dotFixture), '11.11.2026 20.35');
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(getDateInput(dotFixture).value).toBe('11.11.2026');
+            expect(getTimeInput(dotFixture).value).toBe('20.35');
+            expect(dotFixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('20:35');
+
+            const dateInput = getDateInput(dotFixture);
+
+            dateInput.focus();
+            dateInput.setSelectionRange(6, 10);
+            await press(dotFixture, 'ArrowRight', RIGHT_ARROW);
+
+            const timeInput = getTimeInput(dotFixture);
+
+            expect(document.activeElement).toBe(timeInput);
+            expect([timeInput.selectionStart, timeInput.selectionEnd]).toEqual([0, 2]);
         });
     });
 

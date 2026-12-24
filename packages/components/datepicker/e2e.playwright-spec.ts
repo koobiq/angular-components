@@ -117,12 +117,12 @@ test.describe('KbqDatepickerModule', () => {
             await input.click();
             await page.keyboard.press('Control+a');
             // Typing is what scrolls the field: the browser follows the caret to the end of the value. Each
-            // part goes in once the input has parsed the previous one and selected the next, since keys that
-            // outrun those timers are the unit specs' concern, not this test's.
+            // part goes in once the previous segment is filled and the caret has advanced past its separator,
+            // since keys that outrun those timers are the unit specs' concern, not this test's.
             await page.keyboard.type('24');
-            await expect.poll(readSelection).toBe('3,5');
+            await expect.poll(readSelection).toBe('2,2');
             await page.keyboard.type('01');
-            await expect.poll(readSelection).toBe('6,10');
+            await expect.poll(readSelection).toBe('5,5');
             await page.keyboard.type('2024');
 
             // Without an overflow, and without the field actually being scrolled away from the start,
@@ -147,6 +147,54 @@ test.describe('KbqDatepickerModule', () => {
                     return { selection, scrollLeft };
                 })
                 .toEqual({ selection: '0,2', scrollLeft: 0 });
+        });
+    });
+
+    test.describe('input mask visibility and caret guard', () => {
+        test('shows template only while focused, clamps clicks in the placeholder tail, and normalizes cut/paste', async ({
+            page
+        }) => {
+            await page.goto('/E2eDatepickerPositioning');
+
+            const input = page.locator('input.kbq-datepicker');
+
+            await input.click();
+            await page.keyboard.press('Control+a');
+            await page.keyboard.press('Backspace');
+
+            await expect(input).toHaveValue('дд.мм.гггг');
+
+            // Clicking past the placeholder tail clamps the caret back to 0.
+            const box = await input.boundingBox();
+
+            expect(box).not.toBeNull();
+            await page.mouse.click(box!.x + box!.width - 6, box!.y + box!.height / 2);
+
+            await expect
+                .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+                .toEqual([0, 0]);
+
+            // Typing partial date shows clean prefix + template tail; clicking into the tail clamps to cleanLength.
+            await page.keyboard.type('240', { delay: 30 });
+            await expect(input).toHaveValue('24.0м.гггг');
+
+            await page.mouse.click(box!.x + box!.width - 6, box!.y + box!.height / 2);
+            await expect
+                .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))
+                .toEqual([4, 4]);
+
+            // Blurring strips the placeholder tail; refocusing restores it.
+            await input.blur();
+            await expect(input).toHaveValue('24.0');
+
+            await input.focus();
+            await expect(input).toHaveValue('24.0м.гггг');
+
+            // Select all and clear to empty unfocused value.
+            await page.keyboard.press('Control+a');
+            await page.keyboard.press('Backspace');
+            await input.blur();
+            await expect(input).toHaveValue('');
         });
     });
 

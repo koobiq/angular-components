@@ -16,8 +16,17 @@ export const kbqRevealSelection = (element: HTMLInputElement): void => {
     const window = document.defaultView;
 
     // A field the user has left is the browser's to scroll: it resets the offset on blur, and a write
-    // landing after that would park the field mid-value until it is focused again.
-    if (!window || document.activeElement !== element) {
+    // landing after that would park the field mid-value until it is focused again. The server DOM has
+    // no window and no `getRootNode`, so scrolling is left to the browser.
+    if (!window) {
+        return;
+    }
+
+    // `ownerDocument.activeElement` is the shadow host when the field lives in a shadow root.
+    const root = typeof element.getRootNode === 'function' ? element.getRootNode() : document;
+    const active = root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
+
+    if (!window || active !== element) {
         return;
     }
 
