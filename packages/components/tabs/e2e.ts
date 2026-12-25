@@ -2,6 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, inject, Injector, 
 import { KbqIconModule } from '@koobiq/components/icon';
 import { kbqScrollbarOptionsProvider } from '@koobiq/components/scrollbar';
 import { KbqTabsModule } from '@koobiq/components/tabs';
+import { KbqTitleModule } from '@koobiq/components/title';
 
 /**
  * Applies visual-state classes to the tab labels of the group marked with `testid`.
@@ -495,57 +496,132 @@ export class E2eTabsVerticalScrollMask {
 }
 
 @Component({
-    selector: 'e2e-tabs-vertical-sizing',
-    imports: [KbqTabsModule],
+    selector: 'e2e-tabs-sizing',
+    imports: [KbqTabsModule, KbqIconModule, KbqTitleModule],
     template: `
-        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingShort">
-            <kbq-tab-group vertical class="e2e-tabs-vertical-sizing__stack">
-                <kbq-tab [tabId]="shortTab" [label]="shortTab">{{ shortTab }}</kbq-tab>
-            </kbq-tab-group>
-        </div>
+        <div class="e2e-tabs-sizing" data-testid="e2eScreenshotTarget">
+            <div class="e2e-tabs-sizing__vertical">
+                <div class="e2e-tabs-sizing__cap" data-testid="e2eTabsSizingVerticalShort">
+                    <kbq-tab-group vertical class="e2e-tabs-sizing__stack">
+                        <kbq-tab [tabId]="shortTab" [label]="shortTab">{{ shortTab }}</kbq-tab>
+                    </kbq-tab-group>
+                </div>
 
-        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingLong">
-            <kbq-tab-group vertical class="e2e-tabs-vertical-sizing__stack">
-                <kbq-tab [tabId]="longTab" [label]="longTab">{{ longTab }}</kbq-tab>
-            </kbq-tab-group>
-        </div>
+                <div class="e2e-tabs-sizing__cap" data-testid="e2eTabsSizingVerticalLong">
+                    <kbq-tab-group vertical class="e2e-tabs-sizing__stack">
+                        <kbq-tab [tabId]="longTab" [label]="longTab">{{ longTab }}</kbq-tab>
+                    </kbq-tab-group>
+                </div>
 
-        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingNavBarShort">
-            <nav kbqTabNavBar vertical class="e2e-tabs-vertical-sizing__stack">
-                <a kbqTabLink [active]="true">{{ shortTab }}</a>
-            </nav>
-        </div>
+                <div class="e2e-tabs-sizing__cap" data-testid="e2eTabsSizingVerticalNavBarShort">
+                    <nav kbqTabNavBar vertical class="e2e-tabs-sizing__stack">
+                        <a kbqTabLink [active]="true">{{ shortTab }}</a>
+                    </nav>
+                </div>
 
-        <div class="e2e-tabs-vertical-sizing__cap" data-testid="e2eTabsVerticalSizingNavBarLong">
-            <nav kbqTabNavBar vertical class="e2e-tabs-vertical-sizing__stack">
-                <a kbqTabLink [active]="true">{{ longTab }}</a>
-            </nav>
+                <div class="e2e-tabs-sizing__cap" data-testid="e2eTabsSizingVerticalNavBarLong">
+                    <nav kbqTabNavBar vertical class="e2e-tabs-sizing__stack">
+                        <a kbqTabLink [active]="true">{{ longTab }}</a>
+                    </nav>
+                </div>
+            </div>
+
+            <div class="e2e-tabs-sizing__horizontal">
+                <kbq-tab-group class="e2e-tabs-sizing__min" data-testid="e2eTabsSizingHorizontalMin">
+                    @for (tab of shortTabs; track tab) {
+                        <kbq-tab [label]="tab">{{ tab }}</kbq-tab>
+                    }
+                </kbq-tab-group>
+
+                <kbq-tab-group
+                    underlined
+                    class="e2e-tabs-sizing__min"
+                    data-testid="e2eTabsSizingHorizontalMinUnderlined"
+                >
+                    @for (tab of shortTabs; track tab) {
+                        <kbq-tab [label]="tab">{{ tab }}</kbq-tab>
+                    }
+                </kbq-tab-group>
+
+                <kbq-tab-group class="e2e-tabs-sizing__max" data-testid="e2eTabsSizingHorizontalMax">
+                    @for (tab of longTabs; track $index) {
+                        <kbq-tab [label]="tab">{{ tab }}</kbq-tab>
+                    }
+                </kbq-tab-group>
+
+                <kbq-tab-group underlined class="e2e-tabs-sizing__max" data-testid="e2eTabsSizingHorizontalMaxIcons">
+                    @for (tab of longTabs; track $index) {
+                        <kbq-tab>
+                            <ng-template kbqTabLabel>
+                                <i kbq-icon="kbq-bug_16"></i>
+                                <span class="e2e-tabs-sizing__label" kbq-title>{{ tab }}</span>
+                            </ng-template>
+                            {{ tab }}
+                        </kbq-tab>
+                    }
+                </kbq-tab-group>
+            </div>
         </div>
     `,
     styles: `
         :host {
+            display: block;
+        }
+
+        .e2e-tabs-sizing {
             display: flex;
+            flex-direction: column;
             gap: var(--kbq-size-l);
+            box-sizing: border-box;
+            width: 860px;
             padding: var(--kbq-size-m);
         }
 
-        .e2e-tabs-vertical-sizing__cap {
+        .e2e-tabs-sizing__vertical {
+            display: flex;
+            gap: var(--kbq-size-l);
+        }
+
+        .e2e-tabs-sizing__cap {
             width: 120px;
         }
 
-        .e2e-tabs-vertical-sizing__cap .e2e-tabs-vertical-sizing__stack {
+        .e2e-tabs-sizing__cap .e2e-tabs-sizing__stack {
             --kbq-tabs-size-tab-stack-vertical-max-width: max-content;
 
             width: 100%;
             height: 160px;
         }
+
+        .e2e-tabs-sizing__horizontal {
+            display: flex;
+            flex-direction: column;
+            gap: var(--kbq-size-l);
+        }
+
+        .e2e-tabs-sizing__min {
+            --kbq-tabs-size-tab-item-min-width: 96px;
+        }
+
+        .e2e-tabs-sizing__max {
+            --kbq-tabs-size-tab-item-max-width: 160px;
+        }
+
+        .e2e-tabs-sizing__label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        'data-testid': 'e2eTabsVerticalSizing'
+        'data-testid': 'e2eTabsSizing'
     }
 })
-export class E2eTabsVerticalSizing {
+export class E2eTabsSizing {
     protected readonly shortTab = 'Short';
     protected readonly longTab = 'A very very very very long label that overflows the capped column';
+    protected readonly shortTabs = ['One', 'Two', 'Three', 'Four'];
+    protected readonly longTabs = Array.from({ length: 8 }, (_, index) => `Long tab label ${index + 1} that overflows`);
 }

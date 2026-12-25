@@ -227,30 +227,102 @@ test.describe('KbqTabsModule', () => {
         });
     });
 
-    test.describe('E2eTabsVerticalSizing', () => {
+    test.describe('E2eTabsSizing', () => {
         const columnWidth = (page: Page, testId: string) =>
             page
                 .getByTestId(testId)
                 .locator('.kbq-tab-list__content > :first-child')
                 .evaluate((item) => item.getBoundingClientRect().width);
 
-        test('sizes a max-content column to its label and caps it at the container width', async ({ page }) => {
-            await page.goto('/E2eTabsVerticalSizing');
+        const labelWidth = (page: Page, testId: string) =>
+            page
+                .getByTestId(testId)
+                .locator('.kbq-tab-label')
+                .first()
+                .evaluate((label) => label.getBoundingClientRect().width);
+
+        test('sizes vertical and horizontal tabs by content within min and max bounds', async ({ page }) => {
+            await page.goto('/E2eTabsSizing');
             await e2eWaitForFonts(page);
 
-            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingShort')).toBeLessThan(120);
-            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingLong')).toBeLessThanOrEqual(120);
-            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingNavBarShort')).toBeLessThan(120);
-            await expect.poll(() => columnWidth(page, 'e2eTabsVerticalSizingNavBarLong')).toBeLessThanOrEqual(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsSizingVerticalShort')).toBeLessThan(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsSizingVerticalLong')).toBeLessThanOrEqual(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsSizingVerticalNavBarShort')).toBeLessThan(120);
+            await expect.poll(() => columnWidth(page, 'e2eTabsSizingVerticalNavBarLong')).toBeLessThanOrEqual(120);
 
-            const labelContent = page.getByTestId('e2eTabsVerticalSizingLong').locator('.kbq-tab-label__content');
+            const verticalLabelContent = page
+                .getByTestId('e2eTabsSizingVerticalLong')
+                .locator('.kbq-tab-label__content');
 
             await expect
-                .poll(() => labelContent.evaluate((content) => content.scrollWidth > content.clientWidth))
+                .poll(() => verticalLabelContent.evaluate((content) => content.scrollWidth > content.clientWidth))
                 .toBe(true);
 
-            await page.getByTestId('e2eTabsVerticalSizingLong').locator('.kbq-tab-label').hover();
+            await expect.poll(() => labelWidth(page, 'e2eTabsSizingHorizontalMin')).toBeGreaterThanOrEqual(96);
+            await expect
+                .poll(() => labelWidth(page, 'e2eTabsSizingHorizontalMinUnderlined'))
+                .toBeGreaterThanOrEqual(96);
+            await expect.poll(() => labelWidth(page, 'e2eTabsSizingHorizontalMax')).toBeLessThanOrEqual(160);
+            await expect.poll(() => labelWidth(page, 'e2eTabsSizingHorizontalMaxIcons')).toBeLessThanOrEqual(160);
+
+            const horizontalLabelContent = page
+                .getByTestId('e2eTabsSizingHorizontalMax')
+                .locator('.kbq-tab-label__content')
+                .first();
+
+            await expect
+                .poll(() => horizontalLabelContent.evaluate((content) => content.scrollWidth > content.clientWidth))
+                .toBe(true);
+
+            const iconLabel = page
+                .getByTestId('e2eTabsSizingHorizontalMaxIcons')
+                .locator('.e2e-tabs-sizing__label')
+                .first();
+
+            await expect.poll(() => iconLabel.evaluate((label) => label.scrollWidth > label.clientWidth)).toBe(true);
+
+            await expect(
+                page.getByTestId('e2eTabsSizingHorizontalMax').locator('.kbq-tab-header__pagination-controls_enabled')
+            ).toHaveCount(1);
+            await expect(
+                page
+                    .getByTestId('e2eTabsSizingHorizontalMaxIcons')
+                    .locator('.kbq-tab-header__pagination-controls_enabled')
+            ).toHaveCount(1);
+
+            const viewport = page.viewportSize()!;
+
+            await page.getByTestId('e2eTabsSizingVerticalLong').locator('.kbq-tab-label').hover();
             await expect(page.locator('.kbq-tooltip')).toContainText('A very very very very long label');
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+            await expect(page.locator('.kbq-tooltip')).toHaveCount(0);
+
+            await page.getByTestId('e2eTabsSizingHorizontalMax').locator('.kbq-tab-label').first().hover();
+            await expect(page.locator('.kbq-tooltip')).toContainText('Long tab label 1 that overflows');
+        });
+
+        test('sizing', async ({ page }) => {
+            await page.goto('/E2eTabsSizing');
+            await e2eWaitForFonts(page);
+
+            const component = page.getByTestId('e2eScreenshotTarget');
+            const viewport = page.viewportSize()!;
+
+            await expect(
+                page.getByTestId('e2eTabsSizingHorizontalMax').locator('.kbq-tab-header__pagination-controls_enabled')
+            ).toHaveCount(1);
+            await expect(
+                page
+                    .getByTestId('e2eTabsSizingHorizontalMaxIcons')
+                    .locator('.kbq-tab-header__pagination-controls_enabled')
+            ).toHaveCount(1);
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+
+            await expect(component).toHaveScreenshot('03-sizing-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(component).toHaveScreenshot('03-sizing-dark.png');
         });
     });
 
