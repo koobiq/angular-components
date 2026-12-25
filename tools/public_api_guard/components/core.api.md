@@ -642,6 +642,9 @@ export const enUSLocaleData: {
         loadingMore: string;
         unread: string;
     };
+    inlineEdit: {
+        empty: string;
+    };
 };
 
 // @public @deprecated (undocumented)
@@ -928,6 +931,9 @@ export const esLALocaleData: {
         repeat: string;
         loadingMore: string;
         unread: string;
+    };
+    inlineEdit: {
+        empty: string;
     };
 };
 
@@ -1466,6 +1472,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             loadingMore: string;
             unread: string;
         };
+        inlineEdit: {
+            empty: string;
+        };
     };
     'es-LA': {
         formatters: {
@@ -1728,6 +1737,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             loadingMore: string;
             unread: string;
         };
+        inlineEdit: {
+            empty: string;
+        };
     };
     'pt-BR': {
         formatters: {
@@ -1985,6 +1997,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             repeat: string;
             loadingMore: string;
             unread: string;
+        };
+        inlineEdit: {
+            empty: string;
         };
     };
     'ru-RU': {
@@ -2250,6 +2265,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             loadingMore: string;
             unread: string;
         };
+        inlineEdit: {
+            empty: string;
+        };
     };
     'tk-TM': {
         formatters: {
@@ -2509,6 +2527,9 @@ export function KBQ_DEFAULT_LOCALE_DATA_FACTORY(): {
             repeat: string;
             loadingMore: string;
             unread: string;
+        };
+        inlineEdit: {
+            empty: string;
         };
     };
 };
@@ -3530,6 +3551,11 @@ export const kbqInjectNativeElement: <T extends Element = HTMLElement>() => T;
 export function kbqInjectPopoverConfirmLocaleConfiguration(): Signal<KbqPopoverConfirmLocaleConfiguration>;
 
 // @public
+export type KbqInlineEditLocaleConfiguration = {
+    empty: string;
+};
+
+// @public
 export type KbqInputLocaleConfiguration = {
     number: KbqInputNumberLocaleConfiguration;
 };
@@ -3690,6 +3716,7 @@ export interface KbqLocaleStringsData {
     fileUpload: KbqFileUploadLocaleConfiguration;
     // (undocumented)
     filterBar: KbqFilterBarLocaleConfiguration;
+    inlineEdit: KbqInlineEditLocaleConfiguration;
     // (undocumented)
     navbar: KbqNavbarLocaleConfiguration;
     // (undocumented)
@@ -5744,6 +5771,9 @@ export const ptBRLocaleData: {
         loadingMore: string;
         unread: string;
     };
+    inlineEdit: {
+        empty: string;
+    };
 };
 
 // @public @deprecated (undocumented)
@@ -6218,6 +6248,9 @@ export const ruRULocaleData: {
         loadingMore: string;
         unread: string;
     };
+    inlineEdit: {
+        empty: string;
+    };
 };
 
 // @public @deprecated (undocumented)
@@ -6566,6 +6599,9 @@ export const tkTMLocaleData: {
         repeat: string;
         loadingMore: string;
         unread: string;
+    };
+    inlineEdit: {
+        empty: string;
     };
 };
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, type ElementRef, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type ElementRef, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { KbqInlineEditModule } from '@koobiq/components/inline-edit';
 import { KbqTextareaModule } from '@koobiq/components/textarea';
@@ -16,32 +16,30 @@ import { TRANSLATIONS } from './l10n';
         KbqTextareaModule
     ],
     template: `
-        <kbq-inline-edit #inlineEdit [canSaveOnEnter]="canSaveOnEnterFn" (saved)="onSave()">
-            <div kbqInlineEditViewMode>
-                @if (!displayValue()) {
+        <kbq-inline-edit [canSaveOnEnter]="canSaveOnEnterFn" (saved)="onSave()">
+            <ng-template let-value kbqInlineEditViewMode>
+                @if (!value) {
                     <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
                 } @else {
                     <h2 #displayValueElement class="kbq-headline example-inline-edit__display-value">
-                        {{ displayValue() }}
+                        {{ value }}
                     </h2>
                 }
-            </div>
-            <div class="example-textarea_editable-header" kbqInlineEditEditMode>
-                <!-- defer textarea render to calc inner styles correctly -->
-                @if (inlineEdit.mode() === 'edit') {
-                    <kbq-form-field>
-                        <textarea
-                            kbqTextarea
-                            [rows]="1"
-                            [freeRowsHeight]="0"
-                            [maxRows]="maxRows"
-                            [placeholder]="placeholder"
-                            [formControl]="control"
-                            [style.height.px]="displayValueElement()?.nativeElement?.clientHeight ?? null"
-                            (paste)="onPaste()"
-                        ></textarea>
-                    </kbq-form-field>
-                }
+            </ng-template>
+            <div class="example-textarea_editable-header">
+                <kbq-form-field>
+                    <textarea
+                        kbqTextarea
+                        kbqInlineEditTextarea
+                        [rows]="1"
+                        [freeRowsHeight]="0"
+                        [maxRows]="maxRows"
+                        [placeholder]="placeholder"
+                        [formControl]="control"
+                        [style.height.px]="displayValueElement()?.nativeElement?.clientHeight ?? null"
+                        (paste)="onPaste()"
+                    ></textarea>
+                </kbq-form-field>
             </div>
         </kbq-inline-edit>
         <div>{{ content }}</div>
@@ -82,7 +80,6 @@ export class InlineEditEditableHeaderExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
     protected readonly maxRows = 5;
     protected readonly control = new FormControl('Spain', { nonNullable: true });
-    protected readonly displayValue = signal(this.control.value);
     protected readonly content =
         "Spanish football is characterized by technical skill, tactical innovation, and fierce regional rivalries. La Liga, founded in 1929, features some of the world's best clubs. Spain's national team dominated world football from 2008-2012, winning two European Championships and a World Cup with their 'tiki-taka' style.";
 
@@ -94,8 +91,6 @@ export class InlineEditEditableHeaderExample {
         if (!this.control.value) {
             this.control.setValue(this.control.defaultValue);
         }
-
-        this.displayValue.set(this.control.value);
     }
 
     protected canSaveOnEnterFn = () => true;

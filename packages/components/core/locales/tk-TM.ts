@@ -282,5 +282,8 @@ export const tkTMLocaleData = {
         repeat: 'Gaýtalama',
         loadingMore: 'Duýduryşlar ýüklenýär',
         unread: 'Okalmadyk'
+    },
+    inlineEdit: {
+        empty: 'Doldurylmady'
     }
 } satisfies KbqLocaleStringsData;

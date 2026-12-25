@@ -124,3 +124,7 @@ it won't re-check itself when the result lands, whether the error ends up on the
 It needs a signal from the group's `statusChanges`.
 
 <Example id="validation-cross-field-async" />
+
+An async validator on the form control is copied into the editor and checked on close. The editor stays open while the control status is `PENDING`, and closes only after the check accepts the value.
+
+<Example id="inline-edit-save-progress" />

@@ -164,6 +164,12 @@ export type KbqUsernameLocaleConfiguration = {
     siteLabel: string;
 };
 
+/** Locale configuration for `KbqInlineEdit`. */
+export type KbqInlineEditLocaleConfiguration = {
+    /** Label rendered in view mode when the value is empty. */
+    empty: string;
+};
+
 /**
  * Locale configuration for `KbqDatepickerModule`.
  *
@@ -483,6 +489,8 @@ export interface KbqLocaleStringsData {
     popoverConfirm: KbqPopoverConfirmLocaleConfiguration;
     /** Strings of `kbq-username`, none of which it renders visibly. */
     username: KbqUsernameLocaleConfiguration;
+    /** Visible empty-state label of `KbqInlineEdit`. */
+    inlineEdit: KbqInlineEditLocaleConfiguration;
 }
 
 /** The number and size formatting rules of a locale — the shape of `ruRUFormattersData` and its siblings. */

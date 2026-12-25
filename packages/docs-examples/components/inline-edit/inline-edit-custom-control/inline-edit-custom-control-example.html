@@ -1,0 +1,16 @@
+<kbq-inline-edit>
+    <kbq-label>{{ t().label }}</kbq-label>
+
+    <div class="example-custom-control__view" kbqInlineEditViewMode>
+        @if (control.value) {
+            <span class="example-custom-control__prefix">#</span>
+            {{ control.value }}
+        } @else {
+            <span kbqInlineEditPlaceholder>{{ t().placeholder }}</span>
+        }
+    </div>
+
+    <kbq-form-field kbqInlineEditEditMode>
+        <input kbqInput [placeholder]="t().placeholder" [formControl]="control" />
+    </kbq-form-field>
+</kbq-inline-edit>

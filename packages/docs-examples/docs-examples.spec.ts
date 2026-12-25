@@ -213,7 +213,7 @@ describe('docs-examples', () => {
             const fixture = await mountExample('inline-edit-menu');
             const element = fixture.nativeElement as HTMLElement;
             const foundDateViews = () =>
-                [...element.querySelectorAll<HTMLElement>('.example-inline-text')].map((view) =>
+                [...element.querySelectorAll<HTMLElement>('.kbq-inline-edit-input__text')].map((view) =>
                     view.textContent?.trim()
                 );
 
