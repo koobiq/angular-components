@@ -1,9 +1,10 @@
 import { ContentObserver } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
+import type { ConnectionPositionPair } from '@angular/cdk/overlay';
 import { Platform } from '@angular/cdk/platform';
 import { type AfterViewInit, Directive, inject, input, type OnDestroy } from '@angular/core';
 import { debounceTime, Subscription, throttleTime } from 'rxjs';
-import { PopUpPlacements } from '@koobiq/components/core';
+import { KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS, PopUpPlacements } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTimezoneOption } from './timezone-option.component';
 
@@ -86,6 +87,20 @@ export class KbqTimezoneOptionTooltip extends KbqTooltipTrigger implements After
         this.focusMonitorSubscription.unsubscribe();
 
         super.ngOnDestroy();
+    }
+
+    /**
+     * Opens beside the option — right first, left as the only fallback — so the hint never covers the
+     * neighbouring options. Resolved per positioning, not materialized into `placementPriority`, so an
+     * explicit consumer `kbqPlacementPriority` or `kbqPlacement` wins at any point, including a binding that
+     * only later receives a value.
+     */
+    protected override getPrioritizedPositions(): ConnectionPositionPair[] {
+        if (!this.placementPriority && this.tooltipPlacementInput() === undefined) {
+            return this.getPriorityPlacementStrategy([...KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS]);
+        }
+
+        return super.getPrioritizedPositions();
     }
 
     handleElementEnter(): void {

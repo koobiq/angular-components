@@ -5,6 +5,7 @@
 ```ts
 
 import { AfterViewInit } from '@angular/core';
+import { ConnectionPositionPair } from '@angular/cdk/overlay';
 import { ElementRef } from '@angular/core';
 import * as i0 from '@angular/core';
 import * as i6 from '@koobiq/components/core';
@@ -96,6 +97,7 @@ export class KbqTimezoneOption extends KbqOption {
 export class KbqTimezoneOptionTooltip extends KbqTooltipTrigger implements AfterViewInit, OnDestroy {
     constructor();
     protected readonly derivedDisabledWins = true;
+    protected getPrioritizedPositions(): ConnectionPositionPair[];
     // (undocumented)
     handleElementEnter(): void;
     // (undocumented)

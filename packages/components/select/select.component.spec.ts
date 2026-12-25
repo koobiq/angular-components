@@ -1598,11 +1598,16 @@ class SelectWithFormFieldLabel {
         <kbq-form-field>
             <kbq-select>
                 <kbq-option value="value1">Not long text</kbq-option>
-                <kbq-option style="max-width: 200px;" value="value2" [kbqTooltipDisabled]="tooltipDisabled">
+                <kbq-option
+                    style="max-width: 200px;"
+                    value="value2"
+                    [kbqTooltipDisabled]="tooltipDisabled"
+                    [kbqPlacementPriority]="placementPriority"
+                >
                     Long long long long Long long long long Long long long long Long long long long Long long long long
                     Long long long long text
                 </kbq-option>
-                <kbq-option style="max-width: 200px;" value="value3">
+                <kbq-option style="max-width: 200px;" value="value3" kbqPlacement="top">
                     {{ changingLabel }}
                 </kbq-option>
                 <!-- Two-line option: each line clips itself, so the overflow never reaches the option text. -->
@@ -1631,6 +1636,7 @@ class SelectWithLongOptionText {
         'Changed Long long long long Long long long long Long long long long Long long long long Long long long long Long long long long text';
     counter: number = 0;
     tooltipDisabled: boolean | undefined;
+    placementPriority: string[] | undefined;
 
     changeLabel(): void {
         this.changingLabel = this.changingLabel.concat((this.counter++).toString());
@@ -7429,6 +7435,63 @@ describe('KbqSelect', () => {
             fixture.detectChanges();
 
             expect(directive.disabled).toBe(true);
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
+        it('should open beside the option: right first, left as the only fallback', async () => {
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
+            const directive = getDebugNode(options[1])!.injector.get(KbqOptionTooltip);
+
+            expect(directive['placementPriority']).toBeNull();
+            expect(directive['getPrioritizedPositions']()).toEqual([
+                { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center' },
+                { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center' }
+            ]);
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
+        it('should keep an explicit kbqPlacementPriority on the option', async () => {
+            fixture.componentInstance.placementPriority = ['bottom'];
+            fixture.detectChanges();
+
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
+            const directive = getDebugNode(options[1])!.injector.get(KbqOptionTooltip);
+
+            expect(directive['placementPriority']).toEqual(['bottom']);
+            expect(directive['getPrioritizedPositions']()).toEqual([
+                { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top' }
+            ]);
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
+        it('should keep an explicit kbqPlacement on the option', async () => {
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
+            const directive = getDebugNode(options[2])!.injector.get(KbqOptionTooltip);
+
+            // Even `top` — the value of an unset placement — is honoured when bound explicitly.
+            expect(directive['placementPriority']).toBeNull();
+            expect(directive.tooltipPlacement).toBe('top');
+            expect(directive['getPrioritizedPositions']()[0]).toEqual({
+                originX: 'center',
+                originY: 'top',
+                overlayX: 'center',
+                overlayY: 'bottom'
+            });
 
             await vi.runOnlyPendingTimersAsync();
         });

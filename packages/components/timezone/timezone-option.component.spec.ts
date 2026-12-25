@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { KBQ_TITLE_TEXT_REF } from '@koobiq/components/core';
@@ -10,10 +10,18 @@ import { KbqTimezoneOptionTooltip } from './timezone-option.directive';
 @Component({
     imports: [KbqTimezoneModule],
     template: `
-        <kbq-timezone-option [highlightText]="highlightText()" [timezone]="zone()" />
+        <kbq-timezone-option
+            [highlightText]="highlightText()"
+            [timezone]="zone()"
+            [kbqPlacement]="placement()"
+            [kbqPlacementPriority]="priority()"
+        />
     `
 })
 class TimezoneOptionHost {
+    readonly placement = input<string | undefined>(undefined);
+    readonly priority = input<string[] | undefined>(undefined);
+
     readonly zone = signal<KbqTimezoneZone>({
         id: 'Europe/city3',
         offset: '03:00:00',
@@ -117,6 +125,44 @@ describe('KbqTimezoneOption', () => {
             getTooltip().handleElementEnter();
 
             expect(getTooltip().content).toBe('UTC+03:00 city3, city2');
+        });
+
+        it('should open beside the option: right first, left as the only fallback', () => {
+            const tooltip = getTooltip();
+
+            expect(tooltip['placementPriority']).toBeNull();
+            expect(tooltip['getPrioritizedPositions']()).toEqual([
+                { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center' },
+                { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center' }
+            ]);
+        });
+
+        it('should keep an explicit kbqPlacementPriority on the option', () => {
+            fixture.componentRef.setInput('priority', ['bottom']);
+            fixture.detectChanges();
+
+            const tooltip = getTooltip();
+
+            expect(tooltip['placementPriority']).toEqual(['bottom']);
+            expect(tooltip['getPrioritizedPositions']()).toEqual([
+                { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top' }
+            ]);
+        });
+
+        it('should keep an explicit kbqPlacement on the option', () => {
+            fixture.componentRef.setInput('placement', 'top');
+            fixture.detectChanges();
+
+            const tooltip = getTooltip();
+
+            expect(tooltip['placementPriority']).toBeNull();
+            expect(tooltip.tooltipPlacement).toBe('top');
+            expect(tooltip['getPrioritizedPositions']()[0]).toEqual({
+                originX: 'center',
+                originY: 'top',
+                overlayX: 'center',
+                overlayY: 'bottom'
+            });
         });
 
         it('should not re-assign its state when the measured line count is unchanged', () => {

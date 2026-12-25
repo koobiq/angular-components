@@ -5,6 +5,7 @@
 ```ts
 
 import { AfterViewInit } from '@angular/core';
+import { ConnectionPositionPair } from '@angular/cdk/overlay';
 import * as i0 from '@angular/core';
 import * as i1 from '@koobiq/components/tooltip';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
@@ -14,6 +15,7 @@ import { TemplateRef } from '@angular/core';
 export class KbqTitleDirective extends KbqTooltipTrigger implements AfterViewInit {
     constructor();
     protected readonly derivedDisabledWins = true;
+    protected getPrioritizedPositions(): ConnectionPositionPair[];
     protected handleElementEnter(): void;
     protected hideTooltip(): void;
     readonly ignoreTooltipPointerEvents: i0.InputSignal<boolean>;

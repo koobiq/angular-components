@@ -1,5 +1,6 @@
 import { ContentObserver } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
+import type { ConnectionPositionPair } from '@angular/cdk/overlay';
 import {
     type AfterViewInit,
     contentChild,
@@ -14,6 +15,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounceTime, filter, skip, throttleTime } from 'rxjs';
 import {
+    KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS,
     KBQ_TITLE_TEXT_REF,
     KBQ_WINDOW,
     kbqInjectNativeElement,
@@ -34,8 +36,10 @@ import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
  * `#kbqTitleText` elements are supported and the tooltip is shown when any of them overflows the container
  * or is clipped by its siblings.
  *
- * Host components that provide `KBQ_TITLE_TEXT_REF` (e.g. `KbqOption`) supply the text and parent
- * elements automatically, so the directive works without explicit template references.
+ * Host components that provide `KBQ_TITLE_TEXT_REF` (e.g. `KbqOption`, `KbqListOption`, `KbqDropdownItem`,
+ * `KbqTreeOption`) supply the text and parent elements automatically, so the directive works without explicit
+ * template references. When such a host carries the directive, the tooltip opens beside the host — on the
+ * right, or on the left when nothing fits on the right — so it does not cover the neighbouring options.
  */
 @Directive({
     selector: '[kbq-title]',
@@ -223,18 +227,6 @@ export class KbqTitleDirective extends KbqTooltipTrigger implements AfterViewIni
     override ngAfterViewInit() {
         this.content = this.resolvedContent;
 
-        // Keep the title tooltip centered on the trigger: fall back only to center-aligned placements
-        // (top/bottom center horizontally; left/right center vertically), never to edge-anchored corner
-        // positions. Guarded so an explicit consumer `kbqPlacementPriority` or `kbqPlacement` is respected.
-        if (!this.placementPriority && this.placement === PopUpPlacements.Top) {
-            this.placementPriority = [
-                PopUpPlacements.Top,
-                PopUpPlacements.Bottom,
-                PopUpPlacements.Right,
-                PopUpPlacements.Left
-            ];
-        }
-
         // Measured only while the host is entered: nothing reads the verdict before `handleElementEnter` measures
         // afresh, and `hideTooltip` disables the tooltip on leave. The gate is re-checked when the timer fires, since
         // the pointer may have left in between and the verdict would otherwise re-enable a tooltip the leave had just
@@ -289,6 +281,36 @@ export class KbqTitleDirective extends KbqTooltipTrigger implements AfterViewIni
                 // Disabling hides an open tooltip on the way through `setDerivedDisabled`.
                 this.hideTooltip();
             });
+    }
+
+    /**
+     * A tooltip in a list of options (select, dropdown, tree) opens beside the host — on the right, or on
+     * the left when nothing fits on the right — so it never covers the neighbouring options. Hosts outside
+     * option lists keep the title tooltip centered on the trigger: only center-aligned fallbacks
+     * (top/bottom center horizontally; left/right center vertically), never edge-anchored corner positions.
+     * Resolved per positioning, not materialized into `placementPriority`, so an explicit consumer
+     * `kbqPlacement` or `kbqPlacementPriority` wins at any point, including a binding that only later
+     * receives a value.
+     */
+    protected override getPrioritizedPositions(): ConnectionPositionPair[] {
+        if (this.placementPriority || this.tooltipPlacementInput() !== undefined) {
+            return super.getPrioritizedPositions();
+        }
+
+        if (this.componentInstance) {
+            return this.getPriorityPlacementStrategy([...KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS]);
+        }
+
+        if (this.placement === PopUpPlacements.Top) {
+            return this.getPriorityPlacementStrategy([
+                PopUpPlacements.Top,
+                PopUpPlacements.Bottom,
+                PopUpPlacements.Right,
+                PopUpPlacements.Left
+            ]);
+        }
+
+        return super.getPrioritizedPositions();
     }
 
     /**

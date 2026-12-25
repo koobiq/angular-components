@@ -61,6 +61,11 @@ const getTitleDirective = (de: DebugElement): KbqTitleDirective =>
 const getTooltipElement = (): Element | null =>
     TestBed.inject(OverlayContainer).getContainerElement().querySelector('.kbq-tooltip');
 
+const TOP_PAIR = { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom' };
+const BOTTOM_PAIR = { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top' };
+const RIGHT_PAIR = { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center' };
+const LEFT_PAIR = { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center' };
+
 describe('KbqTitleDirective', () => {
     afterEach(() => vi.useRealTimers());
 
@@ -1244,7 +1249,35 @@ describe('KbqTitleDirective', () => {
             const directive = getTitleDirective(debugElement);
 
             // Only top/bottom (centered horizontally) and right/left (centered vertically) — no corner positions.
-            expect(directive['placementPriority']).toEqual(['top', 'bottom', 'right', 'left']);
+            expect(directive['placementPriority']).toBeNull();
+            expect(directive['getPrioritizedPositions']()).toEqual([TOP_PAIR, BOTTOM_PAIR, RIGHT_PAIR, LEFT_PAIR]);
+        });
+
+        it('should open beside an option host: right first, left as the only fallback', () => {
+            const { debugElement } = createComponent(OptionTitleComponent);
+            const directive = getTitleDirective(debugElement);
+
+            // Side placements only: a tooltip over the list would cover the neighbouring options.
+            expect(directive['placementPriority']).toBeNull();
+            expect(directive['getPrioritizedPositions']()).toEqual([RIGHT_PAIR, LEFT_PAIR]);
+        });
+
+        it('should keep an explicit kbqPlacementPriority on an option host', () => {
+            const { debugElement } = createComponent(OptionTitleExplicitPriorityComponent);
+            const directive = getTitleDirective(debugElement);
+
+            expect(directive['placementPriority']).toEqual(['bottom']);
+            expect(directive['getPrioritizedPositions']()).toEqual([BOTTOM_PAIR]);
+        });
+
+        it('should keep an explicit kbqPlacement on an option host', () => {
+            const { debugElement } = createComponent(OptionTitleExplicitPlacementComponent);
+            const directive = getTitleDirective(debugElement);
+
+            // Even `top` — the value of an unset placement — is honoured when bound explicitly.
+            expect(directive['placementPriority']).toBeNull();
+            expect(directive.tooltipPlacement).toBe('top');
+            expect(directive['getPrioritizedPositions']()[0]).toEqual(TOP_PAIR);
         });
 
         it('should respect an explicit kbqPlacementPriority', () => {
@@ -1517,6 +1550,30 @@ class ExplicitPriorityTitleComponent {}
     `
 })
 class ExplicitPlacementTitleComponent {}
+
+@Component({
+    imports: [KbqTitleDirective, TitleTextRefHostComponent],
+    template: `
+        <title-text-ref-host kbq-title />
+    `
+})
+class OptionTitleComponent {}
+
+@Component({
+    imports: [KbqTitleDirective, TitleTextRefHostComponent],
+    template: `
+        <title-text-ref-host kbq-title [kbqPlacementPriority]="['bottom']" />
+    `
+})
+class OptionTitleExplicitPriorityComponent {}
+
+@Component({
+    imports: [KbqTitleDirective, TitleTextRefHostComponent],
+    template: `
+        <title-text-ref-host kbq-title kbqPlacement="top" />
+    `
+})
+class OptionTitleExplicitPlacementComponent {}
 
 /**
  * Stand-in for a popover or dropdown sharing the host element with the title tooltip. Closing and detaching

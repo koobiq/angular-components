@@ -2567,6 +2567,9 @@ export const KBQ_OPTION_ACTION_PARENT: InjectionToken<KbqOptionActionParent>;
 export const KBQ_OPTION_PARENT_COMPONENT: InjectionToken<KbqOptionParentComponent>;
 
 // @public
+export const KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS: readonly ['right', 'left'];
+
+// @public
 export const KBQ_OVERFLOW_SHADOW_SOURCE: InjectionToken<KbqOverflowShadowSource>;
 
 // @public

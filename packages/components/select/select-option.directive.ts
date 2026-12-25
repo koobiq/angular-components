@@ -1,11 +1,22 @@
 import { ContentObserver } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
+import type { ConnectionPositionPair } from '@angular/cdk/overlay';
 import { Platform } from '@angular/cdk/platform';
 import { type AfterViewInit, Directive, inject, input, type OnDestroy } from '@angular/core';
 import { debounceTime, Subscription, throttleTime } from 'rxjs';
-import { KBQ_WINDOW, KbqOption } from '@koobiq/components/core';
+import {
+    KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS,
+    KBQ_WINDOW,
+    KbqOption,
+    PopUpPlacements
+} from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 
+/**
+ * Built-in overflow tooltip of a `kbq-option`: shows the full option text when the option clips it.
+ * Opens beside the option — on the right, or on the left when nothing fits on the right — so it never
+ * covers the neighbouring options; an explicit `kbqPlacement`/`kbqPlacementPriority` on the option wins.
+ */
 @Directive({
     selector: 'kbq-option',
     host: {
@@ -82,6 +93,24 @@ export class KbqOptionTooltip extends KbqTooltipTrigger implements AfterViewInit
         this.focusMonitorSubscription.unsubscribe();
 
         super.ngOnDestroy();
+    }
+
+    /**
+     * Opens beside the option — right first, left as the only fallback — so the hint never covers the
+     * neighbouring options. Resolved per positioning, not materialized into `placementPriority`, so an
+     * explicit consumer `kbqPlacementPriority` or `kbqPlacement` (even `top`, the unset default) wins at
+     * any point, including a binding that only later receives a value.
+     */
+    protected override getPrioritizedPositions(): ConnectionPositionPair[] {
+        if (
+            !this.placementPriority &&
+            this.tooltipPlacementInput() === undefined &&
+            this.placement === PopUpPlacements.Top
+        ) {
+            return this.getPriorityPlacementStrategy([...KBQ_OPTION_TOOLTIP_FALLBACK_PLACEMENTS]);
+        }
+
+        return super.getPrioritizedPositions();
     }
 
     /**
