@@ -42,6 +42,7 @@ export class E2eMarkdownStates {}
             <kbq-markdown [markdownText]="ordered" />
             <kbq-markdown [markdownText]="unordered" />
         </div>
+        <kbq-markdown data-testid="task-list" [markdownText]="taskList" />
     `,
     styles: `
         .e2e-list-content {
@@ -88,6 +89,11 @@ export class E2eMarkdownListContent {
 
     // Keep continuation lines aligned when replacing each top-level number with a bullet.
     protected readonly unordered = this.ordered.replace(/^\d+\./gm, (marker) => '-'.padEnd(marker.length));
+    protected readonly taskList = `- [x] Parent task
+  - [ ] Nested unchecked task
+  - [x] Nested checked task
+- [ ] Multiline
+  task item`;
 }
 
 @Component({

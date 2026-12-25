@@ -439,6 +439,32 @@ describe(KbqMarkdown.name, () => {
             expect(output.querySelector('p')?.textContent).toBe('Injected');
         });
     });
+
+    it('gives task list checkboxes accessible names for nested and multiline items', async () => {
+        const fixture = createComponent(KbqMarkdown);
+
+        fixture.componentRef.setInput(
+            'markdownText',
+            '- [x] Dependencies installed\n  - [ ] Nested step\n- [ ] Multiline\n  description'
+        );
+        await fixture.whenStable();
+
+        const host: HTMLElement = fixture.nativeElement;
+        const checkboxes = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+
+        expect(checkboxes).toHaveLength(3);
+        expect(checkboxes.map((el) => el.getAttribute('aria-label'))).toEqual([
+            'Dependencies installed',
+            'Nested step',
+            'Multiline description'
+        ]);
+        expect(checkboxes.map((el) => [el.checked, el.disabled])).toEqual([
+            [true, true],
+            [false, true],
+            [false, true]
+        ]);
+        await expect(host).toHaveNoViolations();
+    });
 });
 
 @Component({

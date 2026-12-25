@@ -378,6 +378,7 @@ const reconstructTaskListCheckbox = (
     let isCheckbox = false;
     let isDisabled = false;
     let isChecked = false;
+    let ariaLabel: string | null = null;
     let dirty = false;
 
     for (const attr of attributes) {
@@ -410,6 +411,18 @@ const reconstructTaskListCheckbox = (
             if (attr.value !== '' || attr.name !== 'checked') {
                 dirty = true;
             }
+        } else if (name === 'aria-label') {
+            const normalized = attr.value.replace(/\s+/g, ' ').trim();
+
+            if (normalized) {
+                ariaLabel = normalized;
+
+                if (attr.name !== 'aria-label' || attr.value !== normalized) {
+                    dirty = true;
+                }
+            } else {
+                dirty = true;
+            }
         } else {
             dirty = true;
         }
@@ -427,6 +440,10 @@ const reconstructTaskListCheckbox = (
 
     checkbox.setAttribute('disabled', '');
     checkbox.setAttribute('type', 'checkbox');
+
+    if (ariaLabel) {
+        checkbox.setAttribute('aria-label', ariaLabel);
+    }
 
     return { node: checkbox, dirty, failed: false };
 };

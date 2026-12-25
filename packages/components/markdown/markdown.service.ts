@@ -3,6 +3,43 @@ import { marked, type MarkedOptions } from 'marked';
 import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS } from './markdown.values';
 import { recordSanitizedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
+const TASK_LIST_BLOCK_TAGS: ReadonlySet<string> = new Set([
+    'address',
+    'article',
+    'aside',
+    'blockquote',
+    'dd',
+    'details',
+    'div',
+    'dl',
+    'dt',
+    'figcaption',
+    'figure',
+    'footer',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'header',
+    'hr',
+    'main',
+    'nav',
+    'ol',
+    'p',
+    'pre',
+    'section',
+    'table',
+    'td',
+    'th',
+    'tr',
+    'ul'
+]);
+
 /**
  * Service for converting Markdown into HTML.
  *
@@ -58,6 +95,18 @@ export class KbqMarkdownService {
                 element.setAttribute('tabindex', '0');
             }
 
+            if (
+                name === 'input' &&
+                element.getAttribute('type') === 'checkbox' &&
+                !element.getAttribute('aria-label')?.trim()
+            ) {
+                const label = this.getTaskListItemLabel(element);
+
+                if (label) {
+                    element.setAttribute('aria-label', label);
+                }
+            }
+
             if (name === 'table' && !element.parentElement?.classList.contains('kbq-markdown__table-scroll')) {
                 const wrapper = element.ownerDocument.createElement('div');
 
@@ -65,6 +114,54 @@ export class KbqMarkdownService {
                 wrapper.tabIndex = 0;
                 element.replaceWith(wrapper);
                 wrapper.appendChild(element);
+            }
+        }
+    }
+
+    private getTaskListItemLabel(checkbox: Element): string {
+        const listItem = checkbox.closest('li');
+
+        if (!listItem) {
+            return '';
+        }
+
+        const container = checkbox.parentElement?.localName === 'p' ? checkbox.parentElement : listItem;
+        const parts: string[] = [];
+
+        this.collectTaskListItemText(container, parts);
+
+        return parts.join('').replace(/\s+/g, ' ').trim();
+    }
+
+    private collectTaskListItemText(node: Node, parts: string[]): void {
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+            if (child.nodeType === TEXT_NODE) {
+                if (child.nodeValue) {
+                    parts.push(child.nodeValue);
+                }
+            } else if (child.nodeType === ELEMENT_NODE) {
+                const element = child as Element;
+
+                if (TASK_LIST_BLOCK_TAGS.has(element.localName)) {
+                    break;
+                }
+
+                if (element.localName === 'br') {
+                    parts.push(' ');
+                    continue;
+                }
+
+                if (element.localName === 'img') {
+                    const alt = element.getAttribute('alt')?.trim();
+
+                    if (alt) {
+                        parts.push(' ', alt, ' ');
+                    }
+
+                    continue;
+                }
+
+                this.collectTaskListItemText(element, parts);
             }
         }
     }
