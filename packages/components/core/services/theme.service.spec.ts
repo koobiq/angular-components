@@ -507,6 +507,78 @@ describe('KbqThemeService', () => {
         expect(document.body.classList.contains('kbq-sunrise')).toBe(true);
     });
 
+    it('sets color-scheme on the body from colorScheme, regardless of the theme class name', () => {
+        const media = fakeMediaQueryList(true);
+
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: KBQ_WINDOW, useValue: fakeWindow({ matchMedia: () => media.mql }) },
+                kbqThemeProvider({
+                    themes: [
+                        { name: 'sunrise', className: 'kbq-sunrise', colorScheme: 'light' },
+                        { name: 'midnight', className: 'kbq-midnight', colorScheme: 'dark' }
+                    ]
+                }),
+                {
+                    provide: KBQ_THEME_STORE,
+                    useValue: {
+                        getMode: () => null,
+                        setMode: () => {},
+                        getStaticTheme: () => null,
+                        setStaticTheme: () => {}
+                    }
+                }
+            ]
+        });
+
+        const service = TestBed.inject(KbqThemeService);
+
+        TestBed.tick();
+
+        // `kbq-core-theme()` scopes `color-scheme` to the `.kbq-light`/`.kbq-dark` classes only, so a custom
+        // class alone leaves the browser's own surfaces on the light palette — the service must set it.
+        expect(service.currentTheme()?.name).toBe('midnight');
+        expect(document.body.style.colorScheme).toBe('dark');
+
+        service.toggle();
+        TestBed.tick();
+
+        expect(service.currentTheme()?.name).toBe('sunrise');
+        expect(document.body.style.colorScheme).toBe('light');
+    });
+
+    it('keeps color-scheme in sync while following the OS preference in auto mode', () => {
+        const { media } = setup(true);
+
+        expect(document.body.style.colorScheme).toBe('dark');
+
+        media.emit(false);
+        TestBed.tick();
+
+        expect(document.body.style.colorScheme).toBe('light');
+    });
+
+    it('follows resolvedMode for color-scheme when no theme matches, instead of leaving a stale one', () => {
+        const { service, media } = setup(true);
+
+        expect(document.body.style.colorScheme).toBe('dark');
+
+        // Unknown static themes resolve to no theme at all — `colorScheme()` then falls back to the
+        // resolved mode, and the body must follow it, not keep the last theme's value.
+        service.selectTheme('unknown');
+        TestBed.tick();
+
+        expect(service.currentTheme()).toBeNull();
+        expect(document.body.style.colorScheme).toBe('dark');
+        expect(document.body.classList.contains('kbq-light')).toBe(false);
+        expect(document.body.classList.contains('kbq-dark')).toBe(false);
+
+        media.emit(false);
+        TestBed.tick();
+
+        expect(document.body.style.colorScheme).toBe('light');
+    });
+
     it('persists the selected mode via KBQ_THEME_STORE', () => {
         const { service } = setup(false);
 

@@ -17,7 +17,10 @@
     // Both declarations at the same specificity on purpose. `color-scheme` inherits, so the nearest
     // ancestor carrying either class decides, and a light subtree inside a dark application gets the
     // light palette. Weighting one over the other — or scoping this to a component — inverts exactly
-    // that case.
+    // that case. `KbqThemeService` additionally sets `color-scheme` inline on `body` from the active
+    // theme's `colorScheme`, covering themes whose `className` is neither of these two — the inline
+    // value loses to a class on any descendant element, so nested `.kbq-light`/`.kbq-dark` subtrees
+    // keep working.
     .kbq-light {
         color-scheme: light;
     }

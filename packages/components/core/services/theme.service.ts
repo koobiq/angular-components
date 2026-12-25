@@ -33,7 +33,12 @@ export type KbqThemeMode = 'auto' | KbqThemeColorScheme;
 /** A theme registered with `KbqThemeService`, resolved by `mode()` via its required `colorScheme`. */
 export interface KbqThemeConfig {
     name: string;
-    /** CSS class applied to the document body when this theme is active. */
+
+    /**
+     * CSS class applied to the document body when this theme is active. `colorScheme`, not this class,
+     * selects the browser's own surfaces (scrollbars, native controls, autofill) — the service sets
+     * `color-scheme` on the body from `colorScheme` when the theme applies, so the class may be arbitrary.
+     */
     className: string;
     colorScheme: KbqThemeColorScheme;
 }
@@ -511,5 +516,7 @@ export class KbqThemeService<T extends KbqThemeConfig = KbqThemeConfig> {
                 this.renderer.removeClass(this.document.body, className);
             }
         }
+
+        this.renderer.setStyle(this.document.body, 'color-scheme', this.colorScheme());
     }
 }
