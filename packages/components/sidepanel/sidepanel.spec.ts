@@ -22,7 +22,8 @@ import {
     KBQ_STATE_STORE,
     type KbqCanClose,
     KbqStateSavingService,
-    type KbqStateStore
+    type KbqStateStore,
+    kbqTestIdPrefixProvider
 } from '@koobiq/components/core';
 import { KbqDropdownItem, KbqDropdownModule, type KbqDropdownTrigger } from '@koobiq/components/dropdown';
 import { KbqToolTipModule, KbqTooltipTrigger } from '@koobiq/components/tooltip';
@@ -410,6 +411,21 @@ describe('KbqSidepanelService', () => {
         const sidepanelRef = sidepanelService.open(SidepanelWithCustomToken, { injector: customInjector });
 
         expect(sidepanelRef.instance!.tokenValue).toBe('custom-value');
+    });
+
+    it('should apply the test id prefix from a custom injector to the container and its content', async () => {
+        const customInjector = Injector.create({
+            parent: TestBed.inject(Injector),
+            providers: [kbqTestIdPrefixProvider('orders')]
+        });
+
+        sidepanelService.open(ComponentForSidepanel, { injector: customInjector, resizable: true });
+
+        await rootComponentFixture.whenStable();
+
+        expect(overlayContainerElement.querySelector('[data-testid="orders-sidepanel-content"]')).not.toBeNull();
+        expect(overlayContainerElement.querySelector('[data-testid="orders-sidepanel-resizer"]')).not.toBeNull();
+        expect(overlayContainerElement.querySelector('[data-testid="orders-sidepanel-header-close"]')).not.toBeNull();
     });
 
     it('should fall back to the root injector when no custom injector is provided', () => {

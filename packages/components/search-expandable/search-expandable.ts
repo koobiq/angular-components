@@ -43,6 +43,7 @@ import {
     KbqLocaleOverridesDirective,
     kbqOptionalNumberAttribute,
     type KbqSearchExpandableLocaleConfiguration,
+    KbqTestId,
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -99,7 +100,8 @@ class BoundControlErrorStateMatcher implements ErrorStateMatcher {
         KbqInputModule,
         FormsModule,
         KbqToolTipModule,
-        ReactiveFormsModule
+        ReactiveFormsModule,
+        KbqTestId
     ],
     templateUrl: './search-expandable.html',
     styleUrls: ['./search-expandable.scss', './search-expandable-tokens.scss'],

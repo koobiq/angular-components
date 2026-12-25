@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     inject,
     input,
     type OnChanges,
@@ -12,7 +13,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { DateAdapter, KbqReadStateDirective } from '@koobiq/components/core';
+import {
+    DateAdapter,
+    KBQ_TEST_ID_PREFIX,
+    KbqReadStateDirective,
+    kbqResolveTestId,
+    KbqTestId
+} from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqTitleModule } from '@koobiq/components/title';
 import { KbqToastStyle } from '@koobiq/components/toast';
@@ -26,7 +33,8 @@ import { KBQ_NOTIFICATION_CENTER_PANEL } from './notification-center.tokens';
         NgTemplateOutlet,
         KbqIconModule,
         KbqTitleModule,
-        KbqButtonModule
+        KbqButtonModule,
+        KbqTestId
     ],
     templateUrl: './notification-item.html',
     styleUrl: './notification-item.scss',
@@ -35,7 +43,7 @@ import { KBQ_NOTIFICATION_CENTER_PANEL } from './notification-center.tokens';
     host: {
         class: 'kbq-notification-item',
         '[class]': 'styleClass',
-        'data-testid': 'kbq-notification-item'
+        '[attr.data-testid]': 'testId()'
     },
     hostDirectives: [KbqReadStateDirective]
 })
@@ -44,11 +52,14 @@ export class KbqNotificationItemComponent implements OnChanges {
     protected readonly service = inject(KbqNotificationCenterService);
     protected readonly readStateDirective = inject<KbqReadStateDirective>(KbqReadStateDirective, { host: true });
     protected readonly panel = inject(KBQ_NOTIFICATION_CENTER_PANEL);
+    private readonly testIdPrefix = inject(KBQ_TEST_ID_PREFIX);
 
     /** @docs-private */
     readonly dataInput = input<KbqNotificationItem | undefined>(undefined, { alias: 'data' });
 
     private _data?: KbqNotificationItem;
+
+    protected readonly testId = computed(() => kbqResolveTestId(this.testIdPrefix(), 'notification-item'));
 
     /** Time of day the notification happened; empty when its `date` could not be parsed. */
     protected time: string = '';

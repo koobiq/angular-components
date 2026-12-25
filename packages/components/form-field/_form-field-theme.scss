@@ -1,6 +1,10 @@
 @use '../core/styles/common/tokens';
 
 @mixin -kbq-form-field-state($state-name) {
+    // On the field, not only the input: the mask filler is a sibling and has to follow the same state.
+    --kbq-form-field-resolved-placeholder: var(--kbq-form-field-#{$state-name}-placeholder);
+    --kbq-form-field-resolved-text: var(--kbq-form-field-#{$state-name}-text);
+
     .kbq-form-field__container {
         background-color: var(--kbq-form-field-#{$state-name}-background);
         border-color: var(--kbq-form-field-#{$state-name}-border-color);
@@ -20,7 +24,11 @@
         // specificity of (0,7,0), which no consumer could override without `!important`.
         --kbq-form-field-resolved-text: var(--kbq-form-field-#{$state-name}-text);
 
-        color: var(--kbq-form-field-resolved-text);
+        // The mask hides the input ink by setting `--kbq-mask-ink`. Reading it here, in the same
+        // declaration as the state color, is what lets that one rule win in every state: a later
+        // `color` at lower specificity would lose, and a `-webkit-text-fill-color` inside this mixin
+        // would be emitted once per state.
+        color: var(--kbq-mask-ink, var(--kbq-form-field-resolved-text));
 
         &::placeholder {
             color: var(--kbq-form-field-#{$state-name}-placeholder);

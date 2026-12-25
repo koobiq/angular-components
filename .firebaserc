@@ -11,6 +11,9 @@
         "next": [
           "koobiq-next"
         ],
+        "v21": [
+          "koobiq-v21"
+        ],
         "v20": [
           "koobiq-v20"
         ],

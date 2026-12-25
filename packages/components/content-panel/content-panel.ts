@@ -31,7 +31,8 @@ import {
     KbqComponentColors,
     KbqLocaleOverridesDirective,
     KbqOverflowShadowContainer,
-    KbqStateSaving
+    KbqStateSaving,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqResizable, KbqResizer, type KbqResizerSizeChangeEvent } from '@koobiq/components/resizer';
@@ -74,7 +75,7 @@ export class KbqContentPanelHeaderActions {}
 
 @Component({
     selector: 'kbq-content-panel-header',
-    imports: [KbqButtonModule, KbqIconModule, KbqToolTipModule],
+    imports: [KbqButtonModule, KbqIconModule, KbqToolTipModule, KbqTestId],
     template: `
         <div class="kbq-content-panel-header__wrapper">
             <ng-content select="[kbqContentPanelHeaderTitle]" />
@@ -83,6 +84,7 @@ export class KbqContentPanelHeaderActions {}
                 @if (!contentPanelContainer.disableClose()) {
                     <button
                         class="kbq-content-panel-header__close-button"
+                        kbqTestId="content-panel-header-close"
                         kbq-button
                         type="button"
                         [attr.aria-label]="a11yLocaleConfiguration().close"
@@ -138,10 +140,10 @@ export class KbqContentPanelHeader {
 
 @Component({
     selector: 'kbq-content-panel-body',
-    imports: [KbqScrollbar, KbqOverflowShadowContainer],
+    imports: [KbqScrollbar, KbqOverflowShadowContainer, KbqTestId],
     template: `
         <kbq-scrollbar #overflowContainer="kbqOverflowShadowContainer" kbqOverflowShadowContainer>
-            <div class="kbq-content-panel-body__content">
+            <div class="kbq-content-panel-body__content" kbqTestId="content-panel-body-content">
                 <ng-content />
             </div>
         </kbq-scrollbar>
@@ -249,7 +251,7 @@ export type KbqContentPanelBeforeClose = () => boolean | Promise<boolean> | Obse
 
 @Component({
     selector: 'kbq-content-panel-container',
-    imports: [KbqResizable, KbqResizer, KbqScrollbar],
+    imports: [KbqResizable, KbqResizer, KbqScrollbar, KbqTestId],
     template: `
         <kbq-scrollbar
             class="kbq-content-panel-container__scrollbar"
@@ -266,6 +268,7 @@ export type KbqContentPanelBeforeClose = () => boolean | Promise<boolean> | Obse
                 animate.enter="kbq-content-panel-container__panel_enter"
                 animate.leave="kbq-content-panel-container__panel_leave"
                 class="kbq-content-panel-container__panel"
+                kbqTestId="content-panel-panel"
                 kbqResizable
                 [class.kbq-animations-disabled]="animationsDisabled"
                 [style.min-width.px]="minWidth()"
@@ -275,6 +278,7 @@ export type KbqContentPanelBeforeClose = () => boolean | Promise<boolean> | Obse
                 @if (!disableResizer()) {
                     <div
                         class="kbq-content-panel-container__panel-resizer"
+                        kbqTestId="content-panel-resizer"
                         [kbqResizer]="[-1, 0]"
                         (sizeChange)="handleResizerSizeChange($event)"
                         (dblclick)="handleResizerDBLClick($event)"

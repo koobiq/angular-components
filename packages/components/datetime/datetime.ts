@@ -44,14 +44,25 @@ import {
     KbqErrorStateTracker,
     KbqFieldSizingContent,
     kbqInjectA11yLocaleConfiguration,
-    kbqSetSelectionRange
+    kbqIsDateTimeMaskDigitKey,
+    kbqResolveTimeFormat,
+    kbqSetSelectionRange,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqDatepicker, KbqDatepickerInput } from '@koobiq/components/datepicker';
 import { KBQ_FORM_FIELD, KbqFormFieldControl } from '@koobiq/components/form-field';
 import { DEFAULT_TIME_FORMAT, KbqTimepicker, TimeFormats } from '@koobiq/components/timepicker';
 
+/** The element focused in `node`'s own document or shadow root, not the shadow host. */
+function activeElementOf(node: Node): Element | null {
+    // Prerender's DOM has no `getRootNode`. Nothing is focused there, so the document fallback is enough.
+    const root = typeof node.getRootNode === 'function' ? node.getRootNode() : node.ownerDocument;
+
+    return root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
+}
+
 /** A date, a separator of date and time, and a time: `11.11.2026 20:20`, `2026-11-11T20:20:00`. */
-const DATETIME_TEXT_REGEXP = /^(\d+\D\d+\D\d+)(?:\s*,\s*|\s+|T)(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Key of the error `KbqDatetime` reports for a text that is not a date and time, or for a single part filled in. */
 export const KBQ_DATETIME_PARSE_ERROR = 'kbqDatetimeParse';
@@ -76,10 +87,18 @@ const parentFormField = () => inject(KBQ_FORM_FIELD, { optional: true, skipSelf:
  */
 @Component({
     selector: 'kbq-datetime',
-    imports: [ReactiveFormsModule, KbqDatepicker, KbqDatepickerInput, KbqTimepicker, KbqFieldSizingContent],
+    imports: [
+        ReactiveFormsModule,
+        KbqDatepicker,
+        KbqDatepickerInput,
+        KbqTimepicker,
+        KbqFieldSizingContent,
+        KbqTestId
+    ],
     template: `
         <input
             class="kbq-datetime__date"
+            kbqTestId="datetime-date-input"
             kbqFieldSizingContent
             [id]="id() + '-date'"
             [kbqDatepicker]="calendar"
@@ -93,6 +112,7 @@ const parentFormField = () => inject(KBQ_FORM_FIELD, { optional: true, skipSelf:
         <input
             #timeElement
             class="kbq-datetime__time"
+            kbqTestId="datetime-time-input"
             kbqTimepicker
             [id]="id() + '-time'"
             [formControl]="timeControl"
@@ -223,6 +243,9 @@ export class KbqDatetime<D>
 
     private readonly valueState = signal<D | null>(null);
 
+    /** Last complete value, kept after an intermediate null so hidden seconds survive the next combine. */
+    private editBase: D | null = null;
+
     /** @docs-private */
     protected readonly hasSeconds = computed(() => this.format() === TimeFormats.HHmmss);
 
@@ -340,11 +363,12 @@ export class KbqDatetime<D>
     /** Focuses the first part left empty, the date part when there is none. */
     focus(options?: FocusOptions): void {
         const dateInput = this.dateInput();
+        const timeInput = this.timeInput();
         const timeElement = this.timeElement()?.nativeElement;
 
-        if (!dateInput || !timeElement) return;
+        if (!dateInput || !timeInput || !timeElement) return;
 
-        const target = !dateInput.empty() && !timeElement.value ? timeElement : dateInput.elementRef.nativeElement;
+        const target = !dateInput.empty() && timeInput.empty() ? timeElement : dateInput.elementRef.nativeElement;
 
         target.focus(options);
     }
@@ -374,6 +398,7 @@ export class KbqDatetime<D>
             const newValue = this.validOrNull(value);
 
             this.valueState.set(newValue);
+            this.editBase = newValue;
             this.writeParts(newValue, true);
         });
     }
@@ -467,6 +492,10 @@ export class KbqDatetime<D>
         this.focusedState.set(false);
         this.onTouched();
 
+        if (!this.valueState()) {
+            this.editBase = null;
+        }
+
         // The part that was left has reported its text by now: its `blur` comes before this `focusout`.
         this.revalidateOnParseErrorChange();
     }
@@ -504,6 +533,11 @@ export class KbqDatetime<D>
 
         if (!this.sameDateTime(value, this.valueState())) {
             this.valueState.set(value);
+
+            if (value) {
+                this.editBase = value;
+            }
+
             this.onChange(value);
         }
 
@@ -515,15 +549,34 @@ export class KbqDatetime<D>
      * it is the one being typed in.
      */
     private writeParts(value: D | null, force: boolean = false): void {
-        if (force || !this.sameDateTime(this.dateControl.value, value)) {
-            this.dateControl.setValue(value, { emitEvent: false });
-        }
-
-        if (force || !this.sameDateTime(this.timeControl.value, value)) {
-            this.timeControl.setValue(value, { emitEvent: false });
-        }
-
+        this.writePart(this.dateControl, value, this.dateInput()?.elementRef.nativeElement, force);
+        this.writePart(this.timeControl, value, this.timeElement()?.nativeElement, force);
         this.lastDate = this.lastTime = value;
+    }
+
+    /**
+     * Writes the full instant. A child whose visible fields already match still has to take it, or a later
+     * time-zone change converts the two parts from different moments. The focused child's selection is put back.
+     */
+    private writePart(
+        control: FormControl<D | null>,
+        value: D | null,
+        element: HTMLInputElement | undefined,
+        force: boolean
+    ): void {
+        if (!force && this.sameDateTime(control.value, value)) {
+            return;
+        }
+
+        const active = !!element && activeElementOf(element) === element;
+        const start = element?.selectionStart ?? 0;
+        const end = element?.selectionEnd ?? 0;
+
+        control.setValue(value, { emitEvent: false });
+
+        if (element && active) {
+            kbqSetSelectionRange(element, start, end);
+        }
     }
 
     /**
@@ -533,7 +586,7 @@ export class KbqDatetime<D>
      * milliseconds are kept only from a value that was already there.
      */
     private combine(date: D, time: D | null): D {
-        const current = this.valueState();
+        const current = this.valueState() ?? this.editBase;
 
         return this.adapter.createDateTime(
             this.adapter.getYear(date),
@@ -541,7 +594,11 @@ export class KbqDatetime<D>
             this.adapter.getDate(date),
             time ? this.adapter.getHours(time) : 0,
             time ? this.adapter.getMinutes(time) : 0,
-            time ? this.adapter.getSeconds(time) : 0,
+            time && this.hasSeconds()
+                ? this.adapter.getSeconds(time)
+                : time && current
+                  ? this.adapter.getSeconds(current)
+                  : 0,
             current ? this.adapter.getMilliseconds(current) : 0
         );
     }
@@ -553,11 +610,24 @@ export class KbqDatetime<D>
 
         if (!dateInput || !timeInput || this.focusedState()) return null;
 
-        // From the elements: the `empty` signals of the parts follow a text erased by the browser a render later.
-        const halfFilled = !dateInput.viewValue !== !timeInput.viewValue;
-        const unparsed = this.dateControl.hasError(DATE_PARSE_ERROR) || this.timeControl.hasError(TIME_PARSE_ERROR);
+        const dateError = this.dateControl.getError(DATE_PARSE_ERROR);
+        const timeError = this.timeControl.getError(TIME_PARSE_ERROR);
+        const dateFilled = this.isPartFilled(dateInput.viewValue) || !!dateError;
+        const timeFilled = this.isPartFilled(timeInput.viewValue) || !!timeError;
+        const halfFilled = dateFilled !== timeFilled;
+        const unparsed = !!dateError || !!timeError;
 
-        return halfFilled || unparsed ? `${dateInput.viewValue} ${timeInput.viewValue}`.trim() : null;
+        if (!halfFilled && !unparsed) return null;
+
+        const dateText = dateError?.text ?? (this.isPartFilled(dateInput.viewValue) ? dateInput.viewValue : '');
+        const timeText = timeError?.text ?? (this.isPartFilled(timeInput.viewValue) ? timeInput.viewValue : '');
+
+        return `${dateText} ${timeText}`.trim();
+    }
+
+    /** Whether a part shows real digits, as opposed to an empty string or a mask template. */
+    private isPartFilled(viewValue: string): boolean {
+        return /\d/.test(viewValue);
     }
 
     private revalidateOnParseErrorChange(): void {
@@ -565,28 +635,40 @@ export class KbqDatetime<D>
     }
 
     private onKeydown(event: KeyboardEvent): void {
-        const dateElement = this.dateInput()?.elementRef.nativeElement;
+        const dateInput = this.dateInput();
+        const timeInput = this.timeInput();
+        const dateElement = dateInput?.elementRef.nativeElement;
         const timeElement = this.timeElement()?.nativeElement;
+        const dateFormat = dateInput?.dateInputFormat ?? '';
 
         if (!dateElement || !timeElement || hasModifierKey(event)) return;
 
         const { keyCode, target } = event;
 
-        if (target === dateElement) {
-            if (keyCode === RIGHT_ARROW && dateElement.selectionEnd === dateElement.value.length) {
+        if (target === dateElement && dateInput) {
+            if (keyCode === RIGHT_ARROW && (dateInput.empty() || this.isCaretAtCleanEnd(dateElement))) {
                 this.moveFocus(event, timeElement);
                 this.selectHours(timeElement);
-            } else if (/^\d$/.test(event.key)) {
+            } else if (kbqIsDateTimeMaskDigitKey(event.key)) {
                 this.advanceToTimeOnceDateIsTyped(dateElement, timeElement);
             }
-        } else if (target === timeElement) {
+        } else if (target === timeElement && timeInput && dateInput) {
             const leavesTime =
                 (keyCode === LEFT_ARROW && timeElement.selectionStart === 0) ||
-                (keyCode === BACKSPACE && !timeElement.value);
+                (keyCode === BACKSPACE && timeInput.empty());
 
             if (leavesTime) {
                 this.moveFocus(event, dateElement);
-                kbqSetSelectionRange(dateElement, this.lastPartStart(dateElement.value), dateElement.value.length);
+
+                if (dateInput.empty()) {
+                    kbqSetSelectionRange(dateElement, 0, 0);
+                } else if (this.isDateInputComplete()) {
+                    kbqSetSelectionRange(
+                        dateElement,
+                        this.lastPartStart(dateElement.value, dateFormat),
+                        dateElement.value.length
+                    );
+                }
             }
         }
     }
@@ -605,21 +687,44 @@ export class KbqDatetime<D>
      * timers from here run after both: each is queued behind the one the date input has set by then.
      */
     private advanceToTimeOnceDateIsTyped(dateElement: HTMLInputElement, timeElement: HTMLInputElement): void {
-        const { value, selectionStart } = dateElement;
-        const length = this.dateInput()!.dateInputFormat.length;
-        const typesLastPart = value.length < length && (selectionStart ?? 0) >= this.lastPartStart(value);
+        const format = this.dateInput()!.dateInputFormat;
+        const wasComplete = this.isDateInputComplete();
+        const selectionStart = dateElement.selectionStart ?? 0;
+        const selectionEnd = dateElement.selectionEnd ?? 0;
+        const typesLastPart =
+            this.effectiveCaret(dateElement, selectionStart) >= this.lastPartStart(dateElement.value, format);
 
-        // Two separators before the caret: the first digits of an empty field are its first part, not its last.
-        if (!typesLastPart || value.replace(/\d/g, '').length < 2) return;
+        if (!typesLastPart) return;
 
+        // When the date is already complete, advance only when the final digit of the last part is entered,
+        // not on the first digit of overwriting the year.
+        const finishesLastDigit =
+            !wasComplete || (selectionStart === selectionEnd && selectionStart === dateElement.value.length - 1);
+
+        if (!finishesLastDigit) return;
+
+        const timeWasEmpty = this.timeInput()?.empty() ?? true;
         const afterDateInput = (work: () => void) => setTimeout(() => setTimeout(() => setTimeout(work)));
 
         afterDateInput(() => {
-            if (dateElement.value.length !== length || this.document.activeElement !== dateElement) return;
+            if (activeElementOf(dateElement) !== dateElement) return;
+            if (!this.isDateInputComplete()) return;
 
             this.focusMonitor.focusVia(timeElement, this.modalityDetector.mostRecentModality ?? 'program');
-            this.selectHours(timeElement);
+
+            if (timeWasEmpty) {
+                timeElement.select();
+            } else {
+                this.selectHours(timeElement);
+            }
         });
+    }
+
+    /** Whether the date part has a complete, parseable value rather than a mask template. */
+    private isDateInputComplete(): boolean {
+        const dateInput = this.dateInput();
+
+        return !!dateInput && !dateInput.empty() && !/\p{L}/u.test(dateInput.viewValue);
     }
 
     private onPaste(event: ClipboardEvent): void {
@@ -641,7 +746,7 @@ export class KbqDatetime<D>
      */
     private takeDateTimeText(event: Event, text: string | undefined): boolean {
         const dateInput = this.dateInput();
-        const match = text?.trim().match(DATETIME_TEXT_REGEXP);
+        const match = text?.trim().match(this.dateTimeTextPattern());
 
         if (!dateInput || !match || this.disabled()) return false;
 
@@ -676,14 +781,60 @@ export class KbqDatetime<D>
     }
 
     private selectHours(timeElement: HTMLInputElement): void {
-        const end = timeElement.value.indexOf(':');
+        if (this.timeInput()?.empty()) {
+            kbqSetSelectionRange(timeElement, 0, 0);
+
+            return;
+        }
+
+        const end = timeElement.value.indexOf(this.timeSeparator());
 
         if (end > 0) kbqSetSelectionRange(timeElement, 0, end);
     }
 
+    /** Whether the caret or selection reaches the end of the entered digits, template tail excluded. */
+    private isCaretAtCleanEnd(element: HTMLInputElement): boolean {
+        const lastDigit = element.value.search(/\d(?!.*\d)/);
+
+        return (element.selectionEnd ?? 0) >= (lastDigit === -1 ? 0 : lastDigit + 1);
+    }
+
+    /** Separator the time part renders, taken from the same format the time input derives. */
+    private timeSeparator(): string {
+        const format = kbqResolveTimeFormat(this.adapter.config.variables, this.hasSeconds());
+        const match = format.match(/[Hh]+(?<separator>[^HhMmSs]+)/);
+
+        return match?.groups?.['separator'] ?? ':';
+    }
+
+    /** A date, a date/time separator, and a time whose separator matches the time part. */
+    private dateTimeTextPattern(): RegExp {
+        const separator = escapeRegExp(this.timeSeparator());
+        const timeSeparator = separator === ':' ? ':' : `${separator}|:`;
+
+        return new RegExp(
+            `^(\\d+\\D\\d+\\D\\d+)(?:\\s*,\\s*|\\s+|T)(\\d{1,2})(?:${timeSeparator})(\\d{2})(?:(?:${timeSeparator})(\\d{2}))?$`
+        );
+    }
+
     /** Index the last part of a rendered date starts at: the year of `11.11.2026`, the day of `2026-11-11`. */
-    private lastPartStart(text: string): number {
-        return text.search(/\d*$/);
+    private lastPartStart(text: string, format: string): number {
+        const separator = format.match(/[^a-zA-Z]/)?.[0] ?? '';
+        const lastSeparator = separator ? text.lastIndexOf(separator) : -1;
+
+        return lastSeparator >= 0 ? lastSeparator + 1 : 0;
+    }
+
+    /** Caret after the separators a mask skips, so a digit typed on the separator still completes the last part. */
+    private effectiveCaret(element: HTMLInputElement, caret: number): number {
+        const separator = (this.dateInput()?.dateInputFormat ?? '').match(/[^a-zA-Z]/)?.[0];
+        let position = caret;
+
+        while (separator && element.value[position] === separator) {
+            position++;
+        }
+
+        return position;
     }
 
     private sameDateTime(first: D | null, second: D | null): boolean {

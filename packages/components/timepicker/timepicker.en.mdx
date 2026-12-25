@@ -16,6 +16,10 @@ The input mask comes in two variations, with different time formats:
 
 <Example id="timepicker-variations" />
 
+#### Input mask
+
+While focused, the displayed masks `HH:mm` and `HH:mm:ss` are taken from the `TIME` and `SECONDS` formats of the active date adapter. The segment letters are taken from the `placeholder` when it matches the format (repeated letters per segment without spaces), or from the locale default when `placeholder` is free text or does not match. Separators are inserted automatically, characters that do not fit the mask are rejected, and pasted values are formatted against the adapter.
+
 ### Read-only
 
 In `readonly` mode, the value of the field cannot be changed, but the text can be selected and copied to the clipboard, and the field receives focus. Typing, pasting and clearing change nothing, and the cleaner is switched off.
@@ -28,7 +32,7 @@ Time can be entered in two ways: using number keys and using arrow keys on the k
 
 When entering values, depending on where the focus is (hours, minutes, or seconds), the field validates acceptable values at that position: hours 0–23, minutes and seconds 0–59.
 
-After entering two digits (hours or minutes), a colon is inserted, and the cursor jumps to the next part of the mask (to minutes or seconds). After entering two digits for seconds, the cursor does not change position, and no colon is inserted.
+After entering two digits (hours or minutes), the separator from the mask is already in place and the next typed digit lands in the next part of the mask (minutes or seconds). After entering two digits for seconds, the cursor stays at the end of the mask.
 
 #### Input using arrows
 
@@ -55,11 +59,11 @@ In most cases, the field is empty, showing only the input mask. In other cases, 
 
 ##### Entering symbols and digits
 
-If after entering two digits (in hours or minutes) any character other than digits and letters is entered, the field ignores this input.
+If after entering two digits (in hours or minutes) a character other than digits or the mask separator is entered, the field rejects this input.
 
-If after entering one digit (in hours or minutes) any character other than digits and letters is entered, the field treats this character as a separator and converts it to a colon, and a zero is inserted before the entered digit.
+If after entering one digit (in hours or minutes) the mask separator (`:`) or `Space` is pressed, a leading zero is inserted before the entered digit and input continues in the next part of the mask.
 
-If you enter values greater than 23 for hours and greater than 59 for minutes and seconds, they are converted to 23 for hours and 59 for minutes and seconds.
+If the first digit of a segment exceeds the allowed tens range (for example, `9` in hours or minutes), it is automatically zero-padded (`09`). A second digit that would exceed 23 for hours or 59 for minutes and seconds is rejected.
 
 <Example id="timepicker-overview" />
 

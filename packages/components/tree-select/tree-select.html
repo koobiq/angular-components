@@ -2,6 +2,7 @@
     #fallbackOverlayOrigin="cdkOverlayOrigin"
     #trigger
     cdkOverlayOrigin
+    kbqTestId="tree-select-trigger"
     class="kbq-select__trigger"
     [class.kbq-select__trigger_empty]="empty()"
     [class.kbq-select__trigger_multiline]="multiline()"
@@ -45,6 +46,7 @@
                                                 <button
                                                     type="button"
                                                     kbqTagRemove
+                                                    kbqTestId="tree-select-tag-remove"
                                                     [tabIndex]="0"
                                                     [aria-label]="removeItemAriaLabel(option)"
                                                     (click)="onRemoveSelectedOption(option, $event)"
@@ -113,6 +115,7 @@
     <div
         #panel
         cdkMonitorSubtreeFocus
+        kbqTestId="tree-select-panel"
         [attr.id]="panelId"
         [class]="panelClasses()"
         [style.--kbq-select-panel-size-max-height]="panelMaxHeightToken()"
@@ -126,7 +129,13 @@
             </div>
         }
 
-        <div #optionsContainer kbqScrollbarViewport class="kbq-tree-select__content" [kbqScrollbarMode]="scrollbarMode">
+        <div
+            #optionsContainer
+            kbqScrollbarViewport
+            kbqTestId="tree-select-options"
+            class="kbq-tree-select__content"
+            [kbqScrollbarMode]="scrollbarMode"
+        >
             @if (isEmptySearchResult) {
                 <ng-content select="[kbq-select-search-empty-result]" />
             }

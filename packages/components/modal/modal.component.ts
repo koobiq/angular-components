@@ -51,7 +51,8 @@ import {
     KbqOverflowShadowBottom,
     KbqOverflowShadowContainer,
     type KbqOverflowShadowState,
-    KbqOverflowShadowTop
+    KbqOverflowShadowTop,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
@@ -110,7 +111,8 @@ let uniqueIdCounter = 0;
         KbqOverflowShadowContainer,
         KbqOverflowShadowTop,
         KbqOverflowShadowBottom,
-        KbqTitleModule
+        KbqTitleModule,
+        KbqTestId
     ],
     templateUrl: './modal.component.html',
     styleUrls: ['./modal.scss', './modal-tokens.scss'],

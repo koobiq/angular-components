@@ -12,6 +12,7 @@ import {
     untracked,
     viewChild
 } from '@angular/core';
+import { KbqTestId } from '@koobiq/components/core';
 
 /**
  * File upload context.
@@ -44,12 +45,14 @@ export class KbqFileUploadContext {
  */
 @Component({
     selector: '[kbqFileLoader]',
+    imports: [KbqTestId],
     template: `
         <ng-content />
         <input
             #input
             tabindex="0"
             type="file"
+            kbqTestId="file-upload-input"
             class="cdk-visually-hidden"
             [attr.aria-describedby]="describedBy()"
             [attr.aria-labelledby]="labelledBy()"

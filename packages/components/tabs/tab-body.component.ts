@@ -26,7 +26,7 @@ import {
 } from '@angular/core';
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { startWith, Subscription } from 'rxjs';
-import { kbqAnimationsDisabled, kbqAnimationsSettled } from '@koobiq/components/core';
+import { kbqAnimationsDisabled, kbqAnimationsSettled, KbqTestId } from '@koobiq/components/core';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 
 /**
@@ -48,7 +48,7 @@ export type KbqTabBodyPositionState = 'left' | 'center' | 'right' | 'left-origin
  */
 @Component({
     selector: 'kbq-tab-body',
-    imports: [KbqScrollbarViewport, forwardRef(() => KbqTabBodyPortal)],
+    imports: [KbqScrollbarViewport, KbqTestId, forwardRef(() => KbqTabBodyPortal)],
     templateUrl: './tab-body.html',
     styleUrl: './tab-body.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

@@ -22,7 +22,8 @@ import {
     kbqAfterAnimations,
     kbqAnimationsDisabled,
     kbqInjectA11yLocaleConfiguration,
-    KbqReadStateDirective
+    KbqReadStateDirective,
+    KbqTestId
 } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqTitleModule } from '@koobiq/components/title';
@@ -55,7 +56,8 @@ const assertiveStyles: string[] = [KbqToastStyle.Warning, KbqToastStyle.Error];
         NgTemplateOutlet,
         KbqIconModule,
         KbqTitleModule,
-        KbqToastCloseButton
+        KbqToastCloseButton,
+        KbqTestId
     ],
     templateUrl: './toast.component.html',
     styleUrls: ['./toast.component.scss', './toast-tokens.scss'],

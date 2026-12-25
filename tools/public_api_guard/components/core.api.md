@@ -2645,6 +2645,9 @@ export const KBQ_STATE_SAVING_TTL: InjectionToken<number>;
 export const KBQ_STATE_STORE: InjectionToken<KbqStateStore>;
 
 // @public
+export const KBQ_TEST_ID_PREFIX: InjectionToken<Signal<string>>;
+
+// @public
 export const KBQ_THEME_CONFIG: InjectionToken<KbqThemeSettings<KbqThemeConfig>>;
 
 // @public
@@ -3027,6 +3030,9 @@ export interface KbqConnectedOverlayOriginProvider {
 export const kbqCreateCaretOrigin: (measure: () => KbqCaretRect) => Readonly<KbqCaretRect>;
 
 // @public
+export function kbqCreateDateTimeMask(format: string, mode: KbqDateTimeMaskMode, placeholder?: string, fallbackPlaceholder?: string): KbqDateTimeMask;
+
+// @public
 export const kbqCreateTextMirror: (field: HTMLInputElement | HTMLTextAreaElement, className: string) => KbqTextMirror;
 
 // @public (undocumented)
@@ -3046,6 +3052,102 @@ export type KbqDatepickerLocaleConfiguration = {
     placeholder: string;
     dateInput?: string;
 };
+
+// @public
+export interface KbqDateTimeMask {
+    applyPlaceholder(value: string): string;
+    deleteBackward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    deleteForward(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    readonly digitCapacity: number;
+    getCleanLength(value: string): number;
+    getCleanValue(digits: string): string;
+    getDigits(value: string): string;
+    getNextSegment(segment: KbqDateTimeMaskSegment): KbqDateTimeMaskSegment | undefined;
+    getSegmentAt(position: number): KbqDateTimeMaskSegment | undefined;
+    insertDigit(value: string, selection: readonly [number, number], digit: string): KbqDateTimeMaskEditResult;
+    insertSeparator(value: string, selection: readonly [number, number]): KbqDateTimeMaskEditResult;
+    isComplete(value: string): boolean;
+    isMaskedValue(value: string): boolean;
+    normalizeInput(value: string, selection: readonly [number, number], focused: boolean): KbqDateTimeMaskEditResult;
+    removePlaceholder(value: string): string;
+    readonly segments: readonly KbqDateTimeMaskSegment[];
+    readonly template: string;
+}
+
+// @public
+export class KbqDateTimeMaskController {
+    constructor(mask: KbqDateTimeMask, options: KbqDateTimeMaskControllerOptions);
+    applyOnFocus(): void;
+    attach(): () => void;
+    // (undocumented)
+    handleBackspace(): void;
+    // (undocumented)
+    handleDelete(): void;
+    // (undocumented)
+    handleNativeInput(event: Event): void;
+    // (undocumented)
+    handleSeparator(): void;
+    // (undocumented)
+    insertDigit(digit: string): void;
+    isSeparatorKey(key: string, separator: string): boolean;
+    // (undocumented)
+    mask: KbqDateTimeMask;
+    resetHistory(): void;
+    stripPlaceholder(): void;
+    syncFiller(): void;
+}
+
+// @public
+export interface KbqDateTimeMaskControllerOptions {
+    // (undocumented)
+    readonly defer: (work: () => void) => void;
+    // (undocumented)
+    readonly element: HTMLInputElement;
+    // (undocumented)
+    readonly isDisabled: () => boolean;
+    // (undocumented)
+    readonly isFocused: () => boolean;
+    // (undocumented)
+    readonly isReadOnly: () => boolean;
+    // (undocumented)
+    readonly ngZone: NgZone;
+    // (undocumented)
+    readonly onIncorrectInput: () => void;
+    // (undocumented)
+    readonly onInput: () => void;
+    // (undocumented)
+    readonly renderer: Renderer2;
+    // (undocumented)
+    readonly restoreReadOnly: () => void;
+    // (undocumented)
+    readonly runDeferred: () => void;
+    // (undocumented)
+    readonly setSelection: (start: number, end: number) => void;
+    // (undocumented)
+    readonly setViewValue: (value: string) => void;
+}
+
+// @public
+export interface KbqDateTimeMaskEditResult {
+    readonly cleanValue: string;
+    readonly rejected: boolean;
+    readonly selection: readonly [number, number];
+    readonly value: string;
+}
+
+// @public
+export type KbqDateTimeMaskMode = 'date' | 'time';
+
+// @public
+export interface KbqDateTimeMaskSegment {
+    readonly end: number;
+    readonly kind: KbqDateTimeMaskSegmentKind;
+    readonly placeholder: string;
+    readonly start: number;
+}
+
+// @public
+export type KbqDateTimeMaskSegmentKind = 'day' | 'month' | 'year' | 'hours' | 'minutes' | 'seconds';
 
 // @public
 export const kbqDateTimezoneProvider: (timezone: KbqTimezoneLike) => Provider[];
@@ -3438,6 +3540,9 @@ export type KbqInputNumberLocaleConfiguration = {
     fractionSeparator: string;
     startFormattingFrom?: number;
 } & KbqNumberFormatOptions;
+
+// @public
+export function kbqIsDateTimeMaskDigitKey(key: string): boolean;
 
 // @public
 export const kbqIsElementOrigin: (origin: KbqOverlayOrigin) => boolean;
@@ -4476,6 +4581,14 @@ export function kbqResolvePanelMaxHeightToken(panelMaxHeight: KbqPanelMaxHeight 
 export function kbqResolvePanelWidth(panelWidth: KbqPanelWidth | undefined, panelMinWidth: KbqPanelMinWidth | undefined, triggerWidth: number): KbqResolvedPanelWidth;
 
 // @public
+export const kbqResolveTestId: (prefix: string, suffix: string) => string;
+
+// @public
+export function kbqResolveTimeFormat(variables: {
+    [name: string]: string;
+} | undefined, withSeconds: boolean): string;
+
+// @public
 export const kbqResolveTimezoneOffset: (timezone: KbqTimezoneLike, timestamp: number) => number | null;
 
 // @public
@@ -4832,6 +4945,30 @@ export class KbqTableNumberPipe implements KbqNumericPipe, PipeTransform {
     // (undocumented)
     static ɵprov: i0.ɵɵInjectableDeclaration<KbqTableNumberPipe>;
 }
+
+// @public
+export class KbqTestId {
+    readonly kbqTestId: i0.InputSignal<string>;
+    // (undocumented)
+    readonly testId: Signal<string>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTestId, "[kbqTestId]", never, { "kbqTestId": { "alias": "kbqTestId"; "required": true; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTestId, never>;
+}
+
+// @public
+export class KbqTestIdPrefix {
+    readonly kbqTestIdPrefix: i0.InputSignal<string>;
+    readonly prefix: Signal<string>;
+    // (undocumented)
+    static ɵdir: i0.ɵɵDirectiveDeclaration<KbqTestIdPrefix, "[kbqTestIdPrefix]", never, { "kbqTestIdPrefix": { "alias": "kbqTestIdPrefix"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqTestIdPrefix, never>;
+}
+
+// @public
+export const kbqTestIdPrefixProvider: (prefix: string) => Provider;
 
 // @public
 export type KbqTextAnchor = HTMLInputElement | HTMLTextAreaElement | HTMLElement;

@@ -31,6 +31,7 @@ import {
     KbqDataSizePipe,
     type KbqFileUploadLocaleConfiguration,
     KbqLocaleOverridesDirective,
+    KbqTestId,
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqEllipsisCenterDirective } from '@koobiq/components/ellipsis-center';
@@ -67,7 +68,8 @@ export const KBQ_SINGLE_FILE_UPLOAD_DEFAULT_CONFIGURATION: KbqFileUploadLocaleCo
         KbqProgressSpinner,
         KbqEllipsisCenterDirective,
         KbqDataSizePipe,
-        KbqFileUploadCaption
+        KbqFileUploadCaption,
+        KbqTestId
     ],
     templateUrl: './single-file-upload.component.html',
     styleUrls: ['./file-upload.scss', './file-upload-tokens.scss', './single-file-upload.component.scss'],

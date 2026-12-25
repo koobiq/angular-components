@@ -43,6 +43,7 @@ import {
     KbqOptionActionComponent,
     KbqPseudoCheckbox,
     type KbqPseudoCheckboxState,
+    KbqTestId,
     type KbqTitleTextRef
 } from '@koobiq/components/core';
 import { KbqDropdownTrigger } from '@koobiq/components/dropdown';
@@ -115,7 +116,8 @@ const samePredicates = (a: TreeOptionPredicates, b: TreeOptionPredicates): boole
     selector: 'kbq-tree-option',
     imports: [
         KbqPseudoCheckbox,
-        KbqActionContainer
+        KbqActionContainer,
+        KbqTestId
     ],
     templateUrl: './tree-option.html',
     styleUrls: ['./tree-option.scss', './tree-tokens.scss'],

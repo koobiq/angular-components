@@ -19,7 +19,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { filter } from 'rxjs';
 import { type KbqButton, KbqButtonModule } from '@koobiq/components/button';
-import { KbqFormsModule, PopUpPlacements, PopUpSizes } from '@koobiq/components/core';
+import { KbqFormsModule, KbqTestId, PopUpPlacements, PopUpSizes } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
 import { KbqDropdownModule, KbqDropdownTrigger } from '@koobiq/components/dropdown';
 import { KbqIcon } from '@koobiq/components/icon';
@@ -54,7 +54,8 @@ import { KbqFilterSavePopover } from './filter-save-popover';
         KbqPopoverModule,
         FormsModule,
         KbqFormsModule,
-        KbqFilterSavePopover
+        KbqFilterSavePopover,
+        KbqTestId
     ],
     templateUrl: './filters.html',
     styleUrl: './filters.scss',

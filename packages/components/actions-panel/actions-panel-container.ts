@@ -3,6 +3,7 @@ import { CdkPortalOutlet } from '@angular/cdk/portal';
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     inject,
     InjectionToken,
     Injector,
@@ -15,12 +16,15 @@ import {
 import { Subject } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
+    KBQ_TEST_ID_PREFIX,
     type KbqActionsPanelLocaleConfiguration,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
     type KbqDeepPartial,
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
+    kbqResolveTestId,
+    KbqTestId,
     ruRULocaleData
 } from '@koobiq/components/core';
 import { KbqDividerModule } from '@koobiq/components/divider';
@@ -56,7 +60,8 @@ export const kbqActionsPanelLocaleConfigurationProvider = (
         KbqDividerModule,
         KbqButtonModule,
         KbqIconModule,
-        KbqToolTipModule
+        KbqToolTipModule,
+        KbqTestId
     ],
     template: `
         <div class="kbq-actions-panel-container__content">
@@ -67,6 +72,7 @@ export const kbqActionsPanelLocaleConfigurationProvider = (
             <button
                 type="button"
                 class="kbq-actions-panel-container__close-button"
+                kbqTestId="actions-panel-close-button"
                 color="contrast"
                 kbq-button
                 [attr.aria-label]="localeConfiguration().closeTooltip"
@@ -89,6 +95,7 @@ export const kbqActionsPanelLocaleConfigurationProvider = (
     encapsulation: ViewEncapsulation.None,
     host: {
         class: 'kbq-actions-panel-container',
+        '[attr.data-testid]': 'testId()',
         '[class.kbq-actions-panel-container_rtl]': 'config.direction === "rtl"',
         '[class.kbq-actions-panel-container_visible]': "animationState() === 'visible'",
         '[class.kbq-animations-disabled]': 'animationsDisabled',
@@ -103,6 +110,7 @@ export const kbqActionsPanelLocaleConfigurationProvider = (
 })
 export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDestroy {
     private readonly injector = inject(Injector);
+    private readonly testIdPrefix = inject(KBQ_TEST_ID_PREFIX);
 
     /**
      * Actions panel configuration.
@@ -128,6 +136,13 @@ export class KbqActionsPanelContainer extends CdkDialogContainer implements OnDe
 
     /** Whether the actions panel container has been destroyed. */
     private destroyed?: boolean;
+
+    /**
+     * Test id of the panel container.
+     *
+     * @docs-private
+     */
+    protected readonly testId = computed(() => kbqResolveTestId(this.testIdPrefix(), 'actions-panel-container'));
 
     /**
      * Whether the actions panel moves without motion.

@@ -1,10 +1,24 @@
-import { DOWN_ARROW, ESCAPE, LEFT_ARROW, ONE, SPACE, TWO, UP_ARROW } from '@angular/cdk/keycodes';
+import {
+    BACKSPACE,
+    DELETE,
+    DOWN_ARROW,
+    END,
+    ESCAPE,
+    HOME,
+    LEFT_ARROW,
+    ONE,
+    RIGHT_ARROW,
+    SPACE,
+    TWO,
+    UP_ARROW
+} from '@angular/cdk/keycodes';
 import {
     ChangeDetectionStrategy,
     Component,
     type DebugElement,
     effect,
     inject,
+    Injectable,
     signal,
     type Type,
     viewChild,
@@ -26,7 +40,8 @@ import {
 import { By } from '@angular/platform-browser';
 import { DateTime } from 'luxon';
 import { map, type Observable, timer } from 'rxjs';
-import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
+import { KbqLuxonDateModule, LuxonDateAdapter } from '@koobiq/angular-luxon-adapter/adapter';
+import { KbqMomentDateModule } from '@koobiq/angular-moment-adapter/adapter';
 import {
     createKeyboardEvent,
     DateAdapter,
@@ -34,6 +49,7 @@ import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     ErrorStateMatcher,
+    KBQ_DATE_LOCALE,
     KBQ_LOCALE_SERVICE,
     KbqDateTimezoneService,
     kbqErrorStateMatcherProvider,
@@ -256,6 +272,703 @@ describe(KbqTimepicker.name, () => {
             expect(testComponent.adapter.getMinutes(testComponent.timeValue as DateTime)).toEqual(10);
 
             expect(testComponent.adapter.getSeconds(testComponent.timeValue as DateTime)).toEqual(10);
+        });
+    });
+
+    describe('input mask', () => {
+        it('should stay empty unfocused and show the adapter time template on focus (focusedOnly)', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            expect(input.value).toBe('');
+            expect(input.placeholder).toBe('чч:мм');
+            expect(fixture.componentInstance.timepicker().empty()).toBe(true);
+            expect(fixture.componentInstance.control.value).toBeNull();
+
+            input.focus();
+            expect(input.value).toBe('чч:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+            expect(fixture.componentInstance.timepicker().empty()).toBe(true);
+
+            input.blur();
+            expect(input.value).toBe('');
+            expect(fixture.componentInstance.timepicker().empty()).toBe(true);
+        });
+
+        it('keeps the date and hidden precision when the minutes are retyped', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const adapter = TestBed.inject<DateAdapter<DateTime>>(DateAdapter);
+            const original = adapter.createDateTime(2024, 4, 17, 10, 30, 35, 250);
+
+            fixture.componentInstance.control.setValue(original);
+            fixture.detectChanges();
+
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.setSelectionRange(3, 5);
+            dispatchKeyboardEvent(input, 'keydown', '4'.charCodeAt(0), undefined, '4');
+            await vi.advanceTimersByTimeAsync(0);
+            dispatchKeyboardEvent(input, 'keydown', '5'.charCodeAt(0), undefined, '5');
+            await vi.advanceTimersByTimeAsync(0);
+
+            const value = fixture.componentInstance.control.value!;
+
+            expect(adapter.getYear(value)).toBe(adapter.getYear(original));
+            expect(adapter.getMonth(value)).toBe(adapter.getMonth(original));
+            expect(adapter.getDate(value)).toBe(adapter.getDate(original));
+            expect(adapter.getHours(value)).toBe(10);
+            expect(adapter.getMinutes(value)).toBe(45);
+            expect(adapter.getSeconds(value)).toBe(35);
+            expect(adapter.getMilliseconds(value)).toBe(250);
+        });
+
+        it('paints only the typed prefix in the text color and leaves the mask tail gray', () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            const filler = input.parentElement?.querySelector('.kbq-mask-filler');
+
+            expect(input.classList.contains('kbq-mask-filler-on')).toBe(true);
+            expect(filler?.querySelector('.kbq-mask-filler__value')?.textContent).toBe('');
+            expect(filler?.querySelector('.kbq-mask-filler__tail')?.textContent).toBe('чч:мм');
+
+            dispatchKeyboardEvent(input, 'keydown', '1'.charCodeAt(0), undefined, '1');
+
+            expect(input.value).toBe('1ч:мм');
+            expect(filler?.querySelector('.kbq-mask-filler__value')?.textContent).toBe('1');
+            expect(filler?.querySelector('.kbq-mask-filler__tail')?.textContent).toBe('ч:мм');
+        });
+
+        it('should insert Persian digits typed as keys', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            dispatchKeyboardEvent(input, 'keydown', '۵'.charCodeAt(0), undefined, '۵');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('05:мм');
+        });
+
+        it('should not show the mask template while readonly even when focused', () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [TimepickerReadonly] }).compileComponents();
+
+            const fixture = TestBed.createComponent(TimepickerReadonly);
+
+            fixture.componentInstance.readonly = true;
+            fixture.componentInstance.model = null;
+            fixture.componentInstance.control.setValue(null);
+            fixture.detectChanges();
+
+            const input = getTimepickerElement(fixture);
+
+            expect(input.value).toBe('');
+
+            input.focus();
+            expect(input.value).toBe('');
+        });
+
+        it('clamps the caret and selection to cleanLength via the caret guard', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+            input.setSelectionRange(3, 5);
+            document.dispatchEvent(new Event('selectionchange'));
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+            for (const key of '123') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:3м');
+
+            input.setSelectionRange(0, 5);
+            document.dispatchEvent(new Event('selectionchange'));
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
+        });
+
+        it('does not override a selection inside a complete value', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            for (const key of '1230') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            input.setSelectionRange(0, 2);
+            document.dispatchEvent(new Event('selectionchange'));
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+        });
+
+        it('keeps the caret clamped at cleanLength after completing hours on incomplete input', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            for (const key of '12') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+        });
+
+        it('moves to the next segment on separator for complete values and zero-pads single digits', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            // Single digit + ':' pads to '01:мм' and next digit enters minutes
+            dispatchKeyboardEvent(input, 'keydown', '1'.charCodeAt(0), undefined, '1');
+            dispatchKeyboardEvent(input, 'keydown', 190, undefined, ':');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('01:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+
+            dispatchKeyboardEvent(input, 'keydown', '3'.charCodeAt(0), undefined, '3');
+            dispatchKeyboardEvent(input, 'keydown', '0'.charCodeAt(0), undefined, '0');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('01:30');
+
+            // Complete value: separator at index 2 selects minutes [3, 5]
+            input.setSelectionRange(2, 2);
+            dispatchKeyboardEvent(input, 'keydown', 190, undefined, ':');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('rebuilds the focused mask when placeholder changes and falls back for free-text placeholders', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerWithDynamicPlaceholder);
+            const input = getTimepickerElement(fixture);
+
+            expect(input.value).toBe('');
+
+            input.focus();
+            expect(input.value).toBe('чч:мм');
+
+            fixture.componentInstance.placeholder.set('hh:mm');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.placeholder).toBe('hh:mm');
+            expect(input.value).toBe('hh:mm');
+
+            fixture.componentInstance.placeholder.set('Start time');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.placeholder).toBe('Start time');
+            expect(input.value).toBe('чч:мм');
+        });
+
+        it('should replace placeholders with typed digits and insert the separator automatically', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            for (const key of '1230') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:30');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('12:30');
+        });
+
+        it('uses the full adapter-derived mask for HH:mm:ss', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            fixture.componentInstance.timeFormat = TimeFormats.HHmmss;
+            fixture.detectChanges();
+
+            expect(input.value).toBe('');
+            expect(input.placeholder).toBe('чч:мм:сс');
+
+            input.focus();
+            expect(input.value).toBe('чч:мм:сс');
+
+            for (const key of '123045') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:30:45');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm:ss')).toBe('12:30:45');
+        });
+
+        it('rejects letters without changing the masked value', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+            const incorrectInput = vi.fn();
+
+            fixture.componentInstance.timepicker().incorrectInput.subscribe(incorrectInput);
+
+            input.focus();
+
+            for (const key of 'abc') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('чч:мм');
+            expect(fixture.componentInstance.control.value).toBeNull();
+            expect(incorrectInput).toHaveBeenCalledTimes(3);
+        });
+
+        it('clears the model when deleting a trailing digit and zero-fills middle deletions without shifting minutes', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            for (const key of '1234') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(input.value).toBe('12:34');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('12:34');
+
+            // Middle Backspace replaces '2' with '0' -> '10:34' (never shifts minutes into hours)
+            input.setSelectionRange(2, 2);
+            dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('10:34');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('10:34');
+
+            // Trailing Backspace clears model immediately and walks back across separator
+            input.setSelectionRange(5, 5);
+            dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('10:3м');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+            expect(fixture.componentInstance.control.value).toBeNull();
+
+            // Delete at cleanLength boundary never enters the placeholder
+            dispatchKeyboardEvent(input, 'keydown', DELETE);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(input.value).toBe('10:3м');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+
+            dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(input.value).toBe('10:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+
+            dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(input.value).toBe('1ч:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+
+            dispatchKeyboardEvent(input, 'keydown', BACKSPACE);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(input.value).toBe('чч:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+            expect(fixture.componentInstance.control.value).toBeNull();
+        });
+
+        it('restricts horizontal arrow navigation to cleanLength on incomplete input', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            for (const key of '123') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+
+            dispatchKeyboardEvent(input, 'keydown', LEFT_ARROW);
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
+
+            dispatchKeyboardEvent(input, 'keydown', HOME);
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+            dispatchKeyboardEvent(input, 'keydown', END);
+            expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+        });
+
+        it('normalizes native cut and mobile input events', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            input.value = '9чч:мм';
+            input.setSelectionRange(1, 1);
+            input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '9', bubbles: true }));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('09:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+
+            input.value = '12:';
+            input.setSelectionRange(3, 3);
+            input.dispatchEvent(new InputEvent('input', { inputType: 'deleteByCut', bubbles: true }));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('12:мм');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+        });
+
+        it('parses am/pm time on blur in en-US locale without colliding with the m placeholder', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs, [
+                { provide: KBQ_DATE_LOCALE, useValue: 'en-US' }
+            ]);
+            const input = getTimepickerElement(fixture);
+
+            dispatchFakeEvent(input, 'focus');
+            input.value = '1:30 pm';
+            dispatchFakeEvent(input, 'blur');
+
+            expect(input.value).toBe('13:30');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('13:30');
+            expect(fixture.componentInstance.control.errors).toBeNull();
+        });
+
+        it('parses a partial HH:mm:ss value that becomes complete when switching format to HH:mm', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            fixture.componentInstance.timeFormat = TimeFormats.HHmmss;
+            fixture.detectChanges();
+
+            input.focus();
+
+            for (const key of '12345') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            expect(input.value).toBe('12:34:5с');
+            expect(fixture.componentInstance.control.value).toBeNull();
+
+            fixture.componentInstance.timeFormat = TimeFormats.HHmm;
+            fixture.detectChanges();
+
+            expect(input.value).toBe('12:34');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('12:34');
+            expect([input.selectionStart, input.selectionEnd]).toEqual([5, 5]);
+        });
+
+        it('supports a custom time separator from adapter variables for typing, navigation, and parsing', async () => {
+            vi.useFakeTimers();
+
+            @Injectable()
+            class DotTimeLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH.mm', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule],
+                template: `
+                    <kbq-form-field>
+                        <input kbqTimepicker [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: DotTimeLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class DotSeparatorTimepickerHost {
+                readonly control = new FormControl<DateTime | null>(null);
+            }
+
+            const fixture = createStandaloneComponent(DotSeparatorTimepickerHost);
+
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            expect(input.value).toBe('чч.мм');
+
+            for (const key of '1425') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(input.value).toBe('14.25');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('14:25');
+
+            // Arrow navigation uses the custom separator
+            input.setSelectionRange(0, 2);
+            dispatchKeyboardEvent(input, 'keydown', RIGHT_ARROW);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('renders HH:mm when format is HHmm even if the adapter TIME includes seconds', async () => {
+            vi.useFakeTimers();
+
+            @Injectable()
+            class SecondsTimeLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH:mm:ss', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule],
+                template: `
+                    <kbq-form-field>
+                        <input kbqTimepicker [formControl]="control" [format]="format" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: SecondsTimeLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class SecondsAdapterTimepickerHost {
+                readonly control = new FormControl<DateTime | null>(null);
+                format = TimeFormats.HHmm;
+            }
+
+            const fixture = createStandaloneComponent(SecondsAdapterTimepickerHost);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            expect(input.value).toBe('чч:мм');
+            expect(input.size).toBe(5);
+        });
+
+        it('zero-pads a single digit before a non-colon separator', async () => {
+            vi.useFakeTimers();
+
+            @Injectable()
+            class DotPadLuxonDateAdapter extends LuxonDateAdapter {
+                constructor() {
+                    super();
+                    this.config = {
+                        ...this.config,
+                        variables: { ...this.config.variables, TIME: 'HH.mm', SECONDS: 'ss' }
+                    };
+                }
+            }
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule],
+                template: `
+                    <kbq-form-field>
+                        <input #picker="kbqTimepicker" kbqTimepicker [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                providers: [{ provide: DateAdapter, useClass: DotPadLuxonDateAdapter }],
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class DotPadTimepickerHost {
+                readonly picker = viewChild.required<KbqTimepicker<DateTime>>('picker');
+
+                readonly control = new FormControl<DateTime | null>(null);
+            }
+
+            const fixture = createStandaloneComponent(DotPadTimepickerHost);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            input.value = '1.';
+            fixture.componentInstance.picker().onInput();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('01.00');
+        });
+
+        it('advances to the next segment on Space even with a collapsed caret on a filled time', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+
+            fixture.componentInstance.control.setValue(DateTime.fromObject({ hour: 12, minute: 30 }));
+            fixture.detectChanges();
+
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            input.setSelectionRange(1, 1);
+
+            dispatchKeyboardEvent(input, 'keydown', SPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+        });
+
+        it('emits incorrect input when Space is rejected and wraps Space on the last segment', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const incorrectInput = vi.fn();
+            const input = getTimepickerElement(fixture);
+
+            fixture.componentInstance.timepicker().incorrectInput.subscribe(incorrectInput);
+            input.focus();
+            dispatchKeyboardEvent(input, 'keydown', SPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(incorrectInput).toHaveBeenCalledTimes(1);
+
+            fixture.componentInstance.control.setValue(DateTime.fromObject({ hour: 12, minute: 30 }));
+            fixture.detectChanges();
+            input.focus();
+            input.setSelectionRange(3, 5);
+            dispatchKeyboardEvent(input, 'keydown', SPACE);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+            expect(incorrectInput).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps native readonly inputs empty on focus and blocks edits', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.readOnly = true;
+            input.focus();
+            dispatchFakeEvent(input, 'focus');
+
+            expect(input.value).toBe('');
+
+            dispatchKeyboardEvent(input, 'keydown', '1'.charCodeAt(0), undefined, '1');
+            expect(input.value).toBe('');
+        });
+
+        it('masks input with KbqMomentDateModule', async () => {
+            vi.useFakeTimers();
+
+            @Component({
+                imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqMomentDateModule],
+                template: `
+                    <kbq-form-field>
+                        <input kbqTimepicker [formControl]="control" />
+                    </kbq-form-field>
+                `,
+                changeDetection: ChangeDetectionStrategy.OnPush
+            })
+            class MomentTimepickerHost {
+                readonly control = new FormControl<any>(null);
+            }
+
+            const fixture = createStandaloneComponent(MomentTimepickerHost);
+            const input = getTimepickerElement(fixture);
+
+            expect(input.value).toBe('');
+
+            input.focus();
+            expect(input.value).toBe('чч:мм');
+
+            for (const key of '1430') {
+                dispatchKeyboardEvent(input, 'keydown', key.charCodeAt(0), undefined, key);
+                await vi.advanceTimersByTimeAsync(0);
+            }
+
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(input.value).toBe('14:30');
+            expect(fixture.componentInstance.control.value?.format('HH:mm')).toBe('14:30');
+        });
+
+        it('keeps the existing am/pm paste behavior', () => {
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+
+            fixture.debugElement.query(By.directive(KbqTimepicker)).triggerEventHandler('paste', {
+                preventDefault: () => null,
+                clipboardData: { getData: () => '1:30 am' }
+            });
+
+            expect(input.value).toBe('01:30');
+            expect(fixture.componentInstance.control.value?.toFormat('HH:mm')).toBe('01:30');
+        });
+
+        it('clears the empty template on blur without emitting a value or parse error', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createStandaloneComponent(TimepickerSignalInputs);
+            const input = getTimepickerElement(fixture);
+
+            input.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(input.value).toBe('чч:мм');
+
+            input.blur();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(input.value).toBe('');
+            expect(fixture.componentInstance.control.value).toBeNull();
+            expect(fixture.componentInstance.control.hasError('kbqTimepickerParse')).toBe(false);
         });
     });
 
@@ -1315,7 +2028,7 @@ describe(KbqTimepicker.name, () => {
             fixture.componentInstance.timeFormat = TimeFormats.HHmmss;
             fixture.detectChanges();
 
-            // With no complete value the re-render would write `''` over what the user has half typed.
+            // With no complete value the partial digit is carried to the new format instead of being erased.
             expect(input.value).toBe('1');
         });
 
@@ -2331,6 +3044,21 @@ class TimepickerSignalInputs {
     timeFormat: TimeFormats = DEFAULT_TIME_FORMAT;
     min: DateTime | null = null;
     max: DateTime | null = null;
+}
+
+@Component({
+    imports: [KbqFormFieldModule, KbqTimepickerModule, ReactiveFormsModule, KbqLuxonDateModule],
+    template: `
+        <kbq-form-field>
+            <input kbqTimepicker [formControl]="control" [placeholder]="placeholder()" />
+        </kbq-form-field>
+    `
+})
+class TimepickerWithDynamicPlaceholder {
+    readonly timepicker = viewChild.required(KbqTimepicker);
+
+    readonly placeholder = signal('чч:мм');
+    readonly control = new FormControl<DateTime | null>(null);
 }
 
 @Component({

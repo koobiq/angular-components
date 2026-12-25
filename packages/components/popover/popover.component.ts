@@ -68,6 +68,7 @@ import {
     kbqSafeAreaTriggerProvider,
     kbqSiblingPopupProvider,
     type KbqStickToWindowPlacementValues,
+    KbqTestId,
     PopUpPlacements,
     PopUpSizes,
     PopUpTriggers,
@@ -116,7 +117,8 @@ export const KBQ_POPOVER_FOCUS_TRAP_PROVIDERS: Provider[] = [
         CdkTrapFocus,
         KbqOverflowShadowContainer,
         KbqOverflowShadowTop,
-        KbqOverflowShadowBottom
+        KbqOverflowShadowBottom,
+        KbqTestId
     ],
     templateUrl: './popover.component.html',
     styleUrls: ['./popover.scss', './popover-tokens.scss'],

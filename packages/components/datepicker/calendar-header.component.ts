@@ -10,7 +10,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { kbqInjectA11yLocaleConfiguration, KbqOptionModule } from '@koobiq/components/core';
+import { kbqInjectA11yLocaleConfiguration, KbqOptionModule, KbqTestId } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { injectRequiredDateAdapter } from './datepicker-errors';
@@ -33,7 +33,8 @@ export type MonthName = {
         KbqButtonModule,
         KbqIconModule,
         KbqSelectModule,
-        KbqOptionModule
+        KbqOptionModule,
+        KbqTestId
     ],
     templateUrl: './calendar-header.html',
     styleUrl: './calendar-header.scss',

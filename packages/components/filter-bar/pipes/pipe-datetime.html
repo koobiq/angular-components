@@ -2,6 +2,7 @@
     #popover="kbqPopover"
     kbq-button
     kbqPopover
+    kbqTestId="filter-bar-pipe-datetime-button"
     type="button"
     kbqPopoverSize="custom"
     kbqPopoverClass="kbq-pipe-date__popover"
@@ -59,6 +60,7 @@
                     <button
                         #returnButton
                         kbq-button
+                        kbqTestId="filter-bar-pipe-datetime-back"
                         type="button"
                         [color]="colors.Theme"
                         [kbqStyle]="styles.Transparent"
@@ -79,6 +81,7 @@
                     <kbq-form-field class="kbq-date-period__date" [class.kbq-focused]="showStartCalendar()">
                         <input
                             #periodStartInput
+                            kbqTestId="filter-bar-pipe-datetime-start-input"
                             formControlName="start"
                             [kbqCalendar]="startDateCalendar"
                             [min]="min"
@@ -94,6 +97,7 @@
                     <kbq-form-field class="kbq-date-period__time">
                         <i kbq-icon="kbq-clock_16" kbqPrefix></i>
                         <input
+                            kbqTestId="filter-bar-pipe-datetime-start-time"
                             formControlName="start"
                             kbqTimepicker
                             [min]="min"
@@ -119,6 +123,7 @@
                 <div class="kbq-form__row_with-time kbq-form__control">
                     <kbq-form-field class="kbq-date-period__date" [class.kbq-focused]="showEndCalendar()">
                         <input
+                            kbqTestId="filter-bar-pipe-datetime-end-input"
                             formControlName="end"
                             [kbqCalendar]="endDateCalendar"
                             [min]="min"
@@ -134,6 +139,7 @@
                     <kbq-form-field class="kbq-date-period__time">
                         <i kbq-icon="kbq-clock_16" kbqPrefix></i>
                         <input
+                            kbqTestId="filter-bar-pipe-datetime-end-time"
                             formControlName="end"
                             kbqTimepicker
                             [min]="min"
@@ -170,6 +176,7 @@
             <div class="kbq-date-period__footer">
                 <button
                     kbq-button
+                    kbqTestId="filter-bar-pipe-datetime-apply"
                     type="button"
                     color="theme"
                     kbqStyle="transparent"

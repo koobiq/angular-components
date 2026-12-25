@@ -30,6 +30,7 @@ import {
     Injector,
     input,
     linkedSignal,
+    NgZone,
     type OnChanges,
     type OnDestroy,
     output,
@@ -64,11 +65,15 @@ import {
     KBQ_DATE_LOCALE,
     KBQ_DEFAULT_LOCALE_DATA_FACTORY,
     kbqAdaptControlDate,
+    kbqCreateDateTimeMask,
     type KbqDateFormats,
     type KbqDatepickerLocaleConfiguration,
+    type KbqDateTimeMask,
+    KbqDateTimeMaskController,
     KbqDateTimezoneService,
     type KbqDeepPartial,
     KbqErrorStateTracker,
+    kbqIsDateTimeMaskDigitKey,
     kbqLocaleConfigurationOverrideProvider,
     type KbqLocaleDataInput,
     KbqLocaleOverridesDirective,
@@ -107,6 +112,14 @@ const PREVIOUS_CENTURY_START = 1900;
 
 /** Key of the error reported for text that is not a date */
 const parseErrorKey = 'kbqDatepickerParse';
+
+/** ASCII digits for parsers. Luxon formats some locales, such as `fa-IR`, with their own digits. */
+function toAsciiDigits(text: string): string {
+    return text
+        .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+        .replace(/[٠-٩]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x06f0));
+}
 
 class DateDigit {
     maxDays = MAX_DAYS_IN_MONTH;
@@ -151,7 +164,7 @@ class DateDigit {
     }
 
     private parseDay(value: string): number {
-        const parsedValue: number = parseInt(value);
+        const parsedValue: number = parseInt(toAsciiDigits(value));
 
         if (parsedValue === 0) {
             return 1;
@@ -165,7 +178,7 @@ class DateDigit {
     }
 
     private parseMonth(value: string): number {
-        const parsedValue: number = parseInt(value);
+        const parsedValue: number = parseInt(toAsciiDigits(value));
 
         if (parsedValue === 0) {
             return 1;
@@ -179,7 +192,7 @@ class DateDigit {
     }
 
     private parseYear(value: string): number {
-        const parsedValue: number = parseInt(value);
+        const parsedValue: number = parseInt(toAsciiDigits(value));
 
         if (parsedValue === 0) {
             return 1;
@@ -355,6 +368,7 @@ export class KbqDatepickerInput<D>
 {
     elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
     private readonly renderer = inject(Renderer2);
+    private readonly ngZone = inject(NgZone);
     private readonly timezoneService = inject(KbqDateTimezoneService);
     private readonly dateFormats = inject<KbqDateFormats>(KBQ_DATE_FORMATS, { optional: true });
 
@@ -496,6 +510,15 @@ export class KbqDatepickerInput<D>
     private secondDigit: DateDigit | null = null;
     private thirdDigit: DateDigit | null = null;
     private separatorPositions: number[] = [];
+    private mask: KbqDateTimeMask;
+    private readonly maskController: KbqDateTimeMaskController;
+
+    /** Last complete value, kept while an incomplete mask edit has cleared the form value. */
+    private editBase: D | null = null;
+    private textAtFocus = '';
+    private valueAtFocus: D | null = null;
+    private dateChangeFromBlur = false;
+    private notifiedDateChange = false;
 
     /** Work the keys left to timers, in the order the timers run. */
     private readonly deferred = new Map<ReturnType<typeof setTimeout>, () => void>();
@@ -524,6 +547,7 @@ export class KbqDatepickerInput<D>
             this.cvaOnChange(newValue);
             this.onTouched();
             this.dateChange.emit(new KbqDatepickerInputEvent(this, this.elementRef.nativeElement));
+            this.notifiedDateChange = true;
         });
     }
 
@@ -636,7 +660,34 @@ export class KbqDatepickerInput<D>
             this.filterValidator
         ]);
 
-        this.setFormat(this.dateInputFormat);
+        this.mask = this.setFormat(this.dateInputFormat);
+
+        this.maskController = new KbqDateTimeMaskController(this.mask, {
+            element: this.elementRef.nativeElement,
+            renderer: this.renderer,
+            ngZone: this.ngZone,
+            isFocused: () => this.focused(),
+            isReadOnly: () => this.isReadOnly,
+            isDisabled: () => this.disabled(),
+            setViewValue: (value) => this.setViewValue(value),
+            setSelection: (start, end) => this.setSelection(start, end),
+            onInput: () => this.onInput(),
+            onIncorrectInput: () => this.incorrectInput.emit(),
+            restoreReadOnly: () => this.formatValue(this.value()),
+            defer: (work) => this.defer(work),
+            runDeferred: () => this.runDeferred()
+        });
+        const detachMask = this.maskController.attach();
+
+        this.destroyRef.onDestroy(() => {
+            detachMask();
+
+            for (const timer of this.deferred.keys()) {
+                clearTimeout(timer);
+            }
+
+            this.deferred.clear();
+        });
 
         // A bound value is applied whenever the binding changes; an unbound one leaves the value to the form.
         let bound = false;
@@ -664,12 +715,25 @@ export class KbqDatepickerInput<D>
 
                 const element = this.elementRef.nativeElement;
 
-                // We need to null check the `blur` method, because it's undefined during SSR.
-                if (disabled && element.blur) {
-                    // Normally, native input elements automatically blur if they turn disabled. This behavior
-                    // is problematic, because it would mean that it triggers another change detection cycle,
-                    // which then causes a changed after checked error if the input element was focused before.
-                    element.blur();
+                if (disabled) {
+                    // Commit touched and an `updateOn: 'blur'` value before the programmatic blur.
+                    // onBlur skips both once focus is already cleared.
+                    if (this.focused()) {
+                        this.onBlur();
+                    } else {
+                        this.focusedValue.set(false);
+                    }
+
+                    // We need to null check the `blur` method, because it's undefined during SSR.
+                    if (element.blur) {
+                        // Normally, native input elements automatically blur if they turn disabled. This behavior
+                        // is problematic, because it would mean that it triggers another change detection cycle,
+                        // which then causes a changed after checked error if the input element was focused before.
+                        element.blur();
+                    }
+
+                    this.maskController.resetHistory();
+                    this.maskController.stripPlaceholder();
                 }
             });
         });
@@ -688,32 +752,77 @@ export class KbqDatepickerInput<D>
             takesNativeState = readonly;
 
             this.renderer.setProperty(this.elementRef.nativeElement, 'readOnly', readonly);
+
+            if (readonly) {
+                untracked(() => {
+                    this.maskController.resetHistory();
+                    this.maskController.stripPlaceholder();
+                });
+            } else {
+                untracked(() => {
+                    if (this.focused() && !this.disabled()) {
+                        this.maskController.applyOnFocus();
+                    }
+                });
+            }
         });
 
-        let isFirstRun = true;
+        let prevFormat = this.dateInputFormat;
+        let prevPlaceholder = this.placeholder();
+        let prevLocalePlaceholder = this.localeConfiguration().placeholder;
 
         effect(() => {
             this.localeConfiguration();
-
-            // Nothing to re-format on the first run: `setFormat` above already ran against the active
-            // locale, while re-assigning `value` here would emit `valueChange` at a point where the
-            // datepicker and the calendar are already subscribed to it.
-            if (isFirstRun) {
-                isFirstRun = false;
-
-                return;
-            }
+            // The template localizes its segment characters from the placeholder, so a new one
+            // has to rebuild the mask even when the format itself stays the same.
+            this.placeholderInput();
 
             // The date adapter follows the same locale, so its input format may have changed with it: the
-            // digit layout has to be re-derived and the rendered value re-formatted.
-            // Only a complete value is re-rendered: with none, the text is the user's, and `''` written over it
-            // would leave the form with an error about text that is gone.
+            // digit layout and the mask template have to be re-derived and the rendered value re-formatted.
+            // An empty focused input updates its template; an unfocused one stays empty so native `required`
+            // and placeholder rendering remain intact. Partial digits are preserved in the new mask.
             untracked(() => {
-                this.setFormat(this.dateInputFormat);
+                const nextFormat = this.dateInputFormat;
+                const nextPlaceholder = this.placeholder();
+                const nextLocalePlaceholder = this.localeConfiguration().placeholder;
 
+                if (
+                    nextFormat === prevFormat &&
+                    nextPlaceholder === prevPlaceholder &&
+                    nextLocalePlaceholder === prevLocalePlaceholder
+                ) {
+                    return;
+                }
+
+                prevFormat = nextFormat;
+                prevPlaceholder = nextPlaceholder;
+                prevLocalePlaceholder = nextLocalePlaceholder;
+
+                const cleanValue = this.mask.removePlaceholder(this.viewValue);
+                const digits = this.mask.getDigits(cleanValue);
                 const value = this.valueState();
 
-                if (value) this.setValue(value);
+                this.setFormat(nextFormat);
+
+                const isEditable = this.focused() && !this.isReadOnly && !this.disabled();
+
+                if (value === null && digits.length > 0) {
+                    const nextClean = this.mask.getCleanValue(digits);
+                    const nextDisplay = isEditable ? this.mask.applyPlaceholder(nextClean) : nextClean;
+
+                    this.setViewValue(nextDisplay, false);
+
+                    if (isEditable) {
+                        this.setSelection(nextClean.length, nextClean.length);
+                    }
+
+                    this.readViewValue();
+                } else if (value === null && isEditable && cleanValue === '') {
+                    this.setViewValue(this.mask.template, false);
+                    this.setSelection(0, 0);
+                } else if (value) {
+                    this.setValue(value);
+                }
             });
         });
 
@@ -803,6 +912,12 @@ export class KbqDatepickerInput<D>
         if (isFocused !== this.focused()) {
             this.focusedValue.set(isFocused);
             this.onTouched();
+
+            if (isFocused) {
+                this.textAtFocus = this.mask.removePlaceholder(this.viewValue);
+                this.valueAtFocus = this.value();
+                this.maskController.applyOnFocus();
+            }
         }
     }
 
@@ -829,6 +944,8 @@ export class KbqDatepickerInput<D>
 
     // Implemented as part of ControlValueAccessor.
     writeValue(value: D): void {
+        // A programmatic write is the new baseline: an old edit must not be restorable over it with Ctrl+Z.
+        this.maskController.resetHistory();
         untracked(() => this.setValue(value));
     }
 
@@ -848,7 +965,7 @@ export class KbqDatepickerInput<D>
     }
 
     onKeyDown(event: KeyboardEvent): void {
-        if (this.isReadOnly) {
+        if (this.isReadOnly || event.isComposing || event.keyCode === 229) {
             return;
         }
 
@@ -887,16 +1004,23 @@ export class KbqDatepickerInput<D>
             event.preventDefault();
 
             this.changeCaretPosition(keyCode);
+        } else if (kbqIsDateTimeMaskDigitKey(event.key)) {
+            event.preventDefault();
+
+            this.maskController.insertDigit(event.key);
+        } else if (keyCode === BACKSPACE) {
+            event.preventDefault();
+
+            this.maskController.handleBackspace();
+        } else if (keyCode === DELETE) {
+            event.preventDefault();
+
+            this.maskController.handleDelete();
         } else if (/^\D$/.test(event.key)) {
             event.preventDefault();
 
-            const newValue = this.getNewValue(event.key, this.selectionStart as number);
-            const formattedValue = this.replaceSymbols(newValue);
-
-            if (newValue !== formattedValue) {
-                this.setViewValue(formattedValue, true);
-
-                this.defer(this.onInput);
+            if (this.maskController.isSeparatorKey(event.key, this.separator)) {
+                this.maskController.handleSeparator();
             } else {
                 this.incorrectInput.emit();
             }
@@ -906,12 +1030,19 @@ export class KbqDatepickerInput<D>
     }
 
     onInput = () => {
-        if (!this.readViewValue() && this.viewValue) {
-            this.control?.updateValueAndValidity();
+        // A fresh user edit invalidates an earlier calendar-pick notification: blur must emit the new value.
+        this.notifiedDateChange = false;
+
+        if (this.readViewValue() || !this.mask.isComplete(this.viewValue)) {
+            return;
         }
+
+        this.control?.updateValueAndValidity();
     };
 
     parseOnBlur = (): any => {
+        this.normalizeViewDigits();
+
         if (!this.viewValue || !this.readyForParse) {
             return null;
         }
@@ -926,7 +1057,7 @@ export class KbqDatepickerInput<D>
         const [firsViewDigit = '', secondViewDigit = '', thirdViewDigit = ''] = viewDigits;
 
         // A text that fails here is reported by `onBlur()` unless the next parse takes it.
-        if (viewDigits.length !== 3) {
+        if (viewDigits.length !== 3 || viewDigits.some((part) => !/^\d+$/.test(part))) {
             this.lastValueValid = false;
             this.valueState.set(null);
 
@@ -938,7 +1069,7 @@ export class KbqDatepickerInput<D>
         date[this.thirdDigit!.fullName] = this.thirdDigit!.parse(thirdViewDigit);
 
         const [digitWithYear, viewDigitWithYear] = [this.firstDigit, this.secondDigit, this.thirdDigit].reduce(
-            (acc: any, digit, index) => (digit!.value === DateParts.year ? [digit, viewDigits[index]] : acc),
+            (acc: any, digit, i) => (digit!.value === DateParts.year ? [digit, viewDigits[i]] : acc),
             []
         );
 
@@ -974,6 +1105,15 @@ export class KbqDatepickerInput<D>
     };
 
     onChange() {
+        if (this.dateChangeFromBlur) {
+            this.dateChangeFromBlur = false;
+
+            return;
+        }
+
+        // Native `change` precedes `blur`: mark the notification before it runs so blur does not emit twice.
+        this.notifiedDateChange = true;
+
         setTimeout(() => {
             this.dateChange.emit(new KbqDatepickerInputEvent(this, this.elementRef.nativeElement));
         });
@@ -981,6 +1121,8 @@ export class KbqDatepickerInput<D>
 
     /** Handles blur events on the input. */
     onBlur() {
+        this.runDeferred();
+
         const wasFocused = this.focused();
         const reportedText = this.control?.getError(parseErrorKey)?.text ?? '';
 
@@ -991,12 +1133,18 @@ export class KbqDatepickerInput<D>
         // Text a read-only field happens to hold cannot be the user's edit: an undo, an IME or an autofill
         // on it changes neither the value nor the control state. It is redrawn from the value, because the
         // field can no longer be corrected: what the user sees and copies has to be what the form holds.
-        if (this.readonly()) {
+        if (this.isReadOnly) {
             this.formatValue(this.value());
 
             if (wasFocused) this.onTouched();
 
             return;
+        }
+
+        const cleanViewValue = this.mask.removePlaceholder(this.viewValue);
+
+        if (cleanViewValue !== this.viewValue) {
+            this.setViewValue(cleanViewValue);
         }
 
         // A text the form already knows is not a date: parsing it again would only restart its async validators.
@@ -1005,10 +1153,30 @@ export class KbqDatepickerInput<D>
             this.readViewValue();
 
             // Text that is not a date reaches the element without a keydown: an undo, an IME, autofill.
-            if (!this.lastValueValid && this.viewValue) {
+            // Leaving an empty input should not dirty the control. An edit of an already-null value still
+            // has to, or an unsaved-change guard never sees it.
+            const formAlreadyNull = this.control ? this.control.value == null : this.value() === null;
+            const textEdited = this.mask.removePlaceholder(this.viewValue) !== this.textAtFocus;
+
+            if (!this.lastValueValid && !this.isEmpty() && (textEdited || !formAlreadyNull)) {
                 this.valueState.set(null);
                 this.cvaOnChange(null);
             }
+        }
+
+        if (!this.notifiedDateChange && !this.adapter.sameDate(this.valueAtFocus, this.value())) {
+            this.dateChangeFromBlur = true;
+            this.notifiedDateChange = true;
+            setTimeout(() => {
+                this.dateChangeFromBlur = false;
+                this.dateChange.emit(new KbqDatepickerInputEvent(this, this.elementRef.nativeElement));
+            });
+        }
+
+        this.notifiedDateChange = false;
+
+        if (this.value() === null) {
+            this.editBase = null;
         }
 
         if (wasFocused) this.onTouched();
@@ -1059,8 +1227,29 @@ export class KbqDatepickerInput<D>
 
     /** Parses the rendered text as typing does, taking the date it holds. Returns whether there was one. */
     private readViewValue(): boolean {
+        this.normalizeViewDigits();
+
+        const selectionStart = this.selectionStart ?? 0;
+        const selectionEnd = this.selectionEnd ?? 0;
         const cursorPosition = this.correctedCursorPosition();
-        const newTimeObj = this.getDateFromString(this.replaceSymbols(this.viewValue));
+
+        if (!this.mask.isComplete(this.viewValue)) {
+            const rendered = this.acceptRenderedDate(this.viewValue);
+
+            if (rendered) {
+                this.lastValueValid = true;
+                this.updateValue(rendered);
+
+                return true;
+            }
+
+            this.lastValueValid = false;
+            this.updateValue(null as D);
+
+            return false;
+        }
+
+        const newTimeObj = this.getDateFromString(this.viewValue);
 
         this.lastValueValid = !!newTimeObj;
 
@@ -1072,13 +1261,76 @@ export class KbqDatepickerInput<D>
             return false;
         }
 
-        this.setViewValue(this.getTimeStringFromDate(newTimeObj, this.dateInputFormat), true);
+        // A partially overwritten segment still looks complete. Rewriting the text now would clamp the day
+        // to the intermediate month before the next digit arrives; the form value still follows the text.
+        if (!this.isMidSegmentEdit()) {
+            this.setViewValue(this.getTimeStringFromDate(newTimeObj, this.dateInputFormat), true);
 
-        this.selectNextDigitByCursor(cursorPosition);
+            if (selectionStart === selectionEnd && this.isAtSegmentEnd(cursorPosition)) {
+                this.selectNextDigitByCursor(cursorPosition);
+            }
+        }
 
         this.updateValue(newTimeObj);
 
         return true;
+    }
+
+    /** A caret inside a segment that still has a digit to come. Cross-segment clamping waits for that digit. */
+    private isMidSegmentEdit(): boolean {
+        const start = this.selectionStart ?? 0;
+        const end = this.selectionEnd ?? 0;
+
+        if (start !== end) {
+            return false;
+        }
+
+        const segment = this.mask.getSegmentAt(start);
+
+        return !!segment && start > segment.start && start < segment.end;
+    }
+
+    /**
+     * A `d.M.yyyy` mask is one digit wide, while the adapter renders `24.12.2024`. Accept that text
+     * instead of clearing a value the field itself just showed.
+     */
+    private acceptRenderedDate(text: string): D | null {
+        if (!this.readyForParse || !this.mask.segments.some((segment) => segment.end - segment.start === 1)) {
+            return null;
+        }
+
+        const parts = text.split(this.separator);
+
+        if (parts.length !== 3) {
+            return null;
+        }
+
+        const digits = [this.firstDigit, this.secondDigit, this.thirdDigit];
+
+        for (let i = 0; i < 3; i++) {
+            const digit = digits[i];
+            const part = parts[i];
+
+            if (!digit || !part || !/^\d+$/.test(toAsciiDigits(part))) {
+                return null;
+            }
+
+            const width = digit.isYear ? digit.length : Math.max(digit.length, 2);
+
+            if (part.length < digit.length || part.length > width) {
+                return null;
+            }
+        }
+
+        return this.getDateFromIncompleteString(parts.join(this.separator));
+    }
+
+    private normalizeViewDigits(): void {
+        const ascii = toAsciiDigits(this.viewValue);
+
+        if (ascii !== this.viewValue) {
+            this.setViewValue(ascii);
+        }
     }
 
     /** Takes a pasted or dropped text as the whole value; one that is not a date is rejected as a letter key is. */
@@ -1095,6 +1347,7 @@ export class KbqDatepickerInput<D>
         this.lastValueValid = true;
         this.setViewValue(this.getTimeStringFromDate(newTimeObj, this.dateInputFormat));
 
+        this.notifiedDateChange = false;
         this.updateValue(newTimeObj);
     }
 
@@ -1125,7 +1378,7 @@ export class KbqDatepickerInput<D>
             }
         }
 
-        return this.getDateFromString(parts.join(this.separator));
+        return this.getDateFromIncompleteString(parts.join(this.separator));
     }
 
     /** A year of one or two digits as a full one. */
@@ -1134,7 +1387,7 @@ export class KbqDatepickerInput<D>
     }
 
     private saveTimePart(selected: D) {
-        const value = this.value();
+        const value = this.value() || this.editBase;
 
         if (!value) {
             return selected;
@@ -1152,7 +1405,7 @@ export class KbqDatepickerInput<D>
         return this.adapter.createDateTime(years, month, day, hours, minutes, seconds, milliseconds);
     }
 
-    private setFormat(format: string): void {
+    private setFormat(format: string): KbqDateTimeMask {
         // `[a-zA-Z]`, not `[aA-zZ]`: the latter reads as `a`, the range `A-z` and `Z`, and that range
         // takes in the six characters ASCII puts between the two alphabets — opening bracket,
         // backslash, closing bracket, caret, underscore and backtick. A format escaping a literal in
@@ -1164,6 +1417,14 @@ export class KbqDatepickerInput<D>
             .reduce((acc: any, item, index: number) => (this.separator === item ? [...acc, index + 1] : acc), []);
 
         this.getDigitPositions(format);
+
+        this.mask = kbqCreateDateTimeMask(format, 'date', this.placeholder(), this.localeConfiguration().placeholder);
+
+        if (this.maskController) {
+            this.maskController.mask = this.mask;
+        }
+
+        return this.mask;
     }
 
     /** Takes a value from any source, re-rendering the element with it. */
@@ -1177,6 +1438,7 @@ export class KbqDatepickerInput<D>
         const oldDate = this.valueState();
 
         this.valueState.set(newValue);
+        this.editBase = newValue;
         this.formatValue(newValue);
 
         if (!this.adapter.sameDate(oldDate, newValue)) {
@@ -1187,6 +1449,11 @@ export class KbqDatepickerInput<D>
     private updateValue(newValue: D) {
         if (!this.adapter.sameDate(newValue, this.value())) {
             this.valueState.set(newValue);
+
+            if (newValue) {
+                this.editBase = newValue;
+            }
+
             this.cvaOnChange(newValue);
             this.valueChange.emit(newValue);
             this.dateInput.emit(new KbqDatepickerInputEvent(this, this.elementRef.nativeElement));
@@ -1212,30 +1479,32 @@ export class KbqDatepickerInput<D>
             (hasModifierKey(event) && (isVerticalMovement(event) || isHorizontalMovement(event))) ||
             event.ctrlKey ||
             event.metaKey ||
-            [DELETE, BACKSPACE, TAB].includes(event.keyCode)
+            event.keyCode === TAB
         );
     }
 
     private spaceKeyHandler(event: KeyboardEvent) {
         event.preventDefault();
 
-        const position = this.selectionStart as number;
-
-        // Right after a separator the digit group is empty, so a space cannot stand in for one:
-        // advance instead of inserting a character the value can never be parsed with.
-        if (this.selectionStart !== this.selectionEnd || this.separatorPositions.includes(position)) {
-            this.selectNextDigit(position, true);
+        if (this.mask.isComplete(this.viewValue)) {
+            this.advanceToNextSegment();
+            this.defer(this.onInput);
 
             return;
         }
 
-        this.setViewValue(this.getNewValue(event.key, position));
+        const baseValue = this.viewValue || (this.focused() ? this.mask.template : '');
+        const result = this.mask.insertSeparator(baseValue, [this.selectionStart ?? 0, this.selectionEnd ?? 0]);
 
+        if (result.rejected) {
+            this.incorrectInput.emit();
+
+            return;
+        }
+
+        this.setViewValue(result.value);
+        this.setSelection(result.selection[0], result.selection[1]);
         this.defer(this.onInput);
-    }
-
-    private getNewValue(key: string, position: number) {
-        return [this.viewValue.slice(0, position), key, this.viewValue.slice(position)].join('');
     }
 
     private setViewValue(value: string, savePosition: boolean = false) {
@@ -1246,6 +1515,7 @@ export class KbqDatepickerInput<D>
         this.renderer.setProperty(element, 'value', value);
         // Right away: a form or a `[value]` binding writes after `ngDoCheck()` has run.
         this.emptyValue.set(this.isEmpty());
+        this.maskController?.syncFiller();
 
         if (savePosition) {
             this.setSelection(selectionStart, selectionEnd);
@@ -1260,19 +1530,41 @@ export class KbqDatepickerInput<D>
         kbqSetSelectionRange(this.elementRef.nativeElement, start, end);
     }
 
-    private replaceSymbols(value: string): string {
-        return value
-            .split(this.separator)
-            .map((part: string) => part.replace(/^([0-9]+)\W$/, '0$1'))
-            .join(this.separator);
+    private isAtSegmentEnd(position: number): boolean {
+        return this.mask.segments.some((segment) => position === segment.end);
+    }
+
+    private advanceToNextSegment(): void {
+        const position = this.selectionEnd ?? 0;
+        const segment = this.mask.getSegmentAt(position);
+
+        // A caret that sits on a separator belongs to the segment before it: the next segment is
+        // the one that follows the separator, not the one the fallback would wrap around to.
+        const nextSegment = segment
+            ? this.mask.getNextSegment(segment)
+            : this.mask.segments.find((candidate) => candidate.start > position);
+
+        const target = nextSegment ?? this.mask.segments[0];
+
+        if (target) {
+            this.setSelection(target.start, target.end);
+        }
     }
 
     private getDateFromString(timeString: string): D | null {
-        if (!timeString || timeString.length < this.firstDigit!.length) {
+        const digits = this.mask.getDigits(timeString);
+
+        if (digits.length < this.mask.digitCapacity) {
             return null;
         }
 
-        const date = this.getDefaultValue();
+        return this.parseDateParts(this.extractParts(digits));
+    }
+
+    private getDateFromIncompleteString(timeString: string): D | null {
+        if (!timeString || timeString.length < this.firstDigit!.length) {
+            return null;
+        }
 
         const viewDigits: string[] = timeString.split(this.separator).map((value: string) => value);
 
@@ -1283,18 +1575,13 @@ export class KbqDatepickerInput<D>
                 return null;
             }
 
-            date[this.firstDigit!.fullName] = this.firstDigit!.parse(firsViewDigit);
-
-            if (this.firstDigit!.isDay) {
-                date.month = 1;
-            }
+            return this.parseDateParts([firsViewDigit]);
         } else if (viewDigits.length === 2) {
             if (firsViewDigit.length < this.firstDigit!.length || secondViewDigit.length < this.secondDigit!.length) {
                 return null;
             }
 
-            date[this.firstDigit!.fullName] = this.firstDigit!.parse(firsViewDigit);
-            date[this.secondDigit!.fullName] = this.secondDigit!.parse(secondViewDigit);
+            return this.parseDateParts([firsViewDigit, secondViewDigit]);
         } else if (viewDigits.length === 3) {
             if (
                 firsViewDigit.length < this.firstDigit!.length ||
@@ -1304,34 +1591,88 @@ export class KbqDatepickerInput<D>
                 return null;
             }
 
-            const digitViewValue: { date?: number; month?: number; year?: number } = {};
-            const dateDigits = [this.firstDigit, this.secondDigit, this.thirdDigit];
+            return this.parseDateParts([firsViewDigit, secondViewDigit, thirdViewDigit]);
+        }
 
-            for (const [index, dateDigit] of dateDigits.entries()) {
-                digitViewValue[dateDigit!.fullName] = parseInt(viewDigits[index]!);
+        return null;
+    }
+
+    private extractParts(digits: string): string[] {
+        const parts: string[] = [];
+        let index = 0;
+
+        for (const segment of this.mask.segments) {
+            const length = segment.end - segment.start;
+
+            parts.push(digits.slice(index, index + length));
+            index += length;
+        }
+
+        return parts;
+    }
+
+    private parseDateParts(parts: string[]): D | null {
+        const date = this.getDefaultValue();
+
+        const digitViewValue: { date?: number; month?: number; year?: number } = {};
+        const dateDigits = [this.firstDigit, this.secondDigit, this.thirdDigit].filter(
+            (digit): digit is DateDigit => digit !== null
+        );
+
+        for (const [i, dateDigit] of dateDigits.entries()) {
+            const part = parts[i];
+
+            if (part === undefined) {
+                break;
             }
 
-            const { month, year } = digitViewValue;
-            // Set on every parse: a limit left by an earlier date would cut the day of this one.
-            const maxDays =
-                month && month <= this.firstDigit!.maxMonth && !isNaN(year as number)
-                    ? this.getLastDayFor(year as number, month - 1)
-                    : MAX_DAYS_IN_MONTH;
+            digitViewValue[dateDigit.fullName] = parseInt(part);
+        }
 
-            dateDigits.forEach((digit) => (digit!.maxDays = maxDays));
+        const { month, year } = digitViewValue;
+        // Set on every parse: a limit left by an earlier date would cut the day of this one.
+        const firstDigit = this.firstDigit;
+        const maxDays =
+            month && firstDigit && month <= firstDigit.maxMonth && year !== undefined && !isNaN(year)
+                ? this.getLastDayFor(year, month - 1)
+                : MAX_DAYS_IN_MONTH;
 
-            date[this.firstDigit!.fullName] = this.firstDigit!.parse(firsViewDigit);
-            date[this.secondDigit!.fullName] = this.secondDigit!.parse(secondViewDigit);
-            date[this.thirdDigit!.fullName] = this.thirdDigit!.parse(thirdViewDigit);
-        } else {
-            return null;
+        for (const digit of dateDigits) {
+            digit.maxDays = maxDays;
+        }
+
+        if (parts.length >= 1 && this.firstDigit) {
+            const part = parts[0];
+
+            if (part !== undefined) {
+                date[this.firstDigit.fullName] = this.firstDigit.parse(part);
+            }
+        }
+
+        if (parts.length >= 2 && this.secondDigit) {
+            const part = parts[1];
+
+            if (part !== undefined) {
+                date[this.secondDigit.fullName] = this.secondDigit.parse(part);
+            }
+        }
+
+        if (parts.length >= 3 && this.thirdDigit) {
+            const part = parts[2];
+
+            if (part !== undefined) {
+                date[this.thirdDigit.fullName] = this.thirdDigit.parse(part);
+            }
+        } else if (parts.length === 1 && this.firstDigit?.isDay) {
+            // A single typed part in a day-first format is the day of the first month.
+            date.month = 1;
         }
 
         return this.getValidDateOrNull(this.createDateTime(date));
     }
 
     private getDefaultValue(): DateTimeObject {
-        const defaultValue = this.value() || this.adapter.today();
+        const defaultValue = this.value() || this.editBase || this.adapter.today();
 
         return {
             year: this.adapter.getYear(defaultValue),
@@ -1355,13 +1696,19 @@ export class KbqDatepickerInput<D>
     private getDateEditMetrics(
         cursorPosition: number
     ): [modifiedTimePart: DateParts, cursorStartPosition: number, cursorEndPosition: number] {
-        for (const digit of [this.firstDigit, this.secondDigit, this.thirdDigit]) {
-            if (cursorPosition >= digit!.start && cursorPosition <= digit!.end) {
-                return [digit!.value, digit!.start, digit!.end];
+        const digits = [this.firstDigit, this.secondDigit, this.thirdDigit].filter(
+            (digit): digit is DateDigit => digit !== null
+        );
+
+        for (const digit of digits) {
+            if (cursorPosition >= digit.start && cursorPosition <= digit.end) {
+                return [digit.value, digit.start, digit.end];
             }
         }
 
-        return [this.thirdDigit!.value, this.thirdDigit!.start, this.thirdDigit!.end];
+        const last = digits[digits.length - 1];
+
+        return last ? [last.value, last.start, last.end] : [DateParts.day, 0, 0];
     }
 
     private isMaxMonth(date: D): boolean {
@@ -1585,6 +1932,23 @@ export class KbqDatepickerInput<D>
 
     private changeCaretPosition(keyCode: number): void {
         if (!this.value()) {
+            const cleanLength = this.mask.getCleanLength(this.viewValue);
+            const start = this.selectionStart ?? 0;
+            const end = this.selectionEnd ?? 0;
+            let nextPos = start;
+
+            if ([HOME, PAGE_UP].includes(keyCode)) {
+                nextPos = 0;
+            } else if ([END, PAGE_DOWN].includes(keyCode)) {
+                nextPos = cleanLength;
+            } else if (keyCode === LEFT_ARROW) {
+                nextPos = start !== end ? start : Math.max(0, start - 1);
+            } else if (keyCode === RIGHT_ARROW) {
+                nextPos = start !== end ? end : Math.min(cleanLength, end + 1);
+            }
+
+            this.setSelection(nextPos, nextPos);
+
             return;
         }
 
@@ -1603,7 +1967,7 @@ export class KbqDatepickerInput<D>
 
             const nextSeparatorPos: number = this.viewValue.indexOf(this.separator, cursorPos);
 
-            cursorPos = nextSeparatorPos ? nextSeparatorPos + 1 : 0;
+            cursorPos = nextSeparatorPos !== -1 ? nextSeparatorPos + this.separator.length : 0;
         }
 
         this.selectDigitByCursor(cursorPos);
@@ -1643,19 +2007,6 @@ export class KbqDatepickerInput<D>
         });
     }
 
-    private selectNextDigit(cursorPos: number, cycle: boolean = false): void {
-        this.defer(() => {
-            const lastValue = cycle ? 0 : cursorPos;
-            const nextSeparatorPos: number = this.viewValue.indexOf(this.separator, cursorPos);
-
-            const newCursorPos = nextSeparatorPos > 0 ? nextSeparatorPos + 1 : lastValue;
-
-            const [, selectionStart, selectionEnd] = this.getDateEditMetrics(newCursorPos);
-
-            this.setSelection(selectionStart, selectionEnd);
-        });
-    }
-
     /** Runs `work` on a timer, or earlier if the next key comes first. */
     private defer(work: () => void): void {
         const timer = setTimeout(() => {
@@ -1685,7 +2036,7 @@ export class KbqDatepickerInput<D>
 
     /** Whether the input renders no text, read from the element rather than from the last change detection. */
     private isEmpty(): boolean {
-        return !this.viewValue && !this.isBadInput();
+        return (!this.viewValue || this.viewValue === this.mask.template) && !this.isBadInput();
     }
 
     private cvaOnChange: (value: any) => void = () => {};
@@ -1728,9 +2079,18 @@ export class KbqDatepickerInput<D>
 
     /** Formats a value and sets it on the input element. */
     private formatValue(value: D | null) {
-        const formattedValue = value ? this.adapter.format(value, this.dateInputFormat) : '';
+        const isEditable = this.focused() && !this.isReadOnly && !this.disabled();
+        const formattedValue = value
+            ? this.adapter.format(value, this.dateInputFormat)
+            : isEditable
+              ? this.mask.template
+              : '';
 
         this.setViewValue(formattedValue);
+
+        if (!value && isEditable) {
+            this.setSelection(0, 0);
+        }
     }
 
     /**
@@ -1799,8 +2159,10 @@ export class KbqDatepickerInput<D>
             { length: 0, start: 0 }
         );
 
-        if (!this.firstDigit || !this.secondDigit || !this.thirdDigit) {
-            Error(`Can' t use this format: ${format}`);
+        // A missing third group (`dd.MM`) is parsed from the digits that exist. Reject only a format
+        // that yields no group the parser can read; `Error()` without `new` threw nothing.
+        if (!this.firstDigit || !this.secondDigit) {
+            throw new Error(`Can't use this format: ${format}`);
         }
     }
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, ViewEncapsulation } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqTestId } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION, KBQ_FILTER_BAR_HOST } from './filter-bar.types';
 
@@ -7,11 +8,13 @@ import { KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION, KBQ_FILTER_BAR_HOST } from
     selector: 'kbq-filter-refresher, [kbq-filter-refresher]',
     imports: [
         KbqButtonModule,
-        KbqIconModule
+        KbqIconModule,
+        KbqTestId
     ],
     template: `
         <button
             kbq-button
+            kbqTestId="filter-bar-refresher-refresh"
             type="button"
             color="contrast"
             kbqStyle="transparent"
@@ -21,6 +24,7 @@ import { KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION, KBQ_FILTER_BAR_HOST } from
         </button>
         <button
             kbq-button
+            kbqTestId="filter-bar-refresher-settings"
             type="button"
             color="contrast"
             kbqStyle="transparent"

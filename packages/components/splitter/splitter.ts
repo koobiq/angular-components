@@ -30,7 +30,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
-import { KBQ_WINDOW, kbqInjectA11yLocaleConfiguration, kbqInjectNativeElement } from '@koobiq/components/core';
+import {
+    KBQ_WINDOW,
+    kbqInjectA11yLocaleConfiguration,
+    kbqInjectNativeElement,
+    KbqTestId
+} from '@koobiq/components/core';
 import {
     KbqResizable,
     KbqResizer,
@@ -360,7 +365,7 @@ export const KBQ_SPLITTER = new InjectionToken<KbqSplitterGroup>('KBQ_SPLITTER')
  */
 @Component({
     selector: 'kbq-splitter-panel',
-    imports: [KbqResizer, CdkMonitorFocus],
+    imports: [KbqResizer, CdkMonitorFocus, KbqTestId],
     template: `
         <div class="kbq-splitter-panel__content">
             <ng-content />
@@ -371,6 +376,7 @@ export const KBQ_SPLITTER = new InjectionToken<KbqSplitterGroup>('KBQ_SPLITTER')
                 #separator
                 cdkMonitorElementFocus
                 class="kbq-splitter-panel__separator"
+                kbqTestId="splitter-separator"
                 role="separator"
                 [attr.aria-controls]="id()"
                 [attr.aria-disabled]="disabled() || null"

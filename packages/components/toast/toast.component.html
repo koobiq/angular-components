@@ -14,7 +14,7 @@
     </div>
 }
 
-<div class="kbq-toast__container">
+<div class="kbq-toast__container" kbqTestId="toast-container">
     @if (data.title) {
         <div
             kbq-title
@@ -75,6 +75,7 @@
                 type="button"
                 kbq-icon-button="kbq-xmark-s_16"
                 kbq-toast-close-button
+                kbqTestId="toast-close-button"
                 [attr.aria-label]="a11yLocaleConfiguration().close"
                 (click)="close()"
             ></button>

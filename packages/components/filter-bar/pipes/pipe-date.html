@@ -2,6 +2,7 @@
     #popover="kbqPopover"
     kbq-button
     kbqPopover
+    kbqTestId="filter-bar-pipe-date-button"
     type="button"
     kbqPopoverSize="custom"
     kbqPopoverClass="kbq-pipe-date__popover"
@@ -59,6 +60,7 @@
                     <button
                         #returnButton
                         kbq-button
+                        kbqTestId="filter-bar-pipe-date-back"
                         type="button"
                         [color]="colors.Theme"
                         [kbqStyle]="styles.Transparent"
@@ -81,6 +83,7 @@
                 >
                     <input
                         #periodStartInput
+                        kbqTestId="filter-bar-pipe-date-start-input"
                         formControlName="start"
                         [kbqCalendar]="startDateCalendar"
                         [min]="min"
@@ -107,6 +110,7 @@
 
                 <kbq-form-field class="kbq-date-period__date kbq-form__control" [class.kbq-focused]="showEndCalendar()">
                     <input
+                        kbqTestId="filter-bar-pipe-date-end-input"
                         formControlName="end"
                         [kbqCalendar]="endDateCalendar"
                         [min]="min"
@@ -145,6 +149,7 @@
             <div class="kbq-date-period__footer">
                 <button
                     kbq-button
+                    kbqTestId="filter-bar-pipe-date-apply"
                     type="button"
                     color="theme"
                     kbqStyle="transparent"

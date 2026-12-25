@@ -26,6 +26,7 @@ import {
     type KbqDeepPartial,
     kbqLocaleConfigurationOverrideProvider,
     KbqLocaleOverridesDirective,
+    KbqTestId,
     type KbqTimeRangeLocaleConfiguration,
     PopUpPlacements,
     PopUpSizes,
@@ -65,12 +66,14 @@ export const kbqTimeRangeLocaleConfigurationProvider = (
         KbqPopoverModule,
         KbqButtonModule,
         KbqTimeRangeEditor,
-        KbqTimeRangeTitle
+        KbqTimeRangeTitle,
+        KbqTestId
     ],
     template: `
         @let localeConfig = localeConfiguration();
         <kbq-time-range-title
             #popover="kbqPopover"
+            kbqTestId="time-range-trigger"
             class="kbq-time-range__trigger"
             kbqPopover
             kbqPopoverClass="kbq-time-range__popover"
@@ -89,6 +92,7 @@ export const kbqTimeRangeLocaleConfigurationProvider = (
 
         <ng-template #timeRangePopoverContent>
             <kbq-time-range-editor
+                kbqTestId="time-range-editor"
                 [maxDate]="maxDate()"
                 [minDate]="minDate()"
                 [formControl]="rangeEditorControl"
@@ -103,11 +107,19 @@ export const kbqTimeRangeLocaleConfigurationProvider = (
         <ng-template #timeRangePopoverFooter>
             <!-- The grouping is purely visual: an unnamed role=group only added a boundary. -->
             <div class="kbq-time-range__buttons" (mousedown)="onFooterPointerDown()">
-                <button kbq-button type="button" color="contrast" (click)="onApply(popover)">
+                <button
+                    kbq-button
+                    kbqTestId="time-range-apply"
+                    type="button"
+                    color="contrast"
+                    (click)="onApply(popover)"
+                >
                     {{ localeConfig.editor.apply }}
                 </button>
 
-                <button kbq-button type="button" (click)="onCancel(popover)">{{ localeConfig.editor.cancel }}</button>
+                <button kbq-button kbqTestId="time-range-cancel" type="button" (click)="onCancel(popover)">
+                    {{ localeConfig.editor.cancel }}
+                </button>
             </div>
         </ng-template>
     `,

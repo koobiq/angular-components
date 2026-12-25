@@ -67,6 +67,7 @@ import {
     KbqComponentColors,
     type KbqConnectedOverlayOriginProvider,
     KbqLocaleOverridesDirective,
+    KbqTestId,
     PopUpPlacements,
     runCompareWith
 } from '@koobiq/components/core';
@@ -194,7 +195,8 @@ export class KbqInlineEditMenu {
         KbqButtonModule,
         KbqIcon,
         KbqTooltipTrigger,
-        CdkTrapFocus
+        CdkTrapFocus,
+        KbqTestId
     ],
     templateUrl: './inline-edit.html',
     styleUrls: ['./inline-edit.scss', './inline-edit-tokens.scss'],
