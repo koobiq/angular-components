@@ -84,6 +84,7 @@ import { E2eMarkdownStates } from '../components/markdown/e2e';
 import { E2eModalFullCustom, E2eModalStates } from '../components/modal/e2e';
 import {
     E2eHorizontalNavbarStates,
+    E2eNavbarBentoTooltip,
     E2eNavbarDisabledBrand,
     E2eVerticalNavbarBrandAutoLongTitle,
     E2eVerticalNavbarBrandFirstExpand,
@@ -273,6 +274,7 @@ const components = [
     E2eVerticalNavbarBrandAutoLongTitle,
     E2eVerticalNavbarBrandFirstExpand,
     E2eNavbarDisabledBrand,
+    E2eNavbarBentoTooltip,
     E2eUsernameStateAndStyle,
     E2eToastStates,
     E2eNotificationCenterLoading,
