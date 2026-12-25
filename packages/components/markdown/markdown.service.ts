@@ -12,6 +12,7 @@ const TASK_LIST_BLOCK_TAGS: ReadonlySet<string> = new Set([
     'aside',
     'blockquote',
     'dd',
+    'details',
     'div',
     'dl',
     'dt',
@@ -25,15 +26,18 @@ const TASK_LIST_BLOCK_TAGS: ReadonlySet<string> = new Set([
     'h5',
     'h6',
     'header',
+    'hr',
     'main',
     'nav',
+    'ol',
     'p',
     'pre',
     'section',
     'table',
     'td',
     'th',
-    'tr'
+    'tr',
+    'ul'
 ]);
 
 /**
@@ -121,9 +125,10 @@ export class KbqMarkdownService {
             return '';
         }
 
+        const container = checkbox.parentElement?.localName === 'p' ? checkbox.parentElement : listItem;
         const parts: string[] = [];
 
-        this.collectTaskListItemText(listItem, parts);
+        this.collectTaskListItemText(container, parts);
 
         return parts.join('').replace(/\s+/g, ' ').trim();
     }
@@ -137,11 +142,11 @@ export class KbqMarkdownService {
             } else if (child.nodeType === ELEMENT_NODE) {
                 const element = child as Element;
 
-                if (element.localName === 'ul' || element.localName === 'ol' || element.localName === 'details') {
-                    continue;
+                if (TASK_LIST_BLOCK_TAGS.has(element.localName)) {
+                    break;
                 }
 
-                if (element.localName === 'br' || element.localName === 'hr') {
+                if (element.localName === 'br') {
                     parts.push(' ');
                     continue;
                 }
@@ -156,17 +161,7 @@ export class KbqMarkdownService {
                     continue;
                 }
 
-                const isBlock = TASK_LIST_BLOCK_TAGS.has(element.localName);
-
-                if (isBlock) {
-                    parts.push(' ');
-                }
-
                 this.collectTaskListItemText(element, parts);
-
-                if (isBlock) {
-                    parts.push(' ');
-                }
             }
         }
     }

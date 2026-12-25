@@ -487,7 +487,7 @@ describe(KbqMarkdownService.name, () => {
             ]);
         });
 
-        it('normalizes whitespace for multiline, hard breaks, adjacent blocks, and formatted task items', () => {
+        it('normalizes whitespace for multiline, hard breaks, and formatted task items, excluding trailing blocks', () => {
             const checkboxes = renderCheckboxes(
                 '- [ ] First line\n  second line\n\n- [ ] Hard break  \n  next line\n\n- [x] Run `yarn test` and **verify**'
             );
@@ -498,12 +498,12 @@ describe(KbqMarkdownService.name, () => {
                 'Run yarn test and verify'
             ]);
 
-            const [multiBlock, landmarkBlock] = renderCheckboxes(
-                '<ul><li><p><input type="checkbox" disabled="">First paragraph</p><p>Second paragraph</p></li><li><input type="checkbox" disabled="">Task<main>Main</main><nav>Nav</nav></li></ul>'
+            const [looseMultiBlock, tightWithBlock] = renderCheckboxes(
+                '- [x] Ship the release\n\n  The notes cover everything.\n\n  | Step | Owner |\n  | --- | --- |\n  | Tag | Release team |\n\n- [ ] Task<main>Main</main><nav>Nav</nav>'
             );
 
-            expect(multiBlock?.getAttribute('aria-label')).toBe('First paragraph Second paragraph');
-            expect(landmarkBlock?.getAttribute('aria-label')).toBe('Task Main Nav');
+            expect(looseMultiBlock?.getAttribute('aria-label')).toBe('Ship the release');
+            expect(tightWithBlock?.getAttribute('aria-label')).toBe('Task');
         });
 
         it('uses image alt text when building task item aria-label', () => {
