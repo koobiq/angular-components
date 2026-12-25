@@ -9,7 +9,7 @@ import { KbqError, KbqHint } from '@koobiq/components/form-field';
     imports: [KbqCheckboxModule],
     template: `
         @for (type of types; track type) {
-            <div>
+            <div class="e2e-row">
                 @for (state of states; track state) {
                     @for (color of colors; track color) {
                         <kbq-checkbox
@@ -17,7 +17,7 @@ import { KbqError, KbqHint } from '@koobiq/components/form-field';
                             [color]="color"
                             [disabled]="state === 'disabled'"
                             [class.kbq-hover]="state === 'hovered'"
-                            [class.cdk-keyboard-focused]="state === 'focused'"
+                            [class.e2e-focused]="state === 'focused'"
                             [indeterminate]="type === 'indeterminate'"
                         />
                     }
@@ -29,6 +29,13 @@ import { KbqError, KbqHint } from '@koobiq/components/form-field';
         :host {
             display: inline-flex;
             flex-direction: column;
+            gap: var(--kbq-size-s);
+            padding: var(--kbq-size-xs);
+        }
+
+        .e2e-row {
+            display: inline-flex;
+            gap: var(--kbq-size-s);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +47,17 @@ export class E2eCheckboxStateAndStyle {
     readonly states = ['normal', 'hovered', 'focused', 'disabled'] as const;
     readonly colors = [KbqComponentColors.Theme, KbqComponentColors.Error];
     readonly types = ['default', 'checked', 'indeterminate'] as const;
+
+    constructor() {
+        const nativeElement = kbqInjectNativeElement();
+
+        // The focus ring is drawn off the native input, which a host class does not reach.
+        afterNextRender(() =>
+            nativeElement
+                .querySelectorAll('.e2e-focused input')
+                .forEach((input) => input.classList.add('cdk-keyboard-focused'))
+        );
+    }
 }
 
 @Component({

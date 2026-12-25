@@ -21,7 +21,7 @@
         @include kbq-radio-state($type-name, states-hover);
     }
 
-    &.cdk-keyboard-focused {
+    &.cdk-keyboard-focused:not(.kbq-disabled) {
         @include kbq-radio-state($type-name, states-focused);
 
         & .kbq-radio-button__outer-circle {
@@ -37,7 +37,9 @@
         @include kbq-radio-state($type-name, states-checked-focused);
 
         & .kbq-radio-button__outer-circle {
-            box-shadow: var(--kbq-radio-#{$type-name}-states-checked-focused-outer-circle-shadow);
+            outline: var(--kbq-radio-#{$type-name}-states-checked-focused-outer-circle-outline);
+            outline-offset: var(--kbq-radio-size-checked-focused-outline-offset);
+            box-shadow: none;
         }
     }
 

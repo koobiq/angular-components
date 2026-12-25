@@ -48,11 +48,12 @@
                 background-color: var(--kbq-#{$base}-states-checked-focused-background);
                 border-color: var(--kbq-#{$base}-states-checked-focused-border);
                 outline: var(--kbq-#{$base}-states-checked-focused-outline);
+                outline-offset: var(--kbq-checkbox-size-checked-focused-outline-offset);
             }
         }
     }
 
-    & .kbq-checkbox-input.cdk-keyboard-focused {
+    &:not(.kbq-disabled) .kbq-checkbox-input.cdk-keyboard-focused {
         + .kbq-checkbox__frame {
             background-color: var(--kbq-#{$base}-states-focused-background);
             border-color: var(--kbq-#{$base}-states-focused-border);
