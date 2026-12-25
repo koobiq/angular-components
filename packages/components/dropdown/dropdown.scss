@@ -42,6 +42,7 @@
     max-width: var(--kbq-dropdown-size-container-width-max);
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     // The panel receives programmatic focus when the dropdown is opened by mouse or touch,
     // so the focus outline should never be rendered on it.
     outline: none;
