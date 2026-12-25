@@ -25,7 +25,6 @@
             [kbqTooltipDisabled]="!tab.empty() && !tab.isOverflown"
             [tab]="tab"
             (click)="handleClick(tab, tabHeader, $index)"
-            (keydown)="handleLabelKeydown($event)"
             (focusin)="handleLabelFocusIn($event, labelTooltip)"
             (focusout)="handleLabelFocusOut($event, labelTooltip)"
         >
@@ -40,6 +39,7 @@
                 [attr.tabindex]="getTabIndex(tab, tabHeader, $index)"
                 [class.kbq-tab-label__template]="tab.templateLabel"
                 [id]="getTabLabelId($index)"
+                (keydown)="handleLabelKeydown($event)"
             >
                 <!-- If there is a label template, use it. -->
                 @if (tab.templateLabel) {
@@ -52,14 +52,11 @@
             </div>
             @if (!tab.disabled && tab.action; as action) {
                 <div
-                    #actionHost
                     class="kbq-tab-label__action"
                     [attr.aria-hidden]="actionAriaHidden($index) ? 'true' : null"
                     (click)="$event.stopPropagation()"
-                    (keydown)="handleActionKeydown($event)"
-                    (focusin)="handleActionFocusIn($event)"
                 >
-                    <ng-template [cdkPortalOutlet]="action" (attached)="lockActionTabIndex(actionHost)" />
+                    <ng-template [cdkPortalOutlet]="action" />
                 </div>
             }
         </div>

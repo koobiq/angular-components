@@ -18,6 +18,7 @@ import { TRANSLATIONS } from './l10n';
                     <ng-template kbqTabAction>
                         <button
                             type="button"
+                            tabindex="-1"
                             kbq-icon-button="kbq-ellipsis-vertical_16"
                             color="contrast-fade"
                             size="compact"

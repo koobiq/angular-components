@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
-import { createKeyboardEvent, dispatchKeyboardEvent, KBQ_ANIMATIONS_CONFIG } from '@koobiq/components/core';
+import { dispatchKeyboardEvent, KBQ_ANIMATIONS_CONFIG } from '@koobiq/components/core';
 import { KbqIconButton } from '@koobiq/components/icon';
 import { KBQ_SCROLLBAR_OPTIONS, KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTabLink, KbqTabNavBar } from './tab-nav-bar';
@@ -567,23 +567,12 @@ describe(KbqTabNavBar.name, () => {
             expect(event.defaultPrevented).toBe(true);
         });
 
-        it('should return focus to the tab with Shift+Tab from the action', () => {
+        it('should leave Shift+Tab from the action to the browser', () => {
             const tab = fixture.nativeElement.querySelector('.kbq-tab-link-with-action a[role="tab"]') as HTMLElement;
             const action = fixture.nativeElement.querySelector('.link-tab-action') as HTMLButtonElement;
 
-            tab.focus();
-            fixture.detectChanges();
-            dispatchKeyboardEvent(tab, 'keydown', TAB);
-            fixture.detectChanges();
-
-            const event = createKeyboardEvent('keydown', TAB);
-
-            Object.defineProperty(event, 'shiftKey', { get: () => true });
-            action.dispatchEvent(event);
-            fixture.detectChanges();
-
-            expect(document.activeElement).toBe(tab);
-            expect(event.defaultPrevented).toBe(true);
+            expect(action.tabIndex).toBe(-1);
+            expect(tab.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
 
         it('should not select the tab when Enter is pressed on the action', () => {

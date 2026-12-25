@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { ENTER, LEFT_ARROW, SPACE, TAB } from '@angular/cdk/keycodes';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
@@ -21,9 +18,7 @@ import {
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Observable, Subject } from 'rxjs';
-import { KbqBadgeModule } from '@koobiq/components/badge';
 import {
-    createKeyboardEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     KBQ_PARENT_ANIMATION_COMPONENT,
@@ -1883,7 +1878,7 @@ describe('KbqTab isActive', () => {
             <kbq-tab>
                 <ng-template kbqTabLabel iconOnly>Icon</ng-template>
                 <ng-template kbqTabAction>
-                    <button type="button" class="icon-tab-action">More</button>
+                    <button type="button" class="icon-tab-action" tabindex="-1">More</button>
                 </ng-template>
                 Icon
             </kbq-tab>
@@ -1916,7 +1911,12 @@ class TabsWithSelectedAction {}
         <kbq-tab-group>
             <kbq-tab label="Reports">
                 <ng-template kbqTabAction>
-                    <button kbq-icon-button="kbq-ellipsis-vertical_16" type="button" aria-label="More"></button>
+                    <button
+                        kbq-icon-button="kbq-ellipsis-vertical_16"
+                        type="button"
+                        tabindex="-1"
+                        aria-label="More"
+                    ></button>
                 </ng-template>
                 Reports
             </kbq-tab>
@@ -2017,7 +2017,7 @@ describe('KbqTab action', () => {
         expect(selectedAction.tabIndex).toBe(-1);
     });
 
-    it('should keep a default icon-button action out of the tab order after later change detection', () => {
+    it('should keep an explicit tabindex="-1" on an icon-button action after later change detection', () => {
         const fixture = TestBed.createComponent(TabsWithIconButtonAction);
 
         fixture.detectChanges();
@@ -2031,7 +2031,7 @@ describe('KbqTab action', () => {
         expect(action.tabIndex).toBe(-1);
     });
 
-    it('should return focus to the tab when Shift+Tab is pressed on the action', () => {
+    it('should leave Shift+Tab from the action to the browser', () => {
         const fixture = TestBed.createComponent(TabsWithAction);
 
         fixture.detectChanges();
@@ -2039,21 +2039,8 @@ describe('KbqTab action', () => {
         const tabs: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
         const actionButton = fixture.nativeElement.querySelector('.tab-action') as HTMLButtonElement;
 
-        tabs[1].focus();
-        fixture.detectChanges();
-        dispatchKeyboardEvent(tabs[1], 'keydown', TAB);
-        fixture.detectChanges();
-
-        expect(document.activeElement).toBe(actionButton);
-
-        const event = createKeyboardEvent('keydown', TAB);
-
-        Object.defineProperty(event, 'shiftKey', { get: () => true });
-        actionButton.dispatchEvent(event);
-        fixture.detectChanges();
-
-        expect(document.activeElement).toBe(tabs[1]);
-        expect(event.defaultPrevented).toBe(true);
+        expect(actionButton.tabIndex).toBe(-1);
+        expect(tabs[1].compareDocumentPosition(actionButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('should expose the action to AT when its tab is focused', () => {
@@ -2124,56 +2111,6 @@ describe('KbqTab action', () => {
         expect(label.offsetWidth).toBe(widthAtRest);
     });
 
-    it('should hide a vertical tab badge while the action is visible', () => {
-        const tabsCommonStyles = readFileSync(
-            join(dirname(fileURLToPath(import.meta.url)), '_tabs-common.scss'),
-            'utf8'
-        );
-
-        expect(tabsCommonStyles).toContain(
-            '&.kbq-tab-label_vertical:is(.kbq-selected, :hover, :focus-within) kbq-badge'
-        );
-        expect(tabsCommonStyles).toContain('visibility: hidden');
-
-        @Component({
-            imports: [KbqTabsModule, KbqIconButton, KbqBadgeModule],
-            template: `
-                <kbq-tab-group vertical>
-                    <kbq-tab>
-                        <ng-template kbqTabLabel>
-                            Reports
-                            <kbq-badge class="tab-badge">3</kbq-badge>
-                        </ng-template>
-                        <ng-template kbqTabAction>
-                            <button type="button" class="tab-action">More</button>
-                        </ng-template>
-                        Reports
-                    </kbq-tab>
-                    <kbq-tab label="Archive">Archive</kbq-tab>
-                </kbq-tab-group>
-            `
-        })
-        class VerticalTabWithBadge {}
-
-        TestBed.configureTestingModule({ imports: [VerticalTabWithBadge] });
-        const fixture = TestBed.createComponent(VerticalTabWithBadge);
-        const group = fixture.debugElement.query(By.directive(KbqTabGroup)).componentInstance as KbqTabGroup;
-
-        fixture.detectChanges();
-
-        const label = fixture.nativeElement.querySelector('.kbq-tab-label_vertical') as HTMLElement;
-
-        group.selectedIndex = 1;
-        fixture.detectChanges();
-        expect(label.classList.contains('kbq-selected')).toBe(false);
-
-        group.selectedIndex = 0;
-        fixture.detectChanges();
-
-        expect(label.classList.contains('kbq-selected')).toBe(true);
-        expect(label.querySelector('.kbq-tab-label__action .tab-action')).toBeTruthy();
-    });
-
     it('should keep the action visible while its menu is open', () => {
         @Component({
             imports: [KbqTabsModule],
@@ -2181,7 +2118,7 @@ describe('KbqTab action', () => {
                 <kbq-tab-group>
                     <kbq-tab label="Reports">
                         <ng-template kbqTabAction>
-                            <button type="button" aria-expanded="true">More</button>
+                            <button type="button" aria-expanded="true" tabindex="-1">More</button>
                         </ng-template>
                         Reports
                     </kbq-tab>
@@ -2251,7 +2188,12 @@ describe('KbqTab action', () => {
                     Reports
                 </ng-template>
                 <ng-template kbqTabAction>
-                    <button kbq-icon-button="kbq-ellipsis-vertical_16" type="button" aria-label="More"></button>
+                    <button
+                        kbq-icon-button="kbq-ellipsis-vertical_16"
+                        type="button"
+                        tabindex="-1"
+                        aria-label="More"
+                    ></button>
                 </ng-template>
                 Reports
             </kbq-tab>

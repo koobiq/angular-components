@@ -31,6 +31,7 @@ import { TRANSLATIONS } from './l10n';
                         <ng-template kbqTabAction>
                             <button
                                 type="button"
+                                tabindex="-1"
                                 color="contrast-fade"
                                 kbq-icon-button="kbq-xmark_16"
                                 kbqTooltip="Remove tab"

@@ -10,10 +10,20 @@
 }
 
 .example-tab-link {
-    display: inline-block;
-    overflow: hidden;
+    display: flex;
+    gap: var(--kbq-size-xs);
+    align-items: center;
     text-align: left;
+}
+
+.example-tab-link > a {
+    flex: 1;
+
+    min-width: 0;
+    overflow: hidden;
+
     text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .example-tabs-add-tab-vertical__content {

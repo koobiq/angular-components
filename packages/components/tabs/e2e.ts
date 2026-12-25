@@ -511,6 +511,7 @@ export class E2eTabsVerticalScrollMask {
             <ng-template #tabAction>
                 <button
                     type="button"
+                    tabindex="-1"
                     kbq-icon-button="kbq-ellipsis-vertical_16"
                     color="contrast-fade"
                     size="compact"

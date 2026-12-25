@@ -21,13 +21,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { kbqOptionalNumberAttribute } from '@koobiq/components/core';
-import { KBQ_TAB_ACTION, type KbqTabAction } from './tab-action.directive';
-import {
-    handleTabActionFocusIn,
-    handleTabActionKeydown,
-    handleTabLabelActionKeydown,
-    lockActionTabIndex
-} from './tab-action-a11y';
+import { handleTabLabelActionKeydown, KBQ_TAB_ACTION, type KbqTabAction } from './tab-action.directive';
 import { KBQ_TAB_NAV_BAR } from './tab-nav-bar.token';
 // Increasing integer for generating unique ids for tab nav components.
 let nextUniqueId = 0;
@@ -108,9 +102,6 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
 
     /** Whether the tab link is disabled. */
     disabled: boolean = false;
-    protected handleActionKeydown = handleTabActionKeydown;
-    protected handleActionFocusIn = handleTabActionFocusIn;
-    protected lockActionTabIndex = lockActionTabIndex;
 
     /** Whether the link is active. */
     get active(): boolean {
@@ -255,12 +246,6 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
     ngAfterViewChecked(): void {
         this.syncTabSemantics();
         this.syncFocusMonitor();
-
-        const actionHost = this.elementRef.nativeElement.querySelector('.kbq-tab-label__action') as HTMLElement | null;
-
-        if (actionHost) {
-            lockActionTabIndex(actionHost);
-        }
     }
 
     ngOnDestroy() {

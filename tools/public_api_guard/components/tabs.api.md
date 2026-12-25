@@ -263,7 +263,7 @@ export class KbqTabContent {
 }
 
 // @public
-export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, AfterViewChecked, AfterContentChecked, OnDestroy {
+export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, AfterContentChecked, OnDestroy {
     constructor();
     actionAriaHidden(index: number): boolean;
     // (undocumented)
@@ -282,10 +282,6 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
     getTabContentId(i: number): string;
     getTabIndex(tab: KbqTab, tabHeader: KbqTabHeader, index: number): number;
     getTabLabelId(i: number): string;
-    // Warning: (ae-forgotten-export) The symbol "handleTabActionFocusIn" needs to be exported by the entry point koobiq-components-tabs.d.ts
-    handleActionFocusIn: typeof handleTabActionFocusIn;
-    // Warning: (ae-forgotten-export) The symbol "handleTabActionKeydown" needs to be exported by the entry point koobiq-components-tabs.d.ts
-    handleActionKeydown: typeof handleTabActionKeydown;
     handleClick(tab: KbqTab, tabHeader: KbqTabHeader, index: number): void;
     handleLabelFocusIn(event: FocusEvent, tooltip: KbqTooltipTrigger): void;
     handleLabelFocusOut(event: FocusEvent, tooltip: KbqTooltipTrigger): void;
@@ -293,12 +289,9 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
     get hasSavedState(): boolean;
     headerPosition: KbqTabHeaderPosition;
     readonly headerPositionInput: _angular_core.InputSignal<KbqTabHeaderPosition | undefined>;
-    // Warning: (ae-forgotten-export) The symbol "lockActionTabIndex" needs to be exported by the entry point koobiq-components-tabs.d.ts
-    lockActionTabIndex: typeof lockActionTabIndex;
     ngAfterContentChecked(): void;
     // (undocumented)
     ngAfterContentInit(): void;
-    ngAfterViewChecked(): void;
     // (undocumented)
     ngAfterViewInit(): void;
     // (undocumented)
@@ -415,10 +408,6 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
     readonly elementRef: ElementRef<HTMLElement>;
     focus(): void;
     // (undocumented)
-    protected handleActionFocusIn: typeof handleTabActionFocusIn;
-    // (undocumented)
-    protected handleActionKeydown: typeof handleTabActionKeydown;
-    // (undocumented)
     protected handleChromeFocusIn(event: FocusEvent): void;
     // (undocumented)
     protected handleChromeFocusOut(event: FocusEvent): void;
@@ -445,8 +434,6 @@ export class KbqTabLink implements OnChanges, OnDestroy, AfterViewInit, AfterCon
     protected get hostTabIndex(): number | null;
     id: string;
     readonly idInput: _angular_core.InputSignal<string | undefined>;
-    // (undocumented)
-    protected lockActionTabIndex: typeof lockActionTabIndex;
     // (undocumented)
     ngAfterContentChecked(): void;
     // (undocumented)

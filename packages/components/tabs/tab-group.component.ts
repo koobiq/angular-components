@@ -6,7 +6,6 @@ import {
     type AfterContentChecked,
     type AfterContentInit,
     afterNextRender,
-    type AfterViewChecked,
     type AfterViewInit,
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -29,7 +28,6 @@ import {
     type SimpleChanges,
     untracked,
     viewChild,
-    viewChildren,
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -42,12 +40,7 @@ import {
 } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTab } from './tab.component';
-import {
-    handleTabActionFocusIn,
-    handleTabActionKeydown,
-    handleTabLabelActionKeydown,
-    lockActionTabIndex
-} from './tab-action-a11y';
+import { handleTabLabelActionKeydown } from './tab-action.directive';
 import { KbqTabBody } from './tab-body.component';
 import { KbqTabHeader } from './tab-header.component';
 import { KbqTabLabelWrapper } from './tab-label-wrapper.directive';
@@ -167,9 +160,7 @@ const normalizeTabsState = (parsed: unknown): KbqTabsState | null => {
     ],
     exportAs: 'kbqTabGroup'
 })
-export class KbqTabGroup
-    implements OnChanges, AfterContentInit, AfterViewInit, AfterViewChecked, AfterContentChecked, OnDestroy
-{
+export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, AfterContentChecked, OnDestroy {
     private readonly changeDetectorRef = inject(ChangeDetectorRef);
     private readonly destroyRef = inject(DestroyRef);
     private readonly resizeObserver = inject(SharedResizeObserver);
@@ -231,7 +222,6 @@ export class KbqTabGroup
     private readonly tabsQuery = contentChildren(KbqTab);
     readonly tabBodyWrapper = viewChild.required<ElementRef>('tabBodyWrapper');
     readonly tabHeader = viewChild.required<KbqTabHeader>('tabHeader');
-    private readonly actionHosts = viewChildren<ElementRef<HTMLElement>>('actionHost');
 
     private readonly tabsList = kbqQueryListFrom(this.tabsQuery);
     private readonly selectedIndexState = signal<number | undefined>(undefined);
@@ -270,15 +260,6 @@ export class KbqTabGroup
 
     /** Duration for the tab animation. Must be a valid CSS value (e.g. 600ms). */
     animationDuration: string;
-
-    /** @docs-private */
-    handleActionKeydown = handleTabActionKeydown;
-
-    /** @docs-private */
-    lockActionTabIndex = lockActionTabIndex;
-
-    /** @docs-private */
-    handleActionFocusIn = handleTabActionFocusIn;
 
     /** The tabs of the group. */
     get tabs(): QueryList<KbqTab> {
@@ -480,17 +461,6 @@ export class KbqTabGroup
                 this.checkOverflow();
                 this.changeDetectorRef.markForCheck();
             });
-    }
-
-    /**
-     * `KbqIconButton` host-binds `[attr.tabindex]` and defaults to `0`. A one-shot DOM write on
-     * portal attach is overwritten when that button is checked; re-lock after the view so projected
-     * actions stay out of the sequential tab order.
-     */
-    ngAfterViewChecked(): void {
-        for (const host of this.actionHosts()) {
-            this.lockActionTabIndex(host.nativeElement);
-        }
     }
 
     ngOnDestroy() {

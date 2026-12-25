@@ -1,13 +1,10 @@
 <ng-content />
 @if (!disabled && actionTemplate(); as action) {
     <div
-        #actionHost
         class="kbq-tab-label__action"
         [attr.aria-hidden]="actionAriaHidden() ? 'true' : null"
         (click)="$event.stopPropagation()"
-        (keydown)="handleActionKeydown($event)"
-        (focusin)="handleActionFocusIn($event)"
     >
-        <ng-template [cdkPortalOutlet]="action" (attached)="lockActionTabIndex(actionHost)" />
+        <ng-template [cdkPortalOutlet]="action" />
     </div>
 }
