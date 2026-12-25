@@ -182,6 +182,40 @@ test.describe('KbqNavbarModule', () => {
         });
     });
 
+    test.describe('E2eNavbarBentoTooltip', () => {
+        /**
+         * The bento item keeps its tooltip out while its dropdown is open (#DS-5423): the tooltip would cover
+         * the very panel it anchors right next to. While the dropdown is closed the tooltip still works, so
+         * both halves of the behavior are pinned here.
+         */
+        test('should not show the bento tooltip while the app list dropdown is open', async ({ page }) => {
+            await page.goto('/E2eNavbarBentoTooltip');
+
+            const trigger = page.getByTestId('vertical-bento-trigger');
+
+            await trigger.click();
+
+            await expect(page.locator('.kbq-dropdown__panel')).toBeVisible();
+
+            // The resting pointer reads as a fresh hover once the backdrop goes away, which must not surface
+            // the tooltip over the open panel. The tooltip is 400 ms delayed, so absence after a settle wait
+            // is what proves it stayed muted — the hover itself has nothing to await.
+            await trigger.hover();
+            await page.waitForTimeout(450); // the tooltip enter delay
+
+            await expect(page.locator('.kbq-tooltip')).toHaveCount(0);
+
+            await page.keyboard.press('Escape');
+
+            await expect(page.locator('.kbq-dropdown__panel')).toHaveCount(0);
+
+            // The tooltip comes back once the dropdown has closed and the pointer returns.
+            await page.mouse.move(0, 0);
+            await trigger.hover();
+            await expect(page.locator('.kbq-tooltip')).toContainText('All apps');
+        });
+    });
+
     test.describe('E2eNavbarDisabledBrand', () => {
         const getBrand = (page: Page, orientation: string, brand: string) =>
             page.getByTestId('e2eNavbarDisabledBrand').getByTestId(orientation).getByTestId(brand);
