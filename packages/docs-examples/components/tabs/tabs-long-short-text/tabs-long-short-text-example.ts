@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, ViewEncapsulation } from '@angular/core';
 import { PopUpPlacements } from '@koobiq/components/core';
+import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { KbqTitleModule } from '@koobiq/components/title';
 import { injectTranslation } from '@koobiq/docs-examples/i18n';
@@ -10,12 +11,18 @@ import { TRANSLATIONS } from './l10n';
  */
 @Component({
     selector: 'tabs-long-short-text-example',
-    imports: [KbqTabsModule, KbqTitleModule],
+    imports: [KbqTabsModule, KbqIconModule, KbqTitleModule],
     template: `
         <div class="example-tabs-long-short-text kbq-layout-column kbq-layout-gap-l">
             <kbq-tab-group class="example-tabs-long-short-text__horizontal">
                 @for (tab of tabs(); track $index) {
-                    <kbq-tab [label]="tab">
+                    <kbq-tab>
+                        <ng-template kbqTabLabel>
+                            <i kbq-icon="kbq-bug_16"></i>
+                            <span class="example-tab-label" kbq-title [kbqPlacement]="PopUpPlacements.Right">
+                                {{ tab }}
+                            </span>
+                        </ng-template>
                         <p>{{ tabText }}</p>
                     </kbq-tab>
                 }
@@ -24,6 +31,7 @@ import { TRANSLATIONS } from './l10n';
             <kbq-tab-group vertical>
                 <kbq-tab>
                     <ng-template kbqTabLabel>
+                        <i kbq-icon="kbq-bug_16"></i>
                         <div class="example-tab-label" kbq-title [kbqPlacement]="PopUpPlacements.Right">
                             {{ t().short }}
                         </div>
@@ -34,6 +42,7 @@ import { TRANSLATIONS } from './l10n';
                 </kbq-tab>
                 <kbq-tab>
                     <ng-template kbqTabLabel>
+                        <i kbq-icon="kbq-bug_16"></i>
                         <div class="example-tab-label" kbq-title [kbqPlacement]="PopUpPlacements.Right">
                             {{ t().long }}
                         </div>
