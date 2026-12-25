@@ -2734,6 +2734,33 @@ class SelectWithAriaLabel {
     readonly select = viewChild.required(KbqSelect);
 }
 
+@Component({
+    selector: 'select-with-aria-name',
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <span id="external-select-label">External name</span>
+        <kbq-form-field>
+            @if (label()) {
+                <kbq-label>{{ label() }}</kbq-label>
+            }
+            <kbq-select placeholder="Country" [aria-label]="ariaLabel()" [aria-labelledby]="ariaLabelledby()">
+                <kbq-option value="ops">ops</kbq-option>
+                <kbq-option value="dev">dev</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class SelectWithAriaName {
+    readonly select = viewChild.required(KbqSelect);
+
+    readonly label = signal<string | null>(null);
+    readonly ariaLabel = signal<string | null>(null);
+    readonly ariaLabelledby = signal<string | null>(null);
+}
+
 /** Named by neither a form-field label nor an `aria-label` — the ordinary placeholder-only select. */
 @Component({
     selector: 'select-with-placeholder-only',
@@ -10078,19 +10105,22 @@ describe('KbqSelect', () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
-        it('should auto-generate a unique id by default', () => {
+        it('should auto-generate a unique id by default and reflect it on the host', () => {
             const select = fixture.componentInstance.select();
+            const host = getSelectElement(fixture);
 
             expect(select.id()).toMatch(/^kbq-select-\d+$/);
+            expect(host.getAttribute('id')).toBe(select.id());
         });
 
-        it('should accept a custom id', () => {
+        it('should accept a custom id and reflect it on the host', () => {
             const customFixture = TestBed.createComponent(SelectWithCustomId);
 
             customFixture.componentInstance.id.set('custom-select-id');
             customFixture.detectChanges();
 
             expect(customFixture.componentInstance.select().id()).toBe('custom-select-id');
+            expect(getSelectElement(customFixture).getAttribute('id')).toBe('custom-select-id');
         });
 
         it('should fall back to the auto-generated uid when id is set to a falsy value', () => {
@@ -10099,15 +10129,20 @@ describe('KbqSelect', () => {
             customFixture.detectChanges();
 
             const select = customFixture.componentInstance.select();
+            const host = getSelectElement(customFixture);
             const original = select.id();
+
+            expect(host.getAttribute('id')).toBe(original);
 
             customFixture.componentInstance.id.set('temp-id');
             customFixture.detectChanges();
             expect(select.id()).toBe('temp-id');
+            expect(host.getAttribute('id')).toBe('temp-id');
 
             customFixture.componentInstance.id.set('');
             customFixture.detectChanges();
             expect(select.id()).toBe(original);
+            expect(host.getAttribute('id')).toBe(original);
         });
     });
 
@@ -10525,6 +10560,117 @@ describe('KbqSelect', () => {
                 // by `aria-labelledby` instead.
                 expect(caption.getAttribute('for')).toBeNull();
                 expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('id')).toBe(fixture.componentInstance.select().id());
+
+                fixture.componentInstance.select().open();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                expect(getListbox().getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(getListbox().getAttribute('aria-label')).toBeNull();
+
+                await vi.runOnlyPendingTimersAsync();
+            });
+
+            it('should focus the select when clicking its form-field caption', async () => {
+                configureKbqSelectTestingModule([SelectWithLabel]);
+
+                const fixture = TestBed.createComponent(SelectWithLabel);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+                const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+                const focusVia = vi.spyOn(TestBed.inject(FocusMonitor), 'focusVia');
+
+                caption.click();
+
+                expect(focusVia).toHaveBeenCalledWith(host, expect.any(String));
+            });
+
+            it('should accept an explicit aria-labelledby on the host and listbox and drop the fallback aria-label', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                fixture.detectChanges();
+                fixture.componentInstance.select().open();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+                expect(getListbox().getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(getListbox().getAttribute('aria-label')).toBeNull();
+
+                await vi.runOnlyPendingTimersAsync();
+            });
+
+            it('should prefer an explicit aria-labelledby over the form-field label', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+            });
+
+            it('should not fall back to the form-field label when aria-labelledby is set to an empty string', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set('');
+                fixture.componentInstance.ariaLabel.set('Custom name');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Custom name');
+            });
+
+            it('should follow a form-field label added and removed after the first render', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
+
+                fixture.componentInstance.label.set('Name');
+                fixture.detectChanges();
+
+                const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+
+                expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.label.set(null);
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
             });
 
             it('should fall back to an explicit aria-label without a form-field label', async () => {
@@ -10578,6 +10724,45 @@ describe('KbqSelect', () => {
             // axe-core runs its checks on timers.
             beforeEach(() => {
                 vi.useRealTimers();
+            });
+
+            describe('named by a form-field label', () => {
+                let fixture: ComponentFixture<SelectWithLabel>;
+
+                beforeEach(() => {
+                    configureKbqSelectTestingModule([SelectWithLabel]);
+                    fixture = TestBed.createComponent(SelectWithLabel);
+                    fixture.detectChanges();
+                });
+
+                it('should have no violations while closed', async () => {
+                    await expect(fixture.nativeElement).toHaveNoViolations();
+                });
+
+                it('should have no violations while the panel is open', async () => {
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                }, 15_000);
+            });
+
+            describe('with selectAll', () => {
+                it('should have no violations while the panel is open', async () => {
+                    configureKbqSelectTestingModule([MultiSelectWithSelectAll]);
+
+                    const fixture = TestBed.createComponent(MultiSelectWithSelectAll);
+
+                    fixture.detectChanges();
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                }, 15_000);
             });
 
             describe('named by an aria-label', () => {
