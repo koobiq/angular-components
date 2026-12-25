@@ -509,7 +509,7 @@ export class E2eTabsVerticalScrollMask {
 
                 <div class="e2e-tabs-sizing__cap" data-testid="e2eTabsSizingVerticalLong">
                     <kbq-tab-group vertical class="e2e-tabs-sizing__stack">
-                        <kbq-tab [tabId]="longTab" [label]="longTab">{{ longTab }}</kbq-tab>
+                        <kbq-tab [tabId]="longTab" [label]="longTab">{{ shortTab }}</kbq-tab>
                     </kbq-tab-group>
                 </div>
 
@@ -571,15 +571,15 @@ export class E2eTabsVerticalScrollMask {
         .e2e-tabs-sizing {
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-l);
+            gap: var(--kbq-size-m);
             box-sizing: border-box;
-            width: 860px;
+            width: 600px;
             padding: var(--kbq-size-m);
         }
 
         .e2e-tabs-sizing__vertical {
             display: flex;
-            gap: var(--kbq-size-l);
+            gap: var(--kbq-size-m);
         }
 
         .e2e-tabs-sizing__cap {
@@ -590,13 +590,12 @@ export class E2eTabsVerticalScrollMask {
             --kbq-tabs-size-tab-stack-vertical-max-width: max-content;
 
             width: 100%;
-            height: 160px;
         }
 
         .e2e-tabs-sizing__horizontal {
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-l);
+            gap: var(--kbq-size-m);
         }
 
         .e2e-tabs-sizing__min {
@@ -623,5 +622,5 @@ export class E2eTabsSizing {
     protected readonly shortTab = 'Short';
     protected readonly longTab = 'A very very very very long label that overflows the capped column';
     protected readonly shortTabs = ['One', 'Two', 'Three', 'Four'];
-    protected readonly longTabs = Array.from({ length: 8 }, (_, index) => `Long tab label ${index + 1} that overflows`);
+    protected readonly longTabs = Array.from({ length: 5 }, (_, index) => `Long tab label ${index + 1} that overflows`);
 }

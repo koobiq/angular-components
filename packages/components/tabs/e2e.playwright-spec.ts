@@ -258,6 +258,14 @@ test.describe('KbqTabsModule', () => {
                 .poll(() => verticalLabelContent.evaluate((content) => content.scrollWidth > content.clientWidth))
                 .toBe(true);
 
+            const verticalNavBarLink = page.getByTestId('e2eTabsSizingVerticalNavBarLong').locator('.kbq-tab-link');
+
+            await expect
+                .poll(() => verticalNavBarLink.evaluate((link) => link.scrollWidth > link.clientWidth))
+                .toBe(true);
+            await expect(verticalNavBarLink).toHaveCSS('overflow', 'hidden');
+            await expect(verticalNavBarLink).toHaveCSS('text-overflow', 'ellipsis');
+
             await expect.poll(() => labelWidth(page, 'e2eTabsSizingHorizontalMin')).toBeGreaterThanOrEqual(96);
             await expect
                 .poll(() => labelWidth(page, 'e2eTabsSizingHorizontalMinUnderlined'))

@@ -139,6 +139,16 @@
             white-space: nowrap;
         }
 
+        &.kbq-tab-link {
+            display: block;
+
+            overflow: hidden;
+
+            text-align: start;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         &.kbq-tab-label_icon-only {
             justify-content: center;
             margin-inline: 0;
