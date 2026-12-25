@@ -8287,8 +8287,7 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "title": "Tabs min width",
     "componentName": "TabsMinWidthExample",
     "files": [
-      "tabs-min-width-example.ts",
-      "tabs-min-width-example.css"
+      "tabs-min-width-example.ts"
     ],
     "localImportFiles": [
       "../../../i18n/index.ts",
