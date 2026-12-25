@@ -449,9 +449,8 @@ describe(KbqMarkdown.name, () => {
         );
         await fixture.whenStable();
 
-        const checkboxes = Array.from(
-            fixture.nativeElement.querySelectorAll('input[type="checkbox"]')
-        ) as HTMLInputElement[];
+        const host: HTMLElement = fixture.nativeElement;
+        const checkboxes = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
 
         expect(checkboxes).toHaveLength(3);
         expect(checkboxes.map((el) => el.getAttribute('aria-label'))).toEqual([
@@ -464,6 +463,7 @@ describe(KbqMarkdown.name, () => {
             [false, true],
             [false, true]
         ]);
+        await expect(host).toHaveNoViolations();
     });
 });
 

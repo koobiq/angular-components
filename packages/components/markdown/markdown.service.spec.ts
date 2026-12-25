@@ -473,16 +473,17 @@ describe(KbqMarkdownService.name, () => {
             expect(checkboxes[1].disabled).toBe(true);
         });
 
-        it('excludes nested ul and ol text from parent checkbox aria-label', () => {
+        it('excludes nested ul, ol, and details text from parent checkbox aria-label', () => {
             const checkboxes = renderCheckboxes(
-                '- [x] Parent task\n  - [ ] Child task\n  - [x] Another child\n- [ ] Ordered parent\n  1. First step\n  2. Second step'
+                '- [x] Parent task\n  - [ ] Child task\n  - [x] Another child\n- [ ] Ordered parent\n  1. First step\n  2. Second step\n- [x] Summary task <details><summary>More</summary>Hidden body</details>'
             );
 
             expect(checkboxes.map((el) => el.getAttribute('aria-label'))).toEqual([
                 'Parent task',
                 'Child task',
                 'Another child',
-                'Ordered parent'
+                'Ordered parent',
+                'Summary task'
             ]);
         });
 
@@ -497,11 +498,12 @@ describe(KbqMarkdownService.name, () => {
                 'Run yarn test and verify'
             ]);
 
-            const [multiBlock] = renderCheckboxes(
-                '<ul><li><p><input type="checkbox" disabled="">First paragraph</p><p>Second paragraph</p></li></ul>'
+            const [multiBlock, landmarkBlock] = renderCheckboxes(
+                '<ul><li><p><input type="checkbox" disabled="">First paragraph</p><p>Second paragraph</p></li><li><input type="checkbox" disabled="">Task<main>Main</main><nav>Nav</nav></li></ul>'
             );
 
             expect(multiBlock?.getAttribute('aria-label')).toBe('First paragraph Second paragraph');
+            expect(landmarkBlock?.getAttribute('aria-label')).toBe('Task Main Nav');
         });
 
         it('uses image alt text when building task item aria-label', () => {
@@ -515,9 +517,9 @@ describe(KbqMarkdownService.name, () => {
             ]);
         });
 
-        it('preserves an explicit aria-label and strips a whitespace-only one', () => {
+        it('normalizes an explicit aria-label and strips a whitespace-only one', () => {
             const [explicit] = renderCheckboxes(
-                '<ul><li><input type="checkbox" disabled="" aria-label="Custom name"> Text</li></ul>'
+                '<ul><li><input type="checkbox" disabled="" aria-label="  Custom\n  name  "> Text</li></ul>'
             );
             const [whitespaceWithText] = renderCheckboxes(
                 '<ul><li><input type="checkbox" disabled="" aria-label="   "> Fallback</li></ul>'

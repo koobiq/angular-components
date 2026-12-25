@@ -3,6 +3,24 @@ import axe, { type AxeResults, type RunOptions } from 'axe-core';
 import { e2eEnableDarkTheme } from '../../e2e/utils';
 
 test.describe('KbqMarkdown', () => {
+    const runAxe = (page: Page, context: string, runOnly: RunOptions['runOnly']) =>
+        page.evaluate(
+            async ({ selector, filter }) => {
+                const browserAxe = (
+                    window as unknown as {
+                        axe: { run(target: string, options: RunOptions): Promise<AxeResults> };
+                    }
+                ).axe;
+                const result = await browserAxe.run(selector, { runOnly: filter });
+
+                return result.violations.map(({ id, nodes }) => ({
+                    id,
+                    targets: nodes.map(({ target }) => target)
+                }));
+            },
+            { selector: context, filter: runOnly }
+        );
+
     const headingGap = (heading: Locator) =>
         heading.evaluate((element) => {
             const previous = element.previousElementSibling?.getBoundingClientRect();
@@ -341,20 +359,9 @@ test.describe('KbqMarkdown', () => {
             await page.addScriptTag({ content: axe.source });
 
             for (const theme of ['light', 'dark']) {
-                const violations = await page.evaluate(async () => {
-                    const browserAxe = (
-                        window as unknown as {
-                            axe: { run(context: string, options: RunOptions): Promise<AxeResults> };
-                        }
-                    ).axe;
-                    const result = await browserAxe.run('[data-testid="e2eScreenshotTarget"]', {
-                        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
-                    });
-
-                    return result.violations.map(({ id, nodes }) => ({
-                        id,
-                        targets: nodes.map(({ target }) => target)
-                    }));
+                const violations = await runAxe(page, '[data-testid="e2eScreenshotTarget"]', {
+                    type: 'tag',
+                    values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
                 });
 
                 expect(violations, theme).toEqual([]);
@@ -535,20 +542,9 @@ test.describe('KbqMarkdown', () => {
             await expect(taskList.getByRole('checkbox', { name: 'Nested checked task' })).toBeChecked();
             await expect(taskList.getByRole('checkbox', { name: 'Multiline task item' })).not.toBeChecked();
 
-            const violations = await page.evaluate(async () => {
-                const browserAxe = (
-                    window as unknown as {
-                        axe: { run(context: string, options: RunOptions): Promise<AxeResults> };
-                    }
-                ).axe;
-                const result = await browserAxe.run('[data-testid="e2eMarkdownListContent"]', {
-                    runOnly: { type: 'rule', values: ['label'] }
-                });
-
-                return result.violations.map(({ id, nodes }) => ({
-                    id,
-                    targets: nodes.map(({ target }) => target)
-                }));
+            const violations = await runAxe(page, '[data-testid="e2eMarkdownListContent"]', {
+                type: 'rule',
+                values: ['label']
             });
 
             expect(violations).toEqual([]);

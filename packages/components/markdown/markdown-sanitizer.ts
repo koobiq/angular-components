@@ -411,10 +411,16 @@ const reconstructTaskListCheckbox = (
             if (attr.value !== '' || attr.name !== 'checked') {
                 dirty = true;
             }
-        } else if (name === 'aria-label' && attr.value.trim()) {
-            ariaLabel = attr.value;
+        } else if (name === 'aria-label') {
+            const normalized = attr.value.replace(/\s+/g, ' ').trim();
 
-            if (attr.name !== 'aria-label') {
+            if (normalized) {
+                ariaLabel = normalized;
+
+                if (attr.name !== 'aria-label' || attr.value !== normalized) {
+                    dirty = true;
+                }
+            } else {
                 dirty = true;
             }
         } else {

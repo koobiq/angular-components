@@ -3,13 +3,15 @@ import { marked, type MarkedOptions } from 'marked';
 import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS, MARKDOWN_WHOLE_TAGS_TO_CLASS_ALIAS } from './markdown.values';
 import { recordSanitizedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
 const TASK_LIST_BLOCK_TAGS: ReadonlySet<string> = new Set([
     'address',
     'article',
     'aside',
     'blockquote',
     'dd',
-    'details',
     'div',
     'dl',
     'dt',
@@ -23,10 +25,11 @@ const TASK_LIST_BLOCK_TAGS: ReadonlySet<string> = new Set([
     'h5',
     'h6',
     'header',
+    'main',
+    'nav',
     'p',
     'pre',
     'section',
-    'summary',
     'table',
     'td',
     'th',
@@ -127,14 +130,14 @@ export class KbqMarkdownService {
 
     private collectTaskListItemText(node: Node, parts: string[]): void {
         for (let child = node.firstChild; child; child = child.nextSibling) {
-            if (child.nodeType === 3) {
+            if (child.nodeType === TEXT_NODE) {
                 if (child.nodeValue) {
                     parts.push(child.nodeValue);
                 }
-            } else if (child.nodeType === 1) {
+            } else if (child.nodeType === ELEMENT_NODE) {
                 const element = child as Element;
 
-                if (element.localName === 'ul' || element.localName === 'ol') {
+                if (element.localName === 'ul' || element.localName === 'ol' || element.localName === 'details') {
                     continue;
                 }
 
