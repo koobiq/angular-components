@@ -7,9 +7,14 @@ test.describe('KbqCheckboxModule', () => {
 
         test('states', async ({ page }) => {
             await page.goto('/E2eCheckboxStateAndStyle');
-            await expect(getComponent(page)).toHaveScreenshot('01-light.png');
+
+            const component = getComponent(page);
+
+            // The focus ring is put on the native inputs after the first render.
+            await expect(component.locator('.e2e-focused input.cdk-keyboard-focused')).toHaveCount(6);
+            await expect(component).toHaveScreenshot('01-light.png');
             await e2eEnableDarkTheme(page);
-            await expect(getComponent(page)).toHaveScreenshot('01-dark.png');
+            await expect(component).toHaveScreenshot('01-dark.png');
         });
     });
 

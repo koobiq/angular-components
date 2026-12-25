@@ -29,7 +29,7 @@
         }
     }
 
-    &.cdk-keyboard-focused {
+    &.cdk-keyboard-focused:not(.kbq-disabled) {
         @include -kbq-toggle-state($type, states-focused);
 
         & .kbq-toggle-bar {
@@ -38,13 +38,14 @@
         }
     }
 
-    &.kbq-active.cdk-keyboard-focused,
-    &.kbq-indeterminate.cdk-keyboard-focused {
+    &.kbq-active.cdk-keyboard-focused:not(.kbq-disabled),
+    &.kbq-indeterminate.cdk-keyboard-focused:not(.kbq-disabled) {
         @include -kbq-toggle-state($type, states-checked-focused);
 
         & .kbq-toggle-bar {
-            border-color: var(--kbq-toggle-#{$type}-states-checked-focused-focus-outline);
-            box-shadow: 0 0 0.1px 1px var(--kbq-toggle-#{$type}-states-checked-focused-focus-outline);
+            outline: 2px solid var(--kbq-toggle-#{$type}-states-checked-focused-focus-outline);
+            outline-offset: var(--kbq-toggle-size-checked-focused-outline-offset);
+            box-shadow: none;
         }
     }
 

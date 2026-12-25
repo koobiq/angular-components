@@ -53,6 +53,26 @@ test.describe('KbqToggleModule', () => {
             await expect(input).toBeDisabled();
         });
 
+        test('should not draw a focus ring on a keyboard-focused loading toggle', async ({ page }) => {
+            await page.goto('/E2eToggleStateAndStyle');
+
+            const component = getComponent(page);
+
+            for (const testId of ['e2eToggle-theme-loading-default', 'e2eToggle-theme-loading-checked']) {
+                const toggle = component.getByTestId(testId);
+                const bar = toggle.locator('.kbq-toggle-bar');
+
+                await toggle.locator('input').focus();
+                await page.keyboard.press('Tab');
+                await page.keyboard.press('Shift+Tab');
+
+                await expect(toggle).toHaveClass(/kbq-disabled/);
+                await expect(toggle).toHaveClass(/cdk-keyboard-focused/);
+                await expect(bar).toHaveCSS('box-shadow', 'none');
+                await expect(bar).toHaveCSS('outline-style', 'none');
+            }
+        });
+
         test('should not animate when reduced motion is preferred', async ({ page }) => {
             await page.goto('/E2eToggleStateAndStyle');
 

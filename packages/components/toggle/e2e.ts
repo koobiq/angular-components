@@ -49,7 +49,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
         div {
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-xxs);
+            gap: var(--kbq-size-s);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
