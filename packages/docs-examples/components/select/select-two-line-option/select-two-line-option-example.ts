@@ -11,11 +11,24 @@ import { TRANSLATIONS } from './l10n';
     imports: [KbqSelectModule],
     template: `
         <kbq-form-field>
-            <kbq-select multiple multilineOptions [value]="selected()">
-                @for (option of options(); track option) {
-                    <kbq-option [value]="option" [viewValue]="option">
-                        <div>{{ option }}</div>
-                        <div class="kbq-option-caption">caption</div>
+            <kbq-label>{{ t().defaultLabel }}</kbq-label>
+            <kbq-select multiple [value]="selected">
+                @for (option of options(); track option.id) {
+                    <kbq-option [value]="option.id" [viewValue]="option.label">
+                        <div class="kbq-truncate-line">{{ option.label }}</div>
+                        <div class="kbq-option-caption kbq-truncate-line">{{ option.caption }}</div>
+                    </kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+
+        <kbq-form-field>
+            <kbq-label>multilineOptions</kbq-label>
+            <kbq-select multiple multilineOptions [value]="selected">
+                @for (option of options(); track option.id) {
+                    <kbq-option [value]="option.id" [viewValue]="option.label">
+                        <div>{{ option.label }}</div>
+                        <div class="kbq-option-caption">{{ option.caption }}</div>
                     </kbq-option>
                 }
             </kbq-select>
@@ -24,8 +37,9 @@ import { TRANSLATIONS } from './l10n';
     styles: `
         :host {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             justify-content: center;
+            gap: var(--kbq-size-l);
             padding: var(--kbq-size-l);
         }
 
@@ -37,12 +51,6 @@ import { TRANSLATIONS } from './l10n';
 })
 export class SelectTwoLineOptionExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-    readonly options = computed(() => [
-        'Option #0',
-        'Option #1',
-        this.t().twoLong1,
-        'Option #3',
-        this.t().twoLong2
-    ]);
-    readonly selected = computed(() => [this.options()[0]]);
+    protected readonly options = computed(() => this.t().options);
+    protected readonly selected = ['active-scanning'];
 }
