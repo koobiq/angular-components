@@ -614,6 +614,44 @@ export class E2eVerticalNavbarBrandAutoLongTitle {
 export class E2eNavbarInteractions {}
 
 /**
+ * The collapsed bento item: hover shows its tooltip (All apps), and the open app list dropdown mutes it —
+ * the tooltip would cover the very panel it anchors next to (#DS-5423). Kept a separate route so this overlay
+ * cannot leak into the other fixtures' screenshots.
+ */
+@Component({
+    selector: 'e2e-navbar-bento-tooltip',
+    imports: [KbqNavbarModule, KbqIconModule, KbqDropdownModule],
+    template: `
+        <kbq-dropdown #verticalDropdown="kbqDropdown">
+            <button kbq-dropdown-item>First app</button>
+            <button kbq-dropdown-item>Second app</button>
+        </kbq-dropdown>
+
+        <div data-testid="e2eScreenshotTarget" style="width: 240px; height: 200px">
+            <kbq-vertical-navbar aria-label="Vertical" data-testid="vertical">
+                <kbq-navbar-container>
+                    <kbq-navbar-item
+                        bento
+                        data-testid="vertical-bento-trigger"
+                        tooltipText="All apps"
+                        [kbqDropdownTriggerFor]="verticalDropdown"
+                    >
+                        <i kbq-icon="kbq-bento-menu_16" color="contrast"></i>
+                    </kbq-navbar-item>
+                </kbq-navbar-container>
+
+                <button kbq-navbar-toggle data-testid="vertical-toggle"></button>
+            </kbq-vertical-navbar>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eNavbarBentoTooltip'
+    }
+})
+export class E2eNavbarBentoTooltip {}
+
+/**
  * Starts collapsed, which `E2eVerticalNavbarBrandAutoLongTitle` deliberately does not: a collapsed title is
  * `display: none`, so it cannot be measured until the navbar expands, and the first expand is therefore the
  * only chance to get the presentation right before the user sees it (#DS-4477).

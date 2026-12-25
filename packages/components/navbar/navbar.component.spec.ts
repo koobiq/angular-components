@@ -1,5 +1,15 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
-import { DOWN_ARROW, ENTER, LEFT_ARROW, NUMPAD_DIVIDE, RIGHT_ARROW, SLASH, SPACE, TAB } from '@angular/cdk/keycodes';
+import {
+    DOWN_ARROW,
+    ENTER,
+    ESCAPE,
+    LEFT_ARROW,
+    NUMPAD_DIVIDE,
+    RIGHT_ARROW,
+    SLASH,
+    SPACE,
+    TAB
+} from '@angular/cdk/keycodes';
 import { ContentObserver } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -10,6 +20,7 @@ import { type Observable, Subject } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
     dispatchKeyboardEvent,
+    dispatchMouseEvent,
     enUSLocaleData,
     KBQ_ANIMATIONS_CONFIG,
     KBQ_LOCALE_SERVICE,
@@ -130,6 +141,7 @@ describe('KbqNavbar', () => {
                 TestTooltipApp,
                 TestTooltipSelectorApp,
                 TestNestedTooltipDefaultsApp,
+                TestDropdownTooltipApp,
                 TestVerticalDrivenByEffectApp
             ]
         }).compileComponents();
@@ -899,6 +911,91 @@ describe('KbqNavbar', () => {
 
             expect(item.tooltip.offset).toBe(0);
             expect(panelClasses(item.tooltip)).toContain('kbq-tooltip-panel_horizontal-navbar');
+        });
+    });
+
+    describe('tooltip of a navbar item with a dropdown', () => {
+        const overlayContainer = () => TestBed.inject(OverlayContainer).getContainerElement();
+
+        /** `KbqTooltipTrigger` default enter delay (400 ms) plus a buffer for the deferred show. */
+        const tooltipEnterDelay = 410;
+
+        /**
+         * Hovers the trigger, then waits for the enter delay and the deferred reposition the show schedules.
+         * With all timers faked `whenStable()` hangs on the zoneless scheduler, so the wait is virtual.
+         */
+        const hoverTooltip = async (fixture: ComponentFixture<TestDropdownTooltipApp>, element: HTMLElement) => {
+            dispatchMouseEvent(element, 'mouseenter');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(tooltipEnterDelay);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+        };
+
+        it('should hide the tooltip while the item dropdown is open', async () => {
+            const fixture = TestBed.createComponent(TestDropdownTooltipApp);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const element = fixture.debugElement.query(By.directive(KbqDropdownTrigger)).nativeElement as HTMLElement;
+
+            await hoverTooltip(fixture, element);
+
+            expect(overlayContainer().textContent).toContain('All apps');
+
+            fixture.componentInstance.verticalTrigger().open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.verticalTrigger().opened).toBe(true);
+            expect(overlayContainer().textContent).not.toContain('All apps');
+
+            // A re-hover does not surface the tooltip over the open panel.
+            await hoverTooltip(fixture, element);
+
+            expect(overlayContainer().textContent).not.toContain('All apps');
+        });
+
+        it('should show the tooltip again once the item dropdown has closed', async () => {
+            const fixture = TestBed.createComponent(TestDropdownTooltipApp);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const horizontal = fixture.componentInstance.horizontalTrigger();
+            const element = fixture.debugElement.queryAll(By.directive(KbqDropdownTrigger))[1]!
+                .nativeElement as HTMLElement;
+
+            horizontal.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            await hoverTooltip(fixture, element);
+
+            expect(overlayContainer().textContent).not.toContain('All apps');
+
+            dispatchKeyboardEvent(overlayContainer().querySelector('.kbq-dropdown__panel')!, 'keydown', ESCAPE);
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            // The mute survives the pointer staying on the host across the close; it lifts with a leave-return.
+            await hoverTooltip(fixture, element);
+
+            expect(overlayContainer().textContent).not.toContain('All apps');
+
+            dispatchMouseEvent(element, 'mouseleave');
+            fixture.detectChanges();
+
+            await hoverTooltip(fixture, element);
+
+            expect(overlayContainer().textContent).toContain('All apps');
         });
     });
 
@@ -3581,6 +3678,49 @@ const EXTERNAL_NAVBAR_CONFIGURATION = { toggle: { expand: 'Open it', collapse: '
     providers: [{ provide: KBQ_NAVBAR_LOCALE_CONFIGURATION, useValue: EXTERNAL_NAVBAR_CONFIGURATION }]
 })
 class TestExternalConfigApp {}
+
+@Component({
+    selector: 'test-dropdown-tooltip-app',
+    imports: [KbqNavbarModule, KbqIconModule, KbqDropdownModule],
+    template: `
+        <kbq-dropdown #dropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+
+        <kbq-vertical-navbar>
+            <kbq-navbar-container>
+                <kbq-navbar-item
+                    #verticalTrigger="kbqDropdownTrigger"
+                    tooltipText="All apps"
+                    [kbqDropdownTriggerFor]="dropdown"
+                >
+                    <i kbq-icon="kbq-bento-menu_16" color="contrast"></i>
+                </kbq-navbar-item>
+            </kbq-navbar-container>
+            <button kbq-navbar-toggle></button>
+        </kbq-vertical-navbar>
+
+        <kbq-navbar>
+            <kbq-navbar-container>
+                <kbq-navbar-item
+                    #horizontalTrigger="kbqDropdownTrigger"
+                    tooltipText="All apps"
+                    [kbqDropdownTriggerFor]="horizontalDropdown"
+                >
+                    <i kbq-icon="kbq-bento-menu_16" color="contrast"></i>
+                </kbq-navbar-item>
+            </kbq-navbar-container>
+        </kbq-navbar>
+
+        <kbq-dropdown #horizontalDropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+    `
+})
+class TestDropdownTooltipApp {
+    readonly verticalTrigger = viewChild.required('verticalTrigger', { read: KbqDropdownTrigger });
+    readonly horizontalTrigger = viewChild.required('horizontalTrigger', { read: KbqDropdownTrigger });
+}
 
 /** The tooltip directive is imported on purpose: navbar hosts own a tooltip and must not match it a second time. */
 @Component({
