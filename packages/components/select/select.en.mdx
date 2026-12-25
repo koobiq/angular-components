@@ -258,10 +258,11 @@ The select is a custom element, so a `<label for>` cannot name it. Inside a `kbq
 </kbq-form-field>
 ```
 
-Without a form-field label, name the select with `aria-label` — it names both the trigger and the option list:
+Without a form-field label, name the select with `aria-labelledby` pointing at visible text, or with `aria-label` when nothing on the page carries the caption — either names both the trigger and the option list:
 
 ```html
 <kbq-select aria-label="Country">…</kbq-select>
+<kbq-select aria-labelledby="country-caption">…</kbq-select>
 ```
 
 With neither, the `placeholder` becomes the name — a placeholder is rendered as ordinary text, which names nothing on its own.

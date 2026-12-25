@@ -1701,4 +1701,51 @@ test.describe('KbqSelectModule', () => {
             expectInsideViewport(reopenedPanel, page.viewportSize()!);
         });
     });
+
+    test.describe('E2eSelectSemanticLocators', () => {
+        test('locates a form-field-labelled select by getByLabel and options by getByRole', async ({ page }) => {
+            await page.goto('/E2eSelectSemanticLocators');
+
+            const selectByLabel = page.getByLabel('Name', { exact: true });
+            const combobox = page.getByRole('combobox', { name: 'Name' });
+
+            await expect(selectByLabel).toHaveAttribute('role', 'combobox');
+            await expect(selectByLabel).toHaveAttribute('id', /^kbq-select-\d+$/);
+            await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+
+            await selectByLabel.click();
+
+            await expect(combobox).toHaveAttribute('aria-expanded', 'true');
+            await expect(page.getByRole('listbox', { name: 'Name' })).toBeVisible();
+
+            const opsOption = page.getByRole('option', { name: 'ops' });
+
+            await expect(opsOption).toBeVisible();
+            await opsOption.click();
+
+            await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+            await expect(combobox).toContainText('ops');
+
+            await page.getByText('Name', { exact: true }).click();
+            await expect(combobox).toBeFocused();
+        });
+
+        test('locates a select named by explicit aria-labelledby and exposes its custom id', async ({ page }) => {
+            await page.goto('/E2eSelectSemanticLocators');
+
+            const selectByLabel = page.getByLabel('Environment', { exact: true });
+            const combobox = page.getByRole('combobox', { name: 'Environment' });
+
+            await expect(selectByLabel).toHaveAttribute('id', 'e2e-env-select');
+            await expect(selectByLabel).toHaveAttribute('aria-labelledby', 'e2e-env-label');
+
+            await selectByLabel.click();
+
+            await expect(page.getByRole('listbox', { name: 'Environment' })).toBeVisible();
+            await page.getByRole('option', { name: 'prod' }).click();
+
+            await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+            await expect(combobox).toContainText('prod');
+        });
+    });
 });

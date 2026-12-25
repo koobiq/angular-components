@@ -1612,4 +1612,72 @@ describe('KbqTimezoneSelect', () => {
             expect(group.selectedCount).toBe(0);
         });
     });
+
+    @Component({
+        selector: 'timezone-select-with-label',
+        imports: [KbqFormFieldModule, KbqOptionModule, KbqTimezoneModule],
+        template: `
+            <span id="external-tz-label">External timezone</span>
+            <kbq-form-field>
+                <kbq-label>Timezone</kbq-label>
+                <kbq-timezone-select [id]="id()" [aria-labelledby]="ariaLabelledby()">
+                    @for (group of groups; track group.countryName) {
+                        <kbq-optgroup [label]="group.countryName">
+                            @for (zone of group.zones; track zone) {
+                                <kbq-timezone-option [timezone]="zone" />
+                            }
+                        </kbq-optgroup>
+                    }
+                </kbq-timezone-select>
+            </kbq-form-field>
+        `
+    })
+    class TimezoneSelectWithLabel {
+        readonly select = viewChild.required(KbqTimezoneSelect);
+
+        readonly id = signal<string | undefined>(undefined);
+        readonly ariaLabelledby = signal<string | null>(null);
+        readonly groups = groupedZones;
+    }
+
+    describe('accessibility', () => {
+        it('should expose host id, combobox/listbox/option roles and form-field aria-labelledby', async () => {
+            configureTestingModule([TimezoneSelectWithLabel]);
+
+            const fixture = TestBed.createComponent(TimezoneSelectWithLabel);
+
+            fixture.detectChanges();
+
+            const select = fixture.componentInstance.select();
+            const host: HTMLElement = fixture.debugElement.query(By.directive(KbqTimezoneSelect)).nativeElement;
+            const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+
+            expect(host.getAttribute('id')).toBe(select.id());
+            expect(host.getAttribute('role')).toBe('combobox');
+            expect(host.getAttribute('aria-haspopup')).toBe('listbox');
+            expect(caption.tagName).toBe('SPAN');
+            expect(caption.getAttribute('for')).toBeNull();
+            expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+
+            select.open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const listbox = overlayContainerElement.querySelector('[role="listbox"]') as HTMLElement;
+            const options = Array.from(overlayContainerElement.querySelectorAll<HTMLElement>('kbq-timezone-option'));
+
+            expect(listbox).toBeTruthy();
+            expect(listbox.getAttribute('aria-labelledby')).toBe(caption.id);
+            expect(options.length).toBeGreaterThan(0);
+            expect(options.every((option) => option.getAttribute('role') === 'option')).toBe(true);
+
+            fixture.componentInstance.id.set('tz-custom-id');
+            fixture.componentInstance.ariaLabelledby.set('external-tz-label');
+            fixture.detectChanges();
+
+            expect(host.getAttribute('id')).toBe('tz-custom-id');
+            expect(host.getAttribute('aria-labelledby')).toBe('external-tz-label');
+            expect(listbox.getAttribute('aria-labelledby')).toBe('external-tz-label');
+        });
+    });
 });

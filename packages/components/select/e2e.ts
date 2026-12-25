@@ -1200,3 +1200,43 @@ export class E2eSelectEdgeAlignment {
     }
 })
 export class E2eSelectRtlEdgeAlignment {}
+
+@Component({
+    selector: 'e2e-select-semantic-locators',
+    imports: [KbqFormFieldModule, KbqSelectModule, ReactiveFormsModule],
+    template: `
+        <kbq-form-field>
+            <kbq-label>Name</kbq-label>
+            <kbq-select [formControl]="nameControl">
+                <kbq-option value="main">main</kbq-option>
+                <kbq-option value="ops">ops</kbq-option>
+                <kbq-option value="dev">dev</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+
+        <span id="e2e-env-label">Environment</span>
+        <kbq-form-field>
+            <kbq-select id="e2e-env-select" aria-labelledby="e2e-env-label" [formControl]="envControl">
+                <kbq-option value="stage">stage</kbq-option>
+                <kbq-option value="prod">prod</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 260px;
+            padding: 16px;
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eSelectSemanticLocators'
+    }
+})
+export class E2eSelectSemanticLocators {
+    readonly nameControl = new UntypedFormControl('main');
+    readonly envControl = new UntypedFormControl('stage');
+}
