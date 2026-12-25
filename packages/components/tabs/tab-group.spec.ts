@@ -965,18 +965,22 @@ describe('KbqTabGroup overflow tooltip', () => {
         expect(tooltip.disabled).toBe(true);
     });
 
-    it('should ignore resizes while the group is horizontal', () => {
+    it('should enable the tooltip when a horizontal label is truncated', () => {
         const fixture = TestBed.createComponent(VerticalTabsTestApp);
 
         fixture.componentInstance.vertical = false;
         fixture.detectChanges();
 
         const group = fixture.debugElement.query(By.directive(KbqTabGroup)).componentInstance as KbqTabGroup;
+        const label = fixture.debugElement.query(By.css('.kbq-tab-label'));
+        const tooltip = label.injector.get(KbqTooltipTrigger);
 
-        overflow(fixture.nativeElement.querySelector('.kbq-tab-label'), true);
+        overflow(label.nativeElement, true);
         resize(fixture);
 
-        expect(group.tabs.first.isOverflown).toBe(false);
+        expect(group.tabs.first.isOverflown).toBe(true);
+        expect(tooltip.disabled).toBe(false);
+        expect(tooltip.content).toBe('A very long tab label that can be truncated\n');
     });
 });
 

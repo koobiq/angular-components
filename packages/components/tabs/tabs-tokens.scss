@@ -1,5 +1,7 @@
 .kbq-tab-group,
 .kbq-tab-nav-bar {
+    --kbq-tabs-size-tab-item-min-width: auto;
+    --kbq-tabs-size-tab-item-max-width: none;
     --kbq-tabs-size-tab-item-padding-horizontal: var(--kbq-size-m);
     --kbq-tabs-size-tab-item-padding-vertical: var(--kbq-size-xs);
     --kbq-tabs-size-tab-item-content-gap-horizontal: var(--kbq-size-xxs);
@@ -7,6 +9,8 @@
     --kbq-tabs-size-tab-item-focus-outline-width: var(--kbq-size-3xs);
     --kbq-tabs-size-tab-stack-horizontal-border-radius: var(--kbq-size-border-radius);
     --kbq-tabs-size-tab-stack-vertical-content-gap-vertical: var(--kbq-size-s);
+    --kbq-tabs-size-tab-stack-vertical-min-width: var(--kbq-size-3xl);
+    --kbq-tabs-size-tab-stack-vertical-max-width: 100%;
     --kbq-tabs-size-tab-item-underlined-icon-only-size: calc(var(--kbq-size-3xl) - var(--kbq-size-xxs));
     /* THEME TOKENS */
     --kbq-tabs-tab-item-filled-on-background-default-background: transparent;

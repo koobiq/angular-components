@@ -8266,6 +8266,37 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tabs-empty-label-example.ts",
     "importPath": "components/tabs"
   },
+  "tabs-long-short-text": {
+    "packagePath": "components/tabs/tabs-long-short-text",
+    "title": "Tabs long and short text",
+    "componentName": "TabsLongShortTextExample",
+    "files": [
+      "tabs-long-short-text-example.ts",
+      "tabs-long-short-text-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tabs-long-short-text-example",
+    "primaryFile": "tabs-long-short-text-example.ts",
+    "importPath": "components/tabs"
+  },
+  "tabs-min-width": {
+    "packagePath": "components/tabs/tabs-min-width",
+    "title": "Tabs min width",
+    "componentName": "TabsMinWidthExample",
+    "files": [
+      "tabs-min-width-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tabs-min-width-example",
+    "primaryFile": "tabs-min-width-example.ts",
+    "importPath": "components/tabs"
+  },
   "tabs-nav-bar-overview": {
     "packagePath": "components/tabs/tabs-nav-bar-overview",
     "title": "Tabs nav bar overview",
@@ -11335,6 +11366,8 @@ export type LiveExampleId =
   | 'tabs-custom-label'
   | 'tabs-disabled'
   | 'tabs-empty-label'
+  | 'tabs-long-short-text'
+  | 'tabs-min-width'
   | 'tabs-nav-bar-overview'
   | 'tabs-overview'
   | 'tabs-state-saving'
