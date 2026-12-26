@@ -281,7 +281,13 @@ export class E2eDropdownNestedRtl {}
     selector: 'e2e-dropdown-title-overflow',
     imports: [KbqDropdownModule, KbqTitleModule],
     template: `
-        <button data-testid="dropdown_title_overflow_trigger" [kbqDropdownTriggerFor]="dropdown">Toggle</button>
+        <button
+            data-testid="dropdown_title_overflow_trigger"
+            style="display: block; margin: 0 auto"
+            [kbqDropdownTriggerFor]="dropdown"
+        >
+            Toggle
+        </button>
         <kbq-dropdown #dropdown="kbqDropdown">
             <button
                 data-testid="dropdown_title_overflow_plain"
@@ -302,6 +308,15 @@ export class E2eDropdownNestedRtl {}
                     <div #kbqTitleText>{{ longValue }}</div>
                 </div>
             </button>
+            <button
+                data-testid="dropdown_title_overflow_explicit"
+                style="max-width: 150px; width: 150px"
+                kbq-dropdown-item
+                kbq-title
+                kbqPlacement="top"
+            >
+                {{ longValue }}
+            </button>
         </kbq-dropdown>
     `,
     styles: `
@@ -316,6 +331,35 @@ export class E2eDropdownNestedRtl {}
     }
 })
 export class E2eDropdownTitleOverflow {
+    protected readonly longValue =
+        'Just a text and a long text and a long text and a long text and a long text and a long text and a long text';
+}
+
+@Component({
+    selector: 'e2e-dropdown-title-overflow-right-edge',
+    imports: [KbqDropdownModule, KbqTitleModule],
+    template: `
+        <div style="display: flex; justify-content: flex-end">
+            <button data-testid="dropdown_title_right_edge_trigger" [kbqDropdownTriggerFor]="dropdown">Toggle</button>
+        </div>
+        <kbq-dropdown #dropdown="kbqDropdown">
+            <button data-testid="dropdown_title_right_edge_item" kbq-dropdown-item kbq-title>
+                {{ longValue }}
+            </button>
+        </kbq-dropdown>
+    `,
+    styles: `
+        :host {
+            display: block;
+            padding: var(--kbq-size-s);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eDropdownTitleOverflowRightEdge'
+    }
+})
+export class E2eDropdownTitleOverflowRightEdge {
     protected readonly longValue =
         'Just a text and a long text and a long text and a long text and a long text and a long text and a long text';
 }

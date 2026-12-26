@@ -35,6 +35,7 @@ import { type Observable, Subject } from 'rxjs';
 import {
     hasModifierKey,
     KBQ_OPTION_ACTION_PARENT,
+    KBQ_OPTION_TITLE,
     KBQ_TITLE_TEXT_REF,
     KbqActionContainer,
     kbqFocusAndReveal,
@@ -123,6 +124,7 @@ const samePredicates = (a: TreeOptionPredicates, b: TreeOptionPredicates): boole
     styleUrls: ['./tree-option.scss', './tree-tokens.scss'],
     providers: [
         { provide: KbqTreeNode, useExisting: KbqTreeOption },
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqTreeOption },
         { provide: KBQ_OPTION_ACTION_PARENT, useExisting: KbqTreeOption }
     ],

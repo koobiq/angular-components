@@ -240,6 +240,7 @@ export class KbqTooltipTrigger extends KbqPopUpTrigger<KbqTooltipComponent> impl
     readonly triggerInput: InputSignal<string | undefined>;
     updateClassMap(newPlacement?: string): void;
     updateData(): void;
+    protected useSidePlacement(): void;
     readonly visibleChange: EventEmitter<boolean>;
     readonly visibleChangeOutput: _angular_core.OutputRef<boolean>;
     // (undocumented)

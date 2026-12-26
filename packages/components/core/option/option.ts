@@ -25,7 +25,7 @@ import type { ActiveDescendantKeyManager } from '../a11y';
 import { hasModifierKey } from '../keycodes';
 import { runCompareWith } from '../select/compare-with';
 import { KbqPseudoCheckboxModule } from '../selection';
-import { KBQ_TITLE_TEXT_REF, type KbqTitleTextRef } from '../title';
+import { KBQ_OPTION_TITLE, KBQ_TITLE_TEXT_REF, type KbqTitleTextRef } from '../title';
 import { kbqFocusAndReveal, kbqGetElementHeight } from '../utils';
 import { KBQ_GROUP_OPTION } from './group-option';
 import { KbqOptgroup } from './optgroup';
@@ -154,6 +154,7 @@ export class KbqVirtualOption extends KbqOptionBase {
     /* Component inherits styles from `list`, so `list` variables are imported as the single source of truth. */
     styleUrls: ['./option.scss', './option-tokens.scss'],
     providers: [
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         {
             provide: KBQ_TITLE_TEXT_REF,
             useExisting: KbqOption

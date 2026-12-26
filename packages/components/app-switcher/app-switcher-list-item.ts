@@ -9,7 +9,7 @@ import {
     model,
     ViewEncapsulation
 } from '@angular/core';
-import { KBQ_TITLE_TEXT_REF, KbqHighlightBackgroundPipe, KbqTestId } from '@koobiq/components/core';
+import { KBQ_OPTION_TITLE, KBQ_TITLE_TEXT_REF, KbqHighlightBackgroundPipe, KbqTestId } from '@koobiq/components/core';
 import { KbqDropdownItem } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
 import type { KbqAppSwitcherApp } from './app-switcher';
@@ -56,6 +56,7 @@ import { KbqAppSwitcherIconSanitizer } from './app-switcher-icon-sanitizer';
     `,
     styleUrl: 'app-switcher-list-item.scss',
     providers: [
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqAppSwitcherListItem },
         { provide: KbqDropdownItem, useExisting: KbqAppSwitcherListItem }
     ],

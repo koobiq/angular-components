@@ -22,6 +22,7 @@ import { Subject } from 'rxjs';
 import {
     type Highlightable,
     type IFocusableOption,
+    KBQ_OPTION_TITLE,
     KBQ_TITLE_TEXT_REF,
     kbqAnimationsDisabled,
     KbqComponentColors,
@@ -62,6 +63,7 @@ export class KbqDropdownItemCaption {}
     templateUrl: './dropdown-item.html',
     styleUrl: './dropdown-item.scss',
     providers: [
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqDropdownItem },
         { provide: KBQ_DROPDOWN_ITEM_ACTION_HOST, useExisting: KbqDropdownItem }
     ],
