@@ -15,7 +15,6 @@ export * from './overflow-shadow/index';
 export * from './overlay/auto-hide-scroll-strategy';
 export * from './overlay/can-close';
 export * from './overlay/connected-overlay-exit';
-export * from './overlay/option-tooltip-placement';
 export * from './overlay/overlay-layer';
 export * from './overlay/overlay-origin';
 export * from './overlay/overlay-position-map';

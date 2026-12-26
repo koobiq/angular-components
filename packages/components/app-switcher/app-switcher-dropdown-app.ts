@@ -1,6 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, ViewEncapsulation } from '@angular/core';
-import { KBQ_TITLE_TEXT_REF } from '@koobiq/components/core';
+import { KBQ_OPTION_TITLE, KBQ_TITLE_TEXT_REF } from '@koobiq/components/core';
 import { KbqDropdownItem } from '@koobiq/components/dropdown';
 import { KbqIcon } from '@koobiq/components/icon';
 import type { KbqAppSwitcherApp } from './app-switcher';
@@ -39,6 +39,7 @@ import { KbqAppSwitcherIconSanitizer } from './app-switcher-icon-sanitizer';
     `,
     styleUrl: 'app-switcher-dropdown-app.scss',
     providers: [
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqAppSwitcherDropdownApp },
         { provide: KbqDropdownItem, useExisting: KbqAppSwitcherDropdownApp }
     ],

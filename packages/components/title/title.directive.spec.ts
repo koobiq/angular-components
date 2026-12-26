@@ -1,4 +1,5 @@
 ﻿import { FocusMonitor } from '@angular/cdk/a11y';
+import { Directionality } from '@angular/cdk/bidi';
 import { ContentObserver } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -19,6 +20,7 @@ import type { Mock } from 'vitest';
 import {
     dispatchMouseEvent,
     KBQ_TITLE_TEXT_REF,
+    KbqOption,
     type KbqSiblingPopup,
     kbqSiblingPopupProvider,
     type KbqTitleTextRef,
@@ -1249,8 +1251,63 @@ describe('KbqTitleDirective', () => {
             const directive = getTitleDirective(debugElement);
 
             // Only top/bottom (centered horizontally) and right/left (centered vertically) — no corner positions.
-            expect(directive['placementPriority']).toBeNull();
+            expect(directive.tooltipPlacementPriority).toEqual(['top', 'bottom', 'right', 'left']);
             expect(directive['getPrioritizedPositions']()).toEqual([TOP_PAIR, BOTTOM_PAIR, RIGHT_PAIR, LEFT_PAIR]);
+        });
+
+        it('should keep centered positions on a non-option text ref host', () => {
+            const { debugElement } = createComponent(TitleTextRefHostWrapperComponent);
+
+            expect(getTitleDirective(debugElement)['getPrioritizedPositions']()).toEqual([
+                TOP_PAIR,
+                BOTTOM_PAIR,
+                RIGHT_PAIR,
+                LEFT_PAIR
+            ]);
+        });
+
+        it('should keep centered fallbacks for explicit top outside options', () => {
+            const { debugElement } = createComponent(TopTitleComponent);
+
+            expect(getTitleDirective(debugElement)['getPrioritizedPositions']()).toEqual([
+                TOP_PAIR,
+                BOTTOM_PAIR,
+                RIGHT_PAIR,
+                LEFT_PAIR
+            ]);
+        });
+
+        it('should prefer the physical right of an option in RTL', () => {
+            const { debugElement } = createComponent(OptionTitleComponent, [
+                { provide: Directionality, useValue: { value: 'rtl', change: new Subject() } }
+            ]);
+            const directive = getTitleDirective(debugElement);
+
+            expect(directive['getPrioritizedPositions']()).toEqual([LEFT_PAIR, RIGHT_PAIR]);
+            directive.show(0);
+            directive.overlayRef!.updatePosition();
+            expect(getTooltipElement()!.classList).toContain('kbq-tooltip_placement-right');
+        });
+
+        it('should move the offset and preserve the resolved side when restyling an open option tooltip', () => {
+            const fixture = createComponent(OptionTitleComponent);
+            const directive = getTitleDirective(fixture.debugElement);
+
+            directive.offset = 24;
+            directive.show(0);
+            const tooltip = getTooltipElement() as HTMLElement;
+            const [, left] = directive['getPrioritizedPositions']();
+
+            expect(tooltip.style.marginLeft).toBe('24px');
+            // Force CDK to take the fallback without relying on jsdom layout.
+            directive['strategy']!.withPositions([left]);
+            directive.overlayRef!.updatePosition();
+            expect(tooltip.style.marginLeft).toBe('');
+            expect(tooltip.style.marginRight).toBe('24px');
+            directive.customClass = 'restyled';
+            fixture.detectChanges();
+            expect(tooltip.classList).toContain('kbq-tooltip_placement-left');
+            expect(tooltip.classList).toContain('restyled');
         });
 
         it('should open beside an option host: right first, left as the only fallback', () => {
@@ -1552,25 +1609,33 @@ class ExplicitPriorityTitleComponent {}
 class ExplicitPlacementTitleComponent {}
 
 @Component({
-    imports: [KbqTitleDirective, TitleTextRefHostComponent],
+    imports: [KbqTitleDirective],
     template: `
-        <title-text-ref-host kbq-title />
+        <div kbq-title kbqPlacement="top">Text</div>
+    `
+})
+class TopTitleComponent {}
+
+@Component({
+    imports: [KbqTitleDirective, KbqOption],
+    template: `
+        <kbq-option kbq-title>Option</kbq-option>
     `
 })
 class OptionTitleComponent {}
 
 @Component({
-    imports: [KbqTitleDirective, TitleTextRefHostComponent],
+    imports: [KbqTitleDirective, KbqOption],
     template: `
-        <title-text-ref-host kbq-title [kbqPlacementPriority]="['bottom']" />
+        <kbq-option kbq-title [kbqPlacementPriority]="['bottom']">Option</kbq-option>
     `
 })
 class OptionTitleExplicitPriorityComponent {}
 
 @Component({
-    imports: [KbqTitleDirective, TitleTextRefHostComponent],
+    imports: [KbqTitleDirective, KbqOption],
     template: `
-        <title-text-ref-host kbq-title kbqPlacement="top" />
+        <kbq-option kbq-title kbqPlacement="top">Option</kbq-option>
     `
 })
 class OptionTitleExplicitPlacementComponent {}

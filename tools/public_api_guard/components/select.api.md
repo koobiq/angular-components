@@ -16,7 +16,6 @@ import { CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { CdkVirtualForOf } from '@angular/cdk/scrolling';
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { ConnectedPosition } from '@angular/cdk/overlay';
-import { ConnectionPositionPair } from '@angular/cdk/overlay';
 import { ControlValueAccessor } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { DoCheck } from '@angular/core';
@@ -90,8 +89,8 @@ export const KBQ_SELECT_OPTIONS: InjectionToken<Partial<{
 
 // @public
 export class KbqOptionTooltip extends KbqTooltipTrigger implements AfterViewInit, OnDestroy {
+    constructor();
     protected readonly derivedDisabledWins = true;
-    protected getPrioritizedPositions(): ConnectionPositionPair[];
     // (undocumented)
     handleElementEnter(): void;
     // (undocumented)

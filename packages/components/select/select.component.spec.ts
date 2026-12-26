@@ -7447,7 +7447,7 @@ describe('KbqSelect', () => {
             const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
             const directive = getDebugNode(options[1])!.injector.get(KbqOptionTooltip);
 
-            expect(directive['placementPriority']).toBeNull();
+            expect(directive.tooltipPlacement).toBe('right');
             expect(directive['getPrioritizedPositions']()).toEqual([
                 { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center' },
                 { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center' }

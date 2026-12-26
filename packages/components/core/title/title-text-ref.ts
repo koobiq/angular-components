@@ -6,3 +6,6 @@ export interface KbqTitleTextRef {
 }
 
 export const KBQ_TITLE_TEXT_REF = new InjectionToken<KbqTitleTextRef>('KbqTitleTextRef');
+
+/** Marks an option whose overflow title opens beside the row. @docs-private */
+export const KBQ_OPTION_TITLE = new InjectionToken<boolean>('KBQ_OPTION_TITLE');

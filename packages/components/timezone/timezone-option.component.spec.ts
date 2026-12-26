@@ -137,6 +137,24 @@ describe('KbqTimezoneOption', () => {
             ]);
         });
 
+        it('should restore the side default when the placement binding is cleared', () => {
+            fixture.componentRef.setInput('placement', 'bottom');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('placement', undefined);
+            fixture.detectChanges();
+
+            expect(getTooltip().tooltipPlacement).toBe('right');
+            expect(getTooltip()['getPrioritizedPositions']()).toHaveLength(2);
+        });
+
+        it('should honour a programmatic placement', () => {
+            const tooltip = getTooltip();
+
+            tooltip.tooltipPlacement = 'bottom';
+
+            expect(tooltip['getPrioritizedPositions']()[0].originY).toBe('bottom');
+        });
+
         it('should keep an explicit kbqPlacementPriority on the option', () => {
             fixture.componentRef.setInput('priority', ['bottom']);
             fixture.detectChanges();

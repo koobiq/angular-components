@@ -73,6 +73,7 @@ import {
     isSelectAll,
     isVerticalMovement,
     KBQ_OPTION_ACTION_PARENT,
+    KBQ_OPTION_TITLE,
     KBQ_SELECT_LOCALE_CONFIGURATION,
     KBQ_TITLE_TEXT_REF,
     KBQ_WINDOW,
@@ -1709,6 +1710,7 @@ export class KbqListOptionCaption {}
     templateUrl: './list-option.html',
     providers: [
         { provide: KBQ_OPTION_ACTION_PARENT, useExisting: KbqListOption },
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqListOption }
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
