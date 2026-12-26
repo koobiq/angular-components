@@ -194,10 +194,20 @@ export const DOCS_NEXT_I18N = {
         ru: 'Дизайн-система Koobiq для Angular и React. Фреймворк и версия переключаются в шапке.',
         en: 'The Koobiq design system for Angular and React. Switch the framework and version in the header.'
     },
-    iconsPlaceholder: {
-        ru: 'Галерея значков появится на этапе 3.',
-        en: 'The icon gallery arrives in stage 3.'
-    },
+    iconSearch: { ru: 'Поиск по названию, тегам или коду', en: 'Search by name, tags or code' },
+    iconSetup: { ru: 'Подключение иконок', en: 'Icon setup' },
+    iconUsage: { ru: 'Работа с SVG-иконками', en: 'Using SVG icons' },
+    iconEmpty: { ru: 'Иконки не найдены', en: 'No icons found' },
+    iconAll: { ru: 'Все размеры', en: 'All sizes' },
+    iconNew: { ru: 'Новая', en: 'New' },
+    iconUpdated: { ru: 'Обновлена', en: 'Updated' },
+    iconDeprecated: { ru: 'Устарела', en: 'Deprecated' },
+    iconReplacement: { ru: 'Замена', en: 'Replacement' },
+    iconSizes: { ru: 'Другие размеры', en: 'Other sizes' },
+    iconCode: { ru: 'Код в шрифте', en: 'Font code' },
+    iconTags: { ru: 'Ключевые слова', en: 'Keywords' },
+    iconDownload: { ru: 'Скачать', en: 'Download' },
+    iconActionError: { ru: 'Не удалось выполнить действие. Повторите попытку.', en: 'Action failed. Try again.' },
     notFound: { ru: 'Страница не найдена', en: 'Page not found' }
 } satisfies Record<string, DocsNextText>;
 

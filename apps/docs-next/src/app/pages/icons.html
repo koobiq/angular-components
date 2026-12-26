@@ -1,0 +1,75 @@
+<docs-next-page-layout [wide]="true" [withActions]="false" [withToc]="false">
+    <div class="docs-next-icons__intro">
+        <h1 class="docs-next-h1">{{ section.title[state.locale()] }}</h1>
+        <a kbqLink [routerLink]="state.link('development', 'icons-setup')">{{ state.t('iconSetup') }}</a>
+        <a
+            kbqLink
+            [routerLink]="state.link('development', 'icons-setup')"
+            [fragment]="state.locale() === 'ru' ? 'svg-иконки' : 'svg-icons'"
+        >
+            {{ state.t('iconUsage') }}
+        </a>
+    </div>
+
+    <div class="docs-next-icons__controls">
+        <kbq-form-field>
+            <i kbq-icon="kbq-magnifying-glass_16" kbqPrefix></i>
+            <input
+                #searchInput
+                kbqInput
+                [formControl]="search"
+                [attr.aria-label]="state.t('iconSearch')"
+                [placeholder]="state.t('iconSearch')"
+            />
+            <kbq-cleaner />
+        </kbq-form-field>
+        <div class="docs-next-icons__sizes">
+            @for (option of [null, ...sizes()]; track option) {
+                <button type="button" [attr.aria-pressed]="size() === option" (click)="size.set(option)">
+                    {{ option ?? state.t('iconAll') }}
+                </button>
+            }
+        </div>
+    </div>
+    @if (icons() === undefined) {
+        <p role="status">{{ state.t('loading') }}</p>
+    } @else if (icons() === null) {
+        <p role="alert">{{ state.t('loadFailed') }}</p>
+    } @else {
+        @for (group of groups(); track group.size) {
+            <section>
+                <h2>
+                    {{ group.size }} px
+                    <span>{{ group.icons.length }}</span>
+                </h2>
+                <div class="docs-next-icons__grid">
+                    @for (icon of group.icons; track icon.id) {
+                        <button
+                            class="docs-next-icons__tile"
+                            type="button"
+                            aria-haspopup="dialog"
+                            [attr.title]="icon.id"
+                            (click)="select(icon.id)"
+                        >
+                            @if (icon.status; as status) {
+                                <span [attr.data-status]="status">{{ state.t(status) }}</span>
+                            }
+                            <i aria-hidden="true" [class]="`kbq kbq-${icon.id}`"></i>
+                            <span class="docs-next-icons__name">{{ icon.id }}</span>
+                        </button>
+                    }
+                </div>
+            </section>
+        } @empty {
+            <p role="status">{{ state.t('iconEmpty') }}</p>
+        }
+    }
+    @if (selected(); as icon) {
+        <docs-next-icon-dialog
+            [icon]="icon"
+            [variants]="variants()"
+            (selected)="select($event)"
+            (tagSelected)="searchTag($event)"
+        />
+    }
+</docs-next-page-layout>

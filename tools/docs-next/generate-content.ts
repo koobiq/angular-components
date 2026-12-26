@@ -13,6 +13,7 @@ import { DOCS_NEXT_EXAMPLES } from '../../apps/docs-next/src/app/data/examples';
 import { DOCS_NEXT_GUIDE_API, DOCS_NEXT_GUIDE_SOURCES } from '../../apps/docs-next/src/app/data/sections';
 import { EXAMPLE_COMPONENTS, type LiveExample } from '../../packages/docs-examples/example-module';
 import { type CompiledBlock, compilePage, renderCodeBlockElement } from '../docs-pages/compile-page';
+import { buildIconCatalog } from './icons';
 
 const OUTPUT_DIR = join('dist', 'docs-next-content');
 const LOCALES = ['ru', 'en'];
@@ -146,11 +147,15 @@ const generate = async (): Promise<void> => {
     const registry = '../../dist/docs-pages-api/index.ts';
     const { DOCS_COMPILED_API_PAGES }: { DOCS_COMPILED_API_PAGES: DocsApiEntryPoints } = await import(registry);
 
+    const icons = buildIconCatalog();
+
     if (existsSync(OUTPUT_DIR)) rmSync(OUTPUT_DIR, { recursive: true });
 
     let count = 0;
 
     mkdirSync(join(OUTPUT_DIR, 'api'), { recursive: true });
+
+    writeFileSync(join(OUTPUT_DIR, 'icons.json'), JSON.stringify(icons));
 
     for (const [name, load] of Object.entries(DOCS_COMPILED_API_PAGES)) {
         const id =

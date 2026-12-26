@@ -68,7 +68,7 @@ export const DOCS_NEXT_ARTICLE_WIDTH = new InjectionToken<{ readonly canExpand: 
             flex: 1;
             min-width: 0;
             /* Figma: Page, 40px under the header, on the line of the side menu and the contents. */
-            padding: 40px 64px 96px;
+            padding: 40px var(--docs-next-page-padding-inline, 64px) 96px;
         }
 
         .docs-next-page-layout__column {
