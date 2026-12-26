@@ -10,11 +10,10 @@
     } @else if (!available()) {
         <docs-next-stub [title]="item.title" [text]="stubText()" />
     } @else {
-        <div #page>
+        <div>
             <docs-next-page-header
                 [githubUrl]="githubUrl()"
                 [lead]="article().lead"
-                [source]="page"
                 [title]="item.title"
                 [withTabs]="true"
             >

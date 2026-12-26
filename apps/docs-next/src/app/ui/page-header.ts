@@ -49,7 +49,6 @@ import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
                 <docs-next-page-actions
                     class="docs-next-page-header__actions"
                     [githubUrl]="githubUrl()"
-                    [source]="source()"
                     [withTabs]="withTabs()"
                 />
             }
@@ -64,9 +63,6 @@ export class DocsNextPageHeader {
 
     readonly title = input.required<string>();
     readonly lead = input<string | null>();
-
-    /** Element whose text "Copy" copies. */
-    readonly source = input.required<HTMLElement>();
 
     /** Source of a component; other pages have no GitHub button. */
     readonly githubUrl = input<string>();

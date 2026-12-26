@@ -44,10 +44,9 @@ import { docsNextPlaceholderArticle, docsNextSplitLead } from '../ui/placeholder
             }
 
             @if (page(); as page) {
-                <div #source>
+                <div>
                     <docs-next-page-header
                         [lead]="article().lead"
-                        [source]="source"
                         [title]="page.title[state.locale()]"
                         [withTabs]="hasApi() || hasExamples()"
                     >

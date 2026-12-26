@@ -9,7 +9,7 @@ import { DocsNextPageActions } from '../ui/page-actions';
     selector: 'docs-next-page-bar',
     imports: [DocsNextPageActions],
     template: `
-        <docs-next-page-actions [githubUrl]="githubUrl()" [source]="source()" />
+        <docs-next-page-actions [githubUrl]="githubUrl()" />
     `,
     styles: `
         :host {
@@ -23,7 +23,5 @@ import { DocsNextPageActions } from '../ui/page-actions';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DocsNextPageBar {
-    /** Element whose text "Copy" copies. */
-    readonly source = input.required<HTMLElement>();
     readonly githubUrl = input<string>();
 }

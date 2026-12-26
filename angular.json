@@ -195,6 +195,11 @@
                                 "glob": "**/*",
                                 "input": "dist/docs-next-content",
                                 "output": "/content"
+                            },
+                            {
+                                "glob": "**/*.md",
+                                "input": "dist/docs-llms",
+                                "output": "/"
                             }
                         ],
                         "styles": ["apps/docs-next/src/main.scss"],

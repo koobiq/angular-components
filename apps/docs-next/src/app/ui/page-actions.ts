@@ -1,21 +1,23 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
+import { catchError, of, startWith, switchMap } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KBQ_WINDOW } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLinkModule } from '@koobiq/components/link';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
+import { docsGetPageMarkdownPath, docsHasMarkdown } from '../../../../docs/src/app/page-paths';
+import { docsGetItems } from '../../../../docs/src/app/structure';
+import { DOCS_NEXT_GUIDE_SOURCES } from '../data/sections';
 import { DocsNextSiteState } from '../services/site-state';
 
 /** The MCP server of the docs, as editors install it from a link (packages/mcp). */
 const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
 
-/**
- * "Copy" with a menu, like shadcn: view as Markdown, add the docs to an editor, open in ChatGPT or Claude. A component
- * also links its source on GitHub. The Markdown versions of pages come later, so the prototype copies the text of the
- * article (Figma: Right, 83:39960).
- */
+/** Copy the active article tab as Markdown, or open related resources. */
 @Component({
     selector: 'docs-next-page-actions',
     imports: [KbqButtonModule, KbqDropdownModule, KbqIconModule, KbqLinkModule, KbqToolTipModule],
@@ -34,6 +36,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
                 class="docs-next-page-actions__copy"
                 color="contrast"
                 kbqStyle="transparent"
+                [disabled]="!markdown()"
                 (click)="copy()"
             >
                 <span class="docs-next-icon-swap" kbqButtonPrefix [attr.data-swapped]="copied() ? '' : null">
@@ -74,9 +77,13 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
 
         <kbq-dropdown #menu="kbqDropdown" xPosition="before">
             @if (state.isMobile()) {
-                <button type="button" kbq-dropdown-item (click)="copy()">{{ state.t('copyPage') }}</button>
+                <button type="button" kbq-dropdown-item [disabled]="!markdown()" (click)="copy()">
+                    {{ state.t('copyPage') }}
+                </button>
             }
-            <a kbq-dropdown-item [href]="location.pathname + '.md'">{{ state.t('viewMarkdown') }}</a>
+            @if (markdownPath(); as path) {
+                <a kbq-dropdown-item [href]="path">{{ state.t('viewMarkdown') }}</a>
+            }
             <a kbq-dropdown-item [href]="cursorUrl">{{ state.t('addToCursor') }}</a>
             <a kbq-dropdown-item [href]="vsCodeUrl">{{ state.t('addToVsCode') }}</a>
             <a
@@ -185,7 +192,7 @@ export class DocsNextPageActions {
     private readonly window = inject(KBQ_WINDOW);
     private readonly sanitizer = inject(DomSanitizer);
 
-    protected readonly location = this.window.location;
+    private readonly location = this.window.location;
 
     // Constant links to editors, whose schemes the sanitizer would otherwise turn into `unsafe:`.
     protected readonly cursorUrl = this.sanitizer.bypassSecurityTrustUrl(
@@ -194,9 +201,7 @@ export class DocsNextPageActions {
     protected readonly vsCodeUrl = this.sanitizer.bypassSecurityTrustUrl(
         `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'koobiq', ...MCP_SERVER }))}`
     );
-
-    /** Element whose text the main action copies. */
-    readonly source = input.required<HTMLElement>();
+    private readonly http = inject(HttpClient);
 
     /** Source of a component on GitHub; other pages have none. */
     readonly githubUrl = input<string>();
@@ -206,6 +211,32 @@ export class DocsNextPageActions {
 
     private resetTimer?: ReturnType<typeof setTimeout>;
 
+    protected readonly markdownPath = computed(() => {
+        const [section, page, tab] = this.state.rest();
+
+        if (!page) return undefined;
+
+        // A guide can have a different slug in the unified docs. Its MDX file names the original item.
+        const id =
+            section === 'components'
+                ? this.state.component()?.angular
+                : DOCS_NEXT_GUIDE_SOURCES[page]?.split('/').at(-1)?.split('.')[0];
+        const item = docsGetItems().find((candidate) => candidate.id === id);
+
+        return item && docsHasMarkdown(item) ? docsGetPageMarkdownPath(item, tab, this.state.locale()) : undefined;
+    });
+    protected readonly markdown = toSignal(
+        toObservable(this.markdownPath).pipe(
+            switchMap((path) =>
+                path
+                    ? this.http.get(path, { responseType: 'text' }).pipe(
+                          startWith(undefined),
+                          catchError(() => of(undefined))
+                      )
+                    : of(undefined)
+            )
+        )
+    );
     protected readonly copied = signal(false);
 
     constructor() {
@@ -214,11 +245,12 @@ export class DocsNextPageActions {
 
     protected async copy(): Promise<void> {
         const clipboard = this.window.navigator.clipboard;
+        const markdown = this.markdown();
 
-        if (!clipboard) return;
+        if (!clipboard || !markdown) return;
 
         try {
-            await clipboard.writeText(this.source().innerText);
+            await clipboard.writeText(markdown);
         } catch {
             // The browser refused the clipboard, so there is nothing to confirm.
             return;

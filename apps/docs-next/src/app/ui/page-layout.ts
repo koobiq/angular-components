@@ -38,7 +38,7 @@ export const DOCS_NEXT_ARTICLE_WIDTH = new InjectionToken<{ readonly canExpand: 
     imports: [DocsNextToc, DocsNextTocRail, DocsNextPageBar, DocsNextTocSheet],
     template: `
         @if (state.isMobile() && withActions()) {
-            <docs-next-page-bar class="docs-next-page-layout__bar" [githubUrl]="githubUrl()" [source]="article" />
+            <docs-next-page-bar class="docs-next-page-layout__bar" [githubUrl]="githubUrl()" />
         }
         <article #article class="docs-next-page-layout__article">
             <div class="docs-next-page-layout__column">
