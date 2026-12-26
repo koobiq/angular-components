@@ -451,7 +451,7 @@ export default defineConfig(
 
     // apps/docs
     {
-        files: ['apps/docs/**/*.ts'],
+        files: ['apps/{docs,docs-next}/**/*.ts'],
         rules: {
             // plugin:eslint
             'no-console': [1, { allow: ['warn', 'error'] }],
