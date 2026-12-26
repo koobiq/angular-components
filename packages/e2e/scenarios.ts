@@ -14,6 +14,7 @@ export * from '../components/content-panel/e2e';
 export * from '../components/core/forms/e2e';
 export * from '../components/core/overlay/e2e';
 export * from '../components/core/pointer-interaction/e2e';
+export * from '../components/core/services/e2e';
 export * from '../components/core/styles/typography/e2e';
 export * from '../components/datepicker/e2e';
 export * from '../components/datetime/e2e';
