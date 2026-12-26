@@ -13,6 +13,8 @@
     max-height: calc(100vh - var(--docs-next-header-height));
     padding: 48px var(--kbq-size-xxl) var(--kbq-size-xl) 0;
     overflow-y: auto;
+
+    scrollbar-width: none;
 }
 
 .docs-next-toc__list {

@@ -1,10 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { KbqNativeScrollbar, kbqNativeScrollbarOptionsProvider } from '@koobiq/components/scrollbar';
+import { OverlayScrollbars } from 'overlayscrollbars';
+import {
+    KBQ_SCROLLBAR_OPTIONS,
+    KbqNativeScrollbar,
+    kbqNativeScrollbarOptionsProvider
+} from '@koobiq/components/scrollbar';
 import { DocsNextPageTitle } from './services/page-title';
 import { DocsNextSlowNetworkBadge } from './ui/slow-network-badge';
 
-/** Styles the browser scrollbars of the whole site with the Koobiq ones; the page's own scrollbar is styled by the classes on `<html>`. */
 @Component({
     selector: 'docs-next-app',
     imports: [RouterOutlet, DocsNextSlowNetworkBadge],
@@ -16,5 +21,18 @@ import { DocsNextSlowNetworkBadge } from './ui/slow-network-badge';
 export class DocsNextApp {
     constructor() {
         inject(DocsNextPageTitle);
+
+        const document = inject(DOCUMENT);
+        const destroyRef = inject(DestroyRef);
+        const { hideDelay } = inject(KBQ_SCROLLBAR_OPTIONS);
+
+        afterNextRender(() => {
+            // Target the body so anchors, sticky navigation and scroll restoration still use the window.
+            const scrollbar = OverlayScrollbars(document.body, {
+                scrollbars: { theme: 'os-theme-dark docs-next-scrollbar', autoHide: 'scroll', autoHideDelay: hideDelay }
+            });
+
+            destroyRef.onDestroy(() => scrollbar.destroy());
+        });
     }
 }

@@ -11,7 +11,6 @@ import {
     viewChild
 } from '@angular/core';
 import { KBQ_WINDOW } from '@koobiq/components/core';
-import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { DocsNextPageOutline } from '../services/page-outline';
 import { docsNextIsPlainClick } from '../services/plain-click';
 import { DocsNextSiteState } from '../services/site-state';
@@ -34,7 +33,6 @@ const REOPEN_WINDOW = 300;
  */
 @Component({
     selector: 'docs-next-toc-rail',
-    imports: [KbqScrollbarViewport],
     template: `
         <nav
             class="docs-next-toc-rail"
@@ -64,7 +62,6 @@ const REOPEN_WINDOW = 300;
 
                 <div
                     #panel
-                    kbqScrollbarViewport
                     class="docs-next-toc-rail__panel"
                     id="docs-next-toc-rail-panel"
                     [class.docs-next-toc-rail__panel_instant]="instant()"

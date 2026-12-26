@@ -105,6 +105,7 @@
     box-shadow: var(--kbq-shadow-popup);
     opacity: 0;
     visibility: hidden;
+    scrollbar-width: none;
     // It comes out of the right, from the edge of the window, and grows from the middle of its right edge.
     transform: translateX(var(--kbq-size-xxl)) scale(0.96);
     transform-origin: right center;

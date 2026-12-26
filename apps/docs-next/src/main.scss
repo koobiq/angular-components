@@ -21,6 +21,8 @@
 @use '../../docs/src/styles/examples';
 @use '../../docs/src/app/components/api-page/api-page';
 
+@import 'overlayscrollbars/overlayscrollbars.css';
+
 // Inter
 @import 'inter-ui/inter.css';
 
@@ -56,9 +58,6 @@
 }
 
 html {
-    // The root scrollbar is always there, so a short page does not stand wider than a long one. `scrollbar-gutter:
-    // stable` on its own reserved no space on the root in Chrome.
-    overflow-y: scroll;
     scroll-padding-top: calc(var(--docs-next-header-height) + var(--kbq-size-l));
 }
 
@@ -70,8 +69,12 @@ body {
     background: var(--kbq-background-bg);
 }
 
-// An open modal dialog keeps its scroll gestures: the page under it stays put and the root scrollbar stays too. Locking
-// `html` would remove the scrollbar and shift the layout, so the containment is on the dialog and its backdrop.
+body > .docs-next-scrollbar {
+    --os-handle-bg: var(--kbq-scrollbar-thumb-default-background);
+    --os-handle-bg-hover: var(--kbq-scrollbar-thumb-hover-background);
+    --os-handle-bg-active: var(--kbq-scrollbar-thumb-active-background);
+}
+
 dialog:modal {
     overscroll-behavior: contain;
 }
