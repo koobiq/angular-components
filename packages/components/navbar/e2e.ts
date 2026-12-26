@@ -633,10 +633,10 @@ export class E2eNavbarInteractions {}
                     <kbq-navbar-item
                         bento
                         data-testid="vertical-bento-trigger"
-                        tooltipText="All apps"
                         [kbqDropdownTriggerFor]="verticalDropdown"
                     >
                         <i kbq-icon="kbq-bento-menu_16" color="contrast"></i>
+                        <kbq-navbar-title>All apps</kbq-navbar-title>
                     </kbq-navbar-item>
                 </kbq-navbar-container>
 

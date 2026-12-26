@@ -941,23 +941,26 @@ describe('KbqNavbar', () => {
             fixture.detectChanges();
 
             const element = fixture.debugElement.query(By.directive(KbqDropdownTrigger)).nativeElement as HTMLElement;
+            const trigger = fixture.componentInstance.verticalTrigger();
 
+            expect(element.classList.contains('kbq-navbar-item_collapsed')).toBe(true);
+            await hoverTooltip(fixture, element);
+            expect(overlayContainer().querySelector('.kbq-tooltip_visible')?.textContent).toContain('All apps');
+
+            trigger.open();
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+            fixture.detectChanges();
+
+            expect(trigger.opened).toBe(true);
+            expect(overlayContainer().querySelector('.kbq-tooltip_visible')).toBeNull();
+
+            dispatchMouseEvent(element, 'mouseleave', 100, 100);
+            fixture.detectChanges();
             await hoverTooltip(fixture, element);
 
-            expect(overlayContainer().textContent).toContain('All apps');
-
-            fixture.componentInstance.verticalTrigger().open();
-            fixture.detectChanges();
-            await vi.runOnlyPendingTimersAsync();
-            fixture.detectChanges();
-
-            expect(fixture.componentInstance.verticalTrigger().opened).toBe(true);
-            expect(overlayContainer().textContent).not.toContain('All apps');
-
-            // A re-hover does not surface the tooltip over the open panel.
-            await hoverTooltip(fixture, element);
-
-            expect(overlayContainer().textContent).not.toContain('All apps');
+            expect(trigger.opened).toBe(true);
+            expect(overlayContainer().querySelector('.kbq-tooltip')).toBeNull();
         });
 
         it('should show the tooltip again once the item dropdown has closed', async () => {
@@ -995,7 +998,7 @@ describe('KbqNavbar', () => {
 
             await hoverTooltip(fixture, element);
 
-            expect(overlayContainer().textContent).toContain('All apps');
+            expect(overlayContainer().querySelector('.kbq-tooltip_visible')?.textContent).toContain('All apps');
         });
     });
 
@@ -3689,12 +3692,9 @@ class TestExternalConfigApp {}
 
         <kbq-vertical-navbar>
             <kbq-navbar-container>
-                <kbq-navbar-item
-                    #verticalTrigger="kbqDropdownTrigger"
-                    tooltipText="All apps"
-                    [kbqDropdownTriggerFor]="dropdown"
-                >
+                <kbq-navbar-item #verticalTrigger="kbqDropdownTrigger" bento [kbqDropdownTriggerFor]="dropdown">
                     <i kbq-icon="kbq-bento-menu_16" color="contrast"></i>
+                    <kbq-navbar-title>All apps</kbq-navbar-title>
                 </kbq-navbar-item>
             </kbq-navbar-container>
             <button kbq-navbar-toggle></button>

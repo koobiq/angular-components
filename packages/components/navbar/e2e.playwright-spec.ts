@@ -228,28 +228,49 @@ test.describe('KbqNavbarModule', () => {
             await page.goto('/E2eNavbarBentoTooltip');
 
             const trigger = page.getByTestId('vertical-bento-trigger');
+            const panel = page.locator('.kbq-dropdown__panel');
+            const tooltip = page.locator('.kbq-tooltip_visible');
 
-            await trigger.click();
-
-            await expect(page.locator('.kbq-dropdown__panel')).toBeVisible();
-
-            // The resting pointer reads as a fresh hover once the backdrop goes away, which must not surface
-            // the tooltip over the open panel. The tooltip is 400 ms delayed, so absence after a settle wait
-            // is what proves it stayed muted — the hover itself has nothing to await.
+            await expect(trigger).toHaveClass(/kbq-navbar-item_collapsed/);
             await trigger.hover();
-            // eslint-disable-next-line playwright/no-wait-for-timeout -- waits out the tooltip enter delay
-            await page.waitForTimeout(450);
+            await expect(tooltip).toContainText('All apps');
+            await trigger.click();
+            await expect(panel).toBeVisible();
+            await expect(tooltip).toHaveCount(0);
 
-            await expect(page.locator('.kbq-tooltip')).toHaveCount(0);
+            await panel.hover();
+            // Record even a transient re-open: a retrying assertion alone would wait for it to disappear.
+            const didReopen = await trigger.evaluateHandle((el) => {
+                let opened = false;
+                const observer = new MutationObserver(() => {
+                    opened ||= el.classList.contains('kbq-tooltip_open');
+                });
+
+                observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+
+                return () => {
+                    observer.disconnect();
+
+                    return opened;
+                };
+            });
+
+            await trigger.hover();
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- observe the full 400 ms tooltip enter delay
+            await page.waitForTimeout(450);
+            await expect(panel).toBeVisible();
+            const reopened = await didReopen.evaluate((read) => read());
+
+            expect(reopened).toBe(false);
 
             await page.keyboard.press('Escape');
+            await expect(panel).toHaveCount(0);
 
-            await expect(page.locator('.kbq-dropdown__panel')).toHaveCount(0);
+            const viewport = page.viewportSize()!;
 
-            // The tooltip comes back once the dropdown has closed and the pointer returns.
-            await page.mouse.move(0, 0);
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
             await trigger.hover();
-            await expect(page.locator('.kbq-tooltip')).toContainText('All apps');
+            await expect(tooltip).toContainText('All apps');
         });
     });
 
