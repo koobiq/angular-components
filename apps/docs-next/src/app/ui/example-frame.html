@@ -1,10 +1,25 @@
 <figure class="docs-next-example" [attr.aria-label]="exampleTitle()">
-    <div class="docs-next-example__body">
-        <div class="docs-next-example__slot">
-            <span class="docs-next-example__name">{{ exampleTitle() }}</span>
-            <span class="docs-next-example__hint">{{ state.t('examplePlaceholder') }}</span>
+    @if (state.framework() === 'angular' && sources()) {
+        <div
+            class="docs-next-example__body docs-live-example__example"
+            [class]="`docs-live-example__example_${exampleId()}`"
+        >
+            @if (example(); as component) {
+                <ng-container [ngComponentOutlet]="component" />
+            } @else if (example() === undefined) {
+                <span role="status">{{ state.t('loading') }}</span>
+            } @else {
+                <span role="status">{{ state.t('loadFailed') }}</span>
+            }
         </div>
-    </div>
+    } @else {
+        <div class="docs-next-example__body">
+            <div class="docs-next-example__slot">
+                <span class="docs-next-example__name">{{ exampleTitle() }}</span>
+                <span class="docs-next-example__hint">{{ state.t('examplePlaceholder') }}</span>
+            </div>
+        </div>
+    }
 
     <div class="docs-next-example__footer">
         @if (sources()) {
@@ -97,12 +112,12 @@
             }
         </div>
     </div>
-
-    @if (codeVisible()) {
-        @if (codeFiles().length) {
-            <kbq-code-block class="docs-next-example__code" noBorder [files]="codeFiles()" />
-        } @else if (codeLoading()) {
-            <p class="docs-next-example__code-loading" role="status">{{ state.t('loading') }}</p>
-        }
-    }
 </figure>
+
+@if (codeVisible()) {
+    @if (codeFiles().length) {
+        <kbq-code-block class="docs-next-example__code" filled [files]="codeFiles()" />
+    } @else if (codeLoading()) {
+        <p class="docs-next-example__code-loading" role="status">{{ state.t('loading') }}</p>
+    }
+}

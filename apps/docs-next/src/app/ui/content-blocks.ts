@@ -39,7 +39,7 @@ const COPIED_DURATION = 2000;
     selector: 'docs-next-content-blocks',
     imports: [KbqCodeBlockModule, DocsNextExampleFrame],
     template: `
-        @for (block of rendered(); track $index) {
+        @for (block of rendered(); track block) {
             @switch (block.kind) {
                 @case ('html') {
                     <div class="docs-next-content-blocks__html" [innerHTML]="block.html"></div>
@@ -86,7 +86,10 @@ const COPIED_DURATION = 2000;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: { class: 'kbq-markdown docs-next-prose', '(click)': 'onClick($event)' }
+    host: {
+        class: 'kbq-markdown kbq-markdown_size_big kbq-markdown-table-full-width docs-next-prose',
+        '(click)': 'onClick($event)'
+    }
 })
 export class DocsNextContentBlocks {
     private readonly sanitizer = inject(DomSanitizer);
@@ -209,6 +212,8 @@ export class DocsNextContentBlocks {
      */
     private addHeadingLinks(): void {
         for (const heading of this.host.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id], h5[id]')) {
+            if (heading.closest('docs-next-example-frame')) continue;
+
             const href = this.outline.hrefFor(heading.id);
             const existing = heading.querySelector<HTMLAnchorElement>(`a.${HEADING_LINK}`);
 

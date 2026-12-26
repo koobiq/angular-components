@@ -19,7 +19,7 @@
                 [withTabs]="true"
             >
                 <nav kbqTabNavBar class="docs-next-page-tabs" underlined>
-                    @for (tab of tabs; track tab) {
+                    @for (tab of tabs(); track tab) {
                         <a
                             kbqTabLink
                             routerLinkActive="kbq-selected"
@@ -33,24 +33,28 @@
 
             @switch (tab()) {
                 @case ('content') {
-                    <div class="kbq-markdown docs-next-prose">
+                    <div class="kbq-markdown kbq-markdown_size_big kbq-markdown-table-full-width docs-next-prose">
                         <h2 class="kbq-markdown__h2" id="do-and-dont">{{ state.t('content') }}</h2>
                         <p class="kbq-markdown__p">{{ state.t('contentPlaceholder') }}</p>
                     </div>
                 }
                 @case ('examples') {
-                    <div class="kbq-markdown docs-next-prose">
-                        <p class="kbq-markdown__p">{{ state.t('examplesPlaceholder') }}</p>
-                    </div>
+                    <docs-next-examples [pageId]="item.id" />
                 }
                 @case ('api') {
-                    <docs-next-api-preview [component]="item" />
+                    @if (state.framework() !== 'angular') {
+                        <docs-next-api-preview [component]="item" />
+                    } @else {
+                        <docs-next-angular-api [pageId]="item.id" />
+                    }
                 }
                 @default {
                     @if (sharedText()) {
                         <docs-next-notice [text]="state.t('reactArticleNote')" />
                     }
-                    @if (loaded()) {
+                    @if (failed()) {
+                        <docs-next-notice [text]="state.t('loadFailed')" />
+                    } @else if (loaded()) {
                         <docs-next-content-blocks [blocks]="article().blocks" />
                     } @else {
                         <docs-next-content-skeleton />

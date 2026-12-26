@@ -1,18 +1,23 @@
 /**
  * Components of both libraries. Taken from the navigation prototype of the unified docs spec
- * (docs-spec/prototype-nav-codex-sol61-high/catalog.js): `angular` is the entry point directory in
+ * (docs-spec/prototype-nav-codex-sol61-high/catalog.js): `angular` names the MDX page in
  * packages/components, `react` the component name in @koobiq/react-components.
  */
 export interface DocsNextComponent {
     id: string;
     title: string;
     angular?: string;
+    angularApi?: boolean;
     react?: string;
 }
 
 /** Docs pages of the current site that live in the directory of another entry point. */
 const ANGULAR_SOURCE_DIRS: Record<string, string> = {
     'button-group': 'button',
+    forms: 'core/forms',
+    highlight: 'core/highlight',
+    'layout-flex': 'core/styles',
+    typography: 'core/styles/typography',
     'clamped-list': 'clamped-text',
     'icon-button': 'icon',
     'icon-item': 'icon',
@@ -66,6 +71,7 @@ export const DOCS_NEXT_COMPONENTS: readonly DocsNextComponent[] = [
     { id: 'content-panel', title: 'Content panel', angular: 'content-panel', react: 'ContentPanel' },
     { id: 'date-input', title: 'Date input', react: 'DateInput' },
     { id: 'datepicker', title: 'Datepicker', angular: 'datepicker', react: 'DatePicker' },
+    { id: 'datetime', title: 'Datetime', angular: 'datetime' },
     { id: 'description-list', title: 'Description list', angular: 'dl', react: 'DescriptionList' },
     { id: 'dialog', title: 'Dialog', react: 'Dialog' },
     { id: 'divider', title: 'Divider', angular: 'divider', react: 'Divider' },
@@ -77,11 +83,11 @@ export const DOCS_NEXT_COMPONENTS: readonly DocsNextComponent[] = [
     { id: 'file-upload', title: 'File upload', angular: 'file-upload', react: 'FileUpload' },
     { id: 'filter-bar', title: 'Filter bar', angular: 'filter-bar' },
     { id: 'flag', title: 'Flag', angular: 'flag', react: 'Flag' },
-    { id: 'flex-box', title: 'Flex box', react: 'FlexBox' },
-    { id: 'form', title: 'Form', react: 'Form' },
+    { id: 'flex-box', title: 'Flex box', angular: 'layout-flex', angularApi: false, react: 'FlexBox' },
+    { id: 'form', title: 'Form', angular: 'forms', react: 'Form' },
     { id: 'form-field', title: 'Form field', angular: 'form-field', react: 'FormField' },
     { id: 'grid', title: 'Grid', react: 'Grid' },
-    { id: 'highlight', title: 'Highlight', react: 'Highlight' },
+    { id: 'highlight', title: 'Highlight', angular: 'highlight', angularApi: false, react: 'Highlight' },
     { id: 'icon', title: 'Icon', angular: 'icon' },
     { id: 'icon-button', title: 'Icon button', angular: 'icon-button', react: 'IconButton' },
     { id: 'icon-item', title: 'Icon item', angular: 'icon-item', react: 'IconItem' },
@@ -109,6 +115,7 @@ export const DOCS_NEXT_COMPONENTS: readonly DocsNextComponent[] = [
     { id: 'sidebar', title: 'Sidebar', angular: 'sidebar', react: 'Sidebar' },
     { id: 'sidepanel', title: 'Sidepanel', angular: 'sidepanel', react: 'SidePanel' },
     { id: 'skeleton', title: 'Skeleton', angular: 'skeleton', react: 'SkeletonBlock' },
+    { id: 'slider', title: 'Slider', angular: 'slider' },
     { id: 'split-button', title: 'Split button', angular: 'split-button', react: 'SplitButton' },
     { id: 'splitter', title: 'Splitter', angular: 'splitter' },
     { id: 'table', title: 'Table', angular: 'table', react: 'Table' },
@@ -128,6 +135,13 @@ export const DOCS_NEXT_COMPONENTS: readonly DocsNextComponent[] = [
     { id: 'top-bar', title: 'Top bar', angular: 'top-bar', react: 'TopBar' },
     { id: 'tree', title: 'Tree', angular: 'tree', react: 'Tree' },
     { id: 'tree-select', title: 'Tree select', angular: 'tree-select', react: 'TreeSelect' },
-    { id: 'typography', title: 'Typography', react: 'Typography' },
-    { id: 'username', title: 'Username', angular: 'username', react: 'Username' }
+    {
+        id: 'typography',
+        title: 'Typography',
+        angular: 'typography',
+        angularApi: false,
+        react: 'Typography'
+    },
+    { id: 'username', title: 'Username', angular: 'username', react: 'Username' },
+    { id: 'visual', title: 'Visual', angular: 'visual' }
 ];

@@ -1,6 +1,6 @@
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { type ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
+import { type ApplicationConfig, importProvidersFrom, provideZonelessChangeDetection } from '@angular/core';
 import {
     PreloadAllModules,
     provideRouter,
@@ -8,7 +8,14 @@ import {
     withPreloading,
     withRouterConfig
 } from '@angular/router';
-import { kbqThemeProvider } from '@koobiq/components/core';
+import { LuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
+import {
+    KbqFormattersModule,
+    kbqLocaleServiceLangAttrNameProvider,
+    kbqLocaleServiceProvider,
+    kbqThemeProvider
+} from '@koobiq/components/core';
+import { kbqIconsResolverProvider } from '@koobiq/components/icon';
 import { DOCS_NEXT_ROUTES } from './routes';
 import { DocsNextOverlayContainer } from './services/overlay-container';
 import { docsNextSlowNetworkInterceptor } from './services/slow-network';
@@ -16,6 +23,10 @@ import { docsNextSlowNetworkInterceptor } from './services/slow-network';
 export const docsNextAppConfig: ApplicationConfig = {
     providers: [
         provideZonelessChangeDetection(),
+        kbqLocaleServiceProvider(),
+        kbqLocaleServiceLangAttrNameProvider('examples-lang'),
+        kbqIconsResolverProvider((name) => `/assets/SVGIcons/${name.replace(/^kbq-/, '')}.svg`),
+        importProvidersFrom(LuxonDateModule, KbqFormattersModule),
         kbqThemeProvider({ storageKey: 'docs-next-theme' }),
         provideHttpClient(withFetch(), withInterceptors([docsNextSlowNetworkInterceptor])),
         { provide: OverlayContainer, useClass: DocsNextOverlayContainer },

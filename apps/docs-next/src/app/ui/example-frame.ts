@@ -1,22 +1,32 @@
-import { NgOptimizedImage } from '@angular/common';
+import { NgComponentOutlet, NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, from, map, of, startWith, switchMap } from 'rxjs';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { type KbqCodeBlockFile, KbqCodeBlockModule } from '@koobiq/components/code-block';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLinkModule } from '@koobiq/components/link';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
+import { loadExampleComponent } from '../../../../../packages/docs-examples/loader';
 import { DocsNextContent, type DocsNextExampleFile } from '../services/content';
 import { DocsNextSiteState } from '../services/site-state';
 
 const LANGUAGES: Record<string, string> = { ts: 'typescript', html: 'html', css: 'css', scss: 'scss' };
 
 /**
- * Frame of an interactive example (Figma: 14 Live Example v4; spec/examples). The prototype keeps the viewing area
- * static: the live example comes with the example hosts of stage 4. The code is hidden until "Show code".
+ * The live component and its source files load separately so viewing an example does not fetch its code.
  */
 @Component({
     selector: 'docs-next-example-frame',
-    imports: [NgOptimizedImage, KbqButtonModule, KbqCodeBlockModule, KbqIconModule, KbqLinkModule, KbqToolTipModule],
+    imports: [
+        NgComponentOutlet,
+        NgOptimizedImage,
+        KbqButtonModule,
+        KbqCodeBlockModule,
+        KbqIconModule,
+        KbqLinkModule,
+        KbqToolTipModule
+    ],
     templateUrl: './example-frame.html',
     styleUrl: './example-frame.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -30,6 +40,24 @@ export class DocsNextExampleFrame {
 
     /** Where the source files of the example are loaded from, when its page has them. */
     readonly sources = input<string>();
+
+    private readonly liveId = computed(() =>
+        this.state.framework() === 'angular' && this.sources() ? this.exampleId() : undefined
+    );
+
+    protected readonly example = toSignal(
+        toObservable(this.liveId).pipe(
+            switchMap((id) =>
+                id
+                    ? from(loadExampleComponent(id)).pipe(
+                          map((component) => component ?? null),
+                          catchError(() => of(null)),
+                          startWith(undefined)
+                      )
+                    : of(undefined)
+            )
+        )
+    );
 
     private readonly files = signal<DocsNextExampleFile[]>([]);
 

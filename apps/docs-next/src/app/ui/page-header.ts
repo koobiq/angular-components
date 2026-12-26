@@ -16,10 +16,10 @@ import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
     imports: [KbqButtonModule, KbqIconModule, KbqToolTipModule, DocsNextPageActions],
     template: `
         <div class="docs-next-page-header__title-row">
-            <div class="docs-next-page-header__titles">
-                <h1 class="docs-next-h1">{{ title() }}</h1>
+            <div class="docs-next-page-header__titles kbq-markdown kbq-markdown_size_big">
+                <h1 class="kbq-markdown__h1">{{ title() }}</h1>
                 @if (lead(); as lead) {
-                    <p class="docs-next-lead" [innerHTML]="lead"></p>
+                    <p class="kbq-markdown__p" [innerHTML]="lead"></p>
                 }
             </div>
             @if (!state.isMobile() && articleWidth?.canExpand()) {

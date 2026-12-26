@@ -1,14 +1,16 @@
 /**
  * Compiles the MDX pages the unified docs prototype (`apps/docs-next`) shows into static JSON under
- * `dist/docs-next-content`, which the app loads at runtime. Live examples stay out: each example becomes a block with
- * its title, rendered as a static viewer frame. The source files of the examples go to a file of their own next to the
+ * `dist/docs-next-content`, which the app loads at runtime. The app loads each example component by id.
+ * The source files of the examples go to a file of their own next to the
  * page (`<page>.sources.json`): they are most of the weight of a page and are only needed when the code is opened.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { globSync } from 'glob';
 import { basename, join } from 'path';
+import type { DocsApiEntryPoints } from '../../apps/docs/src/app/components/api-page/api-page.types';
 import { DOCS_NEXT_COMPONENTS } from '../../apps/docs-next/src/app/data/components';
-import { DOCS_NEXT_GUIDE_SOURCES } from '../../apps/docs-next/src/app/data/sections';
+import { DOCS_NEXT_EXAMPLES } from '../../apps/docs-next/src/app/data/examples';
+import { DOCS_NEXT_GUIDE_API, DOCS_NEXT_GUIDE_SOURCES } from '../../apps/docs-next/src/app/data/sections';
 import { EXAMPLE_COMPONENTS, type LiveExample } from '../../packages/docs-examples/example-module';
 import { type CompiledBlock, compilePage, renderCodeBlockElement } from '../docs-pages/compile-page';
 
@@ -23,13 +25,51 @@ type ContentBlock =
 type ExampleFiles = { name: string; content: string }[];
 
 const readExampleFiles = (example: LiveExample): ExampleFiles =>
-    example.files.map((name) => ({
+    [...example.files, ...example.localImportFiles.filter((file) => file === 'l10n.ts')].map((name) => ({
         name,
         content: readFileSync(join('packages', 'docs-examples', example.packagePath, name), 'utf8')
     }));
 
 const escapeHtml = (text: string): string =>
     text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const GUIDE_ROUTES: Record<string, string> = {
+    'main/installation': 'development/install',
+    'main/ai-agents': 'development/agents',
+    'main/migration': 'development/migrations',
+    'main/typography': 'development/fonts',
+    'main/icons': 'development/icons-setup',
+    'main/theming': 'development/theming',
+    'main/localization': 'development/localization',
+    'main/versioning': 'development/versioning',
+    'main/schematics': 'development/schematics',
+    'components/core': 'development/core',
+    'other/date-formatter': 'development/formatter-date',
+    'other/number-formatter': 'development/formatter-number',
+    'other/filesize-formatter': 'development/formatter-file-size',
+    'other/validation': 'patterns/form-validation',
+    'other/search-smart': 'patterns/smart-search'
+};
+
+const articlePath = (path: string): string => {
+    const [section, name, tab] = path.split('/');
+    const guide = GUIDE_ROUTES[`${section}/${name}`];
+
+    if (guide) return tab === 'api' || tab === 'examples' ? `${guide}/${tab}` : guide;
+
+    const component = DOCS_NEXT_COMPONENTS.find((item) => item.angular === name);
+
+    return component ? `components/${component.id}/${tab || 'overview'}` : path;
+};
+
+const articleLinks = (html: string): string =>
+    html.replace(/href="\/(ru|en)\/((?:main|other|components)\/[^"#?]+)/g, (_, locale: string, path: string) => {
+        const target = articlePath(path);
+
+        return target === path && !target.startsWith('components/')
+            ? `href="https://koobiq.io/${locale}/${path}`
+            : `href="/${locale}/angular/${target}`;
+    });
 
 /**
  * Code nested in a block of HTML, such as a note, stays in that HTML: the compiled page binds it by index, which the
@@ -78,7 +118,7 @@ const compileBlocks = (path: string, sourcesKey: string, sources: Record<string,
             sources[id] = readExampleFiles(example);
             blocks.push({ kind: 'example', id, title: example.title, sources: sourcesKey });
         } else if (template) {
-            const html = withPlainCode(template, codeBlocks);
+            const html = articleLinks(withPlainCode(template, codeBlocks));
             const last = blocks.at(-1);
 
             if (last?.kind === 'html') {
@@ -102,31 +142,60 @@ const write = (path: string, blocks: ContentBlock[], sources: Record<string, Exa
     if (Object.keys(sources).length) writeFileSync(join(OUTPUT_DIR, `${path}.sources.json`), JSON.stringify(sources));
 };
 
-const generate = (): void => {
+const generate = async (): Promise<void> => {
+    const registry = '../../dist/docs-pages-api/index.ts';
+    const { DOCS_COMPILED_API_PAGES }: { DOCS_COMPILED_API_PAGES: DocsApiEntryPoints } = await import(registry);
+
     if (existsSync(OUTPUT_DIR)) rmSync(OUTPUT_DIR, { recursive: true });
 
     let count = 0;
+
+    mkdirSync(join(OUTPUT_DIR, 'api'), { recursive: true });
+
+    for (const [name, load] of Object.entries(DOCS_COMPILED_API_PAGES)) {
+        const id =
+            DOCS_NEXT_COMPONENTS.find((item) => item.angular === name)?.id ??
+            Object.keys(DOCS_NEXT_GUIDE_API).find((key) => DOCS_NEXT_GUIDE_API[key] === name);
+
+        if (!id || !load) continue;
+
+        const api = (await load()).default;
+
+        // DocsApiType prepends the locale to the page of a linked type.
+        const json = JSON.stringify(api, (key, value) =>
+            key === 'page' && typeof value === 'string' ? 'angular/' + articlePath(value) : value
+        );
+
+        writeFileSync(join(OUTPUT_DIR, 'api', id + '.json'), json);
+    }
 
     for (const component of DOCS_NEXT_COMPONENTS) {
         if (!component.angular) continue;
 
         for (const locale of LOCALES) {
-            // The overview of the unified site takes in the examples tab of the current one.
-            const sources = [
-                findComponentSource(component.angular, locale, false),
-                findComponentSource(component.angular, locale, true)
-            ].filter((path): path is string => !!path);
-
-            if (!sources.length) continue;
-
+            const overview = findComponentSource(component.angular, locale, false);
             const key = `components/${component.id}.${locale}`;
             const exampleFiles: Record<string, ExampleFiles> = {};
 
-            write(
-                key,
-                sources.flatMap((path) => compileBlocks(path, key, exampleFiles)),
-                exampleFiles
-            );
+            if (!overview) throw new Error(`Missing overview for ${key}`);
+
+            const blocks = compileBlocks(overview, key, exampleFiles);
+
+            write(key, blocks, exampleFiles);
+            count++;
+        }
+    }
+
+    for (const [pageId, name] of DOCS_NEXT_EXAMPLES) {
+        for (const locale of LOCALES) {
+            const path = findComponentSource(name, locale, true);
+            const key = `examples/${pageId}.${locale}`;
+
+            if (!path) throw new Error(`Missing examples article for ${key}`);
+
+            const files: Record<string, ExampleFiles> = {};
+
+            write(key, compileBlocks(path, key, files), files);
             count++;
         }
     }
@@ -155,4 +224,4 @@ const generate = (): void => {
     console.log(`docs-next: compiled ${count} pages into ${OUTPUT_DIR}`);
 };
 
-generate();
+void generate();

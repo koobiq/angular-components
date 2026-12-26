@@ -4,13 +4,16 @@ import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { map, of, startWith, switchMap } from 'rxjs';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { DOCS_NEXT_COMPONENT_TABS, DOCS_NEXT_COMPONENTS, docsNextComponentGithubUrl } from '../data/components';
+import { DOCS_NEXT_EXAMPLES } from '../data/examples';
 import { docsNextFrameworkTitle } from '../data/site';
 import { DocsNextContent } from '../services/content';
 import { DocsNextLoading } from '../services/loading';
 import { DocsNextSiteState } from '../services/site-state';
+import { DocsNextAngularApi } from '../ui/angular-api';
 import { DocsNextApiPreview } from '../ui/api-preview';
 import { DocsNextContentBlocks } from '../ui/content-blocks';
 import { DocsNextContentSkeleton } from '../ui/content-skeleton';
+import { DocsNextExamples } from '../ui/examples';
 import { DocsNextNotice } from '../ui/notice';
 import { DocsNextPageHeader } from '../ui/page-header';
 import { DocsNextPageLayout } from '../ui/page-layout';
@@ -31,8 +34,10 @@ const TABS = DOCS_NEXT_COMPONENT_TABS;
         RouterLinkActive,
         KbqTabsModule,
         DocsNextApiPreview,
+        DocsNextAngularApi,
         DocsNextContentBlocks,
         DocsNextContentSkeleton,
+        DocsNextExamples,
         DocsNextNotice,
         DocsNextPageHeader,
         DocsNextPageLayout,
@@ -48,11 +53,20 @@ export class DocsNextComponentPage {
 
     private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
 
-    protected readonly tabs = TABS;
-    protected readonly tab = computed(() => this.params().get('tab') ?? 'overview');
     protected readonly component = computed(() =>
         DOCS_NEXT_COMPONENTS.find(({ id }) => id === this.params().get('id'))
     );
+    protected readonly tabs = computed(() => {
+        const angular = this.state.framework() === 'angular';
+
+        return TABS.filter((tab) => {
+            if (tab === 'api') return !angular || this.component()?.angularApi !== false;
+            if (tab === 'examples') return angular && DOCS_NEXT_EXAMPLES.has(this.component()?.id ?? '');
+
+            return true;
+        });
+    });
+    protected readonly tab = computed(() => this.params().get('tab') ?? 'overview');
     protected readonly available = computed(() => !!this.component()?.[this.state.framework()]);
     protected readonly githubUrl = computed(() => {
         const component = this.component();
@@ -74,11 +88,16 @@ export class DocsNextComponentPage {
                           .pipe(startWith(undefined))
                     : of(null)
             ),
-            map((blocks) => (blocks === null ? docsNextPlaceholderArticle(this.state.locale(), true) : blocks))
+            map((blocks) =>
+                blocks === null && this.state.framework() === 'react'
+                    ? docsNextPlaceholderArticle(this.state.locale(), true)
+                    : blocks
+            )
         )
     );
 
     protected readonly loaded = computed(() => this.blocks() !== undefined);
+    protected readonly failed = computed(() => this.blocks() === null);
     protected readonly article = computed(() => docsNextSplitLead(this.blocks() ?? []));
 
     /** React reads the shared Angular text until it has its own (spec/components/subsection-overview.md). */

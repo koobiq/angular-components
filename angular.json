@@ -168,6 +168,26 @@
                         "assets": [
                             {
                                 "glob": "**/*",
+                                "input": "node_modules/@koobiq/icons/svg",
+                                "output": "/assets/SVGIcons"
+                            },
+                            {
+                                "glob": "**/*.webp",
+                                "input": "node_modules/@koobiq/visuals",
+                                "output": "/assets/images"
+                            },
+                            {
+                                "glob": "**/*",
+                                "input": "apps/docs/src/assets/images",
+                                "output": "/assets/images"
+                            },
+                            {
+                                "glob": "example-icon.svg",
+                                "input": "apps/docs/src/assets",
+                                "output": "/assets"
+                            },
+                            {
+                                "glob": "**/*",
                                 "input": "apps/docs-next/src/assets",
                                 "output": "/assets"
                             },

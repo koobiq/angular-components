@@ -150,7 +150,9 @@ export class DocsNextPageOutline {
         // The article arrives after it is observed, and its length changes the share already read.
         this.updateProgress();
 
-        const headings = Array.from(this.container.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id]'));
+        const headings = Array.from(this.container.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id]')).filter(
+            (heading) => !heading.closest('docs-next-example-frame')
+        );
         const depths = [...new Set(headings.map((heading) => Number(heading.tagName[1])))].sort().slice(0, 2);
         const items = headings
             .filter((heading) => depths.includes(Number(heading.tagName[1])))

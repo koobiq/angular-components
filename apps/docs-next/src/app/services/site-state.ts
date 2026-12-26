@@ -3,7 +3,7 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { KBQ_WINDOW } from '@koobiq/components/core';
+import { KBQ_LOCALE_SERVICE, KBQ_WINDOW } from '@koobiq/components/core';
 import { DOCS_NEXT_COMPONENTS } from '../data/components';
 import { docsNextGetSection, docsNextGetSectionPages, docsNextIsAvailable } from '../data/sections';
 import {
@@ -129,6 +129,10 @@ export class DocsNextSiteState {
     );
 
     constructor() {
+        const examplesLocale = inject(KBQ_LOCALE_SERVICE);
+
+        effect(() => examplesLocale.setLocale(this.locale() === 'ru' ? 'ru-RU' : 'en-US'));
+
         effect(() => {
             writeStored(this.window, STORAGE_KEYS.locale, this.locale());
             writeStored(this.window, STORAGE_KEYS.framework, this.framework());

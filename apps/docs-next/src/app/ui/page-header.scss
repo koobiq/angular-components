@@ -20,6 +20,10 @@
 .docs-next-page-header__titles {
     flex: 1;
     min-width: 0;
+
+    > :last-child {
+        margin-bottom: 0;
+    }
 }
 
 // Figma: Frame 112, the button centred on the 44px line of the title.

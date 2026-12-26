@@ -152,6 +152,7 @@ export const DOCS_NEXT_I18N = {
         ru: 'Живой пример подключим на этапе 4',
         en: 'The live example arrives in stage 4'
     },
+    loadFailed: { ru: 'Не удалось загрузить содержимое', en: 'Could not load content' },
     loading: { ru: 'Загрузка…', en: 'Loading…' },
     placeholderText: {
         ru: 'Статьи пока нет: здесь будет текст раздела. На этапе прототипа страница показывает структуру.',
@@ -179,10 +180,6 @@ export const DOCS_NEXT_I18N = {
     contentPlaceholder: {
         ru: 'Правила текста для компонента в формате «делать / не делать». Раздел новый, тексты появятся позже.',
         en: 'Text guidelines for the component as do’s and don’ts. The section is new, the texts come later.'
-    },
-    examplesPlaceholder: {
-        ru: 'Примеры пока показаны во вкладке «Обзор». Отдельную вкладку наполним на следующих этапах.',
-        en: 'For now the examples are in the Overview tab. This tab gets its content in a later stage.'
     },
     apiPlaceholder: {
         ru: 'API переносится с текущего сайта как есть. В прототипе — пример оформления таблицы.',

@@ -122,6 +122,15 @@ export const DOCS_NEXT_SECTIONS: readonly DocsNextSection[] = [
 
 /** Existing MDX of the current site that a page of the prototype shows, `{locale}` standing for `ru` or `en`. */
 export const DOCS_NEXT_GUIDE_SOURCES: Record<string, string> = {
+    agents: 'docs/guides/ai-agents.{locale}.mdx',
+    migrations: 'docs/guides/migration.{locale}.mdx',
+    fonts: 'packages/components/core/styles/typography/typography.{locale}.mdx',
+    'icons-setup': 'packages/components/icon/icon.{locale}.mdx',
+    typography: 'packages/components/core/styles/typography/typography.{locale}.mdx',
+    'formatter-date': 'packages/components/core/formatters/date/date-formatter.{locale}.mdx',
+    'formatter-number': 'packages/components/core/formatters/number/number-formatter.{locale}.mdx',
+    'formatter-file-size': 'packages/components/core/formatters/filesize/filesize-formatter.{locale}.mdx',
+    'form-validation': 'packages/components/core/validation/validation.{locale}.mdx',
     install: 'docs/guides/installation.{locale}.mdx',
     theming: 'docs/guides/theming.{locale}.mdx',
     schematics: 'docs/guides/schematics.{locale}.mdx',
@@ -140,3 +149,9 @@ export const docsNextGetSectionPages = (section: DocsNextSection): DocsNextPage[
 
 export const docsNextIsAvailable = (item: { framework?: DocsNextFramework }, framework: DocsNextFramework): boolean =>
     !item.framework || item.framework === framework;
+
+export const DOCS_NEXT_GUIDE_API: Record<string, string> = {
+    core: 'core',
+    'formatter-date': 'date-formatter',
+    'formatter-number': 'number-formatter'
+};

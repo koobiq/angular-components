@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { type Observable, of } from 'rxjs';
 import { catchError, shareReplay } from 'rxjs';
 import { KBQ_WINDOW } from '@koobiq/components/core';
+import type { DocsApiEntryPoint } from '../../../../docs/src/app/components/api-page/api-page.types';
 import { DOCS_NEXT_COMPONENTS } from '../data/components';
 import type { DocsNextLocale } from '../data/site';
 
@@ -46,7 +47,11 @@ export class DocsNextContent {
     }
 
     /** Blocks of a page, or `null` when the prototype has no article for it. */
-    load(kind: 'components' | 'pages', id: string, locale: DocsNextLocale): Observable<DocsNextContentBlock[] | null> {
+    load(
+        kind: 'components' | 'pages' | 'examples',
+        id: string,
+        locale: DocsNextLocale
+    ): Observable<DocsNextContentBlock[] | null> {
         const url = `/content/${kind}/${id}.${locale}.json`;
 
         if (!this.cache.has(url)) {
@@ -60,6 +65,10 @@ export class DocsNextContent {
         }
 
         return this.cache.get(url)!;
+    }
+
+    loadApi(id: string): Observable<DocsApiEntryPoint | null> {
+        return this.http.get<DocsApiEntryPoint>(`/content/api/${id}.json`).pipe(catchError(() => of(null)));
     }
 
     /** The source files of the examples of a page, by example id, or `null` when they could not be loaded. */
