@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { KbqOverlayLayer } from '@koobiq/components/core';
 import { DocsNextMobileHeader } from '../mobile/mobile-header';
 import { DocsNextSiteState } from '../services/site-state';
 import { DocsNextHeader } from './header';
@@ -12,7 +13,14 @@ import { DocsNextSideMenu } from './side-menu';
  */
 @Component({
     selector: 'docs-next-shell',
-    imports: [RouterOutlet, DocsNextHeader, DocsNextMobileHeader, DocsNextRouteProgress, DocsNextSideMenu],
+    imports: [
+        RouterOutlet,
+        KbqOverlayLayer,
+        DocsNextHeader,
+        DocsNextMobileHeader,
+        DocsNextRouteProgress,
+        DocsNextSideMenu
+    ],
     template: `
         @if (state.isMobile()) {
             <docs-next-mobile-header />
@@ -24,7 +32,7 @@ import { DocsNextSideMenu } from './side-menu';
             @if (hasSideMenu() && !state.isMobile()) {
                 <docs-next-side-menu class="docs-next-shell__aside" />
             }
-            <main class="docs-next-shell__main">
+            <main kbqOverlayLayer class="docs-next-shell__main">
                 <router-outlet />
             </main>
         </div>
@@ -35,6 +43,8 @@ import { DocsNextSideMenu } from './side-menu';
         }
 
         .docs-next-shell__body {
+            /* Keep example z-indices and their overlay layer below the sticky site header. */
+            isolation: isolate;
             display: flex;
             align-items: flex-start;
         }
