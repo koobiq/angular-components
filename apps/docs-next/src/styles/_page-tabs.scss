@@ -11,8 +11,9 @@ $link: '.kbq-tab-link.kbq-tab-label_underlined:not(.kbq-tab-label_vertical):not(
     flex: 1;
     min-width: 0;
 
-    // The line under the row is the header's; the library's own, 8px lower, would be a second one.
-    &::after {
+    // The header draws the divider and the selected link draws its own underline.
+    &::after,
+    &.kbq-tab-header_underlined .kbq-tab-list__active-tab-underline {
         display: none;
     }
 
