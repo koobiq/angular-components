@@ -14,18 +14,15 @@
     // popup, and in that state it paints the highlight and the text itself, over author styles that
     // normally hide it — a light block with black text in the middle of a dark form.
 
-    // Both declarations at the same specificity on purpose. `color-scheme` inherits, so the nearest
-    // ancestor carrying either class decides, and a light subtree inside a dark application gets the
-    // light palette. Weighting one over the other — or scoping this to a component — inverts exactly
-    // that case. `KbqThemeService` additionally sets `color-scheme` inline on `body` from the active
-    // theme's `colorScheme`, covering themes whose `className` is neither of these two — the inline
-    // value loses to a class on any descendant element, so nested `.kbq-light`/`.kbq-dark` subtrees
-    // keep working.
-    .kbq-light {
+    // KbqThemeService marks custom themes on body. Descendants inherit the scheme unless a
+    // nearer theme class declares its own, as in a light subtree inside a dark application.
+    .kbq-light,
+    body[data-kbq-color-scheme='light'] {
         color-scheme: light;
     }
 
-    .kbq-dark {
+    .kbq-dark,
+    body[data-kbq-color-scheme='dark'] {
         color-scheme: dark;
     }
 }

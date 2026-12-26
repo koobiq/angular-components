@@ -20,6 +20,7 @@ import { KBQ_WINDOW } from '../tokens';
 
 /** Media query behind `KbqThemeService.mode`'s `'auto'` resolution. */
 const PREFERS_DARK_QUERY = '(prefers-color-scheme: dark)';
+const COLOR_SCHEME_ATTRIBUTE = 'data-kbq-color-scheme';
 
 /**
  * Light/dark polarity of a `KbqThemeConfig`. Drives `mode()` resolution and is the strictly-typed value
@@ -34,11 +35,7 @@ export type KbqThemeMode = 'auto' | KbqThemeColorScheme;
 export interface KbqThemeConfig {
     name: string;
 
-    /**
-     * CSS class applied to the document body when this theme is active. `colorScheme`, not this class,
-     * selects the browser's own surfaces (scrollbars, native controls, autofill) — the service sets
-     * `color-scheme` on the body from `colorScheme` when the theme applies, so the class may be arbitrary.
-     */
+    /** CSS class applied to the document body. Native controls follow `colorScheme` regardless of the class name. */
     className: string;
     colorScheme: KbqThemeColorScheme;
 }
@@ -341,6 +338,7 @@ export class KbqThemeService<T extends KbqThemeConfig = KbqThemeConfig> {
     private readonly config = inject(KBQ_THEME_CONFIG) as KbqThemeSettings<T>;
 
     private readonly renderer: Renderer2;
+    private appliedClass?: string;
 
     /**
      * Resolved once and kept, so the initial read and the change subscription can never end up watching
@@ -393,6 +391,7 @@ export class KbqThemeService<T extends KbqThemeConfig = KbqThemeConfig> {
         this.watchStore();
 
         effect(() => this.applyTheme(this.currentTheme(), this.themesState()));
+        this.destroyRef.onDestroy(() => this.renderer.removeAttribute(this.document.body, COLOR_SCHEME_ATTRIBUTE));
     }
 
     /** Replaces the registered theme set with a fully custom one. */
@@ -509,6 +508,9 @@ export class KbqThemeService<T extends KbqThemeConfig = KbqThemeConfig> {
         // object would remove a class that another, differently-named entry just added for the same reason.
         const classNames = new Set(themes.map((theme) => theme.className));
 
+        // setThemes() can drop the active class from the registry altogether.
+        if (this.appliedClass) classNames.add(this.appliedClass);
+
         for (const className of classNames) {
             if (className === current?.className) {
                 this.renderer.addClass(this.document.body, className);
@@ -517,6 +519,15 @@ export class KbqThemeService<T extends KbqThemeConfig = KbqThemeConfig> {
             }
         }
 
-        this.renderer.setStyle(this.document.body, 'color-scheme', this.colorScheme());
+        this.appliedClass = current?.className;
+
+        // The built-in classes already supply their own scheme, including in nested themes.
+        const builtInClass = current?.colorScheme === 'dark' ? KbqThemeSelector.Dark : KbqThemeSelector.Light;
+
+        if (current && current.className !== builtInClass) {
+            this.renderer.setAttribute(this.document.body, COLOR_SCHEME_ATTRIBUTE, current.colorScheme);
+        } else {
+            this.renderer.removeAttribute(this.document.body, COLOR_SCHEME_ATTRIBUTE);
+        }
     }
 }
