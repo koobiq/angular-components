@@ -218,6 +218,62 @@ test.describe('KbqNavbarModule', () => {
         });
     });
 
+    test.describe('E2eNavbarBentoTooltip', () => {
+        /**
+         * The bento item keeps its tooltip out while its dropdown is open (#DS-5423): the tooltip would cover
+         * the very panel it anchors right next to. While the dropdown is closed the tooltip still works, so
+         * both halves of the behavior are pinned here.
+         */
+        test('should not show the bento tooltip while the app list dropdown is open', async ({ page }) => {
+            await page.goto('/E2eNavbarBentoTooltip');
+
+            const trigger = page.getByTestId('vertical-bento-trigger');
+            const panel = page.locator('.kbq-dropdown__panel');
+            const tooltip = page.locator('.kbq-tooltip_visible');
+
+            await expect(trigger).toHaveClass(/kbq-navbar-item_collapsed/);
+            await trigger.hover();
+            await expect(tooltip).toContainText('All apps');
+            await trigger.click();
+            await expect(panel).toBeVisible();
+            await expect(tooltip).toHaveCount(0);
+
+            await panel.hover();
+            // Record even a transient re-open: a retrying assertion alone would wait for it to disappear.
+            const didReopen = await trigger.evaluateHandle((el) => {
+                let opened = false;
+                const observer = new MutationObserver(() => {
+                    opened ||= el.classList.contains('kbq-tooltip_open');
+                });
+
+                observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+
+                return () => {
+                    observer.disconnect();
+
+                    return opened;
+                };
+            });
+
+            await trigger.hover();
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- observe the full 400 ms tooltip enter delay
+            await page.waitForTimeout(450);
+            await expect(panel).toBeVisible();
+            const reopened = await didReopen.evaluate((read) => read());
+
+            expect(reopened).toBe(false);
+
+            await page.keyboard.press('Escape');
+            await expect(panel).toHaveCount(0);
+
+            const viewport = page.viewportSize()!;
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+            await trigger.hover();
+            await expect(tooltip).toContainText('All apps');
+        });
+    });
+
     test.describe('E2eNavbarItemSuffix', () => {
         const getComponent = (page: Page) => page.getByTestId('e2eNavbarItemSuffix');
         const getScreenshotTarget = (locator: Locator) => locator.getByTestId('e2eScreenshotTarget');
