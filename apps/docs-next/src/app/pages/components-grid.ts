@@ -35,39 +35,43 @@ import { DocsNextPageLayout } from '../ui/page-layout';
     `,
     styles: `
         .docs-next-grid {
+            --column-gap: var(--kbq-size-l);
+            --card-padding: calc(var(--column-gap) / 2);
+
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: var(--kbq-size-l);
-            margin: var(--kbq-size-xxl) 0 0;
+            grid-template-columns: repeat(auto-fill, minmax(calc(200px + var(--column-gap)), 1fr));
+            margin: calc(var(--kbq-size-xxl) - var(--kbq-size-s)) calc(-1 * var(--card-padding))
+                calc(-1 * var(--kbq-size-s));
             padding: 0;
             list-style: none;
         }
 
         @media (max-width: 719.98px) {
             .docs-next-grid {
+                --column-gap: var(--kbq-size-m);
+
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: var(--kbq-size-l) var(--kbq-size-m);
-                margin-top: var(--kbq-size-xl);
+                margin-top: calc(var(--kbq-size-xl) - var(--kbq-size-s));
             }
+        }
+
+        .docs-next-grid > li {
+            display: grid;
         }
 
         .docs-next-grid__card {
             display: flex;
             flex-direction: column;
             gap: var(--kbq-size-s);
+            padding: var(--kbq-size-s) var(--card-padding);
             color: var(--kbq-foreground-contrast);
             text-decoration: none;
             outline: none;
-            border-radius: var(--kbq-size-m);
-        }
-
-        .docs-next-grid__card:focus-visible {
-            box-shadow: 0 0 0 2px var(--kbq-states-line-focus-theme);
         }
 
         .docs-next-grid__preview {
             display: block;
-            aspect-ratio: 16 / 10;
+            aspect-ratio: 1.91 / 1;
             border: 1px solid var(--kbq-line-contrast-less);
             border-radius: var(--kbq-size-m);
             background: var(--kbq-background-bg-secondary);
@@ -77,17 +81,22 @@ import { DocsNextPageLayout } from '../ui/page-layout';
             border-color: var(--kbq-line-contrast-fade);
         }
 
+        .docs-next-grid__card:focus-visible .docs-next-grid__preview {
+            border-color: transparent;
+            outline: 2px solid var(--kbq-states-line-focus-theme);
+        }
+
         .docs-next-grid__title {
             font-size: var(--kbq-typography-text-normal-medium-font-size);
             font-weight: var(--kbq-typography-text-normal-medium-font-weight);
             line-height: var(--kbq-typography-text-normal-medium-line-height);
         }
 
-        .docs-next-grid__card_unavailable {
+        .docs-next-grid__card_unavailable:not(:hover) {
             color: var(--kbq-foreground-contrast-secondary);
         }
 
-        .docs-next-grid__card_unavailable .docs-next-grid__preview {
+        .docs-next-grid__card_unavailable:not(:hover, :focus-visible) .docs-next-grid__preview {
             opacity: 0.5;
         }
     `,
