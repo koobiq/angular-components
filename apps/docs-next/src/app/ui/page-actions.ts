@@ -5,6 +5,7 @@ import { KBQ_WINDOW } from '@koobiq/components/core';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqLinkModule } from '@koobiq/components/link';
+import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { DocsNextSiteState } from '../services/site-state';
 
 /** The MCP server of the docs, as editors install it from a link (packages/mcp). */
@@ -17,7 +18,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
  */
 @Component({
     selector: 'docs-next-page-actions',
-    imports: [KbqButtonModule, KbqDropdownModule, KbqIconModule, KbqLinkModule],
+    imports: [KbqButtonModule, KbqDropdownModule, KbqIconModule, KbqLinkModule, KbqToolTipModule],
     template: `
         @if (state.isMobile()) {
             <!-- On a phone: one link-styled trigger with the whole menu, no split button. -->
@@ -53,6 +54,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
                     target="_blank"
                     [attr.aria-label]="state.t('codeOnGithub')"
                     [href]="url"
+                    [kbqTooltip]="state.t('codeOnGithub')"
                 >
                     <i kbq-icon="kbq-github_16"></i>
                 </a>

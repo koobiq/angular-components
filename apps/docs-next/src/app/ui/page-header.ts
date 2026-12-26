@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { DocsNextSiteState } from '../services/site-state';
 import { DocsNextPageActions } from './page-actions';
 import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
@@ -12,7 +13,7 @@ import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
  */
 @Component({
     selector: 'docs-next-page-header',
-    imports: [KbqButtonModule, KbqIconModule, DocsNextPageActions],
+    imports: [KbqButtonModule, KbqIconModule, KbqToolTipModule, DocsNextPageActions],
     template: `
         <div class="docs-next-page-header__title-row">
             <div class="docs-next-page-header__titles">
@@ -22,14 +23,16 @@ import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
                 }
             </div>
             @if (!state.isMobile() && articleWidth?.canExpand()) {
+                @let widthAction = state.t(state.articleExpanded() ? 'collapseArticle' : 'expandArticle');
+
                 <button
                     type="button"
                     kbq-button
                     class="kbq-button-icon docs-next-page-header__expand"
                     color="contrast"
                     kbqStyle="transparent"
-                    [attr.aria-label]="state.t('expandArticle')"
-                    [attr.aria-pressed]="state.articleExpanded()"
+                    [attr.aria-label]="widthAction"
+                    [kbqTooltip]="widthAction"
                     (click)="state.articleExpanded.set(!state.articleExpanded())"
                 >
                     <i
