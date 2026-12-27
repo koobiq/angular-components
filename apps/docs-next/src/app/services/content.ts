@@ -58,8 +58,8 @@ export class DocsNextContent {
             this.cache.set(
                 url,
                 this.http.get<DocsNextContentBlock[]>(url).pipe(
-                    catchError(() => of(null)),
-                    shareReplay({ bufferSize: 1, refCount: false })
+                    shareReplay({ bufferSize: 1, refCount: false }),
+                    catchError(() => of(null))
                 )
             );
         }
@@ -77,8 +77,8 @@ export class DocsNextContent {
             this.sourcesCache.set(
                 sources,
                 this.http.get<Record<string, DocsNextExampleFile[]>>(`/content/${sources}.sources.json`).pipe(
-                    catchError(() => of(null)),
-                    shareReplay({ bufferSize: 1, refCount: false })
+                    shareReplay({ bufferSize: 1, refCount: false }),
+                    catchError(() => of(null))
                 )
             );
         }
