@@ -74,6 +74,15 @@ body > .docs-next-scrollbar {
     --os-handle-bg: var(--kbq-scrollbar-thumb-default-background);
     --os-handle-bg-hover: var(--kbq-scrollbar-thumb-hover-background);
     --os-handle-bg-active: var(--kbq-scrollbar-thumb-active-background);
+
+    // Keep the transparent track reachable so OverlayScrollbars can reveal it on pointer entry.
+    @media (hover: hover) and (pointer: fine) {
+        /* stylelint-disable-next-line selector-class-pattern -- Classes supplied by OverlayScrollbars. */
+        &.os-scrollbar-vertical.os-scrollbar-visible {
+            visibility: visible;
+            pointer-events: auto;
+        }
+    }
 }
 
 dialog:modal {
