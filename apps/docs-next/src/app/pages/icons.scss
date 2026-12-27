@@ -13,8 +13,8 @@
     align-items: center;
 }
 
-h1 {
-    margin-right: auto;
+.docs-next-icons__intro .kbq-markdown__h1 {
+    margin: 0 auto 0 0;
 }
 
 .docs-next-icons__controls {
@@ -60,6 +60,7 @@ h2 {
 .docs-next-icons__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    margin-top: var(--kbq-size-s);
 }
 
 .docs-next-icons__tile {

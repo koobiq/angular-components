@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
+import { KbqDivider } from '@koobiq/components/divider';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -30,6 +31,7 @@ import { DOCS_NEXT_ICON_STATUS_COLORS, type DocsNextIcon, DocsNextIconDialog } f
         DocsNextPageLayout,
         DocsNextIconDialog,
         KbqButtonToggleModule,
+        KbqDivider,
         KbqFormFieldModule,
         KbqInputModule,
         KbqLinkModule,

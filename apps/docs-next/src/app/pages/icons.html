@@ -1,6 +1,6 @@
 <docs-next-page-layout [wide]="true" [withActions]="false" [withToc]="false">
-    <div class="docs-next-icons__intro">
-        <h1 class="docs-next-h1">{{ section.title[state.locale()] }}</h1>
+    <div class="docs-next-icons__intro kbq-markdown kbq-markdown_size_big">
+        <h1 class="kbq-markdown__h1">{{ section.title[state.locale()] }}</h1>
         <a kbqLink [routerLink]="state.link('development', 'icons-setup')">{{ state.t('iconSetup') }}</a>
     </div>
 
@@ -39,6 +39,7 @@
                     {{ group.size }} px
                     <span>{{ group.icons.length }}</span>
                 </h2>
+                <kbq-divider decorative />
                 <div class="docs-next-icons__grid">
                     @for (icon of group.icons; track icon.id) {
                         <a
