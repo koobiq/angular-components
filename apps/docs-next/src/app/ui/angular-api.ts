@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { afterRenderEffect, ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { startWith, switchMap } from 'rxjs';
 import { DocsApiPage } from '../../../../docs/src/app/components/api-page/api-page';
 import { DocsLocaleService } from '../../../../docs/src/app/services/locale';
@@ -43,6 +43,7 @@ export class DocsNextAngularApi {
     constructor() {
         const locale = inject(DocsLocaleService);
         const document = inject(DOCUMENT);
+        const router = inject(Router);
         const fragment = toSignal(this.route.fragment, { requireSync: true });
 
         effect(() => locale.syncLocaleFromURL(this.state.link()));
@@ -51,7 +52,9 @@ export class DocsNextAngularApi {
         afterRenderEffect(() => {
             const id = this.query().get('member') ?? fragment();
 
-            if (this.api() && id) document.getElementById(id)?.scrollIntoView();
+            if (this.api() && id && router.lastSuccessfulNavigation()?.extras.scroll !== 'manual') {
+                document.getElementById(id)?.scrollIntoView();
+            }
         });
     }
 }

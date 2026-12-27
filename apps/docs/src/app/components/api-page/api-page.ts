@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
     booleanAttribute,
     ChangeDetectionStrategy,
@@ -11,7 +11,7 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { type Params, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { KbqBadge } from '@koobiq/components/badge';
 import { KbqCodeBlock, type KbqCodeBlockFile } from '@koobiq/components/code-block';
 import { kbqAnimationsDisabled } from '@koobiq/components/core';
@@ -177,17 +177,14 @@ export class DocsApiType {
  */
 @Component({
     selector: 'docs-api-link',
-    imports: [RouterLink, KbqIcon, KbqTooltipTrigger],
+    imports: [KbqIcon, KbqTooltipTrigger],
     template: `
         <a
             #link
             class="docs-api__link"
-            queryParamsHandling="merge"
             [attr.lang]="locale()"
-            [fragment]="heading()"
+            [href]="href()"
             [kbqTooltip]="label()"
-            [queryParams]="queryParams()"
-            [routerLink]="[]"
             (click)="follow(link, $event)"
         >
             <i aria-hidden="true" color="contrast" kbq-icon="kbq-link_16"></i>
@@ -200,6 +197,8 @@ export class DocsApiType {
 export class DocsApiLink {
     protected readonly locale = inject(DOCS_API_LOCALE);
     private readonly clipboard = inject(DocsClipboardService);
+    private readonly router = inject(Router);
+    private readonly location = inject(Location);
 
     /** What the link leads to, as its label names it. */
     readonly name = input.required<string>();
@@ -210,16 +209,28 @@ export class DocsApiLink {
     /** The id of the heading the link leads to. */
     readonly heading = input<string>();
 
-    /** The name of the link, in the language of the interface rather than of the JSDoc. */
-    protected readonly label = computed(() => docsTranslateTemplate('apiCopyLink', this.locale(), this.name()));
-    protected readonly queryParams = computed((): Params => {
+    private readonly target = computed(() => {
+        // The current path and merged query can change while this link stays mounted.
+        this.router.lastSuccessfulNavigation();
         const member = this.member();
 
-        return member ? { [DOCS_API_MEMBER_PARAM]: member } : DOCS_API_WITHOUT_MEMBER;
+        return this.router.createUrlTree([], {
+            queryParams: member ? { [DOCS_API_MEMBER_PARAM]: member } : DOCS_API_WITHOUT_MEMBER,
+            queryParamsHandling: 'merge',
+            fragment: this.heading()
+        });
     });
 
+    /** The name of the link, in the language of the interface rather than of the JSDoc. */
+    protected readonly label = computed(() => docsTranslateTemplate('apiCopyLink', this.locale(), this.name()));
+    protected readonly href = computed(() => this.location.prepareExternalUrl(this.router.serializeUrl(this.target())));
+
     protected follow(link: HTMLAnchorElement, event: MouseEvent): void {
-        if (!opensElsewhere(event)) this.clipboard.copyWithToast(link.href);
+        if (opensElsewhere(event)) return;
+
+        event.preventDefault();
+        this.clipboard.copyWithToast(link.href);
+        void this.router.navigateByUrl(this.target(), { scroll: 'manual' });
     }
 }
 

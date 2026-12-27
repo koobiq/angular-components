@@ -331,12 +331,18 @@ describe(DocsApiPage.name, () => {
         expect(link.injector.get(KbqTooltipTrigger).content).toBe('Скопировать ссылку на title');
     });
 
-    it('copies the address the link to a member leads to', () => {
-        const link: HTMLAnchorElement = render().querySelector('#KbqAlert-title .docs-api__link')!;
+    it('copies the member address and updates the URL without router scrolling', async () => {
+        const fixture = createFixture();
+        const router = TestBed.inject(Router);
+        const page: HTMLElement = fixture.nativeElement;
+        const link = page.querySelector<HTMLAnchorElement>('#KbqAlert-title .docs-api__link')!;
 
         link.click();
+        await fixture.whenStable();
 
         expect(copyWithToast).toHaveBeenCalledWith(link.href);
+        expect(router.url).toBe('/?member=KbqAlert-title');
+        expect(router.lastSuccessfulNavigation()?.extras.scroll).toBe('manual');
     });
 
     // A reload of the page goes to the heading, not back to a member selected before.
