@@ -78,10 +78,10 @@ export class DocsNextPageOutline {
         };
     }
 
-    scrollTo(id: string): void {
+    scrollTo(id: string, behavior: ScrollBehavior = 'smooth'): void {
         const heading = this.document.getElementById(id);
 
-        heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        heading?.scrollIntoView({ behavior, block: 'start' });
         this.replaceHash(id);
         this.activeId.set(id);
         // The item that was pressed stays the open one while the page goes there: the headings it passes on the way are

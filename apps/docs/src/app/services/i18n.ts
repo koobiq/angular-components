@@ -12,6 +12,7 @@ export const DOCS_TRANSLATIONS = {
     // Shared / clipboard
     copy: { ru: 'Скопировать', en: 'Copy' },
     copied: { ru: 'Скопировано', en: 'Copied' },
+    copyLinkFailed: { ru: 'Не удалось скопировать ссылку', en: 'Could not copy the link' },
 
     // page-not-found
     pageNotFound: { ru: 'Страница не найдена', en: 'Page not found' },

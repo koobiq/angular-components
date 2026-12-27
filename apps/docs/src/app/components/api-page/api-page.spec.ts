@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { By, provideClientHydration, withIncrementalHydration } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -387,6 +388,32 @@ describe(DocsApiPage.name, () => {
         expect(router.lastSuccessfulNavigation()?.extras.scroll).toBe('manual');
     });
 
+    it('announces the result of copying a heading link, including a failed retry', () => {
+        const copy = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
+        const announce = vi.fn();
+
+        TestBed.overrideProvider(DocsClipboardService, { useValue: { copy } });
+        TestBed.overrideProvider(LiveAnnouncer, { useValue: { announce } });
+
+        const fixture = createFixture();
+
+        fixture.componentRef.setInput('cards', true);
+        fixture.detectChanges();
+
+        const page: HTMLElement = fixture.nativeElement;
+        const link = page.querySelector<HTMLAnchorElement>('#KbqAlert a')!;
+
+        link.click();
+        fixture.detectChanges();
+        expect(announce).toHaveBeenLastCalledWith('Скопировано');
+        expect(link.hasAttribute('data-swapped')).toBe(true);
+
+        link.click();
+        fixture.detectChanges();
+        expect(announce).toHaveBeenLastCalledWith('Не удалось скопировать ссылку');
+        expect(link.hasAttribute('data-swapped')).toBe(false);
+    });
+
     // A reload of the page goes to the heading, not back to a member selected before.
     it('links each heading to itself through the fragment, named in the language of the interface', async () => {
         await TestBed.inject(Router).navigateByUrl('/?member=KbqAlert-title');
@@ -520,10 +547,18 @@ describe(DocsApiPage.name, () => {
         ]);
     });
 
-    it('lets the outline handle a type link without a second scroll from the router', async () => {
+    it.each([
+        { animationsDisabled: false, behavior: 'smooth' },
+        { animationsDisabled: true, behavior: 'instant' }
+    ])('lets the outline handle a type link with $behavior scrolling', async ({ animationsDisabled, behavior }) => {
         const scrollTo = vi.fn();
 
-        TestBed.configureTestingModule({ providers: [{ provide: DOCS_API_OUTLINE, useValue: { scrollTo } }] });
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: DOCS_API_OUTLINE, useValue: { scrollTo } },
+                { provide: KBQ_ANIMATIONS_CONFIG, useValue: { animationsDisabled } }
+            ]
+        });
 
         const router = TestBed.inject(Router);
         const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -535,7 +570,7 @@ describe(DocsApiPage.name, () => {
         await Promise.resolve();
 
         expect(navigate).toHaveBeenCalledWith(router.parseUrl('/#KbqActionsPanel'), { scroll: 'manual' });
-        expect(scrollTo).toHaveBeenCalledWith('KbqActionsPanel');
+        expect(scrollTo).toHaveBeenCalledWith('KbqActionsPanel', behavior);
     });
 
     // The router only sets the fragment; the list of sections beside the page scrolls to them on its own too.

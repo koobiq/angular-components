@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DOCUMENT, Location } from '@angular/common';
 import {
     booleanAttribute,
@@ -23,7 +24,7 @@ import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { DOCS_API_MEMBER_PARAM, DOCS_API_WITHOUT_MEMBER } from '../../constants/api-page';
 import type { DocsLocale } from '../../constants/locale';
 import { DocsClipboardService } from '../../services/clipboard';
-import { docsTranslateTemplate } from '../../services/i18n';
+import { docsTranslate, docsTranslateTemplate } from '../../services/i18n';
 import { DocsLocaleState } from '../../services/locale';
 import type {
     DocsApiBlock,
@@ -34,7 +35,9 @@ import type {
     DocsApiTypePart
 } from './api-page.types';
 
-export const DOCS_API_OUTLINE = new InjectionToken<{ scrollTo(id: string): void }>('DOCS_API_OUTLINE');
+export const DOCS_API_OUTLINE = new InjectionToken<{ scrollTo(id: string, behavior: ScrollBehavior): void }>(
+    'DOCS_API_OUTLINE'
+);
 
 /** The locale of the interface, which the links of the tab carry: one signal for the page, not one for each link. */
 const DOCS_API_LOCALE = new InjectionToken<Signal<DocsLocale>>('DOCS_API_LOCALE');
@@ -190,7 +193,7 @@ export class DocsApiType {
         event.preventDefault();
         // Keep the router and the late-content scroll from interrupting the outline's smooth scroll.
         await this.router.navigateByUrl(this.sectionTarget(id), { scroll: 'manual' });
-        this.outline?.scrollTo(id);
+        this.outline?.scrollTo(id, this.scrollBehavior);
     }
 
     /** The path of another API tab, in the locale of the interface. */
@@ -242,6 +245,7 @@ export class DocsApiType {
 export class DocsApiLink {
     protected readonly locale = inject(DOCS_API_LOCALE);
     private readonly clipboard = inject(DocsClipboardService);
+    private readonly announcer = inject(LiveAnnouncer);
     private readonly router = inject(Router);
     private readonly location = inject(Location);
 
@@ -284,9 +288,13 @@ export class DocsApiLink {
         event.preventDefault();
 
         if (this.articleHeading()) {
-            if (this.clipboard.copy(link.href)) {
-                this.copied.set(true);
-                clearTimeout(this.resetTimer);
+            const copied = this.clipboard.copy(link.href);
+
+            void this.announcer.announce(docsTranslate(copied ? 'copied' : 'copyLinkFailed', this.locale()));
+            this.copied.set(copied);
+            clearTimeout(this.resetTimer);
+
+            if (copied) {
                 this.resetTimer = setTimeout(() => this.copied.set(false), 2000);
             }
         } else {
