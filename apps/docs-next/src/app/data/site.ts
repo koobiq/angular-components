@@ -57,6 +57,9 @@ export const docsNextVersionsOfCount = (count: number): readonly DocsNextVersion
 
     const current = Number(DOCS_NEXT_VERSIONS.find(({ group }) => group === 'current')!.id);
 
+    // The preview can list Next and every major down to version 1.
+    if (!Number.isInteger(count) || count < 1 || count > current + 1) return DOCS_NEXT_VERSIONS;
+
     return Array.from(
         { length: count },
         (_, index): DocsNextVersion =>

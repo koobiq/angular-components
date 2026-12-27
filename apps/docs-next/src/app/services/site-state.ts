@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, isDevMode, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -142,9 +142,11 @@ export class DocsNextSiteState {
         effect(() => writeStored(this.window, STORAGE_KEYS.version, this.version()));
         effect(() => writeStored(this.window, STORAGE_KEYS.articleExpanded, String(this.articleExpanded())));
 
-        const count = Number(new URLSearchParams(this.window.location.search).get('versions'));
+        if (isDevMode()) {
+            const count = Number(new URLSearchParams(this.window.location.search).get('versions'));
 
-        if (Number.isInteger(count) && count > 0) this.versions.set(docsNextVersionsOfCount(count));
+            this.versions.set(docsNextVersionsOfCount(count));
+        }
 
         this.mobileQuery?.addEventListener('change', ({ matches }) => this.isMobile.set(matches));
         this.tabletQuery?.addEventListener('change', ({ matches }) => this.isTablet.set(matches));

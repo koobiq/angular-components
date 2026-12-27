@@ -30,7 +30,7 @@ import { DocsNextSheet } from './sheet';
     imports: [RouterLink, DocsNextSheet],
     template: `
         <docs-next-sheet [label]="state.t('versionAndFramework')">
-            <div class="docs-next-context__body">
+            <div class="docs-next-context__body" data-sheet-scroll>
                 <section class="docs-next-context__group" aria-labelledby="docs-next-context-framework">
                     <h2 class="docs-next-context__label" id="docs-next-context-framework">
                         {{ state.t('frameworkOrLibrary') }}

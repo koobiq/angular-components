@@ -10,7 +10,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--kbq-size-xl);
+
+    min-height: 0;
     padding: var(--kbq-size-l) var(--kbq-size-l) var(--kbq-size-xl);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
 }
 
 .docs-next-context__label {
@@ -71,6 +75,7 @@
 }
 
 .docs-next-context__footer {
+    flex: none;
     padding: 10px;
 }
 
