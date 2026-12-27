@@ -3,10 +3,11 @@ import { afterRenderEffect, ChangeDetectionStrategy, Component, effect, inject, 
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { startWith, switchMap } from 'rxjs';
-import { DocsApiPage } from '../../../../docs/src/app/components/api-page/api-page';
+import { DOCS_API_OUTLINE, DocsApiPage } from '../../../../docs/src/app/components/api-page/api-page';
 import { DocsLocaleService } from '../../../../docs/src/app/services/locale';
 import { DocsNextContent } from '../services/content';
 import { DocsNextLoading } from '../services/loading';
+import { DocsNextPageOutline } from '../services/page-outline';
 import { DocsNextSiteState } from '../services/site-state';
 import { DocsNextContentSkeleton } from './content-skeleton';
 import { DocsNextNotice } from './notice';
@@ -16,13 +17,20 @@ import { DocsNextNotice } from './notice';
     imports: [DocsApiPage, DocsNextContentSkeleton, DocsNextNotice],
     template: `
         @if (api(); as entryPoint) {
-            <docs-api-page [entryPoint]="entryPoint" [selectedMember]="query().get('member')" />
+            <docs-api-page
+                class="docs-next-prose"
+                cards
+                [firstHeadingLevel]="2"
+                [entryPoint]="entryPoint"
+                [selectedMember]="query().get('member')"
+            />
         } @else if (api() === undefined) {
             <docs-next-content-skeleton />
         } @else {
             <docs-next-notice [text]="state.t('loadFailed')" />
         }
     `,
+    providers: [{ provide: DOCS_API_OUTLINE, useExisting: DocsNextPageOutline }],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DocsNextAngularApi {

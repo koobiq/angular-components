@@ -4,10 +4,12 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     inject,
     InjectionToken,
     input,
     type Signal,
+    signal,
     ViewEncapsulation
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -32,6 +34,8 @@ import type {
     DocsApiTypePart
 } from './api-page.types';
 
+export const DOCS_API_OUTLINE = new InjectionToken<{ scrollTo(id: string): void }>('DOCS_API_OUTLINE');
+
 /** The locale of the interface, which the links of the tab carry: one signal for the page, not one for each link. */
 const DOCS_API_LOCALE = new InjectionToken<Signal<DocsLocale>>('DOCS_API_LOCALE');
 
@@ -48,13 +52,16 @@ const opensElsewhere = ({ button, ctrlKey, metaKey, shiftKey, altKey }: MouseEve
 @Component({
     selector: 'docs-api-code-placeholder',
     template: `
-        <div class="kbq-code-block__main kbq-scrollbar-viewport_native-scrollbar-hidden">
+        <div
+            class="kbq-code-block__main kbq-scrollbar-viewport_native-scrollbar-hidden"
+            [style.max-height.px]="maxHeight()"
+        >
             <pre class="kbq-code-block__pre"><code class="hljs kbq-code-block__code">{{ code() }}</code></pre>
         </div>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'docs-code-block kbq-code-block kbq-code-block_hide-tabs kbq-code-block_hide-line-numbers',
+        class: 'docs-code-block kbq-markdown__block kbq-code-block kbq-code-block_hide-tabs kbq-code-block_hide-line-numbers',
         '[class.kbq-code-block_filled]': 'filled()',
         '[class.kbq-code-block_no-border]': 'filled()',
         '[class.kbq-code-block_outline]': '!filled()'
@@ -62,6 +69,7 @@ const opensElsewhere = ({ button, ctrlKey, metaKey, shiftKey, altKey }: MouseEve
 })
 export class DocsApiCodePlaceholder {
     readonly code = input.required<string>();
+    readonly maxHeight = input<number>();
 
     /** Whether the block is filled, as the blocks of JSDoc are, rather than outlined, as a signature is. */
     readonly filled = input(false, { transform: booleanAttribute });
@@ -77,7 +85,7 @@ export class DocsApiCodePlaceholder {
                 <!-- Triggered like the other code blocks of the API tab: see its template. -->
                 @defer (on viewport; hydrate on hover) {
                     <kbq-code-block
-                        class="docs-code-block"
+                        class="docs-code-block kbq-markdown__block"
                         filled
                         [files]="[{ content: block.code, language: block.language }]"
                     />
@@ -127,6 +135,10 @@ export class DocsApiText {
                 <a kbqLink underline="none" [fragment]="part.text" [routerLink]="getTabPath(part.link.page)">
                     <ng-container>{{ part.text }}</ng-container>
                 </a>
+            } @else if (outline) {
+                <a kbqLink underline="none" [href]="sectionHref(part.text)" (click)="followSection(part.text, $event)">
+                    <ng-container>{{ part.text }}</ng-container>
+                </a>
             } @else {
                 <a
                     kbqLink
@@ -148,12 +160,38 @@ export class DocsApiText {
 export class DocsApiType {
     private readonly locale = inject(DOCS_API_LOCALE);
     private readonly document = inject(DOCUMENT);
+    private readonly router = inject(Router);
+    private readonly location = inject(Location);
+    protected readonly outline = inject(DOCS_API_OUTLINE, { optional: true });
 
     readonly parts = input.required<DocsApiTypePart[]>();
 
     private readonly scrollBehavior: ScrollBehavior = kbqAnimationsDisabled() ? 'instant' : 'smooth';
 
     protected readonly withoutMember = DOCS_API_WITHOUT_MEMBER;
+
+    private sectionTarget(id: string) {
+        return this.router.createUrlTree([], {
+            queryParams: DOCS_API_WITHOUT_MEMBER,
+            queryParamsHandling: 'merge',
+            fragment: id
+        });
+    }
+
+    protected sectionHref(id: string): string {
+        this.router.lastSuccessfulNavigation();
+
+        return this.location.prepareExternalUrl(this.router.serializeUrl(this.sectionTarget(id)));
+    }
+
+    protected async followSection(id: string, event: MouseEvent): Promise<void> {
+        if (opensElsewhere(event)) return;
+
+        event.preventDefault();
+        // Keep the router and the late-content scroll from interrupting the outline's smooth scroll.
+        await this.router.navigateByUrl(this.sectionTarget(id), { scroll: 'manual' });
+        this.outline?.scrollTo(id);
+    }
 
     /** The path of another API tab, in the locale of the interface. */
     protected getTabPath(page: string): string {
@@ -181,14 +219,21 @@ export class DocsApiType {
     template: `
         <a
             #link
-            class="docs-api__link"
+            [class]="articleHeading() ? 'docs-next-heading-link docs-next-icon-swap' : 'docs-api__link'"
+            [attr.aria-label]="articleHeading() ? label() : null"
+            [attr.data-swapped]="copied() ? '' : null"
             [attr.lang]="locale()"
             [href]="href()"
             [kbqTooltip]="label()"
             (click)="follow(link, $event)"
         >
-            <i aria-hidden="true" color="contrast" kbq-icon="kbq-link_16"></i>
-            <span class="cdk-visually-hidden">{{ label() }}</span>
+            @if (articleHeading()) {
+                <i class="docs-next-icon-swap__from" aria-hidden="true" kbq-icon="kbq-link_16"></i>
+                <i class="docs-next-icon-swap__to" aria-hidden="true" kbq-icon="kbq-check_16"></i>
+            } @else {
+                <i aria-hidden="true" color="contrast" kbq-icon="kbq-link_16"></i>
+                <span class="cdk-visually-hidden">{{ label() }}</span>
+            }
         </a>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -208,7 +253,9 @@ export class DocsApiLink {
 
     /** The id of the heading the link leads to. */
     readonly heading = input<string>();
+    readonly articleHeading = input(false, { transform: booleanAttribute });
 
+    private resetTimer?: ReturnType<typeof setTimeout>;
     private readonly target = computed(() => {
         // The current path and merged query can change while this link stays mounted.
         this.router.lastSuccessfulNavigation();
@@ -221,15 +268,31 @@ export class DocsApiLink {
         });
     });
 
+    protected readonly copied = signal(false);
+
     /** The name of the link, in the language of the interface rather than of the JSDoc. */
     protected readonly label = computed(() => docsTranslateTemplate('apiCopyLink', this.locale(), this.name()));
     protected readonly href = computed(() => this.location.prepareExternalUrl(this.router.serializeUrl(this.target())));
+
+    constructor() {
+        inject(DestroyRef).onDestroy(() => clearTimeout(this.resetTimer));
+    }
 
     protected follow(link: HTMLAnchorElement, event: MouseEvent): void {
         if (opensElsewhere(event)) return;
 
         event.preventDefault();
-        this.clipboard.copyWithToast(link.href);
+
+        if (this.articleHeading()) {
+            if (this.clipboard.copy(link.href)) {
+                this.copied.set(true);
+                clearTimeout(this.resetTimer);
+                this.resetTimer = setTimeout(() => this.copied.set(false), 2000);
+            }
+        } else {
+            this.clipboard.copyWithToast(link.href);
+        }
+
         void this.router.navigateByUrl(this.target(), { scroll: 'manual' });
     }
 }
@@ -275,6 +338,29 @@ export class DocsApiCall {
     readonly returns = input<DocsApiReturns>();
 }
 
+const bindingTitles = { input: 'Inputs', output: 'Outputs', model: 'Models' };
+
+function groupMembers(name: string, members: DocsApiMember[] = [], cards: boolean) {
+    if (!members.length) return [];
+    if (!cards) return [{ id: '', title: '', members }];
+
+    const groups = new Map<string, DocsApiMember[]>();
+
+    for (const member of members) {
+        const title = member.binding
+            ? bindingTitles[member.binding]
+            : member.name.endsWith('()')
+              ? 'Methods'
+              : 'Properties';
+        const group = groups.get(title);
+
+        if (group) group.push(member);
+        else groups.set(title, [member]);
+    }
+
+    return Array.from(groups, ([title, items]) => ({ id: name + '--' + title.toLowerCase(), title, members: items }));
+}
+
 /** Kinds a template uses directly; their badge is set apart from the plain TypeScript ones. */
 const TEMPLATE_KINDS = new Set(['component', 'directive', 'pipe']);
 
@@ -291,6 +377,7 @@ const TEMPLATE_KINDS = new Set(['component', 'directive', 'pipe']);
     encapsulation: ViewEncapsulation.None,
     host: {
         class: 'docs-page kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited docs-api',
+        '[class.docs-api_cards]': 'cards()',
         // JSDoc is English, and the `ru` locale shows the same page: say so to a screen reader.
         lang: 'en'
     }
@@ -300,9 +387,26 @@ export class DocsApiPage extends DocsLocaleState {
 
     /** The id of the member a link points at, which the page highlights. */
     readonly selectedMember = input<string | null>(null);
+    readonly cards = input(false, { transform: booleanAttribute });
+
+    /** Heading level directly below the surrounding page title or section. */
+    readonly firstHeadingLevel = input<2 | 3>(3);
 
     /** Whether the entries are under the headings of their groups: a tab of one group has none. */
     protected readonly isGrouped = computed(() => this.entryPoint().groups.length > 1);
+    protected readonly entryHeadingLevel = computed(() => this.firstHeadingLevel() + (this.isGrouped() ? 1 : 0));
+    protected readonly signatureHeight = computed(() => (this.cards() ? 200 : undefined));
+    protected readonly groups = computed(() => {
+        const cards = this.cards();
+
+        return this.entryPoint().groups.map((group) => ({
+            ...group,
+            entries: group.entries.map((entry) => ({
+                ...entry,
+                sections: groupMembers(entry.name, entry.members, cards)
+            }))
+        }));
+    });
 
     /** The import line above the entries: a code block like the signatures below it. */
     protected readonly importFiles = computed((): KbqCodeBlockFile[] => {

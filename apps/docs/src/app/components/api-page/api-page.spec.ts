@@ -12,7 +12,7 @@ import { DOCS_HIGHLIGHT_JS_LANGUAGES } from '../../constants/highlight-js';
 import { DocsLocale } from '../../constants/locale';
 import { DocsClipboardService } from '../../services/clipboard';
 import { DocsLocaleService } from '../../services/locale';
-import { DocsApiPage } from './api-page';
+import { DOCS_API_OUTLINE, DocsApiPage } from './api-page';
 import type { DocsApiBlock, DocsApiEntryPoint, DocsApiTypePart } from './api-page.types';
 
 const provideDocsLocale = (locale: DocsLocale) => {
@@ -191,6 +191,42 @@ describe(DocsApiPage.name, () => {
         expect(page.querySelector('.docs-api__entry-name')?.tagName).toBe('H3');
     });
 
+    it('starts below the page title and only nests entries when groups have headings', () => {
+        const fixture = createFixture();
+        const page: HTMLElement = fixture.nativeElement;
+
+        fixture.componentRef.setInput('firstHeadingLevel', 2);
+        fixture.detectChanges();
+
+        expect(page.querySelector('h2.kbq-markdown__h2')?.id).toBe('api-components');
+        expect(page.querySelector('h3.kbq-markdown__h3')?.id).toBe('KbqAlert');
+
+        fixture.componentRef.setInput('entryPoint', { ...ENTRY_POINT, groups: [ENTRY_POINT.groups[0]] });
+        fixture.detectChanges();
+
+        expect(page.querySelector('h2.kbq-markdown__h2')?.id).toBe('KbqAlert');
+        expect(page.querySelector('.docs-api__group-name')).toBeNull();
+    });
+
+    it('places only individual members in cards and links their section headings', () => {
+        const fixture = createFixture();
+        const page: HTMLElement = fixture.nativeElement;
+
+        fixture.componentRef.setInput('cards', true);
+        fixture.componentRef.setInput('firstHeadingLevel', 2);
+        fixture.detectChanges();
+
+        expect(page.querySelector('#KbqAlert')?.closest('.docs-api__card')).toBeNull();
+        expect(page.querySelector('.docs-api__entry.docs-api__card')).toBeNull();
+        expect(page.querySelector<HTMLAnchorElement>('#KbqAlert--inputs a')?.hash).toBe('#KbqAlert--inputs');
+        expect(page.querySelectorAll('.docs-api__member.docs-api__card')).toHaveLength(5);
+        expect(page.querySelector('.docs-api__card .docs-api__card')).toBeNull();
+        expect(getTexts(page, 'h4.kbq-markdown__h4')).toEqual(['Inputs', 'Models', 'Methods', 'Outputs', 'Properties']);
+        expect(getTexts(page, '.docs-api__modifier')).toEqual(['required', 'optional']);
+        expect(page.querySelector('#KbqAlert-color .docs-api__warning')?.textContent).toBe('Deprecated');
+        expect(page.querySelector('kbq-badge')).toBeNull();
+    });
+
     it('leaves the import out for an entry point without a module', async () => {
         const page = await renderCodeBlocks({ ...ENTRY_POINT, primaryExport: undefined });
 
@@ -231,23 +267,28 @@ describe(DocsApiPage.name, () => {
             "@Component({ selector: 'kbq-alert' })\nclass KbqAlert {}",
             'const KBQ_ALERT: string;'
         ]);
-        expect(placeholders.map(({ classList }) => Array.from(classList).filter((name) => name.includes('_')))).toEqual(
+        expect(
+            placeholders.map(({ classList }) =>
+                Array.from(classList).filter((name) => name.startsWith('kbq-code-block_'))
+            )
+        ).toEqual([
             [
-                [
-                    'kbq-code-block_hide-tabs',
-                    'kbq-code-block_hide-line-numbers',
-                    'kbq-code-block_filled',
-                    'kbq-code-block_no-border'
-                ],
-                ['kbq-code-block_hide-tabs', 'kbq-code-block_hide-line-numbers', 'kbq-code-block_outline'],
-                ['kbq-code-block_hide-tabs', 'kbq-code-block_hide-line-numbers', 'kbq-code-block_outline']
-            ]
-        );
+                'kbq-code-block_hide-tabs',
+                'kbq-code-block_hide-line-numbers',
+                'kbq-code-block_filled',
+                'kbq-code-block_no-border'
+            ],
+            ['kbq-code-block_hide-tabs', 'kbq-code-block_hide-line-numbers', 'kbq-code-block_outline'],
+            ['kbq-code-block_hide-tabs', 'kbq-code-block_hide-line-numbers', 'kbq-code-block_outline']
+        ]);
     });
 
     it('renders a code block once it comes into view, and leaves the others to come', async () => {
         const fixture = createFixture();
         const [example, signature] = getPlaceholders(fixture.nativeElement);
+
+        expect(signature.matches('.kbq-markdown__block')).toBe(true);
+        expect(signature.nextElementSibling?.matches('.docs-api__members.kbq-markdown__block')).toBe(true);
 
         DocsIntersectionObserverStub.enter(signature);
         await fixture.whenStable();
@@ -258,6 +299,7 @@ describe(DocsApiPage.name, () => {
 
         expect(blocks.map(({ classList }) => classList.contains('docs-api__import'))).toEqual([true, false]);
         expect(blocks[1].textContent).toContain('class KbqAlert {}');
+        expect(blocks[1].matches('.kbq-markdown__block')).toBe(true);
         expect(signature.isConnected).toBe(false);
         expect(getPlaceholders(page)).toEqual([example, expect.any(HTMLElement)]);
     });
@@ -476,6 +518,24 @@ describe(DocsApiPage.name, () => {
             true,
             true
         ]);
+    });
+
+    it('lets the outline handle a type link without a second scroll from the router', async () => {
+        const scrollTo = vi.fn();
+
+        TestBed.configureTestingModule({ providers: [{ provide: DOCS_API_OUTLINE, useValue: { scrollTo } }] });
+
+        const router = TestBed.inject(Router);
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+        const page = render(withMemberType([{ text: 'KbqActionsPanel', link: {} }]));
+        const link = page.querySelector<HTMLAnchorElement>('.docs-api__term-type a')!;
+
+        expect(link.getAttribute('href')).toBe('/#KbqActionsPanel');
+        link.click();
+        await Promise.resolve();
+
+        expect(navigate).toHaveBeenCalledWith(router.parseUrl('/#KbqActionsPanel'), { scroll: 'manual' });
+        expect(scrollTo).toHaveBeenCalledWith('KbqActionsPanel');
     });
 
     // The router only sets the fragment; the list of sections beside the page scrolls to them on its own too.

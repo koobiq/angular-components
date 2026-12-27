@@ -1,25 +1,5 @@
 @use '../../../../../../packages/components/core/styles/common/tokens';
 
-// The API tab: one section per entry — its name and kind, its description, its signature, and the
-// members worth explaining as a description list below the signature.
-.docs-api {
-    // Inline code from JSDoc. The markdown styles keep it on one line, so a long span would push the page
-    // wider than its column; it is cut off with an ellipsis instead.
-    .kbq-markdown__code:not(.kbq-markdown__pre > .kbq-markdown__code) {
-        @include tokens.kbq-typography-level-to-styles-css-variables(typography, mono-big);
-
-        display: inline-block;
-
-        box-sizing: border-box;
-        max-width: 100%;
-        overflow: hidden;
-
-        text-overflow: ellipsis;
-        // An inline block that clips sits on its bottom edge, not on the text baseline, so it is aligned by it.
-        vertical-align: bottom;
-    }
-}
-
 .docs-api__text,
 .docs-api__call {
     display: block;
@@ -27,7 +7,21 @@
 
 .docs-api__entry + .docs-api__entry,
 .docs-api__group + .docs-api__group {
-    margin-top: var(--kbq-size-5xl);
+    margin-top: var(--kbq-markdown-h2-size-margin-top);
+}
+
+// API sections and JSDoc wrap the siblings that are adjacent in a Markdown article.
+.docs-api__entry:has(> .kbq-markdown__block:last-child) + .docs-api__entry,
+.docs-api__group:has(> .docs-api__entry:last-child > .kbq-markdown__block:last-child) + .docs-api__group {
+    margin-top: calc(var(--kbq-markdown-internal-body-line-height) + 8px);
+}
+
+.docs-api__text:has(> :last-child > .kbq-markdown__p:last-child) + .kbq-markdown__block:has(+ .kbq-markdown__block) {
+    margin-block-start: calc(var(--kbq-markdown-internal-block-gap) - var(--kbq-size-xxs));
+}
+
+.docs-api__text:has(> .kbq-markdown__block:last-child) + .kbq-markdown__block {
+    margin-block-start: var(--kbq-markdown-internal-block-gap);
 }
 
 // The heading of a group and the link to it, on one line. The space above a group is the one between groups.
@@ -35,7 +29,7 @@
     display: flex;
     gap: var(--kbq-size-s);
     align-items: center;
-    margin-bottom: var(--kbq-size-xxl);
+    margin-bottom: var(--kbq-markdown-heading-pair-gap);
 }
 
 // As specific as the overview's heading rules, and after them: the header around the heading spaces it.
@@ -43,7 +37,7 @@
     margin: 0;
 }
 
-.docs-code-block.docs-api__import {
+.docs-api:not(.docs-api_cards) .docs-code-block.docs-api__import {
     margin: 0 0 var(--kbq-size-3xl);
 }
 
@@ -53,23 +47,16 @@
     gap: var(--kbq-size-s) var(--kbq-size-m);
     align-items: center;
 
-    margin-bottom: var(--kbq-size-m);
+    margin-bottom: var(--kbq-markdown-h3-size-margin-bottom);
 }
 
 // As specific as the overview's heading rules, and after them: their margins, kept on the heading inside
 // this row, would push the name off the centre line the badge beside it is aligned to.
 .docs-api .docs-header-link.docs-api__entry-name {
     margin: 0;
-
-    font-family: var(--kbq-font-family-mono);
-    font-size: 20px;
-    font-weight: 700;
-    font-feature-settings: initial;
-    line-height: 28px;
     overflow-wrap: anywhere;
 }
 
-.docs-api__members,
 .docs-api__params {
     margin: 0;
 }
@@ -81,7 +68,7 @@
     gap: var(--kbq-size-l);
 }
 
-.docs-api__member {
+.docs-api__member:not(.docs-api__card) {
     overflow: hidden;
     border: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
     border-radius: var(--kbq-size-border-radius);
@@ -99,10 +86,14 @@
         background: var(--kbq-background-bg-secondary);
         border-top: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
     }
+}
 
+.docs-api__member {
     // The padding of the body spaces its text, not the margins around the first and last pieces of it.
     & > dd > :first-child,
-    & > dd > .docs-api__call:first-child > :first-child {
+    & > dd > .docs-api__call:first-child > :first-child,
+    & > dd > .docs-api__text:first-child > :first-child,
+    & > dd > .docs-api__text:first-child > div:first-child > :first-child {
         margin-top: 0;
     }
 
@@ -112,7 +103,7 @@
 }
 
 // The member a link points at, as the link scrolls it into view.
-.docs-api__member_selected {
+.docs-api__member_selected:not(.docs-api__card) {
     border-color: var(--kbq-line-theme);
     box-shadow: 0 0 0 var(--kbq-size-border-width) var(--kbq-line-theme);
 }
@@ -129,7 +120,7 @@
 // and the badges goes whole to a line of its own, from its start, and breaks where it has to. The spacer before it takes
 // the room left on the line of the name: it pushes the type to the far end there, and stays behind when the type moves
 // on, where an auto margin would push it to the far end of its own line too.
-.docs-api__member > dt::after {
+.docs-api__member:not(.docs-api__card) > dt::after {
     content: '';
     flex: 1 1 0;
     order: 1;
@@ -139,12 +130,6 @@
 
 .docs-api__member > dt > .docs-api__term-type {
     order: 2;
-
-    padding: var(--kbq-markdown-code-size-inline-padding);
-
-    color: var(--kbq-markdown-code-text);
-    background: var(--kbq-markdown-code-background);
-    border-radius: var(--kbq-markdown-code-size-border-radius);
 }
 
 .docs-api__link {

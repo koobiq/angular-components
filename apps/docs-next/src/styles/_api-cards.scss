@@ -1,0 +1,64 @@
+@use '../../../../packages/components/core/styles/common/squircle';
+@use '../../../../packages/components/core/styles/common/tokens';
+
+.docs-api_cards {
+    .docs-api__card {
+        @include squircle.kbq-squircle(var(--kbq-size-border-radius));
+
+        min-width: 0;
+        padding: var(--kbq-size-l) var(--kbq-size-xl);
+
+        background: var(--kbq-background-contrast-less);
+        border: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+        background-clip: padding-box;
+
+        scroll-margin-top: var(--kbq-size-l);
+
+        &.docs-api__member_selected {
+            border-color: var(--kbq-line-theme);
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+
+        docs-api-link {
+            margin-inline-start: auto;
+        }
+    }
+
+    // A long signature can render before the first deferred code block loads its styles.
+    docs-api-code-placeholder .kbq-code-block__main {
+        overflow: auto;
+    }
+
+    .docs-api__entry-header,
+    .docs-api__member > dt {
+        align-items: baseline;
+    }
+
+    .docs-api__entry-name {
+        min-width: 0;
+    }
+
+    .docs-api__member > dt > .docs-api__term-type {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    .docs-api__member > dd {
+        margin: var(--kbq-markdown-p-size-margin-top) 0 0;
+    }
+
+    .docs-api__modifier,
+    .docs-api__warning {
+        @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
+
+        color: var(--kbq-foreground-contrast-secondary);
+    }
+
+    .docs-api__warning,
+    .docs-api__deprecated-note .kbq-markdown__p {
+        color: var(--kbq-foreground-warning);
+    }
+}
