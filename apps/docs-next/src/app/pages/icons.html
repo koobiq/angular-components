@@ -2,13 +2,6 @@
     <div class="docs-next-icons__intro">
         <h1 class="docs-next-h1">{{ section.title[state.locale()] }}</h1>
         <a kbqLink [routerLink]="state.link('development', 'icons-setup')">{{ state.t('iconSetup') }}</a>
-        <a
-            kbqLink
-            [routerLink]="state.link('development', 'icons-setup')"
-            [fragment]="state.locale() === 'ru' ? 'svg-иконки' : 'svg-icons'"
-        >
-            {{ state.t('iconUsage') }}
-        </a>
     </div>
 
     <div class="docs-next-icons__controls">
@@ -17,19 +10,23 @@
             <input
                 #searchInput
                 kbqInput
-                [formControl]="search"
+                [ngModel]="query()"
                 [attr.aria-label]="state.t('iconSearch')"
                 [placeholder]="state.t('iconSearch')"
+                (ngModelChange)="filter($event, size())"
             />
             <kbq-cleaner />
         </kbq-form-field>
-        <div class="docs-next-icons__sizes">
-            @for (option of [null, ...sizes()]; track option) {
-                <button type="button" [attr.aria-pressed]="size() === option" (click)="size.set(option)">
-                    {{ option ?? state.t('iconAll') }}
-                </button>
+        <kbq-button-toggle-group
+            [attr.aria-label]="state.t('iconAll')"
+            [value]="size()"
+            (valueChange)="filter(query(), $event)"
+        >
+            <kbq-button-toggle [value]="0">{{ state.t('iconAll') }}</kbq-button-toggle>
+            @for (option of sizes(); track option) {
+                <kbq-button-toggle [value]="option">{{ option }}</kbq-button-toggle>
             }
-        </div>
+        </kbq-button-toggle-group>
     </div>
     @if (icons() === undefined) {
         <p role="status">{{ state.t('loading') }}</p>
@@ -44,19 +41,25 @@
                 </h2>
                 <div class="docs-next-icons__grid">
                     @for (icon of group.icons; track icon.id) {
-                        <button
+                        <a
                             class="docs-next-icons__tile"
-                            type="button"
                             aria-haspopup="dialog"
+                            [href]="`${iconLink()}${icon.id}`"
                             [attr.title]="icon.id"
-                            (click)="select(icon.id)"
+                            (click)="select(icon.id, $event)"
                         >
-                            @if (icon.status; as status) {
-                                <span [attr.data-status]="status">{{ state.t(status) }}</span>
+                            @if (icon.hasAccentColor) {
+                                <i [kbq-icon]="`kbq-${icon.replacement ?? icon.id}`"></i>
+                            } @else {
+                                <i aria-hidden="true" [class]="`kbq kbq-${icon.id}`"></i>
                             }
-                            <i aria-hidden="true" [class]="`kbq kbq-${icon.id}`"></i>
-                            <span class="docs-next-icons__name">{{ icon.id }}</span>
-                        </button>
+                            <span class="docs-next-icons__caption">
+                                @if (icon.status; as status) {
+                                    <span [style.color]="statusColors[status]">{{ state.t(status) }}</span>
+                                }
+                                <span class="docs-next-icons__name">{{ icon.id }}</span>
+                            </span>
+                        </a>
                     }
                 </div>
             </section>
@@ -67,6 +70,7 @@
     @if (selected(); as icon) {
         <docs-next-icon-dialog
             [icon]="icon"
+            [iconLink]="iconLink()"
             [variants]="variants()"
             (selected)="select($event)"
             (tagSelected)="searchTag($event)"

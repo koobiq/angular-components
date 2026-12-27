@@ -1,29 +1,34 @@
-@let item = icon();
-<dialog #dialog closedby="any" aria-labelledby="icon-name" (close)="selected.emit(null)">
-    <header>
-        <h2 id="icon-name">{{ item.id }}</h2>
-        <button
-            type="button"
-            kbq-icon-button="kbq-xmark_16"
-            color="contrast"
-            [attr.aria-label]="state.t('close')"
-            (click)="dialog.close()"
-        ></button>
-    </header>
+<ng-template #title>{{ icon().id }}</ng-template>
+
+<ng-template #body>
+    @let item = icon();
     <div class="docs-next-icon__preview">
-        <i aria-hidden="true" [class]="`kbq kbq-${item.id}`"></i>
-        <span>{{ item.size }} × {{ item.size }} px</span>
+        <i #preview [kbq-icon]="`kbq-${item.replacement ?? item.id}`" [color]="color()"></i>
+        <span class="kbq-text-normal">{{ item.size }} × {{ item.size }} px</span>
+    </div>
+    <div class="docs-next-icon__row">
+        <span class="kbq-text-normal">{{ state.t('iconColor') }}</span>
+        <kbq-form-field>
+            <kbq-select [attr.aria-label]="state.t('iconColor')" [(value)]="color">
+                <kbq-select-trigger>
+                    <i kbq-icon="kbq-circle-xs_16" [color]="color()"></i>
+                    {{ color() | titlecase }}
+                </kbq-select-trigger>
+                @for (option of colors; track option) {
+                    <kbq-option [value]="option">
+                        <i kbq-icon="kbq-circle-xs_16" [color]="option"></i>
+                        {{ option | titlecase }}
+                    </kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
     </div>
     @if (item.status; as status) {
         <div class="docs-next-icon__row">
-            <strong [attr.data-status]="status">{{ state.t(status) }}</strong>
+            <span class="kbq-text-normal" [style.color]="statusColors[status]">{{ state.t(status) }}</span>
             @if (item.replacement; as replacement) {
-                {{ state.t('iconReplacement') }}
-                <a
-                    kbqLink
-                    [href]="`${state.link('icons')}?icon=${replacement}`"
-                    (click)="switchIcon($event, replacement)"
-                >
+                <span class="kbq-text-normal">{{ state.t('iconReplacement') }}</span>
+                <a kbqLink [href]="`${iconLink()}${replacement}`" (click)="switchIcon($event, replacement)">
                     {{ replacement }}
                 </a>
             }
@@ -34,9 +39,9 @@
     }
     @if (variants().length) {
         <div class="docs-next-icon__row">
-            <span>{{ state.t('iconSizes') }}</span>
+            <span class="kbq-text-normal">{{ state.t('iconSizes') }}</span>
             @for (other of variants(); track other.id) {
-                <a kbqLink [href]="`${state.link('icons')}?icon=${other.id}`" (click)="switchIcon($event, other.id)">
+                <a kbqLink [href]="`${iconLink()}${other.id}`" (click)="switchIcon($event, other.id)">
                     {{ other.size }} px
                 </a>
             }
@@ -44,34 +49,34 @@
     }
     @for (snippet of snippets(); track snippet.label) {
         <div class="docs-next-icon__snippet">
-            <span>{{ snippet.label }}</span>
-            <button
-                type="button"
-                [attr.aria-label]="`${state.t('copyCode')} ${snippet.label} ${snippet.value}`"
-                (click)="copy(snippet.value)"
-            >
-                <code>{{ snippet.value }}</code>
-                <i [kbq-icon]="copied() === snippet.value ? 'kbq-check_16' : 'kbq-square-multiple-o_16'"></i>
-            </button>
+            <div class="kbq-text-normal">{{ snippet.label }}</div>
+            <kbq-code-block filled alwaysShowActionbar softWrap [files]="snippet.files" />
         </div>
     }
+    <div class="docs-next-icon__snippet">
+        <div class="kbq-text-normal">{{ state.t('iconForWord') }}</div>
+        <kbq-code-block class="docs-next-icon__word" filled alwaysShowActionbar [files]="wordSnippet()" />
+    </div>
     @if (item.tags.length) {
         <div class="docs-next-icon__tags">
-            <span>{{ state.t('iconTags') }}</span>
+            <span class="kbq-text-normal">{{ state.t('iconTags') }}</span>
             @for (tag of item.tags; track tag) {
-                <button type="button" (click)="dialog.close(); tagSelected.emit(tag)">{{ tag }}</button>
+                <button kbqLink pseudo type="button" (click)="modal?.close(tag)">{{ tag }}</button>
             }
         </div>
     }
-    <footer>
-        <a kbq-button kbqStyle="outline" [href]="svg()" [attr.download]="`${item.id}.svg`">
-            <i kbq-icon="kbq-arrow-down-to-line_16"></i>
-            {{ state.t('iconDownload') }} SVG
-        </a>
-        <button type="button" kbq-button kbqStyle="outline" (click)="downloadPng()">
-            <i kbq-icon="kbq-arrow-down-to-line_16"></i>
-            {{ state.t('iconDownload') }} PNG
-        </button>
-    </footer>
-    <span role="status">{{ failed() ? state.t('iconActionError') : copied() ? state.t('copied') : '' }}</span>
-</dialog>
+    @if (failed()) {
+        <p role="alert">{{ state.t('iconActionError') }}</p>
+    }
+</ng-template>
+
+<ng-template #footer>
+    <button type="button" kbq-button kbqStyle="outline" (click)="download('svg')">
+        <i kbq-icon="kbq-arrow-down-to-line_16"></i>
+        {{ state.isMobile() ? 'SVG' : `${state.t('iconDownload')} SVG` }}
+    </button>
+    <button type="button" kbq-button kbqStyle="outline" (click)="download('png')">
+        <i kbq-icon="kbq-arrow-down-to-line_16"></i>
+        {{ state.isMobile() ? 'PNG' : `${state.t('iconDownload')} PNG` }}
+    </button>
+</ng-template>

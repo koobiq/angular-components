@@ -6,8 +6,7 @@
 }
 
 .docs-next-icons__intro,
-.docs-next-icons__controls,
-.docs-next-icons__sizes {
+.docs-next-icons__controls {
     display: flex;
     flex-wrap: wrap;
     gap: var(--kbq-size-l);
@@ -28,7 +27,7 @@ h1 {
     }
 }
 
-button {
+.docs-next-icons__tile {
     font: inherit;
 
     color: inherit;
@@ -40,24 +39,6 @@ button {
 
     &:focus-visible {
         outline: 2px solid var(--kbq-states-line-focus-theme);
-    }
-}
-
-.docs-next-icons__sizes {
-    gap: var(--kbq-size-xxs);
-
-    button {
-        min-height: 32px;
-        padding: 0 var(--kbq-size-m);
-
-        &:hover {
-            background: var(--kbq-states-background-contrast-fade-hover);
-        }
-    }
-
-    [aria-pressed='true'] {
-        color: var(--kbq-foreground-contrast);
-        background: var(--kbq-background-contrast-less);
     }
 }
 
@@ -83,47 +64,42 @@ h2 {
 
 .docs-next-icons__tile {
     display: grid;
-    grid-template-rows: 1fr 2fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     justify-items: center;
 
+    box-sizing: border-box;
     min-width: 0;
     height: 144px;
     padding: var(--kbq-size-s);
+
+    text-align: center;
+    text-decoration: none;
 
     &:hover {
         background: var(--kbq-states-background-transparent-hover);
     }
 
     i {
-        grid-row: 2;
+        --icon-accent-color: var(--kbq-icon-theme);
+
+        grid-area: 1 / 1;
     }
 
-    span {
+    .docs-next-icons__caption {
         @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-compact);
 
-        min-width: 0;
+        grid-area: 1 / 1;
+        align-self: end;
+        width: 100%;
         color: var(--kbq-foreground-contrast-secondary);
     }
 
-    [data-status='iconNew'] {
-        color: var(--kbq-foreground-theme);
-    }
-
-    [data-status='iconUpdated'] {
-        color: var(--kbq-foreground-success);
-    }
-
     .docs-next-icons__name {
-        display: -webkit-box;
-        grid-row: 3;
-        align-self: end;
-        -webkit-box-orient: vertical;
-
+        display: block;
         overflow: hidden;
-
-        overflow-wrap: anywhere;
-        -webkit-line-clamp: 2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
@@ -136,8 +112,8 @@ h2 {
         max-width: none;
     }
 
-    .docs-next-icons__sizes button {
-        padding: 0 var(--kbq-size-s);
+    kbq-button-toggle-group {
+        max-width: 100%;
     }
 
     .docs-next-icons__grid {

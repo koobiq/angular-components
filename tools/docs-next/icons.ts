@@ -68,6 +68,10 @@ export const buildIconCatalog = () => {
                       : updated.has(id)
                         ? 'iconUpdated'
                         : undefined,
+                hasAccentColor:
+                    readFileSync(`node_modules/@koobiq/icons/svg/${replacement ?? id}.svg`, 'utf8').includes(
+                        '--icon-accent-color'
+                    ) || undefined,
                 codepoint: info.codepoint,
                 description: info.description?.trim() || undefined,
                 tags: [...new Set(info.tags?.map((tag) => tag.trim()).filter(Boolean))]
