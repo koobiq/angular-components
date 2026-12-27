@@ -84,6 +84,10 @@ const COPIED_DURATION = 2000;
         .docs-next-content-blocks__code {
             margin: var(--kbq-size-l) 0;
         }
+
+        :host > :first-child {
+            margin-top: 0;
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {

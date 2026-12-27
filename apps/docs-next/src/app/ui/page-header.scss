@@ -2,13 +2,7 @@
 
 :host {
     display: block;
-    // Figma: the row of tabs ends 8px above the first block of the article, whose own margin comes on top of that.
-    padding-bottom: var(--kbq-size-s);
-
-    @include breakpoints.docs-next-mobile {
-        margin-bottom: var(--kbq-size-l);
-        padding-bottom: 0;
-    }
+    margin-bottom: var(--kbq-size-3xl);
 }
 
 .docs-next-page-header__title-row {
@@ -60,7 +54,7 @@
     }
 
     &:empty {
-        display: none;
+        height: 1px;
     }
 
     @include breakpoints.docs-next-mobile {

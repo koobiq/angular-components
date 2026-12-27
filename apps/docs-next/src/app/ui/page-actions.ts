@@ -118,8 +118,6 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             cursor: pointer;
         }
 
-        /* Figma: Actions (126:24337), 2px apart. Beside the tabs the order is "Copy", GitHub, the menu; without them
-           "Copy" and the menu stand on the left and GitHub on the right edge (126:23395). */
         :host {
             display: inline-flex;
             align-items: center;
@@ -135,10 +133,6 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
         :is(.kbq-button, .kbq-button-icon).kbq-button_transparent.kbq-contrast.cdk-keyboard-focused:not(.kbq-disabled) {
             outline: none;
             box-shadow: inset 0 0 0 1px var(--kbq-states-line-focus-theme);
-        }
-
-        .docs-next-page-actions__copy {
-            order: 1;
         }
 
         /* Beside the tabs, the row can be too narrow for them and the label together: "Copy" then keeps the icon, the
@@ -167,21 +161,8 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             }
         }
 
-        .docs-next-page-actions__github {
-            order: 2;
-        }
-
-        .docs-next-page-actions__more {
-            order: 3;
-        }
-
         :host(.docs-next-page-actions_without-tabs) .docs-next-page-actions__more {
-            order: 2;
-        }
-
-        :host(.docs-next-page-actions_without-tabs) .docs-next-page-actions__github {
-            order: 3;
-            margin-left: auto;
+            margin-inline-start: auto;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

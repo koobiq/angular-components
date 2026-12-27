@@ -27,6 +27,11 @@ import { DocsNextSiteState } from '../services/site-state';
             }
         </dl>
     `,
+    styles: `
+        :host > .kbq-markdown__p:first-child {
+            margin-top: 0;
+        }
+    `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'kbq-markdown kbq-markdown_size_big docs-api docs-api_cards' }
 })
