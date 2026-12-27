@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map, startWith, switchMap } from 'rxjs';
+import { map, of, startWith, switchMap } from 'rxjs';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { DOCS_NEXT_EXAMPLES } from '../data/examples';
 import {
@@ -38,16 +38,24 @@ import { docsNextPlaceholderArticle, docsNextSplitLead } from '../ui/placeholder
         DocsNextPageLayout
     ],
     template: `
-        <docs-next-page-layout [wide]="sectionId() === 'templates'">
+        <docs-next-page-layout [wide]="sectionId() === 'templates'" [withActions]="!onlyFor()" [withToc]="!onlyFor()">
             @if (state.notice(); as notice) {
                 <docs-next-notice [text]="notice" />
             }
 
-            @if (page(); as page) {
+            @let item = page();
+            @if (!item) {
+                <h1 class="docs-next-h1">{{ state.t('notFound') }}</h1>
+            } @else if (onlyFor(); as framework) {
+                <div class="kbq-markdown kbq-markdown_size_big">
+                    <h1 class="kbq-markdown__h1">{{ item.title[state.locale()] }}</h1>
+                    <docs-next-notice [text]="state.t('onlyFor', { framework })" />
+                </div>
+            } @else {
                 <div>
                     <docs-next-page-header
                         [lead]="article().lead"
-                        [title]="page.title[state.locale()]"
+                        [title]="item.title[state.locale()]"
                         [withTabs]="hasApi() || hasExamples()"
                     >
                         @if (hasApi() || hasExamples()) {
@@ -55,7 +63,7 @@ import { docsNextPlaceholderArticle, docsNextSplitLead } from '../ui/placeholder
                                 <a
                                     kbqTabLink
                                     [active]="!apiTab && !examplesTab"
-                                    [routerLink]="state.link(sectionId(), page.id)"
+                                    [routerLink]="state.link(sectionId(), item.id)"
                                 >
                                     {{ state.t('overview') }}
                                 </a>
@@ -63,7 +71,7 @@ import { docsNextPlaceholderArticle, docsNextSplitLead } from '../ui/placeholder
                                     <a
                                         kbqTabLink
                                         [active]="apiTab"
-                                        [routerLink]="state.link(sectionId(), page.id, 'api')"
+                                        [routerLink]="state.link(sectionId(), item.id, 'api')"
                                     >
                                         {{ state.t('api') }}
                                     </a>
@@ -72,7 +80,7 @@ import { docsNextPlaceholderArticle, docsNextSplitLead } from '../ui/placeholder
                                     <a
                                         kbqTabLink
                                         [active]="examplesTab"
-                                        [routerLink]="state.link(sectionId(), page.id, 'examples')"
+                                        [routerLink]="state.link(sectionId(), item.id, 'examples')"
                                     >
                                         {{ state.t('examples') }}
                                     </a>
@@ -81,20 +89,16 @@ import { docsNextPlaceholderArticle, docsNextSplitLead } from '../ui/placeholder
                         }
                     </docs-next-page-header>
 
-                    @if (onlyFor(); as framework) {
-                        <docs-next-notice [text]="state.t('onlyFor', { framework })" />
-                    } @else if (hasExamples() && examplesTab) {
-                        <docs-next-examples [pageId]="page.id" />
+                    @if (hasExamples() && examplesTab) {
+                        <docs-next-examples [pageId]="item.id" />
                     } @else if (hasApi() && apiTab) {
-                        <docs-next-angular-api [pageId]="page.id" />
+                        <docs-next-angular-api [pageId]="item.id" />
                     } @else if (article().blocks.length) {
                         <docs-next-content-blocks [blocks]="article().blocks" />
                     } @else {
                         <docs-next-content-skeleton />
                     }
                 </div>
-            } @else {
-                <h1 class="docs-next-h1">{{ state.t('notFound') }}</h1>
             }
         </docs-next-page-layout>
     `,
@@ -127,18 +131,25 @@ export class DocsNextArticlePage {
     protected readonly onlyFor = computed(() => {
         const page = this.page();
 
+        // The current guide sources contain only the Angular version of framework-specific articles.
+        if (page?.dependent && this.state.framework() === 'react') return docsNextFrameworkTitle('angular');
+
         return page?.framework && !docsNextIsAvailable(page, this.state.framework())
             ? docsNextFrameworkTitle(page.framework)
             : null;
     });
 
     private readonly blocks = toSignal(
-        toObservable(computed(() => ({ id: this.page()?.id, locale: this.state.locale() }))).pipe(
+        toObservable(
+            computed(() => ({ id: this.onlyFor() ? undefined : this.page()?.id, locale: this.state.locale() }))
+        ).pipe(
             switchMap(({ id, locale }) =>
-                this.loading.track(this.content.load('pages', id ?? '', locale)).pipe(
-                    map((blocks) => blocks ?? docsNextPlaceholderArticle(locale, false)),
-                    startWith([])
-                )
+                !id
+                    ? of([])
+                    : this.loading.track(this.content.load('pages', id, locale)).pipe(
+                          map((blocks) => blocks ?? docsNextPlaceholderArticle(locale, false)),
+                          startWith([])
+                      )
             )
         ),
         { initialValue: [] }
