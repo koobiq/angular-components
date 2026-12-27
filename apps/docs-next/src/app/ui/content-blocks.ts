@@ -21,6 +21,7 @@ import { DocsNextHeadingHighlight } from '../services/heading-highlight';
 import { DocsNextPageOutline } from '../services/page-outline';
 import { docsNextIsPlainClick } from '../services/plain-click';
 import { DocsNextSiteState } from '../services/site-state';
+import { DocsNextArticleHtml } from './article-html';
 import { DocsNextExampleFrame } from './example-frame';
 
 type DocsNextRenderedBlock = { kind: 'html'; html: SafeHtml } | Exclude<DocsNextContentBlock, { kind: 'html' }>;
@@ -37,12 +38,12 @@ const COPIED_DURATION = 2000;
  */
 @Component({
     selector: 'docs-next-content-blocks',
-    imports: [KbqCodeBlockModule, DocsNextExampleFrame],
+    imports: [DocsNextArticleHtml, KbqCodeBlockModule, DocsNextExampleFrame],
     template: `
         @for (block of rendered(); track block) {
             @switch (block.kind) {
                 @case ('html') {
-                    <div class="docs-next-content-blocks__html" [innerHTML]="block.html"></div>
+                    <div class="docs-next-content-blocks__html" [docsNextArticleHtml]="block.html"></div>
                 }
                 @case ('code') {
                     <kbq-code-block

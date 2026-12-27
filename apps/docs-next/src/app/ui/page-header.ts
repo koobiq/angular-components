@@ -3,6 +3,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { DocsNextSiteState } from '../services/site-state';
+import { DocsNextArticleHtml } from './article-html';
 import { DocsNextPageActions } from './page-actions';
 import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
 
@@ -13,13 +14,13 @@ import { DOCS_NEXT_ARTICLE_WIDTH } from './page-layout';
  */
 @Component({
     selector: 'docs-next-page-header',
-    imports: [KbqButtonModule, KbqIconModule, KbqToolTipModule, DocsNextPageActions],
+    imports: [DocsNextArticleHtml, KbqButtonModule, KbqIconModule, KbqToolTipModule, DocsNextPageActions],
     template: `
         <div class="docs-next-page-header__title-row">
             <div class="docs-next-page-header__titles kbq-markdown kbq-markdown_size_big">
                 <h1 class="kbq-markdown__h1">{{ title() }}</h1>
                 @if (lead(); as lead) {
-                    <p class="kbq-markdown__p" [innerHTML]="lead"></p>
+                    <p class="kbq-markdown__p" [docsNextArticleHtml]="lead"></p>
                 }
             </div>
             @if (!state.isMobile() && articleWidth?.canExpand()) {
