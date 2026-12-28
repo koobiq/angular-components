@@ -3,6 +3,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
 import { SelectionModel } from '@angular/cdk/collections';
 import { Platform } from '@angular/cdk/platform';
+import { DOCUMENT } from '@angular/common';
 import {
     AfterContentInit,
     afterNextRender,
@@ -13,6 +14,7 @@ import {
     ContentChildren,
     effect,
     ElementRef,
+    EmbeddedViewRef,
     EventEmitter,
     forwardRef,
     HostAttributeToken,
@@ -73,6 +75,7 @@ import { merge, Observable, Subject, Subscription } from 'rxjs';
 import { AsyncScheduler } from 'rxjs/internal/scheduler/AsyncScheduler';
 import { debounceTime, delay } from 'rxjs/operators';
 import { FlatTreeControl } from './control/flat-tree-control';
+import { KbqTreeNodeOutletContext } from './node';
 import { KbqTreeNodeOutlet } from './outlet';
 import { KbqTreeNodePadding } from './padding.directive';
 import { KbqTreeBase } from './tree-base';
@@ -215,6 +218,7 @@ export class KbqTreeSelectionChange<T> {
     encapsulation: ViewEncapsulation.None,
     host: {
         class: 'kbq-tree-selection',
+        role: 'tree',
         '[attr.tabindex]': 'tabIndex',
         '[attr.disabled]': 'disabled || null',
         '(blur)': 'blur()',
@@ -233,6 +237,13 @@ export class KbqTreeSelection
     private scheduler = inject(AsyncScheduler);
     private clipboard = inject(Clipboard, { optional: true });
     private readonly platform = inject(Platform);
+    private readonly document = inject(DOCUMENT);
+
+    /** While the tree itself puts DOM focus back on the host after a recycled row took it away. */
+    private restoringHostFocus = false;
+
+    /** A written value whose nodes have not reached the tree control yet; re-applied when the data arrives. */
+    private unresolvedValue: { value: any } | null = null;
     protected readonly focusMonitor = inject(FocusMonitor);
 
     /**
@@ -696,6 +707,8 @@ export class KbqTreeSelection
         this.selectionModelSubscription = this.selectionModel.changed
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
+                this.unresolvedValue = null;
+
                 this.onChange(this.getSelectedValues());
 
                 this.renderedOptions.notifyOnChanges();
@@ -718,6 +731,8 @@ export class KbqTreeSelection
     }
 
     focus($event?: Event | null): void {
+        if (this.restoringHostFocus) return;
+
         if (
             (!this.isVirtualScroll && this.renderedOptions.length === 0) ||
             (this.isVirtualScroll && this.allNodes.length === 0 && !this.showSelectAll) ||
@@ -1254,11 +1269,20 @@ export class KbqTreeSelection
             throw getKbqSelectNonArrayValueError();
         }
 
+        this.applyWrittenValue(value);
+    }
+
+    /** Selects the nodes of a value the form wrote, and keeps the value for the data still to come if any is missing. */
+    private applyWrittenValue(value: any): void {
         if (value) {
             this.setOptionsFromValues(this.multiple ? value : [value]);
         } else {
             this.selectionModel.clear();
         }
+
+        this.unresolvedValue = (this.multiple ? value : [value])?.some((item) => !this.treeControl.hasValue(item))
+            ? { value }
+            : null;
 
         if (this.isVirtualScroll && this.selectionModel.selected.length > 0) {
             this.scrollToSelected();
@@ -1310,6 +1334,12 @@ export class KbqTreeSelection
         // Skips work on filter / expand / selection-toggle re-renders where data ref is stable.
         if (currentNodes === this.lastSyncedDataNodes) return;
         this.lastSyncedDataNodes = currentNodes;
+
+        if (this.unresolvedValue) {
+            this.applyWrittenValue(this.unresolvedValue.value);
+
+            return;
+        }
 
         if (this.selectionModel.isEmpty() || !currentNodes?.length) return;
 
@@ -1802,6 +1832,35 @@ export class KbqTreeSelection
         pending.activations.forEach(() => this.toggleFocusedOption());
     }
 
+    /** Whether focus is on a live control outside this tree, rather than lost to the document body. */
+    private hasExternalFocus(): boolean {
+        const active = this.document.activeElement;
+
+        return !!active && active !== this.document.body && !this.elementRef.nativeElement.contains(active);
+    }
+
+    /**
+     * Puts DOM focus on the host only when removing an option left it on the document body.
+     * In an embedded tree the host keeps the event inside the panel, whose keydown handler owns navigation.
+     */
+    private restoreHostFocus(): void {
+        if (!this.platform.isBrowser) return;
+
+        const host = this.elementRef.nativeElement;
+        const active = this.document.activeElement;
+
+        // Focus already inside the tree needs no restoration; focus on an outside control belongs to that control.
+        if (active && active !== this.document.body) return;
+
+        this.restoringHostFocus = true;
+
+        try {
+            host.focus({ preventScroll: true });
+        } finally {
+            this.restoringHostFocus = false;
+        }
+    }
+
     private updateTabIndex(): void {
         this._tabIndex = this.renderedOptions.length === 0 ? -1 : 0;
     }
@@ -1810,30 +1869,73 @@ export class KbqTreeSelection
         const orderedOptions: KbqTreeOption[] = [];
         const optionsByNode = new Map<any, KbqTreeOption>();
 
-        // The "select all" row is rendered by this component's own template, so it never reaches the
-        // `unorderedOptions` content query — but it is the first thing on screen and has to lead the
-        // list the key manager navigates.
+        // The "select all" row is rendered by this component's own template — it is the first thing on
+        // screen and has to lead the list the key manager navigates.
         const selectAllOption = this.selectAllOption();
 
         if (selectAllOption) {
             orderedOptions.push(selectAllOption);
         }
 
-        this.sortedNodes.forEach((node) => {
-            const found = this.unorderedOptions.find((option) => option.value === this.treeControl.getValue(node));
+        if (this.isVirtualScroll) {
+            // Read the outlet itself rather than a content query: recycled virtual rows leave the query
+            // one change detection behind, and the key manager has to mirror what is actually on screen.
+            const viewContainer = this.nodeOutlet.viewContainer;
 
-            if (found) {
-                orderedOptions.push(found);
+            for (let i = 0; i < viewContainer.length; i++) {
+                const view = viewContainer.get(i) as EmbeddedViewRef<KbqTreeNodeOutletContext<any>>;
+                const option = this.getNodeByContext(view.context) as KbqTreeOption | null;
 
-                if (!optionsByNode.has(node)) {
-                    optionsByNode.set(node, found);
-                }
+                if (!option || option.selectAllRow()) continue;
+
+                orderedOptions.push(option);
+
+                const { data } = option;
+
+                if (data !== undefined && !optionsByNode.has(data)) optionsByNode.set(data, option);
             }
-        });
+        } else {
+            this.sortedNodes.forEach((node) => {
+                const found = this.unorderedOptions.find((option) => option.value === this.treeControl.getValue(node));
+
+                if (found) {
+                    orderedOptions.push(found);
+
+                    if (!optionsByNode.has(node)) {
+                        optionsByNode.set(node, found);
+                    }
+                }
+            });
+        }
+
+        const previousActive = this.keyManager?.activeItem ?? null;
 
         this.renderedOptionsByNode = optionsByNode;
         this.renderedOptions.reset(orderedOptions);
         this.renderedOptions.notifyOnChanges();
+
+        // A recycled virtual row can take the active option's view away: follow the node to the option now
+        // rendering it, detach the stale active row, and put DOM focus on the host if the row owned it.
+        if (previousActive && !orderedOptions.includes(previousActive)) {
+            if (this.hasExternalFocus()) {
+                if (this.resetFocusedItemOnBlur) {
+                    this.keyManager.updateActiveItem(-1);
+                    this.changeDetectorRef.markForCheck();
+                }
+            } else {
+                const standIn = previousActive.data !== undefined ? optionsByNode.get(previousActive.data) : undefined;
+
+                if (standIn && !standIn.disabled) {
+                    this.keyManager.updateActiveItem(standIn);
+                } else {
+                    this.keyManager.updateActiveItem(-1);
+                }
+
+                this.changeDetectorRef.markForCheck();
+                this.restoreHostFocus();
+            }
+        }
+
         this.consumePendingFocus();
 
         this.updateScrollSize();

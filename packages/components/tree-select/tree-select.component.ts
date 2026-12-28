@@ -1486,7 +1486,8 @@ export class KbqTreeSelect
             });
         } else if (tree.isVirtualScroll) {
             if (!showSearch) {
-                tree.onKeyDown(event);
+                // tree.onKeyDown was replaced with a no-op in initKeyManager; use the saved original
+                this.originalOnKeyDown.call(tree, event);
             }
         } else {
             const previouslyFocusedIndex = tree.keyManager.activeItemIndex;

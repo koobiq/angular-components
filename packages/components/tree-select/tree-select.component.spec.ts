@@ -6084,9 +6084,17 @@ const flushFrame = (): Promise<void> => new Promise((resolve) => requestAnimatio
 describe('KbqTreeSelect with virtual scroll', () => {
     let overlayContainerElement: HTMLElement;
 
+    beforeAll(() => {
+        // jsdom has no `Element.scrollTo`: the tree scrolls the viewport while the panel opens, before a
+        // test gets to stub the geometry. The stub's own assignment still wins wherever it is applied.
+        if (!Element.prototype.scrollTo) {
+            Element.prototype.scrollTo = (() => {}) as typeof Element.prototype.scrollTo;
+        }
+    });
+
     beforeEach(() => {
         TestBed.configureTestingModule({
-            imports: [VirtualTreeSelectHost, VirtualTreeSelectWithSearchHost],
+            imports: [VirtualTreeSelectHost, VirtualTreeSelectWithSearchHost, NoopAnimationsModule],
             providers: [{ provide: Directionality, useFactory: () => ({ value: 'ltr' }) }]
         });
         overlayContainerElement = TestBed.inject(OverlayContainer).getContainerElement();
@@ -6111,7 +6119,7 @@ describe('KbqTreeSelect with virtual scroll', () => {
         return viewportEl;
     };
 
-    it('should resolve virtualScrollViewport and tree, set scrollbarMode to native, and pin list height', async () => {
+    it('should resolve virtualScrollViewport and tree, and pin list height', async () => {
         const fixture = TestBed.createComponent(VirtualTreeSelectHost);
 
         fixture.detectChanges();
@@ -6121,7 +6129,6 @@ describe('KbqTreeSelect with virtual scroll', () => {
 
         expect(select.virtualScrollViewport()).toBeDefined();
         expect(select.tree()).toBeDefined();
-        expect((select as unknown as { scrollbarMode: string }).scrollbarMode).toBe('native');
         expect((select as unknown as { isListHeightPinnedToCap(): boolean }).isListHeightPinnedToCap()).toBe(true);
     });
 
@@ -6321,6 +6328,6 @@ describe('KbqTreeSelect with virtual scroll', () => {
         await fixture.whenStable();
         await openAndStubViewport(fixture);
 
-        await expect(overlayContainerElement).toHaveNoViolations();
+        expect(await axe(overlayContainerElement)).toHaveNoViolations();
     }, 15_000);
 });

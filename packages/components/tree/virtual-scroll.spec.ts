@@ -28,6 +28,7 @@ import {
     dispatchKeyboardEvent,
     MultipleMode
 } from '@koobiq/components/core';
+import { axe } from 'jest-axe';
 import { BehaviorSubject, map, merge, type Observable, of, Subject } from 'rxjs';
 import { FlatTreeControl } from './control/flat-tree-control';
 import { NestedTreeControl } from './control/nested-tree-control';
@@ -560,7 +561,7 @@ describe('KbqTreeBase virtual scroll', () => {
             ['2', '1', '1']
         ]);
 
-        await expect(fixture.nativeElement).toHaveNoViolations();
+        expect(await axe(fixture.nativeElement)).toHaveNoViolations();
     }, 15_000);
 
     it('should clamp rendered range and render remaining nodes when tree shrinks while scrolled deep', async () => {

@@ -11,6 +11,7 @@ import {
     InjectionToken,
     Input,
     input,
+    isSignal,
     linkedSignal,
     OnDestroy,
     Output,
@@ -290,7 +291,13 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
         computation: (nextValue, previous) => {
             if (!previous?.value) return false;
 
-            const compareWith = untracked(() => this.parent?.compareWith?.());
+            // Parents on this branch expose `compareWith` as a plain getter, not a signal.
+            const compareWithRef = untracked(() => this.parent?.compareWith);
+            const compareWith = compareWithRef
+                ? isSignal(compareWithRef)
+                    ? compareWithRef()
+                    : compareWithRef
+                : undefined;
             const isSameValue = compareWith
                 ? runCompareWith(compareWith, previous.source, nextValue)
                 : Object.is(previous.source, nextValue);

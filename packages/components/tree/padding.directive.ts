@@ -17,7 +17,8 @@ export class KbqTreeNodePadding<T> implements AfterViewInit {
     protected tree = inject<KbqTreeBase<T>>(KbqTreeBase);
     private renderer = inject(Renderer2);
     private element = inject<ElementRef<HTMLElement>>(ElementRef);
-    private option = inject(KbqTreeOption);
+    // Optional so the directive also works on a bare `kbq-tree-node`, which has no option around it.
+    private option = inject(KbqTreeOption, { optional: true });
     private dir = inject(Directionality, { optional: true });
     get level(): number {
         return this._level;
@@ -67,7 +68,7 @@ export class KbqTreeNodePadding<T> implements AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        this.withIcon = this.option.isToggleInDefaultPlace;
+        this.withIcon = this.option?.isToggleInDefaultPlace ?? false;
         this.setPadding();
     }
 

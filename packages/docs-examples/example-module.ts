@@ -7417,6 +7417,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tree-select-two-line-option-example.ts",
     "importPath": "components/tree-select"
   },
+  "tree-select-virtual-scroll": {
+    "packagePath": "components/tree-select/tree-select-virtual-scroll",
+    "title": "Tree select virtual scroll",
+    "componentName": "TreeSelectVirtualScrollExample",
+    "files": [
+      "tree-select-virtual-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "l10n.ts"
+    ],
+    "selector": "tree-select-virtual-scroll-example",
+    "additionalComponents": [],
+    "primaryFile": "tree-select-virtual-scroll-example.ts",
+    "importPath": "components/tree-select"
+  },
   "tree-select-with-multiline-matcher": {
     "packagePath": "components/tree-select/tree-select-with-multiline-matcher-overview",
     "title": "tree-select-with-multiline-matcher",
@@ -7610,6 +7625,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "selector": "tree-toggle-on-click-example",
     "additionalComponents": [],
     "primaryFile": "tree-toggle-on-click-example.ts",
+    "importPath": "components/tree"
+  },
+  "tree-virtual-scroll": {
+    "packagePath": "components/tree/tree-virtual-scroll",
+    "title": "Tree virtual scroll",
+    "componentName": "TreeVirtualScrollExample",
+    "files": [
+      "tree-virtual-scroll-example.ts"
+    ],
+    "localImportFiles": [
+      "l10n.ts"
+    ],
+    "selector": "tree-virtual-scroll-example",
+    "additionalComponents": [],
+    "primaryFile": "tree-virtual-scroll-example.ts",
     "importPath": "components/tree"
   },
   "username-as-link": {
@@ -9038,6 +9068,8 @@ return import('@koobiq/docs-examples/components/tree-select');
 return import('@koobiq/docs-examples/components/tree-select');
   case 'tree-select-two-line-option':
 return import('@koobiq/docs-examples/components/tree-select');
+  case 'tree-select-virtual-scroll':
+return import('@koobiq/docs-examples/components/tree-select');
   case 'tree-select-with-multiline-matcher':
 return import('@koobiq/docs-examples/components/tree-select');
   case 'tree-access-rights':
@@ -9067,6 +9099,8 @@ return import('@koobiq/docs-examples/components/tree');
   case 'tree-selection-separate-from-focus':
 return import('@koobiq/docs-examples/components/tree');
   case 'tree-toggle-on-click':
+return import('@koobiq/docs-examples/components/tree');
+  case 'tree-virtual-scroll':
 return import('@koobiq/docs-examples/components/tree');
   case 'username-as-link':
 return import('@koobiq/docs-examples/components/username');

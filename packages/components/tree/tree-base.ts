@@ -348,6 +348,10 @@ export class KbqTreeBase<T>
         } finally {
             this.virtualSliceStart = previousSliceStart;
         }
+
+        // Embedded views created while the viewport re-renders carry un-evaluated bindings until the
+        // next change detection; with zone-based change detection nothing schedules one from here.
+        this.changeDetectorRef.detectChanges();
     }
 
     private emitViewChange(start: number, end: number): void {
@@ -516,6 +520,11 @@ export class KbqTreeBase<T>
         return viewContainer.get(index) as EmbeddedViewRef<KbqTreeNodeOutletContext<T>> | null;
     }
 
+    /** The `KbqTreeNode` directive behind an outlet view, for building per-node option lookups. */
+    protected getNodeByContext(context: KbqTreeNodeOutletContext<T>): KbqTreeNode<T> | null {
+        return this.viewsByContext.get(context)?.node ?? null;
+    }
+
     private refreshVirtualNodes(data: readonly T[], viewContainer: ViewContainerRef, sliceStart: number): boolean {
         let changed = false;
 
@@ -680,12 +689,21 @@ export class KbqTreeBase<T>
             this.dataSubscription = null;
         }
 
-        // Remove the all dataNodes if there is now no data source
-        if (!dataSource) {
-            this.nodeOutlet.viewContainer.clear();
-        }
+        // Every rendered node belongs to the previous source, so none of them survives the switch. The
+        // differ is reset below and no longer reports them as removals, which makes these two the only
+        // things that drop the old nodes — for a null source and for a replacement source alike. Left
+        // to the differ, `levels` would keep an entry, and with it a strong reference, for every node
+        // of every source the tree has ever been given.
+        this.nodeOutlet.viewContainer.clear();
+        this.levels.clear();
 
         this._dataSource = dataSource;
+
+        // The differ remembers the nodes of the previous source. Left in place, the first diff against
+        // the new source is computed as a delta from data that is no longer rendered, so views are
+        // reused for unrelated nodes or dropped entirely. The input can be assigned before `ngOnInit`,
+        // so the differ may not exist yet — creating it here is then overwritten there, harmlessly.
+        this.dataDiffer = this.differs.find([]).create(this.trackBy());
 
         if (this.isVirtualScroll) {
             this.allNodes = [];
@@ -694,7 +712,7 @@ export class KbqTreeBase<T>
             this.syncVirtualDataStream();
         }
 
-        if (this.nodeDefs) {
+        if (dataSource && this.nodeDefs) {
             this.observeRenderChanges();
         }
     }

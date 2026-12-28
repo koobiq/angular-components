@@ -7168,14 +7168,14 @@ describe('KbqSelect', () => {
         });
 
         describe('active option under view recycling', () => {
-            it('should clear active state when the active option view is recycled on scroll', async () => {
+            it('should clear active state when the active option view is recycled on scroll', fakeAsync(() => {
                 const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
                 const instance = fixture.componentInstance;
 
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 const viewport = instance.select().virtualScrollViewport()!;
                 const initialRange = viewport.getRenderedRange();
@@ -7196,23 +7196,23 @@ describe('KbqSelect', () => {
                 const nextEnd = nextStart + (initialRange.end - initialRange.start);
 
                 viewport.setRenderedRange({ start: nextStart, end: nextEnd });
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(instance.select().options.toArray()).toContain(initialFirstOption);
                 expect(initialFirstOption.active).toBe(false);
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
                 expect(instance.select().keyManager.activeItem).toBeNull();
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);
-            });
+            }));
 
-            it('should clear keyManager activeItem when an index trackBy updates the active option in place', async () => {
+            it('should clear keyManager activeItem when an index trackBy updates the active option in place', fakeAsync(() => {
                 const fixture = TestBed.createComponent(CdkVirtualScrollTrackByIndexSelect);
                 const instance = fixture.componentInstance;
 
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().keyManager.setFirstItemActive();
                 fixture.detectChanges();
@@ -7228,7 +7228,7 @@ describe('KbqSelect', () => {
                 // Replace the data source with different items at the same indices so CdkVirtualForOf updates
                 // views in place via `trackByIndex` without emitting `options.changes`.
                 instance.visible = instance.options.slice(20);
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(optionsChangesSpy).not.toHaveBeenCalled();
                 expect(instance.select().options.first).toBe(initialFirstOption);
@@ -7236,16 +7236,16 @@ describe('KbqSelect', () => {
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
                 expect(instance.select().keyManager.activeItem).toBeNull();
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);
-            });
+            }));
 
-            it('should keep active state while the active option stays in the rendered range', async () => {
+            it('should keep active state while the active option stays in the rendered range', fakeAsync(() => {
                 const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
                 const instance = fixture.componentInstance;
 
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 const viewport = instance.select().virtualScrollViewport()!;
                 const initialRange = viewport.getRenderedRange();
@@ -7258,21 +7258,21 @@ describe('KbqSelect', () => {
 
                 // Shift the rendered range while keeping index 2 rendered.
                 viewport.setRenderedRange({ start: 1, end: initialRange.end + 1 });
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(targetOption.active).toBe(true);
                 expect(instance.select().keyManager.activeItem).toBe(targetOption);
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(1);
-            });
+            }));
 
-            it('should allow activating a recycled option again via mouseenter after scroll', async () => {
+            it('should allow activating a recycled option again via mouseenter after scroll', fakeAsync(() => {
                 const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
                 const instance = fixture.componentInstance;
 
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 const viewport = instance.select().virtualScrollViewport()!;
                 const initialRange = viewport.getRenderedRange();
@@ -7284,7 +7284,7 @@ describe('KbqSelect', () => {
                 const nextEnd = nextStart + (initialRange.end - initialRange.start);
 
                 viewport.setRenderedRange({ start: nextStart, end: nextEnd });
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 const renderedOptions = overlayContainerElement.querySelectorAll<HTMLElement>('kbq-option');
 
@@ -7296,11 +7296,11 @@ describe('KbqSelect', () => {
                 expect(activeElements.length).toBe(1);
                 expect(activeElements[0]).toBe(renderedOptions[0]);
                 expect(instance.select().keyManager.activeItem).toBe(instance.select().options.first);
-            });
+            }));
 
-            it('should clear active state when the active option leaves the rendered range without recycling', async () => {
+            it('should clear active state when the active option leaves the rendered range without recycling', fakeAsync(() => {
                 testInstance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 const viewport = testInstance.viewport();
                 const initialRange = viewport.getRenderedRange();
@@ -7314,21 +7314,21 @@ describe('KbqSelect', () => {
                 const nextEnd = nextStart + (initialRange.end - initialRange.start);
 
                 viewport.setRenderedRange({ start: nextStart, end: nextEnd });
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
                 expect(testInstance.select().keyManager.activeItem).toBeNull();
                 expect(testInstance.select().keyManager.activeItemIndex).toBe(-1);
-            });
+            }));
 
-            it('should keep active state on equal-value immutable refresh with id trackBy and compareWith', async () => {
+            it('should keep active state on equal-value immutable refresh with id trackBy and compareWith', fakeAsync(() => {
                 const fixture = TestBed.createComponent(CdkVirtualScrollTrackByIdSelect);
                 const instance = fixture.componentInstance;
 
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 const targetOption = instance.select().options.toArray()[2];
 
@@ -7340,13 +7340,13 @@ describe('KbqSelect', () => {
 
                 // Replace value object references for the same logical items.
                 instance.visible = instance.visible.map((option) => ({ ...option }));
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(targetOption.active).toBe(true);
                 expect(instance.select().keyManager.activeItem).toBe(targetOption);
                 expect(instance.select().keyManager.activeItemIndex).toBe(2);
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(1);
-            });
+            }));
 
             it('should keep active state on equal-value refresh and reconcile keyManager on value change without virtual scroll', () => {
                 const fixture = TestBed.createComponent(NonVirtualRebindSelect);
@@ -7394,16 +7394,16 @@ describe('KbqSelect', () => {
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);
             });
 
-            it('should clear active state when an index trackBy recycles onto an equal primitive value or unbound value', async () => {
+            it('should clear active state when an index trackBy recycles onto an equal primitive value or unbound value', fakeAsync(() => {
                 for (const bindValue of [true, false]) {
                     const fixture = TestBed.createComponent(CdkVirtualScrollDuplicateValueSelect);
                     const instance = fixture.componentInstance;
 
                     instance.bindValue = bindValue;
-                    await finishInit(fixture);
+                    finishInit(fixture);
 
                     instance.select().open();
-                    await finishInit(fixture);
+                    finishInit(fixture);
 
                     instance.select().keyManager.setFirstItemActive();
                     fixture.detectChanges();
@@ -7417,7 +7417,7 @@ describe('KbqSelect', () => {
 
                     // Slice by 3 so index 0 moves from id 0 (categoryId 0) to id 3 (categoryId 0) in place.
                     instance.visible = instance.options.slice(3);
-                    await finishInit(fixture);
+                    finishInit(fixture);
 
                     expect(optionsChangesSpy).not.toHaveBeenCalled();
                     expect(instance.select().options.first).toBe(initialFirstOption);
@@ -7428,18 +7428,18 @@ describe('KbqSelect', () => {
 
                     fixture.destroy();
                 }
-            });
+            }));
 
-            it('should not restore stale active highlight when a cached view re-attaches with the same value', async () => {
+            it('should not restore stale active highlight when a cached view re-attaches with the same value', fakeAsync(() => {
                 const fixture = TestBed.createComponent(CdkVirtualScrollFilteredSelect);
                 const instance = fixture.componentInstance;
                 const smallList = instance.options.slice(0, 5);
 
                 instance.visible = [...smallList];
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().open();
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 instance.select().keyManager.setFirstItemActive();
                 fixture.detectChanges();
@@ -7451,20 +7451,20 @@ describe('KbqSelect', () => {
 
                 // Detach only the active view into the default LIFO template cache.
                 instance.visible = smallList.slice(1);
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(instance.select().keyManager.activeItem).toBeNull();
 
                 // Restore the list so the LIFO cache re-attaches that exact cached view with the same value.
                 instance.visible = [...smallList];
-                await finishInit(fixture);
+                finishInit(fixture);
 
                 expect(instance.select().options.first).toBe(initialFirstOption);
                 expect(initialFirstOption.active).toBe(false);
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
                 expect(instance.select().keyManager.activeItem).toBeNull();
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);
-            });
+            }));
         });
     });
 
