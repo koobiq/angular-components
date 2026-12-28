@@ -2884,6 +2884,66 @@ class SelectionListWithModel {
 }
 
 @Component({
+    imports: [KbqListModule, FormsModule],
+    template: `
+        <kbq-list-selection [(ngModel)]="value">
+            @for (item of items; track $index) {
+                <kbq-list-option [value]="item">{{ item }}</kbq-list-option>
+            }
+        </kbq-list-selection>
+    `
+})
+class IndexTrackedList {
+    items = ['One', 'Two', 'Three'];
+    value: string[] = ['Two'];
+}
+
+describe('KbqListSelection option view reused in place', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({ imports: [IndexTrackedList] }).compileComponents();
+    });
+
+    it('should re-apply the model selection when an index-tracked option view is rebound to another value', async () => {
+        const fixture = TestBed.createComponent(IndexTrackedList);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const options = () =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqListOption))
+                .map((option) => option.componentInstance as KbqListOption);
+
+        expect(options().map((option) => [option.value, option.selected])).toEqual([
+            ['One', false],
+            ['Two', true],
+            ['Three', false]
+        ]);
+
+        // Same-length replacement: the model value 'Two' moves to index 0.
+        fixture.componentInstance.items = ['Two', 'Ten', 'Eleven'];
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(options().map((option) => [option.value, option.selected])).toEqual([
+            ['Two', true],
+            ['Ten', false],
+            ['Eleven', false]
+        ]);
+
+        // Same-length replacement with no matching value leaves nothing selected.
+        fixture.componentInstance.items = ['Ten', 'Eleven', 'Twelve'];
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(options().some((option) => option.selected)).toBe(false);
+    });
+});
+
+@Component({
     imports: [
         KbqListModule,
         ReactiveFormsModule

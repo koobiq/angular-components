@@ -643,6 +643,15 @@ export class KbqListSelection<T = any>
             this.initializeSelection();
         });
 
+        // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
+        // the value behind the same option instance without `options.changes` emitting, so the model selection
+        // has to be matched against the new values.
+        effect(() => {
+            this.optionsQuery().forEach((option) => option.valueInput());
+
+            untracked(() => this.initializeSelection());
+        });
+
         // The "select all" row is rendered by this component's own template, so `options.changes` never
         // fires for it — the navigable list has to be rebuilt whenever the view query resolves or drops it.
         effect(() => {
