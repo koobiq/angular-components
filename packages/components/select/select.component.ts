@@ -489,6 +489,9 @@ export class KbqSelect
     /** Whether `ngAfterContentInit` has run. The options are not settled before that, so nothing reads them. */
     private contentReady = false;
 
+    /** Whether a deferred {@link initializeSelection} pass is already queued for this microtask turn. */
+    private pendingSelectionInit = false;
+
     /**
      * Minimum space to keep between the overlay and the viewport edge.
      * At least `defaultOffsetY` so CDK's fit check — which runs before the `kbq-connected-overlay_below/_above`
@@ -1377,15 +1380,35 @@ export class KbqSelect
         // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
         // the value behind the same option instance without `options.changes` emitting, so the selection has
         // to be matched against the new values the way it is after a comparator change.
-        let optionValuesBound = false;
+        let optionValues: Map<KbqOption, any> | undefined;
 
         effect(() => {
-            this.optionsQuery().forEach((option) => option.valueInput());
+            const options = this.optionsQuery();
+            const values = options.map((option) => option.valueInput());
 
             untracked(() => {
-                if (optionValuesBound && this.selectionModel) this.initializeSelection();
+                const previousValues = optionValues;
 
-                optionValuesBound = true;
+                optionValues = new Map(options.map((option, index): [KbqOption, any] => [option, values[index]]));
+
+                if (!previousValues || !this.selectionModel) return;
+
+                const compareWith = this.compareWith();
+                const valueChanged = options.some(
+                    (option, index) =>
+                        previousValues.has(option) &&
+                        !runCompareWith(compareWith, previousValues.get(option), values[index])
+                );
+
+                if (!valueChanged) return;
+
+                const value = this.ngControl ? this.ngControl.value : this.value();
+
+                // A template building fresh values on every pass keeps writing option values; when the
+                // selection already reflects the current value, another pass would only loop.
+                if (this.selectionMatchesValue(value, options)) return;
+
+                this.initializeSelection();
             });
         });
 
@@ -2722,11 +2745,46 @@ export class KbqSelect
      * Defers execution to avoid change detection errors.
      */
     private initializeSelection(): void {
+        // Several triggers land in the same turn — `options.changes`, the comparator effect, a value change.
+        // They would all apply the identical value, so the first one queued does the work for all of them.
+        if (this.pendingSelectionInit) return;
+
+        this.pendingSelectionInit = true;
+
         // Defer setting the value in order to avoid the "Expression
         // has changed after it was checked" errors from Angular.
         void Promise.resolve().then(() => {
+            this.pendingSelectionInit = false;
+
             this.setSelectionByValue(this.ngControl ? this.ngControl.value : this.value());
         });
+    }
+
+    /**
+     * Whether every rendered option already carries the selected state that applying `value` would
+     * produce, matching how {@link setSelectionByValue} and {@link getCorrespondOption} resolve values.
+     */
+    private selectionMatchesValue(value: any, options: readonly KbqOption[]): boolean {
+        const compareWith = this.compareWith();
+        const selected = new Set<KbqOption>();
+        const findOption = (currentValue: any) =>
+            options.find((option) => option.value != null && runCompareWith(compareWith, option.value, currentValue));
+
+        if (this.multiSelection && value) {
+            if (!Array.isArray(value)) return false;
+
+            for (const currentValue of value) {
+                const option = findOption(currentValue);
+
+                if (option) selected.add(option);
+            }
+        } else {
+            const option = findOption(value);
+
+            if (option) selected.add(option);
+        }
+
+        return options.every((option) => option.selected === selected.has(option));
     }
 
     /**

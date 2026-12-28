@@ -2026,6 +2026,60 @@ class NonVirtualRebindSelect {
     compareWith = (a: CityOption | null, b: CityOption | null) => a?.id === b?.id;
 }
 
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder" [compareWith]="compareWith">
+                @for (option of items; track $index) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class NonVirtualRebindMultiSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 0, name: 'First' },
+        { id: 1, name: 'Second' },
+        { id: 2, name: 'Third' }
+    ];
+
+    compareWith = (a: CityOption | null, b: CityOption | null) => a?.id === b?.id;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder">
+                @for (option of options; track option.id) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class FreshObjectSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    get options(): CityOption[] {
+        return [
+            { id: 0, name: 'First' },
+            { id: 1, name: 'Second' },
+            { id: 2, name: 'Third' }
+        ];
+    }
+}
+
 /** Same as `CdkVirtualScrollFilteredSelect`, but the trigger is rendered by the consumer. */
 @Component({
     imports: [
@@ -8263,6 +8317,198 @@ describe('KbqSelect', () => {
                         .options.toArray()
                         .some((option) => option.selected)
                 ).toBe(false);
+            });
+
+            it('should re-apply the multiple selection when index-tracked option views are rebound to other values', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindMultiSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                const rendered = overlayContainerElement.querySelectorAll('kbq-option');
+
+                (rendered[1] as HTMLElement).click();
+                (rendered[2] as HTMLElement).click();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([false, true, true]);
+
+                // Same-length replacement: selected ids 2 and 1 move to indices 0 and 1, index 2 carries id 9.
+                instance.items = [
+                    { id: 2, name: 'Third' },
+                    { id: 1, name: 'Second' },
+                    { id: 9, name: 'Ninth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([true, true, false]);
+                expect(
+                    Array.from(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected')).map((option) =>
+                        option.textContent?.trim()
+                    )
+                ).toEqual(['Third', 'Second']);
+
+                // Same-length replacement with no matching value leaves no option marked.
+                instance.items = [
+                    { id: 9, name: 'Ninth' },
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .some((option) => option.selected)
+                ).toBe(false);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(0);
+            });
+
+            it('should keep the selection on an equal-value immutable refresh tracked by id', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                const selectedOption = instance.select().options.toArray()[1];
+
+                expect(selectedOption.selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+
+                // Fresh objects with the same ids, tracked by `option.id`: the option views stay.
+                instance.items = instance.items.map((item) => ({ ...item }));
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[1]).toBe(selectedOption);
+                expect(selectedOption.selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+            });
+
+            it('should not re-apply the selection when refreshes produce values equal by compareWith', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+                const select = instance.select;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const applySpy = vi.spyOn(select() as any, 'setSelectionByValue');
+                const changedSpy = vi.fn();
+
+                select().selectionModel!.changed.subscribe(changedSpy);
+
+                instance.items = instance.items.map((item) => ({ ...item }));
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(applySpy).not.toHaveBeenCalled();
+                expect(changedSpy).not.toHaveBeenCalled();
+                expect(select().options.toArray()[1].selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+            });
+
+            it('should apply the selection once when options are added', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const select = instance.select();
+                const applySpy = vi.spyOn(select as any, 'setSelectionByValue');
+
+                instance.items = [...instance.items, { id: 3, name: 'Fourth' }];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(applySpy).toHaveBeenCalledTimes(1);
+                expect(select.options.toArray()[1].selected).toBe(true);
+            });
+
+            it('should settle when option values are fresh objects on every change detection', async () => {
+                const fixture = TestBed.createComponent(FreshObjectSelect);
+                const select = fixture.componentInstance.select;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const applySpy = vi.spyOn(select() as any, 'setSelectionByValue');
+
+                for (let pass = 0; pass < 3; pass++) {
+                    fixture.detectChanges();
+                    await Promise.resolve();
+                }
+
+                expect(applySpy).not.toHaveBeenCalled();
+                expect(
+                    select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([false, false, false]);
             });
 
             it('should clear active state when an index trackBy recycles onto an equal primitive value or unbound value', async () => {
