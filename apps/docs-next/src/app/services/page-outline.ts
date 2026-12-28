@@ -37,6 +37,9 @@ export class DocsNextPageOutline {
     /** The item pressed in the contents, while the page is still scrolling to its heading. */
     private lockedId: string | null = null;
 
+    // The outline shows its first item even while the reader is still above the first section.
+    private readonly sectionId = signal<string | null>(null);
+
     readonly items = signal<DocsNextOutlineItem[]>([]);
 
     /** The items with their addresses, which follow the address of the page: a bare `#id` would resolve to the site root. */
@@ -48,13 +51,13 @@ export class DocsNextPageOutline {
             href: this.hrefFor(item.id)
         }));
     });
-    readonly activeId = signal<string | null>(null);
+    readonly activeId = computed(() => this.sectionId() ?? this.items()[0]?.id ?? null);
 
     /** How far the page is read, in percent. */
     readonly progress = signal(0);
     private readonly observer = new MutationObserver(() => this.collect());
     private readonly onScroll = (): void => {
-        this.updateActive();
+        this.updateActive(true);
         this.updateProgress();
     };
 
@@ -73,7 +76,7 @@ export class DocsNextPageOutline {
             this.container = null;
             this.lockedId = null;
             this.items.set([]);
-            this.activeId.set(null);
+            this.sectionId.set(null);
             this.progress.set(0);
         };
     }
@@ -83,7 +86,7 @@ export class DocsNextPageOutline {
 
         heading?.scrollIntoView({ behavior, block: 'start' });
         this.replaceHash(id);
-        this.activeId.set(id);
+        this.sectionId.set(id);
         // The item that was pressed stays the open one while the page goes there: the headings it passes on the way are
         // not "where the reader is", and lighting them one after another makes the contents flicker.
         this.lockedId = id;
@@ -97,7 +100,7 @@ export class DocsNextPageOutline {
         }
     }
 
-    private updateActive(): void {
+    private updateActive(scrolling = false): void {
         if (this.lockedId) return;
 
         const items = this.items();
@@ -108,7 +111,7 @@ export class DocsNextPageOutline {
                     .getComputedStyle(this.document.documentElement)
                     .getPropertyValue('--docs-next-header-height')
             ) + 24;
-        let active: string | null = items[0]?.id ?? null;
+        let active: string | null = null;
 
         for (const item of items) {
             const heading = this.document.getElementById(item.id);
@@ -116,11 +119,19 @@ export class DocsNextPageOutline {
             if (heading && heading.getBoundingClientRect().top <= line) active = item.id;
         }
 
-        if (active !== this.activeId()) {
-            this.activeId.set(active);
+        if (this.window.scrollY <= 0) active = null;
 
-            // The address names the open section, so a link can be shared to that place (spec, item 34).
-            if (active && this.window.scrollY > 0 && !this.highlight.isSettling()) this.replaceHash(active);
+        const changed = active !== this.sectionId();
+
+        this.sectionId.set(active);
+
+        if (this.highlight.isSettling()) return;
+
+        if (active && changed) {
+            this.replaceHash(active);
+        } else if (!active && scrolling && items.length && this.window.location.hash) {
+            // Only scrolling back to the introduction clears the fragment. Headings may still be loading on arrival.
+            this.location.replaceState(this.location.path(), '', this.location.getState());
         }
     }
 
