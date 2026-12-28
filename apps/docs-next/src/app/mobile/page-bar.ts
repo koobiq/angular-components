@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DocsNextPageActions } from '../ui/page-actions';
 
 /**
- * Row over an article on a phone: "Copy" with its menu and the link to the source (Figma: Article, 66:32982). It
+ * The mobile article bar groups the source link and the menu opposite the copy action. It
  * scrolls away with the page; only the header sticks.
  */
 @Component({
@@ -13,10 +13,7 @@ import { DocsNextPageActions } from '../ui/page-actions';
     `,
     styles: `
         :host {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: var(--kbq-size-l);
+            display: block;
             padding: var(--kbq-size-l) var(--kbq-size-l) 0;
         }
     `,

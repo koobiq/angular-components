@@ -23,11 +23,16 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
     imports: [KbqButtonModule, KbqDropdownModule, KbqIconModule, KbqLinkModule, KbqToolTipModule],
     template: `
         @if (state.isMobile()) {
-            <!-- On a phone: one link-styled trigger with the whole menu, no split button. -->
-            <button kbqLink pseudo class="docs-next-page-actions__link" type="button" [kbqDropdownTriggerFor]="menu">
+            <button
+                kbqLink
+                pseudo
+                class="docs-next-page-actions__link"
+                type="button"
+                [disabled]="!markdown()"
+                (click)="copy()"
+            >
                 <i kbq-icon="kbq-square-multiple-o_16"></i>
                 {{ copied() ? state.t('copied') : state.t('copyPage') }}
-                <i kbq-icon="kbq-chevron-down-s_16"></i>
             </button>
         } @else {
             <button
@@ -47,40 +52,36 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
                     {{ copied() ? state.t('copied') : state.t('copyPage') }}
                 </span>
             </button>
-            @if (githubUrl(); as url) {
-                <a
-                    kbq-button
-                    class="kbq-button-icon docs-next-page-actions__github"
-                    color="contrast"
-                    kbqStyle="transparent"
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    [attr.aria-label]="state.t('codeOnGithub')"
-                    [href]="url"
-                    [kbqTooltip]="state.t('codeOnGithub')"
-                >
-                    <i kbq-icon="kbq-github_16"></i>
-                </a>
-            }
-            <button
-                type="button"
-                kbq-button
-                class="kbq-button-icon docs-next-page-actions__more"
-                color="contrast"
-                kbqStyle="transparent"
-                [attr.aria-label]="state.t('pageActions')"
-                [kbqDropdownTriggerFor]="menu"
-            >
-                <i kbq-icon="kbq-ellipsis-vertical_16"></i>
-            </button>
         }
 
+        @let actionColor = state.isMobile() ? 'theme' : 'contrast';
+        @if (githubUrl(); as url) {
+            <a
+                kbq-button
+                kbqStyle="transparent"
+                rel="noopener noreferrer"
+                target="_blank"
+                [color]="actionColor"
+                [attr.aria-label]="state.t('codeOnGithub')"
+                [href]="url"
+                [kbqTooltip]="state.t('codeOnGithub')"
+            >
+                <i kbq-icon="kbq-github_16"></i>
+            </a>
+        }
+        <button
+            type="button"
+            kbq-button
+            class="docs-next-page-actions__more"
+            kbqStyle="transparent"
+            [color]="actionColor"
+            [attr.aria-label]="state.t('pageActions')"
+            [kbqDropdownTriggerFor]="menu"
+        >
+            <i kbq-icon="kbq-ellipsis-vertical_16"></i>
+        </button>
+
         <kbq-dropdown #menu="kbqDropdown" xPosition="before">
-            @if (state.isMobile()) {
-                <button type="button" kbq-dropdown-item [disabled]="!markdown()" (click)="copy()">
-                    {{ state.t('copyPage') }}
-                </button>
-            }
             @if (markdownPath(); as path) {
                 <a kbq-dropdown-item [href]="path">{{ state.t('viewMarkdown') }}</a>
             }
@@ -97,12 +98,6 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             <a kbq-dropdown-item rel="noopener noreferrer" target="_blank" [href]="aiUrl('https://claude.ai/new?q=')">
                 {{ state.t('openInClaude') }}
             </a>
-            <!-- On a phone the menu is the only place for the source. -->
-            @if (state.isMobile() && githubUrl(); as url) {
-                <a kbq-dropdown-item rel="noopener noreferrer" target="_blank" [href]="url">
-                    {{ state.t('codeOnGithub') }}
-                </a>
-            }
         </kbq-dropdown>
     `,
     styles: `
@@ -110,6 +105,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             display: inline-flex;
             align-items: center;
             gap: var(--kbq-size-s);
+            margin-inline-end: auto;
             padding: 0;
             border: none;
             background: none;
@@ -126,13 +122,6 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
 
         :host(.docs-next-page-actions_without-tabs) {
             display: flex;
-        }
-
-        /* The library draws the keyboard focus as a border and a round outline outside it, which part ways on the
-           rounded corners into two rings. One ring of the same 2px is drawn on the border instead. */
-        :is(.kbq-button, .kbq-button-icon).kbq-button_transparent.kbq-contrast.cdk-keyboard-focused:not(.kbq-disabled) {
-            outline: none;
-            box-shadow: inset 0 0 0 1px var(--kbq-states-line-focus-theme);
         }
 
         /* Beside the tabs, the row can be too narrow for them and the label together: "Copy" then keeps the icon, the
@@ -161,7 +150,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             }
         }
 
-        :host(.docs-next-page-actions_without-tabs) .docs-next-page-actions__more {
+        :host(.docs-next-page-actions_without-tabs) .docs-next-page-actions__copy ~ .docs-next-page-actions__more {
             margin-inline-start: auto;
         }
     `,
