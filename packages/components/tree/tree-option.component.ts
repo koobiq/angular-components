@@ -99,7 +99,7 @@ let uniqueIdCounter: number = 0;
     },
     exportAs: 'kbqTreeOption'
 })
-export class KbqTreeOption extends KbqTreeNode<KbqTreeOption> implements AfterContentInit, KbqTitleTextRef {
+export class KbqTreeOption extends KbqTreeNode<any> implements AfterContentInit, KbqTitleTextRef {
     private changeDetectorRef = inject(ChangeDetectorRef);
     private ngZone = inject(NgZone);
     private readonly destroyRef = inject(DestroyRef);
@@ -171,7 +171,7 @@ export class KbqTreeOption extends KbqTreeNode<KbqTreeOption> implements AfterCo
      * Whether the option can be selected by user interaction (click, keyboard, select all).
      * A non-selectable option remains focusable, navigable and expandable.
      * Programmatic selection (`setSelected`, `select`, value accessor) is not affected.
-     * Options that are not rendered (e.g. collapsed) are not checked by "select all".
+     * Options that are not rendered (e.g. collapsed or scrolled out of a virtual viewport) are not checked by "select all" or range selection; express off-screen disabled state through `FlatTreeControl.isDisabled`.
      */
     readonly selectable = input<boolean, unknown>(true, { transform: booleanAttribute });
 
@@ -242,6 +242,16 @@ export class KbqTreeOption extends KbqTreeNode<KbqTreeOption> implements AfterCo
         return this.selectAllRow() ? 0 : super.level;
     }
 
+    /** The "select all" row is not a sibling of data nodes, so it carries no `aria-posinset`. */
+    protected override get ariaPosInSet(): number | null {
+        return this.selectAllRow() ? null : super.ariaPosInSet;
+    }
+
+    /** The "select all" row is not a sibling of data nodes, so it carries no `aria-setsize`. */
+    protected override get ariaSetSize(): number | null {
+        return this.selectAllRow() ? null : super.ariaSetSize;
+    }
+
     get toggleElement(): KbqTreeNodeToggleBaseDirective<KbqTreeOption> | undefined {
         return this.toggleElementComponent() || this.toggleElementDirective();
     }
@@ -268,6 +278,32 @@ export class KbqTreeOption extends KbqTreeNode<KbqTreeOption> implements AfterCo
         Promise.resolve().then(() => this.syncCheckboxState());
 
         this.value = this.tree.treeControl.getValue(this.data);
+    }
+
+    /**
+     * The value and the checkbox state were derived from the node this view held before it was reused,
+     * and `ngAfterContentInit` does not run again. A stale `value` drops the row out of the tree's
+     * `renderedOptions`, so it renders but can no longer be focused, selected or copied.
+     *
+     * @docs-private
+     */
+    override refresh(): void {
+        super.refresh();
+
+        if (this.selectAllRow()) return;
+
+        const { data } = this;
+
+        if (data !== undefined) this.value = this.tree.treeControl.getValue(data);
+
+        this.selected = data !== undefined && !!this.tree.selectionModel?.isSelected(data);
+
+        if (this.hasFocus && this.tree.isActiveOption && !this.tree.isActiveOption(this)) {
+            this.hasFocus = false;
+        }
+
+        this.syncCheckboxState();
+        this.markForCheck();
     }
 
     descendantsAllSelected(): boolean {
@@ -327,8 +363,9 @@ export class KbqTreeOption extends KbqTreeNode<KbqTreeOption> implements AfterCo
     focus(focusOrigin?: FocusOrigin) {
         if (focusOrigin === 'program' || this.disabled || this.actionButton()?.hasFocus) return;
 
-        // With the pointer already on this node, revealing it would shift the tree out from under it.
-        kbqFocusAndReveal(this.elementRef.nativeElement, focusOrigin === 'mouse');
+        // With the pointer already on this node — or in virtual scroll, where the viewport manages
+        // scroll offset directly — revealing it natively would snap the transformed wrapper back to top.
+        kbqFocusAndReveal(this.elementRef.nativeElement, focusOrigin === 'mouse' || this.tree.isVirtualScroll);
 
         if (!this.hasFocus) {
             this.onFocus.next({ option: this });

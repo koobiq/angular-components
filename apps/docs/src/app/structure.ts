@@ -1121,7 +1121,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tree',
                     hasApi: true,
                     apiId: 'tree',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-28')
                 },
                 {
                     id: DocsStructureItemId.TreeSelect,
@@ -1133,7 +1134,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tree-select',
                     hasApi: true,
                     apiId: 'tree-select',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2026-12-28')
                 },
                 {
                     id: DocsStructureItemId.Username,

@@ -181,9 +181,15 @@ import {
     E2eTreeSelectPropertyDisabled,
     E2eTreeSelectRtlPositioning,
     E2eTreeSelectScrollbar,
-    E2eTreeSelectStates
+    E2eTreeSelectStates,
+    E2eTreeSelectVirtualScroll
 } from '../components/tree-select/e2e';
-import { E2eTreeOptionActionVisibility, E2eTreeStates, E2eTreeTwoLineNode } from '../components/tree/e2e';
+import {
+    E2eTreeOptionActionVisibility,
+    E2eTreeStates,
+    E2eTreeTwoLineNode,
+    E2eTreeVirtualScroll
+} from '../components/tree/e2e';
 import { E2eUsernameStateAndStyle } from '../components/username/e2e';
 
 const components = [
@@ -359,6 +365,7 @@ const components = [
     E2eTypographyStyles,
     E2eTreeTwoLineNode,
     E2eTreeOptionActionVisibility,
+    E2eTreeVirtualScroll,
     E2eOverflowItemsAdditionalTargets,
     E2eOverflowItemsHorizontal,
     E2eOverflowItemsVertical,
@@ -367,7 +374,8 @@ const components = [
     E2eAutocompleteScrollbar,
     E2eDropdownScrollbar,
     E2eSelectScrollbar,
-    E2eTreeSelectScrollbar
+    E2eTreeSelectScrollbar,
+    E2eTreeSelectVirtualScroll
 ];
 
 export const e2eRoutes: Routes = components.map((component) => {

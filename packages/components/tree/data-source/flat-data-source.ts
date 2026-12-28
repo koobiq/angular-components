@@ -143,8 +143,11 @@ export class KbqTreeFlatDataSource<T, F> extends DataSource<F> {
     set data(value: T[]) {
         this._data.next(value);
 
-        this.flattenedData.next(this.treeFlattener.flattenNodes(this.data));
-        this.treeControl.dataNodes = this.flattenedData.value;
+        const flattened = this.treeFlattener.flattenNodes(this.data);
+
+        // Assigned before emitting: the tree renders inside `next`, and its rows look themselves up in `dataNodes`.
+        this.treeControl.dataNodes = flattened;
+        this.flattenedData.next(flattened);
     }
 
     private _data: BehaviorSubject<T[]>;
@@ -157,11 +160,15 @@ export class KbqTreeFlatDataSource<T, F> extends DataSource<F> {
         super();
 
         this._data = new BehaviorSubject<T[]>(initialData);
+
+        // The setter flattens the data for the tree.
+        if (initialData.length) {
+            this.data = initialData;
+        }
     }
 
-    connect(collectionViewer: CollectionViewer): Observable<F[]> {
+    connect(_collectionViewer: CollectionViewer): Observable<F[]> {
         return merge(
-            collectionViewer.viewChange,
             this.treeControl.expansionModel.changed.pipe(
                 map((value) => ({ type: KbqTreeDataSourceChangeTypes.Expansion, value }))
             ),

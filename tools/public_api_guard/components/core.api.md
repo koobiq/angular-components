@@ -3271,7 +3271,8 @@ export class KbqOption extends KbqOptionBase implements AfterViewChecked, OnDest
     textElement: ElementRef;
     // (undocumented)
     readonly userSelect: i0.InputSignalWithTransform<boolean, unknown>;
-    value: any;
+    get value(): any;
+    set value(value: any);
     get viewValue(): string;
     set viewValue(value: string);
     // (undocumented)
@@ -3339,7 +3340,8 @@ export abstract class KbqOptionBase {
     // (undocumented)
     abstract select(): void;
     // (undocumented)
-    value: any;
+    get value(): any;
+    set value(value: any);
     // (undocumented)
     abstract get viewValue(): string;
 }
@@ -3356,6 +3358,8 @@ export class KbqOptionModule {
 
 // @public
 export interface KbqOptionParentComponent {
+    // (undocumented)
+    compareWith?: Signal<(<T>(o1: T, o2: T) => boolean)>;
     // (undocumented)
     keyManager?: ActiveDescendantKeyManager<KbqOption>;
     // (undocumented)
@@ -4080,8 +4084,6 @@ export class KbqVirtualOption extends KbqOptionBase {
     // (undocumented)
     get selected(): boolean;
     // (undocumented)
-    value: any;
-    // (undocumented)
     get viewValue(): string;
 }
 
@@ -4119,6 +4121,7 @@ export class ListKeyManager<T extends ListKeyManagerOption> {
     // (undocumented)
     get activeItemIndex(): number;
     change: Subject<number>;
+    isActiveItemStale(): boolean;
     isTyping(): boolean;
     onKeydown(event: KeyboardEvent): void;
     // (undocumented)

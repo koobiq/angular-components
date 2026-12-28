@@ -10,7 +10,9 @@ const config = {
         '**/dist/**',
         '**/node_modules/**',
         '**/CHANGELOG.md',
-        '**/public_api_guard/**'
+        '**/public_api_guard/**',
+        // planning docs and agent scratch from the Superpowers skills; internal, not user-facing
+        'docs/superpowers/**'
     ],
     import: [
         'tools/cspell-locales/en.json',

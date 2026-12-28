@@ -13,6 +13,7 @@ import { TreeOverviewExample } from './tree-overview/tree-overview-example';
 import { TreeSelectAndMarkExample } from './tree-select-and-mark/tree-select-and-mark-example';
 import { TreeSelectionSeparateFromFocusExample } from './tree-selection-separate-from-focus/tree-selection-separate-from-focus-example';
 import { TreeToggleOnClickExample } from './tree-toggle-on-click/tree-toggle-on-click-example';
+import { TreeVirtualScrollExample } from './tree-virtual-scroll/tree-virtual-scroll-example';
 
 export {
     TreeAccessRightsExample,
@@ -28,7 +29,8 @@ export {
     TreeOverviewExample,
     TreeSelectAndMarkExample,
     TreeSelectionSeparateFromFocusExample,
-    TreeToggleOnClickExample
+    TreeToggleOnClickExample,
+    TreeVirtualScrollExample
 };
 
 const EXAMPLES = [
@@ -45,7 +47,8 @@ const EXAMPLES = [
     TreeAccessRightsExample,
     TreeSelectAndMarkExample,
     TreeSelectionSeparateFromFocusExample,
-    TreeToggleOnClickExample
+    TreeToggleOnClickExample,
+    TreeVirtualScrollExample
 ];
 
 @NgModule({
