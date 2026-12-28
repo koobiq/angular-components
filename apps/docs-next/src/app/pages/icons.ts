@@ -19,6 +19,7 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqLinkModule } from '@koobiq/components/link';
+import { KbqTitleDirective } from '@koobiq/components/title';
 import { docsNextGetSection } from '../data/sections';
 import { docsNextIsPlainClick } from '../services/plain-click';
 import { DocsNextSiteState } from '../services/site-state';
@@ -36,6 +37,7 @@ import { DOCS_NEXT_ICON_STATUS_COLORS, type DocsNextIcon, DocsNextIconDialog } f
         KbqInputModule,
         KbqLinkModule,
         KbqIconModule,
+        KbqTitleDirective,
         FormsModule,
         RouterLink
     ],

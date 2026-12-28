@@ -85,6 +85,10 @@ section + section > h2 {
         background: var(--kbq-states-background-transparent-hover);
     }
 
+    &:active {
+        background: var(--kbq-states-background-transparent-active);
+    }
+
     // Keep the cell square unless the centered icon needs more room for the caption below it.
     &::before {
         content: '';

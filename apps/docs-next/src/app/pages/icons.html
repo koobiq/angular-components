@@ -45,8 +45,16 @@
                         <a
                             class="docs-next-icons__tile"
                             aria-haspopup="dialog"
+                            [kbqPlacementPriority]="[
+                                'bottom',
+                                'bottomRight',
+                                'bottomLeft',
+                                'top',
+                                'topRight',
+                                'topLeft'
+                            ]"
                             [href]="`${iconLink()}${icon.id}`"
-                            [attr.title]="icon.id"
+                            [kbq-title]="icon.id"
                             (click)="select(icon.id, $event)"
                         >
                             @if (icon.hasAccentColor) {
@@ -54,11 +62,11 @@
                             } @else {
                                 <i aria-hidden="true" [class]="`kbq kbq-${icon.id}`"></i>
                             }
-                            <span class="docs-next-icons__caption">
+                            <span #kbqTitleContainer class="docs-next-icons__caption">
                                 @if (icon.status; as status) {
                                     <span [style.color]="statusColors[status]">{{ state.t(status) }}</span>
                                 }
-                                <span class="docs-next-icons__name">{{ icon.id }}</span>
+                                <span #kbqTitleText class="docs-next-icons__name">{{ icon.id }}</span>
                             </span>
                         </a>
                     }
