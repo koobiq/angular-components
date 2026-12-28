@@ -71,7 +71,6 @@ export const DOCS_NEXT_SECTIONS: readonly DocsNextSection[] = [
         title: { ru: 'Дизайн', en: 'Design' },
         groups: [
             {
-                title: { ru: 'Основы', en: 'Foundations' },
                 pages: [
                     page('colors', 'Цвета', 'Colors'),
                     page('typography', 'Типографика', 'Typography'),
