@@ -413,7 +413,7 @@ export class KbqContentPanelContainer implements OnInit {
      * @docs-private
      */
     protected readonly contentMargin = computed(() =>
-        this.openedState() ? this.widthState() + (parseInt(SizeL) || 16) : 0
+        this.openedState() ? this.clampWidth(this.widthState()) + (parseInt(SizeL) || 16) : 0
     );
 
     /**

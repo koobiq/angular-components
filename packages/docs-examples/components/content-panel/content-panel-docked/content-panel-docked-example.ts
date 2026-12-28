@@ -23,9 +23,9 @@ import { TRANSLATIONS } from './l10n';
             #panel="kbqContentPanelContainer"
             docked
             opened
-            [minWidth]="minWidth"
-            [width]="panelWidth()"
-            [maxWidth]="panelWidth()"
+            [minWidth]="minWidth()"
+            [width]="240"
+            [maxWidth]="maxWidth()"
             [useStateSaving]="false"
         >
             <div class="kbq-layout-row kbq-layout-align-center-center kbq-layout-fill">
@@ -64,14 +64,14 @@ export class ContentPanelDockedExample {
     private readonly containerWidth = signal(624);
 
     protected readonly t = injectTranslation(TRANSLATIONS);
-    protected readonly minWidth = 200;
     protected readonly compact = computed(() => this.containerWidth() < 400);
-    protected readonly panelWidth = computed(() => {
+    protected readonly maxWidth = computed(() => {
         const toggleWidth = this.compact() ? 48 : 128;
         const available = this.containerWidth() - toggleWidth - 16;
 
-        return Math.max(this.minWidth, Math.min(480, available));
+        return Math.max(0, Math.min(480, available));
     });
+    protected readonly minWidth = computed(() => Math.min(200, this.maxWidth()));
 
     constructor() {
         const host = kbqInjectNativeElement();
