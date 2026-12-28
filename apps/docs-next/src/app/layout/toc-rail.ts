@@ -90,7 +90,7 @@ const REOPEN_WINDOW = 300;
     styleUrl: './toc-rail.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        '[style.display]': 'outline.links().length ? null : "none"',
+        '[style.visibility]': 'outline.links().length ? null : "hidden"',
         '(document:pointerdown)': 'onOutsidePress($event)',
         '(focusout)': 'onFocusOut($event)',
         '(keydown)': 'onKeydown($event)',
