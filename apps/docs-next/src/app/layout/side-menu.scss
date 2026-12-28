@@ -1,6 +1,6 @@
 @use '../../../../../packages/components/core/styles/common/tokens';
 
-// Figma: Aside, 240 wide, list items 32 high with a 12px inset. The list starts 48px under the header, so its first
+// Figma: Aside, 240 wide, list items at least 32 high with a 12px inset. The list starts 48px under the header, so its first
 // item is level with the title of the article.
 :host {
     display: flex;
@@ -73,8 +73,12 @@
     }
 }
 
-.docs-next-side-menu__title:has(+ .docs-next-side-menu__mark) {
-    align-self: baseline;
+.docs-next-side-menu__title {
+    overflow-wrap: anywhere;
+
+    &:has(+ .docs-next-side-menu__mark) {
+        align-self: baseline;
+    }
 }
 
 // The mark stands right after the text, in colour only: no frame, and no component behind it.
@@ -92,16 +96,4 @@
     &.docs-next-side-menu__mark_updated {
         color: var(--kbq-foreground-success);
     }
-}
-
-// The mark stands right after the text, not at the edge of the item: the item has no border, and a badge at the edge
-// would belong to nothing.
-.docs-next-side-menu__title {
-    flex: 0 1 auto;
-
-    min-width: 0;
-    overflow: hidden;
-
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
