@@ -61,6 +61,11 @@ html {
     scroll-padding-top: calc(var(--docs-next-header-height) + var(--kbq-size-l));
 }
 
+// Let the modal's body scroll lock apply to the viewport instead of clipping the grid to the first screen.
+html[data-overlayscrollbars]:has(docs-next-icon-dialog) {
+    overflow: visible;
+}
+
 body {
     @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
 
