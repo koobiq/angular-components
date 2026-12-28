@@ -3,6 +3,7 @@ export * from './dropdown.module';
 export * from './dropdown.types';
 export * from './dropdown-content.directive';
 export * from './dropdown-errors';
+export * from './dropdown-icon-button-trigger.directive';
 export * from './dropdown-item.component';
 export {
     KBQ_DROPDOWN_ITEM_ACTION_HOST,
