@@ -5,6 +5,7 @@
     --kbq-toggle-size-big-height: var(--kbq-size-l);
     --kbq-toggle-size-big-width: 28px;
     --kbq-toggle-size-big-horizontal-content-padding: var(--kbq-size-s);
+    --kbq-toggle-size-checked-focused-outline-offset: var(--kbq-size-3xs);
     /* THEME TOKENS */
     --kbq-toggle-theme-default-border: var(--kbq-line-contrast-less);
     --kbq-toggle-theme-default-background: var(--kbq-background-bg);
@@ -22,7 +23,7 @@
     --kbq-toggle-theme-states-focused-background: var(--kbq-background-bg);
     --kbq-toggle-theme-states-focused-circle-background: var(--kbq-icon-contrast);
     --kbq-toggle-theme-states-focused-focus-outline: var(--kbq-states-line-focus-theme);
-    --kbq-toggle-theme-states-checked-focused-border: var(--kbq-states-line-focus-theme);
+    --kbq-toggle-theme-states-checked-focused-border: transparent;
     --kbq-toggle-theme-states-checked-focused-background: var(--kbq-background-theme);
     --kbq-toggle-theme-states-checked-focused-circle-background: var(--kbq-icon-white);
     --kbq-toggle-theme-states-checked-focused-focus-outline: var(--kbq-states-line-focus-theme);
@@ -48,7 +49,7 @@
     --kbq-toggle-error-states-focused-background: var(--kbq-background-error-less);
     --kbq-toggle-error-states-focused-circle-background: var(--kbq-icon-error);
     --kbq-toggle-error-states-focused-focus-outline: var(--kbq-states-line-focus-error);
-    --kbq-toggle-error-states-checked-focused-border: var(--kbq-states-line-focus-error);
+    --kbq-toggle-error-states-checked-focused-border: transparent;
     --kbq-toggle-error-states-checked-focused-background: var(--kbq-background-error);
     --kbq-toggle-error-states-checked-focused-circle-background: var(--kbq-icon-white);
     --kbq-toggle-error-states-checked-focused-focus-outline: var(--kbq-states-line-focus-error);
