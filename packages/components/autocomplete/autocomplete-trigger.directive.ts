@@ -558,9 +558,6 @@ export class KbqAutocompleteTrigger
 
         const autocomplete = this.autocomplete();
 
-        // In text mode Shift with an arrow selects text, as in any other text, instead of walking the options.
-        if (this.textMode() && event.shiftKey && (keyCode === UP_ARROW || keyCode === DOWN_ARROW)) return;
-
         if (this.acceptsInlineHint(event)) {
             event.preventDefault();
             this.activeOption!.selectViaInteraction();
@@ -584,21 +581,14 @@ export class KbqAutocompleteTrigger
             this.resetActiveItem();
             event.preventDefault();
         } else if (autocomplete) {
-            const prevActiveItem = autocomplete.keyManager?.activeItem;
-
             if (this.panelOpen || keyCode === TAB) {
+                // Leave Shift + arrow to native text selection.
+                if (event.shiftKey && (keyCode === UP_ARROW || keyCode === DOWN_ARROW)) return;
+
                 autocomplete.onKeydown(event);
             } else if (!this.panelOpen && keyCode === DOWN_ARROW && this.canOpen() && !this.textMode()) {
                 // In text mode the arrow moves the caret to the next line, as it does in any other text.
                 this.open();
-            }
-
-            const isArrowKey = keyCode === UP_ARROW || keyCode === DOWN_ARROW;
-
-            const activeItem = autocomplete.keyManager?.activeItem;
-
-            if (isArrowKey && event.shiftKey && activeItem !== prevActiveItem) {
-                activeItem?.selectViaInteraction();
             }
         }
     }
