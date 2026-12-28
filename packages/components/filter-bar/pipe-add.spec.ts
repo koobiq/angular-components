@@ -178,6 +178,12 @@ describe('KbqPipeAdd', () => {
                 fixture.detectChanges();
 
                 expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const options = Array.from(document.querySelectorAll<HTMLElement>('.kbq-option'), (option) =>
+                    option.textContent?.trim()
+                );
+
+                expect(options).toEqual(fixture.componentInstance.pipeTemplates.map((template) => template.name));
             } finally {
                 warn.mockRestore();
             }

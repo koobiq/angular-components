@@ -1468,8 +1468,15 @@ describe('KbqPipeMultiSelectComponent', () => {
             filterBarDebugElement = fixture.debugElement.query(By.directive(KbqFilterBar));
         });
 
-        it('should not warn NG0956 when a template update recreates the option objects', () => {
+        it('should not warn NG0956 when a template update recreates the option objects', async () => {
+            vi.useFakeTimers();
+
             fixture.componentInstance.activeFilter = createFilter([createPipe({ name: 'test', value: [] })]);
+            fixture.detectChanges();
+
+            openSelect();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
             fixture.detectChanges();
 
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1482,8 +1489,17 @@ describe('KbqPipeMultiSelectComponent', () => {
                     }
                 ];
                 fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
 
                 expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const options = Array.from(
+                    document.querySelectorAll<HTMLElement>('.kbq-pipe-multiselect__panel kbq-option'),
+                    (option) => option.textContent?.trim()
+                );
+
+                expect(options).toEqual(SELECT_VALUES.map((value) => value.name));
             } finally {
                 warn.mockRestore();
             }

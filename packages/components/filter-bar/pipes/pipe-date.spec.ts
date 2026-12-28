@@ -873,6 +873,7 @@ describe('KbqPipeDateComponent', () => {
             vi.useFakeTimers();
 
             const component = getPipeComponent();
+            const overlayContainer = TestBed.inject(OverlayContainer).getContainerElement();
 
             component.open();
             fixture.detectChanges();
@@ -888,8 +889,19 @@ describe('KbqPipeDateComponent', () => {
                     }
                 ];
                 fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
 
                 expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const rows = Array.from(overlayContainer.querySelectorAll<HTMLElement>('kbq-list-option'), (option) =>
+                    option.textContent?.trim()
+                );
+
+                expect(rows).toEqual([
+                    component.localeConfiguration().datePipe.customPeriod,
+                    ...PRESET_VALUES.map((preset) => preset.name)
+                ]);
             } finally {
                 warn.mockRestore();
             }
