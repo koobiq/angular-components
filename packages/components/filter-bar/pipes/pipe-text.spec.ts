@@ -417,6 +417,24 @@ describe('KbqPipeTextComponent', () => {
 
             expect(showSpy).toHaveBeenCalled();
         });
+
+        it('should set kbq-active on the trigger while the popover is open', () => {
+            fixture.componentInstance.activeFilter = createFilter([createPipe({ value: null })]);
+            fixture.detectChanges();
+
+            const component = getPipeComponent();
+            const trigger = component.popover().getNativeElement();
+
+            expect(trigger.classList).not.toContain('kbq-active');
+
+            component.popover().isOpen = true;
+            fixture.detectChanges();
+            expect(trigger.classList).toContain('kbq-active');
+
+            component.popover().isOpen = false;
+            fixture.detectChanges();
+            expect(trigger.classList).not.toContain('kbq-active');
+        });
     });
 
     describe('ngAfterViewInit / popover visibleChange', () => {

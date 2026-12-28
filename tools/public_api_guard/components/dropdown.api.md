@@ -383,7 +383,6 @@ export class KbqDropdownTrigger implements AfterContentInit, OnDestroy, KbqSibli
 
 // @public
 export class KbqIconButtonDropdownTrigger {
-    // (undocumented)
     dropdownTrigger: KbqDropdownTrigger;
     // (undocumented)
     static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqIconButtonDropdownTrigger, "[kbq-icon-button][kbqDropdownTriggerFor]", never, {}, {}, never, never, true, never>;

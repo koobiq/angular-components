@@ -573,12 +573,14 @@ describe('KbqDropdown', () => {
         trigger.open();
         fixture.detectChanges();
         expect(triggerEl.classList).toContain('kbq-active');
+        expect(triggerEl.classList).toContain('kbq-pressed');
 
         trigger.close();
         fixture.detectChanges();
         await vi.advanceTimersByTimeAsync(500);
         fixture.detectChanges();
         expect(triggerEl.classList).not.toContain('kbq-active');
+        expect(triggerEl.classList).not.toContain('kbq-pressed');
     });
 
     it('should not throw an error when destroyed before initial change detection', () => {
