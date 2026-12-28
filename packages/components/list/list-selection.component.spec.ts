@@ -2898,6 +2898,29 @@ class IndexTrackedList {
     value: string[] = ['Two'];
 }
 
+@Component({
+    imports: [KbqListModule],
+    template: `
+        <kbq-list-selection>
+            @for (item of items; track $index) {
+                <kbq-list-option [value]="item" [selected]="isSelected(item)">{{ item.value }}</kbq-list-option>
+            }
+        </kbq-list-selection>
+    `
+})
+class IndexTrackedSelectedList {
+    items = [
+        { id: 1, value: 'One' },
+        { id: 2, value: 'Two' },
+        { id: 3, value: 'Three' }
+    ];
+    selectedItem: { id: number; value: string } | null = null;
+
+    isSelected(item: { id: number; value: string }): boolean {
+        return item.id === this.selectedItem?.id;
+    }
+}
+
 describe('KbqListSelection option view reused in place', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({ imports: [IndexTrackedList] }).compileComponents();
@@ -2940,6 +2963,33 @@ describe('KbqListSelection option view reused in place', () => {
         fixture.detectChanges();
 
         expect(options().some((option) => option.selected)).toBe(false);
+    });
+
+    it('should keep a selection set through [selected] when option values change in place', async () => {
+        const fixture = TestBed.createComponent(IndexTrackedSelectedList);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const options = () =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqListOption))
+                .map((option) => option.componentInstance as KbqListOption);
+
+        options()[0].getHostElement().click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(options()[0].selected).toBe(true);
+
+        fixture.componentInstance.selectedItem = fixture.componentInstance.items[1];
+        fixture.componentInstance.items = fixture.componentInstance.items.map((item) => ({ ...item }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(options()[1].selected).toBe(true);
     });
 });
 

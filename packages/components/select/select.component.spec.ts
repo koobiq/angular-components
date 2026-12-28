@@ -2080,6 +2080,104 @@ class FreshObjectSelect {
     }
 }
 
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder">
+                @for (item of items; track $index) {
+                    <kbq-option [value]="item">{{ item }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class PrimitiveRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items = ['a', 'b', 'c'];
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder" [compareWith]="compareWith">
+                <kbq-option>Any</kbq-option>
+                @for (option of items; track $index) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class ValueLessOptionRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 0, name: 'First' },
+        { id: 1, name: 'Second' },
+        { id: 2, name: 'Third' }
+    ];
+
+    compareWith = (a: CityOption | null, b: CityOption | null): boolean =>
+        (a as CityOption).id === (b as CityOption).id;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder">
+                @for (value of values; track $index) {
+                    <kbq-option [value]="value">{{ value ?? 'Any' }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class NullOptionRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    values: (string | null)[] = [null, 'a', 'b'];
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder" [compareWith]="compareWith">
+                @for (option of items; track $index) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class DuplicateMatchRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 1, name: 'Apricot' },
+        { id: 2, name: 'Apple' },
+        { id: 3, name: 'Banana' }
+    ];
+
+    compareWith = (a: CityOption | null, b: CityOption | null) => a?.name === b?.name;
+}
+
 /** Same as `CdkVirtualScrollFilteredSelect`, but the trigger is rendered by the consumer. */
 @Component({
     imports: [
@@ -8509,6 +8607,138 @@ describe('KbqSelect', () => {
                         .options.toArray()
                         .map((option) => option.selected)
                 ).toEqual([false, false, false]);
+            });
+
+            it('should keep a selected option marked when option values are fresh objects on every change detection', async () => {
+                const fixture = TestBed.createComponent(FreshObjectSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                for (let pass = 0; pass < 3; pass++) {
+                    fixture.detectChanges();
+                    await Promise.resolve();
+                }
+
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+            });
+
+            it('should leave no option marked when a primitive option value is rebound to another value', async () => {
+                const fixture = TestBed.createComponent(PrimitiveRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.items = ['x', 'y', 'z'];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => [option.value, option.selected])
+                ).toEqual([
+                    ['x', false],
+                    ['y', false],
+                    ['z', false]
+                ]);
+            });
+
+            it('should not pass null-valued options to compareWith when option values change in place', async () => {
+                const fixture = TestBed.createComponent(ValueLessOptionRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+                try {
+                    instance.items = [
+                        { id: 0, name: 'First' },
+                        { id: 1, name: 'Second' },
+                        { id: 2, name: 'Third' }
+                    ];
+                    fixture.detectChanges();
+                    await Promise.resolve();
+
+                    expect(warn).not.toHaveBeenCalled();
+                } finally {
+                    warn.mockRestore();
+                }
+            });
+
+            it('should keep a selected null-valued option when sibling option values change in place', async () => {
+                const fixture = TestBed.createComponent(NullOptionRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[0].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.values = [null, 'x', 'b'];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[0].selected).toBe(true);
+                expect(instance.select().value()).toEqual([null]);
+            });
+
+            it('should keep the selected duplicate when another option becomes equal by compareWith', async () => {
+                const fixture = TestBed.createComponent(DuplicateMatchRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.items = [
+                    { id: 4, name: 'Apple' },
+                    { id: 2, name: 'Apple' },
+                    { id: 3, name: 'Banana' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[0].selected).toBe(false);
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
             });
 
             it('should clear active state when an index trackBy recycles onto an equal primitive value or unbound value', async () => {

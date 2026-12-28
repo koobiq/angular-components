@@ -1393,11 +1393,9 @@ export class KbqSelect
 
                 if (!previousValues || !this.selectionModel) return;
 
-                const compareWith = this.compareWith();
                 const valueChanged = options.some(
                     (option, index) =>
-                        previousValues.has(option) &&
-                        !runCompareWith(compareWith, previousValues.get(option), values[index])
+                        previousValues.has(option) && !Object.is(previousValues.get(option), values[index])
                 );
 
                 if (!valueChanged) return;
@@ -1407,6 +1405,10 @@ export class KbqSelect
                 // A template building fresh values on every pass keeps writing option values; when the
                 // selection already reflects the current value, another pass would only loop.
                 if (this.selectionMatchesValue(value, options)) return;
+
+                // Keep a rendered selected option whose value was the model value itself rather than
+                // detaching it into a hidden virtual option when fresh objects no longer match by identity.
+                if (this.shouldKeepReboundSelection(value, options)) return;
 
                 this.initializeSelection();
             });
@@ -2765,26 +2767,78 @@ export class KbqSelect
      * produce, matching how {@link setSelectionByValue} and {@link getCorrespondOption} resolve values.
      */
     private selectionMatchesValue(value: any, options: readonly KbqOption[]): boolean {
-        const compareWith = this.compareWith();
-        const selected = new Set<KbqOption>();
-        const findOption = (currentValue: any) =>
-            options.find((option) => option.value != null && runCompareWith(compareWith, option.value, currentValue));
+        const selected = options.filter((option) => option.selected);
 
         if (this.multiSelection && value) {
             if (!Array.isArray(value)) return false;
 
-            for (const currentValue of value) {
-                const option = findOption(currentValue);
+            const matchesValue = (option: KbqOption) =>
+                value.some((currentValue) => this.optionMatchesValue(option, currentValue, true));
 
-                if (option) selected.add(option);
-            }
-        } else {
-            const option = findOption(value);
+            if (!selected.every(matchesValue)) return false;
 
-            if (option) selected.add(option);
+            return value.every(
+                (currentValue) =>
+                    !options.some((option) => this.optionMatchesValue(option, currentValue, true)) ||
+                    selected.some((option) => this.optionMatchesValue(option, currentValue, true))
+            );
         }
 
-        return options.every((option) => option.selected === selected.has(option));
+        const matchesValue = (option: KbqOption) => this.optionMatchesValue(option, value, false);
+
+        if (!selected.every(matchesValue)) return false;
+
+        return !options.some(matchesValue) || selected.some(matchesValue);
+    }
+
+    /** Whether any rendered option matches the model value. */
+    private optionsMatchValue(value: any, options: readonly KbqOption[]): boolean {
+        if (this.multiSelection && value) {
+            if (!Array.isArray(value)) return false;
+
+            return value.some((currentValue) =>
+                options.some((option) => this.optionMatchesValue(option, currentValue, true))
+            );
+        }
+
+        return options.some((option) => this.optionMatchesValue(option, value, false));
+    }
+
+    /**
+     * Whether a rendered selected option keeps the selection when its value changes to a fresh object
+     * that the comparator cannot match to the model value: the captured value is the model value itself,
+     * and no option matches it, so re-applying would only replace the rendered option with a hidden copy.
+     * A primitive has no fresh-object rebuild — a rebound primitive is another item — so it still detaches.
+     */
+    private shouldKeepReboundSelection(value: any, options: readonly KbqOption[]): boolean {
+        if (this.withVirtualScroll || this.showPreselectedValues()) return false;
+        if (this.optionsMatchValue(value, options)) return false;
+
+        const selected = options.filter((option) => option.selected);
+
+        if (!selected.length) return false;
+
+        const values = this.multiSelection && Array.isArray(value) ? value : [value];
+
+        return selected.every((option) => {
+            const copy = this.selectedOptionCopies.get(option);
+
+            return (
+                !!copy &&
+                typeof copy.value === 'object' &&
+                copy.value !== null &&
+                values.some((currentValue) => Object.is(copy.value, currentValue))
+            );
+        });
+    }
+
+    /** Whether `option` carries `value` under the current comparator. */
+    private optionMatchesValue(option: KbqOption, value: any, allowNullish: boolean): boolean {
+        if (option.value == null || value == null) {
+            return allowNullish && option.value == null && value == null;
+        }
+
+        return runCompareWith(this.compareWith(), option.value, value);
     }
 
     /**
@@ -2858,7 +2912,9 @@ export class KbqSelect
                 }
 
                 selectionModel.clear();
-                value.forEach((currentValue: any) => this.selectValue(currentValue, selectionModel));
+                const usedOptions = new Set<KbqOptionBase>();
+
+                value.forEach((currentValue: any) => this.selectValue(currentValue, selectionModel, usedOptions, true));
                 this.sortValues();
             } else {
                 selectionModel.clear();
@@ -2889,16 +2945,28 @@ export class KbqSelect
      * Finds the option that corresponds to the given value.
      *
      * @param value The value to find.
+     * @param usedOptions Options already selected for an earlier entry of the same value array.
+     * @param allowNullish Whether a nullish value may match a nullish option value.
      * @returns The matching option or undefined if not found.
      */
-    private getCorrespondOption(value: any): KbqOptionBase | undefined {
+    private getCorrespondOption(
+        value: any,
+        usedOptions?: Set<KbqOptionBase>,
+        allowNullish = false
+    ): KbqOptionBase | undefined {
         return [
             ...this.options.toArray(),
             ...this.previousSelectionModelSelected.map((option) => this.resolveSelectedOption(option))
             // Treat null as a special reset value.
-        ].find(
-            (option: KbqOptionBase) => option.value != null && runCompareWith(this.compareWith(), option.value, value)
-        );
+        ].find((option: KbqOptionBase) => {
+            if (usedOptions?.has(option)) return false;
+
+            if (option.value == null || value == null) {
+                return allowNullish && option.value == null && value == null;
+            }
+
+            return runCompareWith(this.compareWith(), option.value, value);
+        });
     }
 
     /**
@@ -2906,12 +2974,18 @@ export class KbqSelect
      *
      * @returns Option that has the corresponding value, when it is currently rendered.
      */
-    private selectValue(value: any, selectionModel: SelectionModel<KbqOptionBase>): KbqOption | undefined {
-        const correspondingOption = this.getCorrespondOption(value);
+    private selectValue(
+        value: any,
+        selectionModel: SelectionModel<KbqOptionBase>,
+        usedOptions?: Set<KbqOptionBase>,
+        allowNullish = false
+    ): KbqOption | undefined {
+        const correspondingOption = this.getCorrespondOption(value, usedOptions, allowNullish);
 
         if (correspondingOption) {
             selectionModel.select(correspondingOption);
             this.captureSelectedOptionCopy(correspondingOption);
+            usedOptions?.add(correspondingOption);
 
             // Only a currently rendered option can be activated in the key manager.
             return this.options.find((option) => option === correspondingOption);

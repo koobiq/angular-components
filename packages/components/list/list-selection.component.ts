@@ -646,10 +646,61 @@ export class KbqListSelection<T = any>
         // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
         // the value behind the same option instance without `options.changes` emitting, so the model selection
         // has to be matched against the new values.
-        effect(() => {
-            this.optionsQuery().forEach((option) => option.valueInput());
+        let optionValues: Map<KbqListOption<T>, T | undefined> | undefined;
 
-            untracked(() => this.initializeSelection());
+        effect(() => {
+            const options = this.optionsQuery();
+            const values = options.map((option) => option.valueInput());
+
+            untracked(() => {
+                const previousValues = optionValues;
+
+                optionValues = new Map(
+                    options.map((option, index): [KbqListOption<T>, T | undefined] => [option, values[index]])
+                );
+
+                if (
+                    !previousValues ||
+                    !options.some(
+                        (option, index) =>
+                            previousValues.has(option) && !Object.is(previousValues.get(option), values[index])
+                    )
+                ) {
+                    return;
+                }
+
+                // Deferred past this pass's effects, so a selection set through `[selected]` or
+                // `setSelected()` has settled before the model selection is re-applied.
+                void Promise.resolve().then(() => {
+                    if (this.destroyed) return;
+
+                    const compareWith = this.compareWith();
+                    const currentOptions = this.options.toArray();
+                    const modelValues = this._value ?? [];
+                    const matchesModel = (value: T | undefined, modelValue: T) =>
+                        runCompareWith(compareWith, value as T, modelValue);
+                    const selected = currentOptions.filter((option) => option.selected);
+
+                    // Leave a selection the model does not own alone.
+                    if (
+                        selected.some(
+                            (option) => !modelValues.some((modelValue) => matchesModel(option.value, modelValue))
+                        )
+                    ) {
+                        return;
+                    }
+
+                    const renderedSelectionCoversModel = modelValues.every(
+                        (modelValue) =>
+                            !currentOptions.some((option) => matchesModel(option.value, modelValue)) ||
+                            selected.some((option) => matchesModel(option.value, modelValue))
+                    );
+
+                    if (!renderedSelectionCoversModel && (this._value || this.hasWrittenValue)) {
+                        this.setOptionsFromValues(this._value ?? []);
+                    }
+                });
+            });
         });
 
         // The "select all" row is rendered by this component's own template, so `options.changes` never
