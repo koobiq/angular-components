@@ -864,6 +864,66 @@ describe('KbqPipeDateComponent', () => {
         });
     });
 
+    describe('preset list', () => {
+        beforeEach(() => {
+            setupSinglePipe({ value: PRESET_VALUES[0] });
+        });
+
+        it('should not warn NG0956 when a template update recreates the presets', async () => {
+            vi.useFakeTimers();
+
+            const component = getPipeComponent();
+
+            component.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+            try {
+                // Keep the template object identity: only the preset objects must be new, that is what this
+                // test guards.
+                const template = fixture.componentInstance.pipeTemplates[0];
+
+                template.values = PRESET_VALUES.map((preset) => ({ ...preset }));
+                fixture.componentInstance.pipeTemplates = [...fixture.componentInstance.pipeTemplates];
+                fixture.detectChanges();
+
+                expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+            } finally {
+                warn.mockRestore();
+            }
+        });
+
+        it('should move the selected preset to the row now carrying it when a template update reorders the presets', async () => {
+            vi.useFakeTimers();
+
+            const component = getPipeComponent();
+            const overlayContainer = TestBed.inject(OverlayContainer).getContainerElement();
+
+            component.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const selectedPresetNames = () =>
+                Array.from(overlayContainer.querySelectorAll<HTMLElement>('kbq-list-option.kbq-selected')).map(
+                    (option) => option.textContent?.trim()
+                );
+
+            expect(selectedPresetNames()).toEqual([PRESET_VALUES[0].name]);
+
+            const template = fixture.componentInstance.pipeTemplates[0];
+
+            template.values = [...PRESET_VALUES].reverse().map((preset) => ({ ...preset }));
+            fixture.componentInstance.pipeTemplates = [...fixture.componentInstance.pipeTemplates];
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(selectedPresetNames()).toEqual([PRESET_VALUES[0].name]);
+        });
+    });
+
     describe('without values', () => {
         const setupWithoutValues = (value: unknown = null) => {
             fixture = TestBed.createComponent(TestComponent);
