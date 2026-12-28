@@ -1,9 +1,15 @@
 @use 'sass:list';
 @use '../core/styles/common/squircle';
 
+// `:where` keeps default paragraph margins below authored classes such as `.lead` or `p.lead`.
+:where(.kbq-markdown .kbq-markdown__p) {
+    margin-top: var(--kbq-markdown-p-size-margin-top);
+    margin-bottom: var(--kbq-markdown-p-size-margin-bottom);
+}
+
 .kbq-markdown {
     $image-only: '> img:only-child:not(.kbq-markdown__img_inline)';
-    $with-caption: '> img:first-child + em:last-child';
+    $with-caption: '> img:first-child:not(.kbq-markdown__img_inline) + em:last-child';
     $has-image: ':has(#{$image-only}, #{$with-caption})';
     $image-paragraph: '.kbq-markdown__p#{$has-image}';
     $text-paragraph: '.kbq-markdown__p:not(#{$has-image})';
@@ -90,11 +96,6 @@
         & > :last-child {
             margin-bottom: 0;
         }
-    }
-
-    .kbq-markdown__p {
-        margin-top: var(--kbq-markdown-p-size-margin-top);
-        margin-bottom: var(--kbq-markdown-p-size-margin-bottom);
     }
 
     .kbq-markdown__ul,
@@ -240,7 +241,7 @@
             margin-bottom: 0;
         }
 
-        + em {
+        &:not(.kbq-markdown__img_inline) + em {
             display: block;
             margin-top: var(--kbq-markdown-image-size-caption-margin-top);
             margin-bottom: var(--kbq-markdown-image-size-caption-margin-bottom);

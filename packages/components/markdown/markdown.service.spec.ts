@@ -197,6 +197,28 @@ describe(KbqMarkdownService.name, () => {
         expect(html).not.toContain('kbq-markdown__a');
     });
 
+    it.each([
+        'Before ![Icon](https://example.com/a.png) after',
+        '<p class="lead"><img src="https://example.com/a.png" alt=""> Ready <em>now</em></p>',
+        '<p>Status <img src="https://example.com/a.png" alt=""> <em>now</em></p>',
+        '<p><img src="https://example.com/a.png" alt=""> <em>now</em> ready</p>',
+        '<p><img src="https://example.com/a.png" alt=""><em>first</em><strong>second</strong></p>'
+    ])('marks images in mixed-content paragraphs as inline: %s', (markdown) => {
+        const img = parse(markdown).querySelector('img')!;
+
+        expect(img.classList.contains('kbq-markdown__img_inline')).toBe(true);
+    });
+
+    it.each([
+        '![Standalone](https://example.com/a.png)',
+        '![Captioned](https://example.com/a.png)\n*Caption*',
+        '<p class="lead"><img src="https://example.com/a.png" alt="">\n<em>Caption</em></p>'
+    ])('keeps standalone and captioned images out of inline mode: %s', (markdown) => {
+        const img = parse(markdown).querySelector('img')!;
+
+        expect(img.classList.contains('kbq-markdown__img_inline')).toBe(false);
+    });
+
     describe('HTML sanitization', () => {
         const render = (markdown: string, options?: MarkedOptions): HTMLDivElement => {
             const host = document.createElement('div');

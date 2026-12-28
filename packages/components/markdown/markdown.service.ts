@@ -3,6 +3,8 @@ import { marked, type MarkedOptions } from 'marked';
 import { CLASS_PREFIX, MARKDOWN_TAGS_TO_CLASS_ALIAS } from './markdown.values';
 import { recordSanitizedMarkdownHtml, sanitizeMarkdownHtml } from './markdown-sanitizer';
 
+const TEXT_NODE = 3;
+
 /**
  * Service for converting Markdown into HTML.
  *
@@ -41,13 +43,8 @@ export class KbqMarkdownService {
                 element.classList.add(`${CLASS_PREFIX}__${name}`);
             }
 
-            // CSS :only-child ignores text nodes around an inline image.
-            if (
-                name === 'img' &&
-                element.parentElement?.localName === 'p' &&
-                element.parentElement.childElementCount === 1 &&
-                element.parentElement.textContent?.trim()
-            ) {
+            // CSS :only-child and sibling selectors ignore text nodes around an inline image.
+            if (name === 'img' && this.isInlineImage(element)) {
                 element.classList.add(`${CLASS_PREFIX}__img_inline`);
             }
 
@@ -64,5 +61,27 @@ export class KbqMarkdownService {
                 wrapper.appendChild(element);
             }
         }
+    }
+
+    private isInlineImage(element: Element): boolean {
+        const parent = element.parentElement;
+
+        if (parent?.localName !== 'p') {
+            return false;
+        }
+
+        const isSoleImage = parent.childElementCount === 1;
+        const isImageWithCaption =
+            parent.childElementCount === 2 &&
+            parent.firstElementChild === element &&
+            parent.lastElementChild?.localName === 'em';
+
+        if (!isSoleImage && !isImageWithCaption) {
+            return true;
+        }
+
+        return Array.from(parent.childNodes).some(
+            (node) => node.nodeType === TEXT_NODE && Boolean(node.nodeValue?.trim())
+        );
     }
 }
