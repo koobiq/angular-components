@@ -86,8 +86,6 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             @if (markdownPath(); as path) {
                 <a kbq-dropdown-item [href]="path">{{ state.t('viewMarkdown') }}</a>
             }
-            <a kbq-dropdown-item [href]="cursorUrl">{{ state.t('addToCursor') }}</a>
-            <a kbq-dropdown-item [href]="vsCodeUrl">{{ state.t('addToVsCode') }}</a>
             <a
                 kbq-dropdown-item
                 rel="noopener noreferrer"
@@ -99,6 +97,8 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             <a kbq-dropdown-item rel="noopener noreferrer" target="_blank" [href]="aiUrl('https://claude.ai/new?q=')">
                 {{ state.t('openInClaude') }}
             </a>
+            <a kbq-dropdown-item [href]="grokBuildUrl">{{ state.t('addToGrokBuild') }}</a>
+            <a kbq-dropdown-item [href]="vsCodeUrl">{{ state.t('addToVsCode') }}</a>
         </kbq-dropdown>
     `,
     styles: `
@@ -166,7 +166,7 @@ export class DocsNextPageActions {
     private readonly location = this.window.location;
 
     // Constant links to editors, whose schemes the sanitizer would otherwise turn into `unsafe:`.
-    protected readonly cursorUrl = this.sanitizer.bypassSecurityTrustUrl(
+    protected readonly grokBuildUrl = this.sanitizer.bypassSecurityTrustUrl(
         `cursor://anysphere.cursor-deeplink/mcp/install?name=koobiq&config=${this.window.btoa(JSON.stringify(MCP_SERVER))}`
     );
     protected readonly vsCodeUrl = this.sanitizer.bypassSecurityTrustUrl(

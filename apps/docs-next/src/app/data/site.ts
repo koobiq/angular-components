@@ -140,7 +140,7 @@ export const DOCS_NEXT_I18N = {
     copied: { ru: 'Скопировано', en: 'Copied' },
     pageActions: { ru: 'Другие действия со страницей', en: 'More page actions' },
     viewMarkdown: { ru: 'Посмотреть как Markdown', en: 'View as Markdown' },
-    addToCursor: { ru: 'Добавить в Cursor', en: 'Add to Cursor' },
+    addToGrokBuild: { ru: 'Добавить в Grok Build', en: 'Add to Grok Build' },
     addToVsCode: { ru: 'Добавить в VS Code', en: 'Add to VS Code' },
     openInClaude: { ru: 'Открыть в Claude', en: 'Open in Claude' },
     openInChatGpt: { ru: 'Открыть в ChatGPT', en: 'Open in ChatGPT' },
