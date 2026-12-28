@@ -8,7 +8,8 @@
 
     height: 2px;
 
-    background: var(--kbq-states-line-focus-theme);
+    // Matches the mark in assets/images/logo-mark.svg.
+    background: #ea3323;
     opacity: 0;
 
     pointer-events: none;
@@ -17,29 +18,35 @@
     transform-origin: left center;
 }
 
-// Reserve the last stretch for the moment the page is ready.
+// It starts fast and slows down, as it cannot know how long the wait will be; it never reaches the end by itself.
 :host(.docs-next-route-progress_running) {
     opacity: 1;
     transform: scaleX(0.85);
-    transition: transform 8s var(--kbq-easing-normal);
+    transition: transform calc(10 * var(--kbq-duration-xxl)) var(--kbq-easing-enter);
 }
 
 :host(.docs-next-route-progress_finishing) {
-    opacity: 0;
     transform: scaleX(1);
-    transition:
-        transform var(--kbq-duration-l) var(--kbq-easing-normal),
-        opacity var(--kbq-duration-xl) var(--kbq-easing-exit) var(--kbq-duration-l);
+    transition: transform var(--kbq-duration-xl) var(--kbq-easing-normal);
+    animation: docs-next-progress-fade var(--kbq-duration-xs) var(--kbq-easing-exit) calc(2 * var(--kbq-duration-xl))
+        backwards;
+}
+
+@keyframes docs-next-progress-fade {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :host(.docs-next-route-progress_running) {
-        opacity: 0.6;
+    :host(.docs-next-route-progress_running),
+    :host(.docs-next-route-progress_finishing) {
         transform: scaleX(1);
         transition: none;
-    }
-
-    :host(.docs-next-route-progress_finishing) {
-        transition: opacity var(--kbq-duration-xl) var(--kbq-easing-exit);
+        animation-delay: 0s;
     }
 }

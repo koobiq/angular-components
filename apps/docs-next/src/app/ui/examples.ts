@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { startWith, switchMap } from 'rxjs';
 import { DocsNextContent } from '../services/content';
@@ -28,10 +28,12 @@ export class DocsNextExamples {
     protected readonly state = inject(DocsNextSiteState);
 
     readonly pageId = input.required<string>();
+
+    private readonly skeleton = viewChild(DocsNextContentSkeleton, { read: ElementRef<HTMLElement> });
     protected readonly article = toSignal(
         toObservable(computed(() => ({ id: this.pageId(), locale: this.state.locale() }))).pipe(
             switchMap(({ id, locale }) =>
-                this.loading.track(this.content.load('examples', id, locale)).pipe(startWith(undefined))
+                this.loading.track(this.content.load('examples', id, locale), this.skeleton).pipe(startWith(undefined))
             )
         )
     );

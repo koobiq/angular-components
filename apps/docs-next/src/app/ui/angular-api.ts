@@ -1,5 +1,14 @@
 import { DOCUMENT } from '@angular/common';
-import { afterRenderEffect, ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import {
+    afterRenderEffect,
+    ChangeDetectionStrategy,
+    Component,
+    effect,
+    ElementRef,
+    inject,
+    input,
+    viewChild
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { startWith, switchMap } from 'rxjs';
@@ -41,10 +50,12 @@ export class DocsNextAngularApi {
 
     readonly pageId = input.required<string>();
 
+    private readonly skeleton = viewChild(DocsNextContentSkeleton, { read: ElementRef<HTMLElement> });
+
     protected readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
     protected readonly api = toSignal(
         toObservable(this.pageId).pipe(
-            switchMap((id) => this.loading.track(this.content.loadApi(id)).pipe(startWith(undefined)))
+            switchMap((id) => this.loading.track(this.content.loadApi(id), this.skeleton).pipe(startWith(undefined)))
         )
     );
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { map, of, startWith, switchMap } from 'rxjs';
@@ -51,6 +51,8 @@ export class DocsNextComponentPage {
     private readonly content = inject(DocsNextContent);
     private readonly loading = inject(DocsNextLoading);
 
+    private readonly skeleton = viewChild(DocsNextContentSkeleton, { read: ElementRef<HTMLElement> });
+
     private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
 
     protected readonly component = computed(() =>
@@ -84,7 +86,7 @@ export class DocsNextComponentPage {
             switchMap(({ component, locale }) =>
                 component?.angular
                     ? this.loading
-                          .track(this.content.load('components', component.id, locale))
+                          .track(this.content.load('components', component.id, locale), this.skeleton)
                           .pipe(startWith(undefined))
                     : of(null)
             ),

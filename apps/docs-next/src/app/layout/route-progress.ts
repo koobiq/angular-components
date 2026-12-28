@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
     NavigationCancel,
     NavigationEnd,
@@ -9,13 +10,9 @@ import {
 } from '@angular/router';
 import { DocsNextLoading } from '../services/loading';
 
-/** How long a wait has to last before the bar shows: a fast load does not flash it. */
-const SHOW_DELAY = 150;
+// Skip the indicator entirely for near-instant page changes.
+const SHOW_DELAY = 30;
 
-/**
- * A thin bar at the top edge of the window while a page is on its way: its chunk and its content. The old page stays
- * on the screen until the new one is ready, and the bar is what says that something is happening.
- */
 @Component({
     selector: 'docs-next-route-progress',
     template: '',
@@ -23,7 +20,7 @@ const SHOW_DELAY = 150;
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
         role: 'progressbar',
-        '(transitionend)': 'onTransitionEnd($event)',
+        '(animationend)': "state() === 'finishing' && state.set('idle')",
         'aria-hidden': 'true',
         '[class.docs-next-route-progress_running]': 'state() === "running"',
         '[class.docs-next-route-progress_finishing]': 'state() === "finishing"'
@@ -33,12 +30,15 @@ export class DocsNextRouteProgress {
     private readonly loading = inject(DocsNextLoading);
 
     private readonly navigating = signal(false);
+    private readonly busy = computed(() => this.navigating() || this.loading.busy());
 
     protected readonly state = signal<'idle' | 'running' | 'finishing'>('idle');
 
     constructor() {
-        inject(Router).events.subscribe((event) => {
-            if (event instanceof NavigationStart) {
+        const router = inject(Router);
+
+        router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+            if (event instanceof NavigationStart && event.url.split(/[?#]/)[0] !== router.url.split(/[?#]/)[0]) {
                 this.navigating.set(true);
             } else if (
                 event instanceof NavigationEnd ||
@@ -51,9 +51,9 @@ export class DocsNextRouteProgress {
         });
 
         effect((onCleanup) => {
-            if (this.navigating() || this.loading.busy()) {
+            if (this.busy()) {
                 const timer = setTimeout(() => {
-                    this.state.set('running');
+                    if (this.busy()) this.state.set('running');
                 }, SHOW_DELAY);
 
                 onCleanup(() => clearTimeout(timer));
@@ -61,11 +61,5 @@ export class DocsNextRouteProgress {
                 this.state.set('finishing');
             }
         });
-    }
-
-    protected onTransitionEnd(event: TransitionEvent): void {
-        if (event.propertyName === 'opacity' && this.state() === 'finishing') {
-            this.state.set('idle');
-        }
     }
 }

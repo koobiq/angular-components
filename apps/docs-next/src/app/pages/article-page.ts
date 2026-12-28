@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map, of, startWith, switchMap } from 'rxjs';
@@ -110,6 +110,8 @@ export class DocsNextArticlePage {
     private readonly loading = inject(DocsNextLoading);
     private readonly route = inject(ActivatedRoute);
 
+    private readonly skeleton = viewChild(DocsNextContentSkeleton, { read: ElementRef<HTMLElement> });
+
     private readonly params = toSignal(this.route.paramMap, { requireSync: true });
 
     protected readonly apiTab = this.route.snapshot.data['api'] === true;
@@ -146,7 +148,7 @@ export class DocsNextArticlePage {
             switchMap(({ id, locale }) =>
                 !id
                     ? of([])
-                    : this.loading.track(this.content.load('pages', id, locale)).pipe(
+                    : this.loading.track(this.content.load('pages', id, locale), this.skeleton).pipe(
                           map((blocks) => blocks ?? docsNextPlaceholderArticle(locale, false)),
                           startWith([])
                       )
