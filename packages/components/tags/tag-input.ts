@@ -3,6 +3,7 @@ import { COMMA, ENTER, ESCAPE, hasModifierKey, SEMICOLON, SPACE, TAB } from '@an
 import {
     booleanAttribute,
     computed,
+    DestroyRef,
     Directive,
     type DoCheck,
     ElementRef,
@@ -208,6 +209,7 @@ export class KbqTagInput implements KbqTagTextControl, OnChanges, DoCheck {
 
     /** The native input element to which this directive is attached. */
     private inputElement: HTMLInputElement;
+    private unregisterInput?: () => void;
 
     /** Whether the input is disabled. */
     get disabled(): boolean {
@@ -229,6 +231,7 @@ export class KbqTagInput implements KbqTagTextControl, OnChanges, DoCheck {
 
     constructor() {
         this.inputElement = this.elementRef.nativeElement as HTMLInputElement;
+        inject(DestroyRef).onDestroy(() => this.unregisterInput?.());
     }
 
     ngOnChanges(changes: SimpleChanges): void {
@@ -245,9 +248,10 @@ export class KbqTagInput implements KbqTagTextControl, OnChanges, DoCheck {
         // input and learns of it only through `registerInput()`, which has to land before the list's host
         // bindings read the input on the first pass, and an effect runs after this hook. And
         // `registerInput()` writes a signal, which a computed rejects with NG0600.
-        if (tagList && tagList !== this._tagList) {
+        if (tagList !== this._tagList) {
+            this.unregisterInput?.();
             this._tagList = tagList;
-            tagList.registerInput(this);
+            this.unregisterInput = tagList?.registerInput(this);
         }
     }
 

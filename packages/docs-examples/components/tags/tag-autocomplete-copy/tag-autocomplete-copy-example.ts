@@ -33,6 +33,7 @@ const techniques = [
                     kbqInput
                     [placeholder]="t().search"
                     [kbqTagInputFor]="tagList"
+                    [kbqTagInputAddOnPaste]="false"
                     [kbqAutocomplete]="autocomplete"
                     (input)="query.set(input.value)"
                 />

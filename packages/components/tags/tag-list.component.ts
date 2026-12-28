@@ -2,7 +2,6 @@
 import { Directionality } from '@angular/cdk/bidi';
 import { type CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { BACKSPACE, END, HOME, LEFT_ARROW, RIGHT_ARROW, TAB } from '@angular/cdk/keycodes';
-import { _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
 import {
     type AfterContentChecked,
     type AfterContentInit,
@@ -643,9 +642,16 @@ export class KbqTagList
      *
      * @docs-private
      */
-    registerInput(inputElement: KbqTagTextControl): void {
+    registerInput(inputElement: KbqTagTextControl): () => void {
         this.tagInput = inputElement;
         this.registeredInput.set(inputElement);
+
+        return () => {
+            if (this.tagInput !== inputElement) return;
+
+            this.tagInput = undefined;
+            this.registeredInput.set(undefined);
+        };
     }
 
     /**
@@ -754,22 +760,22 @@ export class KbqTagList
 
         const tags = this.selected.filter((tag) => tag.selectable() && !tag.disabled);
 
-        if (!tags.length && focusedTag) tags.push(focusedTag);
+        if (!tags.length && focusedTag && !focusedTag.disabled) tags.push(focusedTag);
         if (!tags.length) return;
 
         const formatter = this.copyFormatter();
         const separator = this.copySeparator();
-        const label = (tag: KbqTag) => {
+        const labels = tags.map((tag) => {
             const element = tag.textElement.nativeElement;
 
             return (element.innerText ?? element.textContent).trim();
-        };
+        });
         const text = formatter
             ? formatter(
-                  tags.map((tag) => ({ label: label(tag), value: tag.value })),
+                  tags.map((tag, index) => ({ label: labels[index]!, value: tag.value })),
                   separator
               )
-            : tags.map(label).join(separator);
+            : labels.some(Boolean) && labels.join(separator);
 
         if (!text) return;
 
@@ -1081,27 +1087,51 @@ export class KbqTagList
     }
 
     private setupFocusMonitor(): void {
+        const list = this.elementRef.nativeElement;
+
+        fromEvent<ClipboardEvent>(list, 'copy')
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((event) => this.copyFocusedTag(event));
+
         this.focusMonitor
             .monitor(this.elementRef, true)
             .pipe(
+                startWith(list.contains(this.getActiveElement()) || undefined),
                 switchMap((origin) => {
-                    if (!origin) this.unselectAll();
+                    if (!origin) {
+                        if (origin === null) this.unselectAll();
 
-                    // Firefox can target an ancestor outside the list. Listen only while this field has focus.
-                    return origin ? fromEvent<ClipboardEvent>(this.document, 'copy') : EMPTY;
+                        return EMPTY;
+                    }
+
+                    // Firefox can target an ancestor outside the list.
+                    return fromEvent<ClipboardEvent>(this.document, 'copy').pipe(
+                        filter((event) => !event.composedPath().includes(list))
+                    );
                 }),
                 takeUntilDestroyed(this.destroyRef)
             )
-            .subscribe((event) => {
-                const active = _getFocusedElementPierceShadowDom();
+            .subscribe((event) => this.copyFocusedTag(event));
+    }
 
-                // Focus can return to the tag while its label is still replaced by the editor.
-                if (!active || active.classList.contains('kbq-tag_editing')) return;
+    private getActiveElement(): Element | null {
+        let active = this.document.activeElement;
 
-                const focusedTag = this.tags.find((tag) => tag.nativeElement === active);
+        while (active?.shadowRoot?.activeElement) {
+            active = active.shadowRoot.activeElement;
+        }
 
-                if (focusedTag && !focusedTag.disabled) this.copyTags(event, focusedTag);
-            });
+        return active;
+    }
+
+    private copyFocusedTag(event: ClipboardEvent): void {
+        const active = this.getActiveElement();
+
+        if (!active || active.classList.contains('kbq-tag_editing')) return;
+
+        const focusedTag = this.tags.find((tag) => tag.nativeElement === active);
+
+        if (focusedTag && !this.document.getSelection()?.toString()) this.copyTags(event, focusedTag);
     }
 
     private extendSelectionTo(activeEnd: KbqTag | null): void {

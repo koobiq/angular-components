@@ -285,7 +285,7 @@ export class KbqTagList implements AfterContentChecked, OnChanges, KbqFormFieldC
     parentFormGroup: FormGroupDirective | null;
     readonly placeholder: _angular_core.Signal<string | undefined>;
     readonly placeholderInput: InputSignal<string | undefined>;
-    registerInput(inputElement: KbqTagTextControl): void;
+    registerInput(inputElement: KbqTagTextControl): () => void;
     registerOnChange(fn: (value: any) => void): void;
     registerOnTouched(fn: () => void): void;
     readonly removable: _angular_core.InputSignalWithTransform<boolean, unknown>;

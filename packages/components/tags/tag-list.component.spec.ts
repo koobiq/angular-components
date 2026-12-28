@@ -1386,6 +1386,30 @@ describe(KbqTagList.name, () => {
             expect(dispatchCopy(tags[1]).setData).toHaveBeenCalledWith('text/plain', 'Alpha\nBeta');
         });
 
+        it('copies locally even when an ancestor stops the event', () => {
+            const fixture = createStandaloneComponent(TagCopyField);
+            const tag = getFirstTagElement(fixture.debugElement);
+
+            fixture.nativeElement.addEventListener('copy', (event: Event) => event.stopPropagation());
+            tag.focus();
+
+            expect(dispatchCopy(tag).setData).toHaveBeenCalledWith('text/plain', 'Zebra');
+        });
+
+        it('keeps native copy when rendered tag text is highlighted', () => {
+            const fixture = createStandaloneComponent(TagCopyField);
+            const tag = getFirstTagElement(fixture.debugElement);
+            const selection = vi.spyOn(document.getSelection()!, 'toString').mockReturnValue('Zeb');
+
+            tag.focus();
+
+            try {
+                expect(dispatchCopy(tag).defaultPrevented).toBe(false);
+            } finally {
+                selection.mockRestore();
+            }
+        });
+
         it('copies a tag inside a shadow root', () => {
             TestBed.overrideComponent(TagCopyField, { set: { encapsulation: ViewEncapsulation.ShadowDom } });
             const fixture = createStandaloneComponent(TagCopyField);
@@ -1407,6 +1431,10 @@ describe(KbqTagList.name, () => {
             fixture.componentInstance.showInput.set(true);
             fixture.detectChanges();
             expect(dispatchCopy(tag).setData).toHaveBeenCalledWith('text/plain', 'Zebra');
+
+            fixture.componentInstance.showInput.set(false);
+            fixture.detectChanges();
+            expect(dispatchCopy(tag).defaultPrevented).toBe(false);
         });
 
         it('ignores a previous selection after selection is disabled', () => {
