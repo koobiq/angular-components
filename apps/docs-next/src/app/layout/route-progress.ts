@@ -11,9 +11,6 @@ import { DocsNextLoading } from '../services/loading';
 
 /** How long a wait has to last before the bar shows: a fast load does not flash it. */
 const SHOW_DELAY = 150;
-/** The bar runs to the end, and then fades. */
-const FINISH_DURATION = 150;
-const FADE_DURATION = 200;
 
 /**
  * A thin bar at the top edge of the window while a page is on its way: its chunk and its content. The old page stays
@@ -26,6 +23,7 @@ const FADE_DURATION = 200;
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
         role: 'progressbar',
+        '(transitionend)': 'onTransitionEnd($event)',
         'aria-hidden': 'true',
         '[class.docs-next-route-progress_running]': 'state() === "running"',
         '[class.docs-next-route-progress_finishing]': 'state() === "finishing"'
@@ -35,7 +33,6 @@ export class DocsNextRouteProgress {
     private readonly loading = inject(DocsNextLoading);
 
     private readonly navigating = signal(false);
-    private idleTimer?: ReturnType<typeof setTimeout>;
 
     protected readonly state = signal<'idle' | 'running' | 'finishing'>('idle');
 
@@ -56,15 +53,19 @@ export class DocsNextRouteProgress {
         effect((onCleanup) => {
             if (this.navigating() || this.loading.busy()) {
                 const timer = setTimeout(() => {
-                    clearTimeout(this.idleTimer);
                     this.state.set('running');
                 }, SHOW_DELAY);
 
                 onCleanup(() => clearTimeout(timer));
             } else if (untracked(this.state) === 'running') {
                 this.state.set('finishing');
-                this.idleTimer = setTimeout(() => this.state.set('idle'), FINISH_DURATION + FADE_DURATION);
             }
         });
+    }
+
+    protected onTransitionEnd(event: TransitionEvent): void {
+        if (event.propertyName === 'opacity' && this.state() === 'finishing') {
+            this.state.set('idle');
+        }
     }
 }

@@ -3,7 +3,7 @@
     display: block;
     max-width: var(--docs-next-text-width);
     opacity: 0;
-    animation: docs-next-skeleton-show 150ms var(--docs-next-ease-out) 100ms forwards;
+    animation: docs-next-skeleton-show var(--kbq-duration-l) var(--kbq-easing-enter) var(--kbq-duration-s) forwards;
 }
 
 .docs-next-skeleton__status {
@@ -30,14 +30,14 @@
     background: var(--kbq-background-contrast-fade);
     border-radius: var(--kbq-size-xxs);
 
-    animation: docs-next-skeleton-pulse 1.6s ease-in-out infinite;
+    animation: docs-next-skeleton-pulse 1.6s var(--kbq-easing-normal) infinite;
 }
 
 .docs-next-skeleton__code {
     height: 120px;
     background: var(--kbq-background-contrast-fade);
     border-radius: var(--kbq-size-s);
-    animation: docs-next-skeleton-pulse 1.6s ease-in-out infinite;
+    animation: docs-next-skeleton-pulse 1.6s var(--kbq-easing-normal) infinite;
 }
 
 @keyframes docs-next-skeleton-show {

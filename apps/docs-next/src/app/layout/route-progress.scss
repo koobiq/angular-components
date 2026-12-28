@@ -17,19 +17,19 @@
     transform-origin: left center;
 }
 
-// It starts fast and slows down, as it cannot know how long the wait will be; it never reaches the end by itself.
+// Reserve the last stretch for the moment the page is ready.
 :host(.docs-next-route-progress_running) {
     opacity: 1;
     transform: scaleX(0.85);
-    transition: transform 8s cubic-bezier(0.05, 0.6, 0.2, 1);
+    transition: transform 8s var(--kbq-easing-normal);
 }
 
 :host(.docs-next-route-progress_finishing) {
     opacity: 0;
     transform: scaleX(1);
     transition:
-        transform 150ms var(--docs-next-ease-out),
-        opacity 200ms linear 150ms;
+        transform var(--kbq-duration-l) var(--kbq-easing-normal),
+        opacity var(--kbq-duration-xl) var(--kbq-easing-exit) var(--kbq-duration-l);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -40,6 +40,6 @@
     }
 
     :host(.docs-next-route-progress_finishing) {
-        transition: opacity 200ms linear;
+        transition: opacity var(--kbq-duration-xl) var(--kbq-easing-exit);
     }
 }
