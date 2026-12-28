@@ -76,6 +76,7 @@ const MCP_SERVER = { command: 'npx', args: ['-y', '@koobiq/mcp'] };
             kbqStyle="transparent"
             [color]="actionColor"
             [attr.aria-label]="state.t('pageActions')"
+            [style.--kbq-dropdown-trigger-default-icon-color]="state.isMobile() ? 'var(--kbq-icon-theme)' : null"
             [kbqDropdownTriggerFor]="menu"
         >
             <i kbq-icon="kbq-ellipsis-vertical_16"></i>
