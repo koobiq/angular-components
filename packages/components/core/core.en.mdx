@@ -94,6 +94,12 @@ A pinned variant takes priority over `mode` until it is reset. Use this mode whe
 
 <Example id="theme-static-selection" />
 
+#### Custom theme classes
+
+In each theme registered with `kbqThemeProvider`, `className` is the CSS class that `KbqThemeService` applies to `<body>`. The browser uses `colorScheme` for native controls and autofill regardless of the class name. For example, `className: 'kbq-midnight'` with `colorScheme: 'dark'` gives the body `color-scheme: dark`.
+
+For a custom class, define the full set of theme variables under that selector. To reuse the built-in colors, give the theme a new `name` and keep `kbq-light` or `kbq-dark` as its `className`, as in the example above.
+
 ### Token KBQ_WINDOW and server-side rendering
 
 The token first reads `DOCUMENT.defaultView`. If that value is unavailable, it falls back to the global `window` for backward compatibility. If neither source is available, the token throws an error.

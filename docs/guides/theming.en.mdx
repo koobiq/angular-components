@@ -54,6 +54,12 @@ protected readonly themeService = inject(KbqThemeService);
 
 If you have more than two themes and need a list rather than a light/dark switch, you can pin one by name. See [Core](/en/components/core) for the details and a live example.
 
+#### Custom theme classes
+
+Register your themes with `kbqThemeProvider` and inject `KbqThemeService` once, for example in the root component. The provider alone does not start the service.
+
+For a custom `className`, define the theme variables yourself. The browser's `color-scheme` follows the active theme's `colorScheme` even when the class name differs from the built-in selectors.
+
 #### Theme selectors
 
 | Theme | Selector   |

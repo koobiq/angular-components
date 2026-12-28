@@ -261,7 +261,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'themes',
                     isGuide: true,
                     hasApi: false,
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-08')
                 },
                 {
                     id: DocsStructureItemId.Localization,
@@ -544,7 +545,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'core',
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-11')
+                    isUpdated: expiresAt('2027-01-08')
                 },
                 {
                     id: DocsStructureItemId.Datepicker,
