@@ -432,9 +432,15 @@ export class KbqAutocompleteTrigger
                 this.changeDetectorRef.markForCheck();
 
                 if (this.panelOpen) {
-                    this.scrollActiveOptionIntoView();
-                    // Focus returns to the input on every arrow key; it must not drag the scroll with it.
-                    this.elementRef.nativeElement.focus({ preventScroll: true });
+                    const input = this.elementRef.nativeElement;
+
+                    if (_getFocusedElementPierceShadowDom() === input) {
+                        this.scrollActiveOptionIntoView();
+                        input.focus({ preventScroll: true });
+                    } else {
+                        this.revealActiveOption();
+                    }
+
                     this.updateInlineHint();
                 } else if (!this.panelOpen && autocompleteValue.keyManager?.activeItem) {
                     autocompleteValue.keyManager.activeItem?.selectViaInteraction();
@@ -654,7 +660,25 @@ export class KbqAutocompleteTrigger
     }
 
     scrollActiveOptionIntoView(): void {
-        this.autocomplete().keyManager?.activeItem?.focus();
+        this.activeOption?.focus();
+    }
+
+    private revealActiveOption(): void {
+        const option = this.activeOption?.getHostElement();
+        const viewport = option?.closest<HTMLElement>('.kbq-autocomplete-panel__content');
+
+        if (!option || !viewport) return;
+
+        const bounds = viewport.getBoundingClientRect();
+        const item = option.getBoundingClientRect();
+        const top = bounds.top + viewport.clientTop;
+        const bottom = top + viewport.clientHeight;
+
+        if (item.top < top) {
+            viewport.scrollTop += item.top - top;
+        } else if (item.bottom > bottom) {
+            viewport.scrollTop += item.bottom - bottom;
+        }
     }
 
     /** Stream of clicks outside of the autocomplete panel. */
