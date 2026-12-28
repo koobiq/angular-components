@@ -8,8 +8,8 @@
     > .kbq-icon {
         grid-area: 1 / 1;
         transition-property: opacity, transform, filter;
-        transition-duration: 200ms;
-        transition-timing-function: var(--docs-next-ease-out);
+        transition-duration: var(--kbq-duration-xl);
+        transition-timing-function: var(--kbq-easing-normal);
     }
 
     > .docs-next-icon-swap__to,

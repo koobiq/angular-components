@@ -75,7 +75,7 @@
     border-radius: var(--kbq-size-xs);
     outline: none;
 
-    transition: color 120ms var(--docs-next-ease-out);
+    transition: color var(--kbq-duration-s) var(--kbq-easing-normal);
 
     &::after {
         content: '';
@@ -90,7 +90,7 @@
 
     &:active {
         color: var(--kbq-states-icon-contrast-fade-active);
-        transition-duration: 60ms;
+        transition-duration: var(--kbq-duration-xs);
     }
 
     &:focus-visible {
@@ -114,8 +114,8 @@
         opacity: 0;
         // Out slower than in, so that a pointer passing by does not make it blink.
         transition:
-            color 120ms var(--docs-next-ease-out),
-            opacity 150ms var(--docs-next-ease-out) 100ms;
+            color var(--kbq-duration-s) var(--kbq-easing-normal),
+            opacity var(--kbq-duration-l) var(--kbq-easing-exit) var(--kbq-duration-s);
 
         // The hit area runs across the gap to the heading, so that the pointer does not leave the heading on its way
         // to the icon, which would take the icon away.
@@ -130,12 +130,14 @@
     // when the reader chose an item from the keyboard); the focus a mouse click gave does not count, as that reader has the pointer.
     .docs-next-prose :is(h2, h3, h4, h5)[id]:is(:hover, :focus-visible) .docs-next-heading-link {
         opacity: 1;
+        transition-timing-function: var(--kbq-easing-normal), var(--kbq-easing-enter);
         transition-delay: 0s;
     }
 
     // Shown for the keyboard even when the pointer is somewhere else.
     .docs-next-heading-link:focus-visible {
         opacity: 1;
+        transition-timing-function: var(--kbq-easing-normal), var(--kbq-easing-enter);
         transition-delay: 0s;
     }
 }
@@ -188,6 +190,6 @@
 
         pointer-events: none;
 
-        animation: docs-next-heading-target 2s var(--docs-next-ease-out);
+        animation: docs-next-heading-target 2s var(--kbq-easing-normal);
     }
 }

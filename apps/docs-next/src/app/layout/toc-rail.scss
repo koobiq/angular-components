@@ -65,7 +65,7 @@
     background: var(--kbq-line-contrast-fade);
     border-radius: 1px;
 
-    transition: background-color 150ms var(--docs-next-ease-out);
+    transition: background-color var(--kbq-duration-l) var(--kbq-easing-normal);
 
     &.docs-next-toc-rail__tick_nested {
         width: 8px;
@@ -112,17 +112,17 @@
     // Going is quicker than coming, as it answers the pointer leaving or an item chosen: the panel goes out of sight after
     // it has faded, and comes into it at once.
     transition:
-        opacity 100ms var(--docs-next-ease-out),
-        transform 100ms var(--docs-next-ease-drawer),
-        visibility 0s linear 100ms;
+        opacity var(--kbq-duration-s) var(--kbq-easing-exit),
+        transform var(--kbq-duration-s) var(--kbq-easing-exit),
+        visibility 0s var(--kbq-duration-s);
 
     &.docs-next-toc-rail__panel_open {
         opacity: 1;
         visibility: visible;
         transform: none;
         transition:
-            opacity 150ms var(--docs-next-ease-out),
-            transform 150ms var(--docs-next-ease-drawer),
+            opacity var(--kbq-duration-l) var(--kbq-easing-enter),
+            transform var(--kbq-duration-l) var(--kbq-easing-enter),
             visibility 0s;
     }
 
