@@ -12,6 +12,7 @@ import {
     KbqTreeFlattener,
     KbqTreeModule
 } from '@koobiq/components/tree';
+import { EMPTY } from 'rxjs';
 import { KbqTreeSelectModule } from './tree-select.module';
 
 class FileNode {

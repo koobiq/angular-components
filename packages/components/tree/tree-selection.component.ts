@@ -339,13 +339,13 @@ export class KbqTreeSelection
         return !!this.multipleMode;
     }
 
-    set multiple(value: boolean | MultipleMode | '' | undefined) {
-        const mode =
+    set multiple(value: boolean | MultipleMode | `${MultipleMode}` | '' | undefined) {
+        const mode: MultipleMode | null =
             value === undefined || value === null || value === false
                 ? null
                 : value === true || value === ''
                   ? MultipleMode.CHECKBOX
-                  : value;
+                  : (value as MultipleMode);
 
         if (mode === this.multipleMode) return;
 

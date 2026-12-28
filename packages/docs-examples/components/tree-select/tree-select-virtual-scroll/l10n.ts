@@ -1,4 +1,5 @@
-import type { Translations } from '@koobiq/docs-examples/i18n';
+/** Translations of one piece of example text: locale ids as keys, `default` as the fallback (English). */
+export type Translations<T> = Record<string, T> & { default: T };
 
 export interface ExampleTranslation {
     label: string;

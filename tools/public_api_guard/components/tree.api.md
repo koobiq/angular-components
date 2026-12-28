@@ -178,6 +178,7 @@ export class KbqTreeBase<T> implements AfterContentChecked, CdkVirtualScrollRepe
     protected flushPendingScroll(): void;
     getNodeAriaPosInSet(data: T): number | null;
     getNodeAriaSetSize(data: T): number | null;
+    protected getNodeByContext(context: KbqTreeNodeOutletContext<T>): KbqTreeNode<T> | null;
     getNodeDef(data: T, i: number): KbqTreeNodeDef<T>;
     insertNode(nodeData: T, index: number, viewContainer?: ViewContainerRef, parentData?: T): void;
     get isVirtualScroll(): boolean;
@@ -601,7 +602,7 @@ export class KbqTreeSelection extends KbqTreeBase<any> implements ControlValueAc
     keyManager: FocusKeyManager<KbqTreeOption>;
     // (undocumented)
     get multiple(): boolean;
-    set multiple(value: boolean | MultipleMode | '' | undefined);
+    set multiple(value: boolean | MultipleMode | `${MultipleMode}` | '' | undefined);
     // (undocumented)
     multipleMode: MultipleMode | null;
     navigateVirtual(direction: KbqTreeVirtualNavigationDirection, options?: KbqTreeVirtualNavigationOptions): void;

@@ -1,15 +1,15 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { KbqHighlightModule } from '@koobiq/components/core';
+import { KBQ_LOCALE_SERVICE, KbqHighlightModule, KbqLocaleService } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
-import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { FlatTreeControl, KbqTreeFlatDataSource, KbqTreeFlattener, KbqTreeModule } from '@koobiq/components/tree';
 import { KbqTreeSelectModule } from '@koobiq/components/tree-select';
-import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { TRANSLATIONS } from './l10n';
+import { delay, distinctUntilChanged } from 'rxjs';
+import { ExampleTranslation, TRANSLATIONS } from './l10n';
 
 interface TreeNode {
     id: string;
@@ -46,7 +46,6 @@ const buildTreeData = (): TreeNode[] =>
         KbqFormFieldModule,
         KbqInputModule,
         KbqIconModule,
-        KbqScrollbarViewport,
         KbqTreeModule,
         KbqTreeSelectModule,
         KbqHighlightModule
@@ -55,7 +54,7 @@ const buildTreeData = (): TreeNode[] =>
         <kbq-form-field>
             <kbq-label>{{ t().label }}</kbq-label>
             <kbq-tree-select [multiple]="true" [placeholder]="t().placeholder" [(ngModel)]="selected">
-                <kbq-form-field kbqFormFieldWithoutBorders kbqSelectSearch>
+                <kbq-form-field noBorders kbqSelectSearch>
                     <i kbqPrefix kbq-icon="kbq-magnifying-glass_16"></i>
                     <input
                         kbqInput
@@ -69,12 +68,13 @@ const buildTreeData = (): TreeNode[] =>
 
                 <div kbq-select-search-empty-result>{{ t().nothingFound }}</div>
 
-                <cdk-virtual-scroll-viewport kbqScrollbarViewport itemSize="32">
+                <cdk-virtual-scroll-viewport itemSize="32">
                     <kbq-tree-selection [dataSource]="dataSource" [treeControl]="treeControl">
                         <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
                             <span
                                 [innerHTML]="
-                                    treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery
+                                    treeControl.getViewValue(node)
+                                        | kbqHighlightBackground: treeControl.filterValue.value
                                 "
                             ></span>
                         </kbq-tree-option>
@@ -83,7 +83,8 @@ const buildTreeData = (): TreeNode[] =>
                             <kbq-tree-node-toggle [node]="node" />
                             <span
                                 [innerHTML]="
-                                    treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery
+                                    treeControl.getViewValue(node)
+                                        | kbqHighlightBackground: treeControl.filterValue.value
                                 "
                             ></span>
                         </kbq-tree-option>
@@ -108,17 +109,13 @@ const buildTreeData = (): TreeNode[] =>
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TreeSelectVirtualScrollExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly t = signal<ExampleTranslation>(TRANSLATIONS.default);
     readonly searchControl = new FormControl('');
-    readonly treeControl = new FlatTreeControl<FlatNode, string>(
+    readonly treeControl = new FlatTreeControl<FlatNode>(
         (node) => node.level,
         (node) => node.expandable,
         (node) => node.id,
-        (node) => node.name,
-        undefined,
-        undefined,
-        undefined,
-        { trackBy: (node) => node.id }
+        (node) => node.name
     );
     readonly dataSource = new KbqTreeFlatDataSource(
         this.treeControl,
@@ -137,12 +134,26 @@ export class TreeSelectVirtualScrollExample {
     );
     selected: string[] = ['group-0-item-0'];
 
-    constructor() {
+    constructor(
+        private changeDetectorRef: ChangeDetectorRef,
+        @Inject(KBQ_LOCALE_SERVICE) private localeService: KbqLocaleService
+    ) {
         this.treeControl.expandAll();
-        this.searchControl.valueChanges.subscribe((value) => {
-            this.treeControl.applyFilter(value ?? '');
+
+        this.searchControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+            this.treeControl.filterNodes(value ?? '');
         });
+
+        this.localeService.changes
+            .pipe(distinctUntilChanged(), delay(0), takeUntilDestroyed())
+            .subscribe(this.onLocaleChange);
     }
 
     hasChild = (_: number, node: FlatNode): boolean => node.expandable;
+
+    private onLocaleChange = (locale: string) => {
+        this.t.set(TRANSLATIONS[locale] ?? TRANSLATIONS.default);
+
+        this.changeDetectorRef.markForCheck();
+    };
 }

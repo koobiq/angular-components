@@ -1,14 +1,14 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { KbqHighlightModule } from '@koobiq/components/core';
+import { KBQ_LOCALE_SERVICE, KbqHighlightModule, KbqLocaleService } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
-import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { FlatTreeControl, KbqTreeFlatDataSource, KbqTreeFlattener, KbqTreeModule } from '@koobiq/components/tree';
-import { injectTranslation } from '@koobiq/docs-examples/i18n';
-import { TRANSLATIONS } from './l10n';
+import { delay, distinctUntilChanged } from 'rxjs';
+import { ExampleTranslation, TRANSLATIONS } from './l10n';
 
 interface TreeNode {
     id: string;
@@ -48,7 +48,6 @@ const buildTreeData = (): TreeNode[] =>
         KbqFormFieldModule,
         KbqInputModule,
         KbqIconModule,
-        KbqScrollbarViewport,
         KbqTreeModule,
         KbqHighlightModule
     ],
@@ -65,7 +64,7 @@ const buildTreeData = (): TreeNode[] =>
             <kbq-cleaner />
         </kbq-form-field>
 
-        <cdk-virtual-scroll-viewport kbqScrollbarViewport itemSize="32" class="example-tree-virtual-scroll__viewport">
+        <cdk-virtual-scroll-viewport itemSize="32" class="example-tree-virtual-scroll__viewport">
             <kbq-tree-selection
                 multiple="checkbox"
                 [selectAll]="true"
@@ -76,14 +75,18 @@ const buildTreeData = (): TreeNode[] =>
             >
                 <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding>
                     <span
-                        [innerHTML]="treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery"
+                        [innerHTML]="
+                            treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterValue.value
+                        "
                     ></span>
                 </kbq-tree-option>
 
                 <kbq-tree-option *kbqTreeNodeDef="let node; when: hasChild" kbqTreeNodePadding>
                     <kbq-tree-node-toggle [node]="node" />
                     <span
-                        [innerHTML]="treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterQuery"
+                        [innerHTML]="
+                            treeControl.getViewValue(node) | kbqHighlightBackground: treeControl.filterValue.value
+                        "
                     ></span>
                 </kbq-tree-option>
             </kbq-tree-selection>
@@ -107,16 +110,12 @@ const buildTreeData = (): TreeNode[] =>
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TreeVirtualScrollExample {
-    protected readonly t = injectTranslation(TRANSLATIONS);
-    readonly treeControl = new FlatTreeControl<FlatNode, string>(
+    protected readonly t = signal<ExampleTranslation>(TRANSLATIONS.default);
+    readonly treeControl = new FlatTreeControl<FlatNode>(
         (node) => node.level,
         (node) => node.expandable,
         (node) => node.id,
-        (node) => node.name,
-        undefined,
-        undefined,
-        undefined,
-        { trackBy: (node) => node.id }
+        (node) => node.name
     );
     readonly dataSource = new KbqTreeFlatDataSource(
         this.treeControl,
@@ -136,14 +135,27 @@ export class TreeVirtualScrollExample {
     filterValue = '';
     selected: string[] = ['group-0'];
 
-    constructor() {
+    constructor(
+        private changeDetectorRef: ChangeDetectorRef,
+        @Inject(KBQ_LOCALE_SERVICE) private localeService: KbqLocaleService
+    ) {
         this.treeControl.expandAll();
+
+        this.localeService.changes
+            .pipe(distinctUntilChanged(), delay(0), takeUntilDestroyed())
+            .subscribe(this.onLocaleChange);
     }
 
     hasChild = (_: number, node: FlatNode): boolean => node.expandable;
 
     onFilterChange(value: string | null): void {
         this.filterValue = value ?? '';
-        this.treeControl.applyFilter(this.filterValue);
+        this.treeControl.filterNodes(this.filterValue);
     }
+
+    private onLocaleChange = (locale: string) => {
+        this.t.set(TRANSLATIONS[locale] ?? TRANSLATIONS.default);
+
+        this.changeDetectorRef.markForCheck();
+    };
 }
