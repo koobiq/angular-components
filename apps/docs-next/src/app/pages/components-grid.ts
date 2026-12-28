@@ -14,8 +14,9 @@ import { DocsNextPageLayout } from '../ui/page-layout';
     imports: [RouterLink, DocsNextPageLayout],
     template: `
         <docs-next-page-layout [wide]="true" [withActions]="false" [withToc]="false">
-            <h1 class="docs-next-h1">{{ state.t('allComponents') }}</h1>
-            <p class="docs-next-lead">{{ lead() }}</p>
+            <div class="docs-next-catalog-header kbq-markdown kbq-markdown_size_big">
+                <h1 class="kbq-markdown__h1">{{ title() }}</h1>
+            </div>
 
             <ul class="docs-next-grid">
                 @for (component of components; track component.id) {
@@ -106,7 +107,7 @@ export class DocsNextComponentsGridPage {
     protected readonly state = inject(DocsNextSiteState);
 
     protected readonly components = DOCS_NEXT_COMPONENTS;
-    protected readonly lead = computed(() =>
-        this.state.t('componentsLead', { framework: docsNextFrameworkTitle(this.state.framework()) })
+    protected readonly title = computed(() =>
+        this.state.t('componentsTitle', { framework: docsNextFrameworkTitle(this.state.framework()) })
     );
 }

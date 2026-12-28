@@ -188,10 +188,7 @@ export const DOCS_NEXT_I18N = {
         ru: 'API переносится с текущего сайта как есть. В прототипе — пример оформления таблицы.',
         en: 'The API moves over from the current site as is. The prototype shows how the table looks.'
     },
-    componentsLead: {
-        ru: 'Компоненты Koobiq. Серым — те, которых пока нет для {framework}.',
-        en: 'Koobiq components. Greyed out are the ones not yet available for {framework}.'
-    },
+    componentsTitle: { ru: 'Компоненты {framework}', en: '{framework} components' },
     homeTitle: { ru: 'Koobiq', en: 'Koobiq' },
     homeLead: {
         ru: 'Дизайн-система Koobiq для Angular и React. Фреймворк и версия переключаются в шапке.',
