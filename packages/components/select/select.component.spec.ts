@@ -8213,6 +8213,58 @@ describe('KbqSelect', () => {
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);
             });
 
+            it('should re-apply the selection when an index-tracked option view is rebound to another value', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                instance.trackByIndex = true;
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+
+                // Same-length replacement: index 0 now carries the selected id 1, index 1 carries id 10.
+                instance.items = [
+                    { id: 1, name: 'Second' },
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                const rebound = instance.select().options.toArray();
+
+                expect(rebound[0].selected).toBe(true);
+                expect(rebound[1].selected).toBe(false);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+
+                // Same-length replacement with no matching value leaves no option marked.
+                instance.items = [
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' },
+                    { id: 12, name: 'Twelfth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .some((option) => option.selected)
+                ).toBe(false);
+            });
+
             it('should clear active state when an index trackBy recycles onto an equal primitive value or unbound value', async () => {
                 for (const bindValue of [true, false]) {
                     const fixture = TestBed.createComponent(CdkVirtualScrollDuplicateValueSelect);

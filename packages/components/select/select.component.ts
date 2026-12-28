@@ -1374,6 +1374,21 @@ export class KbqSelect
             });
         });
 
+        // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
+        // the value behind the same option instance without `options.changes` emitting, so the selection has
+        // to be matched against the new values the way it is after a comparator change.
+        let optionValuesBound = false;
+
+        effect(() => {
+            this.optionsQuery().forEach((option) => option.valueInput());
+
+            untracked(() => {
+                if (optionValuesBound && this.selectionModel) this.initializeSelection();
+
+                optionValuesBound = true;
+            });
+        });
+
         // The selection model is created with the multiplicity of the first binding and cannot follow a change.
         effect(() => {
             const multiple = this.multipleInput();
