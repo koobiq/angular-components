@@ -14,7 +14,6 @@
     [kbqPopoverOffset]="4"
     [kbqPopoverDefaultPaddings]="false"
     [kbqPopoverPlacement]="placements.BottomLeft"
-    [class]="{ 'kbq-active': popover().isOpen }"
 >
     <span #kbqTitleText class="kbq-pipe__name">{{ pipeName }}</span>
     <span #kbqTitleText class="kbq-pipe__value" [class.kbq-pipe__value_empty]="!data.value">
