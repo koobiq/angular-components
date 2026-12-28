@@ -1726,6 +1726,11 @@ test.describe('KbqSelectModule', () => {
             await expect(combobox).toHaveAttribute('aria-expanded', 'false');
             await expect(combobox).toContainText('ops');
 
+            // Choosing an option focuses this combobox again. Move focus away first, or the
+            // assertion below passes even when the caption click does nothing.
+            await page.getByRole('combobox', { name: 'Environment' }).focus();
+            await expect(combobox).not.toBeFocused();
+
             await page.getByText('Name', { exact: true }).click();
             await expect(combobox).toBeFocused();
         });

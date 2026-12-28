@@ -577,7 +577,7 @@ export class KbqSelect
      *
      * Prefer this over `aria-label` when visible text on the page already names the select.
      */
-    readonly ariaLabelledbyInput = input<string | null>(null, { alias: 'aria-labelledby' });
+    readonly ariaLabelledbyInput = input<string | null | undefined>(null, { alias: 'aria-labelledby' });
 
     /** Determines whether preselected values are displayed. */
     readonly showPreselectedValues = input<boolean>(false);
@@ -965,12 +965,17 @@ export class KbqSelect
     private readonly resolvedAriaLabelledby = computed(() => {
         const explicit = this.ariaLabelledbyInput();
 
-        if (explicit !== null) return explicit || null;
+        // `undefined` is an unbound optional input, same as `null`: keep the form-field label.
+        // An empty or whitespace string is an explicit opt-out and must not render a blank IDREF.
+        if (explicit != null) return explicit.trim() || null;
 
         return this.parentFormField?.labelId() ?? null;
     });
+
+    // Read the protected getter, not the private computed. A subclass override of `ariaLabelledby`
+    // has to name the host, the listbox and the delegated trigger, and it has to suppress this fallback.
     private readonly resolvedAriaLabelValue = computed(() =>
-        this.resolvedAriaLabelledby() ? null : this.ariaLabel() || this.placeholder() || null
+        this.ariaLabelledby?.trim() ? null : this.ariaLabel()?.trim() || this.placeholder()?.trim() || null
     );
     private readonly focusedValue = signal(false);
     private readonly panelOpenValue = signal(false);

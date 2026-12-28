@@ -83,7 +83,7 @@ import {
     ShowOnFormSubmitErrorStateMatcher,
     wrappedErrorMessage
 } from '@koobiq/components/core';
-import { KbqCleaner, KbqFormField, KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqCleaner, KbqFormField, KbqFormFieldControl, KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqTagsModule } from '@koobiq/components/tags';
@@ -2746,7 +2746,7 @@ class SelectWithAriaLabel {
             @if (label()) {
                 <kbq-label>{{ label() }}</kbq-label>
             }
-            <kbq-select placeholder="Country" [aria-label]="ariaLabel()" [aria-labelledby]="ariaLabelledby()">
+            <kbq-select [placeholder]="placeholder()" [aria-label]="ariaLabel()" [aria-labelledby]="ariaLabelledby()">
                 <kbq-option value="ops">ops</kbq-option>
                 <kbq-option value="dev">dev</kbq-option>
             </kbq-select>
@@ -2758,7 +2758,8 @@ class SelectWithAriaName {
 
     readonly label = signal<string | null>(null);
     readonly ariaLabel = signal<string | null>(null);
-    readonly ariaLabelledby = signal<string | null>(null);
+    readonly ariaLabelledby = signal<string | null | undefined>(null);
+    readonly placeholder = signal('Country');
 }
 
 /** Named by neither a form-field label nor an `aria-label` — the ordinary placeholder-only select. */
@@ -10645,6 +10646,111 @@ describe('KbqSelect', () => {
                 expect(host.getAttribute('aria-label')).toBe('Custom name');
             });
 
+            it('should fall back to the form-field label when aria-labelledby is undefined', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set(undefined);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+                const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+
+                expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.ariaLabelledby.set(null);
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('aria-label')).toBeNull();
+            });
+
+            it('should treat whitespace aria-labelledby as an opt-out and trim a real id', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set('   ');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
+
+                fixture.componentInstance.ariaLabelledby.set('  external-select-label  ');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+            });
+
+            it('should ignore a whitespace aria-label and trim the placeholder fallback', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.ariaLabel.set('   ');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
+
+                fixture.componentInstance.ariaLabel.set('  Custom name  ');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-label')).toBe('Custom name');
+
+                fixture.componentInstance.ariaLabel.set('   ');
+                fixture.componentInstance.placeholder.set('   ');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-label')).toBeNull();
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+            });
+
+            it('should let a subclass override of ariaLabelledby name the host and drop the aria-label fallback', async () => {
+                configureKbqSelectTestingModule([SelectLabelledbyOverrideHost]);
+
+                const fixture = TestBed.createComponent(SelectLabelledbyOverrideHost);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host: HTMLElement = fixture.nativeElement.querySelector('select-labelledby-override');
+                const listbox: HTMLElement = fixture.nativeElement.querySelector('.labelledby-override-listbox');
+
+                expect(host.getAttribute('aria-labelledby')).toBe('heading-id');
+                expect(host.getAttribute('aria-label')).toBeNull();
+                expect(listbox.getAttribute('aria-labelledby')).toBe('heading-id');
+                expect(listbox.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.select().headingId.set(null);
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabel.set('Custom name');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Custom name');
+                expect(listbox.getAttribute('aria-labelledby')).toBeNull();
+                expect(listbox.getAttribute('aria-label')).toBe('Custom name');
+            });
+
             it('should follow a form-field label added and removed after the first render', async () => {
                 configureKbqSelectTestingModule([SelectWithAriaName]);
 
@@ -10763,6 +10869,30 @@ describe('KbqSelect', () => {
 
                     await expect(overlayContainerElement).toHaveNoViolations();
                 }, 15_000);
+            });
+
+            describe('named by an external aria-labelledby', () => {
+                let fixture: ComponentFixture<SelectWithAriaName>;
+
+                beforeEach(() => {
+                    configureKbqSelectTestingModule([SelectWithAriaName]);
+                    fixture = TestBed.createComponent(SelectWithAriaName);
+                    fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                    fixture.detectChanges();
+                });
+
+                it('should have no violations while closed', async () => {
+                    await expect(fixture.nativeElement).toHaveNoViolations();
+                });
+
+                it('should have no violations while the panel is open', async () => {
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                });
             });
 
             describe('named by an aria-label', () => {
@@ -12981,6 +13111,47 @@ describe('KbqSelect', () => {
             expect(host.getAttribute('aria-disabled')).toBeNull();
         });
 
+        it('should name the button and the listbox from an explicit aria-labelledby', async () => {
+            configureKbqSelectTestingModule([SelectWithDelegatedLabelledby]);
+
+            const fixture = TestBed.createComponent(SelectWithDelegatedLabelledby);
+
+            await settle(fixture);
+
+            const host = getSelectElement(fixture);
+            const button = matcherButton(fixture.nativeElement);
+            const select = fixture.debugElement.query(By.directive(KbqSelect)).componentInstance as KbqSelect;
+
+            expect(host.getAttribute('aria-labelledby')).toBeNull();
+            expect(host.getAttribute('aria-label')).toBeNull();
+            expect(button.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(button.getAttribute('aria-label')).toBeNull();
+
+            select.open();
+            await settle(fixture);
+
+            const options = listbox();
+
+            expect(options?.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(options?.getAttribute('aria-label')).toBeNull();
+
+            fixture.componentInstance.labelledBy.set('   ');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-labelledby')).toBeNull();
+            expect(button.getAttribute('aria-label')).toBe('Country');
+            expect(options?.getAttribute('aria-labelledby')).toBeNull();
+            expect(options?.getAttribute('aria-label')).toBe('Country');
+
+            fixture.componentInstance.labelledBy.set('  external-select-label  ');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(button.getAttribute('aria-label')).toBeNull();
+            expect(options?.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(options?.getAttribute('aria-label')).toBeNull();
+        });
+
         it('should keep a name the button already has', async () => {
             configureKbqSelectTestingModule([SelectWithNamedDelegatedButton]);
 
@@ -13399,6 +13570,37 @@ describe('KbqSelect', () => {
             expect(button.classList.contains('kbq-select-delegated-open')).toBe(false);
         });
 
+        it('should let a subclass override of ariaLabelledby name the delegated trigger', async () => {
+            configureKbqSelectTestingModule([SelectLabelledbyOverrideHost]);
+
+            const fixture = TestBed.createComponent(SelectLabelledbyOverrideHost);
+
+            fixture.componentInstance.tabIndex.set(-1);
+            fixture.componentInstance.delegated.set(true);
+            await settle(fixture);
+
+            const host: HTMLElement = fixture.nativeElement.querySelector('select-labelledby-override');
+            const button = matcherButton(fixture.nativeElement);
+            const listboxProbe: HTMLElement = fixture.nativeElement.querySelector('.labelledby-override-listbox');
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([button]);
+            expect(host.getAttribute('aria-labelledby')).toBeNull();
+            expect(host.getAttribute('aria-label')).toBeNull();
+            expect(button.getAttribute('aria-labelledby')).toBe('heading-id');
+            expect(button.getAttribute('aria-label')).toBeNull();
+            expect(listboxProbe.getAttribute('aria-labelledby')).toBe('heading-id');
+            expect(listboxProbe.getAttribute('aria-label')).toBeNull();
+
+            fixture.componentInstance.select().headingId.set(null);
+            fixture.componentInstance.label.set('Name');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-labelledby')).toBeNull();
+            expect(button.getAttribute('aria-label')).toBe('Country');
+            expect(listboxProbe.getAttribute('aria-labelledby')).toBeNull();
+            expect(listboxProbe.getAttribute('aria-label')).toBe('Country');
+        });
+
         it('should inherit the trigger bridge on a subclass with its own component decorator', async () => {
             configureKbqSelectTestingModule([SelectSubclassHost]);
 
@@ -13513,6 +13715,21 @@ class SelectWithDelegatedButtonInField {
     `
 })
 class SelectWithNamedDelegatedButton {}
+
+@Component({
+    selector: 'select-with-delegated-labelledby',
+    imports: [KbqSelectModule],
+    template: `
+        <span id="external-select-label">External name</span>
+        <kbq-select placeholder="Country" [aria-labelledby]="labelledBy()" [tabIndex]="-1">
+            <button kbq-select-matcher type="button">Pick</button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithDelegatedLabelledby {
+    readonly labelledBy = signal<string | null | undefined>('external-select-label');
+}
 
 @Component({
     selector: 'select-with-plain-matcher',
@@ -13797,6 +14014,60 @@ class SelectWithConsumerActive {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class SelectSubclass extends KbqSelect {}
+
+@Component({
+    selector: 'select-labelledby-override',
+    template: `
+        <div #trigger class="kbq-select__trigger">
+            <ng-content select="kbq-select-matcher, [kbq-select-matcher]" />
+        </div>
+        <div
+            class="labelledby-override-listbox"
+            role="listbox"
+            [attr.aria-labelledby]="ariaLabelledby"
+            [attr.aria-label]="resolvedAriaLabel"
+        ></div>
+    `,
+    providers: [
+        { provide: KbqFormFieldControl, useExisting: SelectLabelledbyOverride },
+        KbqSelectHiddenItemsMeasurer
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class SelectLabelledbyOverride extends KbqSelect {
+    /** Replaces the base name so the test can prove every surface follows this getter. */
+    readonly headingId = signal<string | null>('heading-id');
+
+    protected override get ariaLabelledby(): string | null {
+        return this.headingId();
+    }
+}
+
+@Component({
+    selector: 'select-labelledby-override-host',
+    imports: [KbqFormFieldModule, KbqSelectModule, SelectLabelledbyOverride],
+    template: `
+        <kbq-form-field>
+            @if (label()) {
+                <kbq-label>{{ label() }}</kbq-label>
+            }
+            <select-labelledby-override placeholder="Country" [aria-label]="ariaLabel()" [tabIndex]="tabIndex()">
+                @if (delegated()) {
+                    <button kbq-select-matcher type="button">Pick</button>
+                }
+                <kbq-option value="ru">Russia</kbq-option>
+            </select-labelledby-override>
+        </kbq-form-field>
+    `
+})
+class SelectLabelledbyOverrideHost {
+    readonly select = viewChild.required(SelectLabelledbyOverride);
+
+    readonly label = signal<string | null>(null);
+    readonly ariaLabel = signal<string | null>(null);
+    readonly tabIndex = signal(0);
+    readonly delegated = signal(false);
+}
 
 @Component({
     selector: 'select-subclass-host',

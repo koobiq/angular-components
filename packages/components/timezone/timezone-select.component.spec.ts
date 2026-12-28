@@ -1672,12 +1672,24 @@ describe('KbqTimezoneSelect', () => {
             expect(options.every((option) => option.getAttribute('role') === 'option')).toBe(true);
 
             fixture.componentInstance.id.set('tz-custom-id');
-            fixture.componentInstance.ariaLabelledby.set('external-tz-label');
             fixture.detectChanges();
 
             expect(host.getAttribute('id')).toBe('tz-custom-id');
+            expect(caption.id).toBe('tz-custom-id-label');
+            expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+            expect(listbox.getAttribute('aria-labelledby')).toBe(caption.id);
+
+            fixture.componentInstance.ariaLabelledby.set('external-tz-label');
+            fixture.detectChanges();
+
             expect(host.getAttribute('aria-labelledby')).toBe('external-tz-label');
             expect(listbox.getAttribute('aria-labelledby')).toBe('external-tz-label');
+
+            fixture.componentInstance.ariaLabelledby.set(null);
+            fixture.detectChanges();
+
+            expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+            expect(listbox.getAttribute('aria-labelledby')).toBe(caption.id);
         });
     });
 });

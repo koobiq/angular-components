@@ -115,7 +115,7 @@ export class KbqSelect extends KbqAbstractSelect implements AfterViewChecked, Af
     get allOptionsSelected(): boolean;
     readonly ariaLabel: _angular_core.InputSignal<string | null>;
     protected get ariaLabelledby(): string | null;
-    readonly ariaLabelledbyInput: _angular_core.InputSignal<string | null>;
+    readonly ariaLabelledbyInput: _angular_core.InputSignal<string | null | undefined>;
     readonly backdropClass: _angular_core.InputSignal<string>;
     readonly beforeOpened: _angular_core.OutputEmitterRef<void>;
     calculateHiddenItems: () => void;
