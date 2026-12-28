@@ -1074,13 +1074,12 @@ describe('KbqPipeSelectComponent', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
             try {
-                // Keep the template object identity: `kbq-pipe-add` still tracks `pipeTemplates()` by
-                // identity (DS-5568 changes it in a later task), and a new template object would warn
-                // NG0956 there. The option objects themselves must be new — that is what this guards.
-                const template = fixture.componentInstance.pipeTemplates[0];
-
-                template.values = SELECT_VALUES.map((value) => ({ ...value }));
-                fixture.componentInstance.pipeTemplates = [...fixture.componentInstance.pipeTemplates];
+                fixture.componentInstance.pipeTemplates = [
+                    {
+                        ...fixture.componentInstance.pipeTemplates[0],
+                        values: SELECT_VALUES.map((value) => ({ ...value }))
+                    }
+                ];
                 fixture.detectChanges();
 
                 expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);

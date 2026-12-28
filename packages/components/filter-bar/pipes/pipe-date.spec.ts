@@ -881,12 +881,12 @@ describe('KbqPipeDateComponent', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
             try {
-                // Keep the template object identity: only the preset objects must be new, that is what this
-                // test guards.
-                const template = fixture.componentInstance.pipeTemplates[0];
-
-                template.values = PRESET_VALUES.map((preset) => ({ ...preset }));
-                fixture.componentInstance.pipeTemplates = [...fixture.componentInstance.pipeTemplates];
+                fixture.componentInstance.pipeTemplates = [
+                    {
+                        ...fixture.componentInstance.pipeTemplates[0],
+                        values: PRESET_VALUES.map((preset) => ({ ...preset }))
+                    }
+                ];
                 fixture.detectChanges();
 
                 expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
@@ -912,10 +912,12 @@ describe('KbqPipeDateComponent', () => {
 
             expect(selectedPresetNames()).toEqual([PRESET_VALUES[0].name]);
 
-            const template = fixture.componentInstance.pipeTemplates[0];
-
-            template.values = [...PRESET_VALUES].reverse().map((preset) => ({ ...preset }));
-            fixture.componentInstance.pipeTemplates = [...fixture.componentInstance.pipeTemplates];
+            fixture.componentInstance.pipeTemplates = [
+                {
+                    ...fixture.componentInstance.pipeTemplates[0],
+                    values: [...PRESET_VALUES].reverse().map((preset) => ({ ...preset }))
+                }
+            ];
             fixture.detectChanges();
             await vi.runOnlyPendingTimersAsync();
             fixture.detectChanges();

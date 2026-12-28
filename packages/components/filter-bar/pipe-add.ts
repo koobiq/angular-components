@@ -46,7 +46,7 @@ import { getId } from './pipes/base-pipe';
                 <i kbq-icon="kbq-plus_16" aria-hidden="true"></i>
             </button>
 
-            @for (template of filterBar.pipeTemplates(); track template) {
+            @for (template of filterBar.pipeTemplates(); track $index) {
                 <kbq-option
                     #option
                     [userSelect]="true"
