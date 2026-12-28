@@ -1,0 +1,44 @@
+{
+    "version": "4.1.11",
+    "results": [
+        ["zone-animations:projects/zone-animations/src/scenarios.spec.ts", { "duration": 104.0978, "failed": false }],
+        [
+            "zone-animations:projects/zone-animations/src/legacy-triggers.spec.ts",
+            { "duration": 943.6997000000001, "failed": false }
+        ],
+        [
+            "zone-animations:projects/zone-animations/src/autocomplete.spec.ts",
+            { "duration": 2263.7399000000005, "failed": false }
+        ],
+        [
+            "zone-animations:projects/zone-animations/src/list.spec.ts",
+            { "duration": 849.5686000000005, "failed": false }
+        ],
+        [
+            "zone-animations:projects/zone-animations/src/sidepanel.spec.ts",
+            { "duration": 1100.9359999999997, "failed": false }
+        ],
+        ["zone-animations:projects/zone-animations/src/tooltip.spec.ts", { "duration": 885.1774, "failed": false }],
+        [
+            "zone-animations:projects/zone-animations/src/dropdown.spec.ts",
+            { "duration": 940.8627000000001, "failed": false }
+        ],
+        [
+            "zone-animations:projects/zone-animations/src/navbar.spec.ts",
+            { "duration": 2050.3501999999994, "failed": false }
+        ],
+        [
+            "zone-animations:projects/zone-animations/src/datepicker.spec.ts",
+            { "duration": 1796.7436000000002, "failed": false }
+        ],
+        ["zone-animations:projects/zone-animations/src/select.spec.ts", { "duration": 2774.9467, "failed": false }],
+        [
+            "zone-animations:projects/zone-animations/src/tree-select.spec.ts",
+            { "duration": 1740.0872999999997, "failed": false }
+        ],
+        [
+            "zone-animations:projects/zone-animations/src/smoke.spec.ts",
+            { "duration": 118.99029999999993, "failed": false }
+        ]
+    ]
+}

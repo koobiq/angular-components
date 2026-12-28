@@ -1,0 +1,16 @@
+{
+    "version": "4.1.11",
+    "results": [
+        ["zone:projects/zone/src/scenarios.spec.ts", { "duration": 123.3599999999999, "failed": false }],
+        ["zone:projects/zone/src/autocomplete.spec.ts", { "duration": 2224.2469, "failed": false }],
+        ["zone:projects/zone/src/sidepanel.spec.ts", { "duration": 826.0799999999999, "failed": false }],
+        ["zone:projects/zone/src/datepicker.spec.ts", { "duration": 1539.1423, "failed": false }],
+        ["zone:projects/zone/src/navbar.spec.ts", { "duration": 2088.3857, "failed": false }],
+        ["zone:projects/zone/src/dropdown.spec.ts", { "duration": 828.8658999999998, "failed": false }],
+        ["zone:projects/zone/src/smoke.spec.ts", { "duration": 114.44810000000007, "failed": false }],
+        ["zone:projects/zone/src/list.spec.ts", { "duration": 842.8975, "failed": false }],
+        ["zone:projects/zone/src/select.spec.ts", { "duration": 2661.7447, "failed": false }],
+        ["zone:projects/zone/src/tooltip.spec.ts", { "duration": 659.4814999999999, "failed": false }],
+        ["zone:projects/zone/src/tree-select.spec.ts", { "duration": 1566.1788000000001, "failed": false }]
+    ]
+}

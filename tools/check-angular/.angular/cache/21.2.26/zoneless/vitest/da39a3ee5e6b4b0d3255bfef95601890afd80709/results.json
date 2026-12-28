@@ -1,0 +1,16 @@
+{
+    "version": "4.1.11",
+    "results": [
+        ["zoneless:projects/zoneless/src/scenarios.spec.ts", { "duration": 110.27629999999999, "failed": false }],
+        ["zoneless:projects/zoneless/src/smoke.spec.ts", { "duration": 110.68920000000003, "failed": false }],
+        ["zoneless:projects/zoneless/src/autocomplete.spec.ts", { "duration": 2124.9201000000003, "failed": false }],
+        ["zoneless:projects/zoneless/src/dropdown.spec.ts", { "duration": 732.0060999999998, "failed": false }],
+        ["zoneless:projects/zoneless/src/list.spec.ts", { "duration": 1043.1637, "failed": false }],
+        ["zoneless:projects/zoneless/src/tooltip.spec.ts", { "duration": 652.5017000000003, "failed": false }],
+        ["zoneless:projects/zoneless/src/select.spec.ts", { "duration": 2029.0886, "failed": false }],
+        ["zoneless:projects/zoneless/src/sidepanel.spec.ts", { "duration": 873.3319999999999, "failed": false }],
+        ["zoneless:projects/zoneless/src/datepicker.spec.ts", { "duration": 1430.7085000000002, "failed": false }],
+        ["zoneless:projects/zoneless/src/navbar.spec.ts", { "duration": 1577.3772, "failed": false }],
+        ["zoneless:projects/zoneless/src/tree-select.spec.ts", { "duration": 1688.9934999999996, "failed": false }]
+    ]
+}

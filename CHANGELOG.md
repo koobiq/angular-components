@@ -1,3 +1,22 @@
+## 20.4.6 (2026-12-28)
+
+### Cli
+
+ * bug fix  fallback to minor-specific lts tag when major lts is newer ([#2391](https://github.com/koobiq/angular-components/issues/2391)) ([af36ba7](https://github.com/koobiq/angular-components/commit/af36ba7b6b15adeb5d27590aaa64d2ff40cdb7ac))
+
+### Koobiq
+
+ * bug fix  **button:** truncate the label with an ellipsis by default ([#DS-5866](https://github.com/koobiq/angular-components/issues/issue/DS-5866)) ([#2400](https://github.com/koobiq/angular-components/issues/2400)) ([ca61a7c](https://github.com/koobiq/angular-components/commit/ca61a7c41a10dcc134a272d5012dd9c56a9782f5))
+ * bug fix  **content-panel:** pad the bottom of the body when the panel has no footer ([#DS-5502](https://github.com/koobiq/angular-components/issues/issue/DS-5502)) ([#2385](https://github.com/koobiq/angular-components/issues/2385)) ([c81bda6](https://github.com/koobiq/angular-components/commit/c81bda65f3a6604f0a00c812bf68978c558f6ee8))
+ * bug fix  **dropdown:** synchronous positioning and hide replaced panel on nested hover ([#DS-5591](https://github.com/koobiq/angular-components/issues/issue/DS-5591)) ([#2430](https://github.com/koobiq/angular-components/issues/2430)) ([602ca4f](https://github.com/koobiq/angular-components/commit/602ca4f78c1054ab2e66c4090495b6aad63ca4bf))
+ * bug fix  **examples:** type tree-select docs example parameters ([#DS-5906](https://github.com/koobiq/angular-components/issues/issue/DS-5906)) ([#2489](https://github.com/koobiq/angular-components/issues/2489)) ([89c1adf](https://github.com/koobiq/angular-components/commit/89c1adf5b62da41ff5d0cbffcfe8744a868daeb4))
+ * bug fix  **examples:** unsubscribe docs examples from locale changes ([#DS-5904](https://github.com/koobiq/angular-components/issues/issue/DS-5904)) ([#2465](https://github.com/koobiq/angular-components/issues/2465)) ([bb97364](https://github.com/koobiq/angular-components/commit/bb9736439f40ca9fd18ed601998c0ca664a6ab92))
+ * feature  **tree,tree-select:** add virtual scroll support ([#DS-5935](https://github.com/koobiq/angular-components/issues/issue/DS-5935), [#DS-3556](https://github.com/koobiq/angular-components/issues/issue/DS-3556)) ([#2577](https://github.com/koobiq/angular-components/issues/2577)) ([547cb5a](https://github.com/koobiq/angular-components/commit/547cb5acb2fcd08cd381440fbf73ba2c531f6888))
+
+### Documentation
+
+ * feature  search the v20 documentation in its own index ([#DS-5841](https://github.com/koobiq/angular-components/issues/issue/DS-5841)) ([#2459](https://github.com/koobiq/angular-components/issues/2459)) ([6e658f8](https://github.com/koobiq/angular-components/commit/6e658f8a3c1cb45cf9602bdf59b7ac747a6fed14))
+
 ## 20.4.5 (2026-11-13)
 
 ### Koobiq
