@@ -40,6 +40,24 @@
         }
     }
 
+    // `:where` keeps default paragraph typography below authored classes such as `.lead` or `p.lead`.
+    :where(.kbq-markdown .kbq-markdown__p),
+    .kbq-markdown .kbq-markdown__ul,
+    .kbq-markdown .kbq-markdown__ol {
+        @include -kbq-markdown-typography-level(md-body);
+
+        font-size: var(--kbq-markdown-internal-body-font-size);
+        font-feature-settings:
+            'calt',
+            'kern',
+            'liga',
+            'ss01',
+            'ss04',
+            'zero' 0,
+            'ss02' 0;
+        line-height: var(--kbq-markdown-internal-body-line-height);
+    }
+
     .kbq-markdown {
         @include kbq-markdown-heading-tokens(
             18 16 14 14 14 14,
@@ -155,23 +173,6 @@
             --kbq-markdown-internal-table-cell-line-height: var(--kbq-md-typography-md-table-cell-line-height);
         }
 
-        .kbq-markdown__p,
-        .kbq-markdown__ul,
-        .kbq-markdown__ol {
-            @include -kbq-markdown-typography-level(md-body);
-
-            font-size: var(--kbq-markdown-internal-body-font-size);
-            font-feature-settings:
-                'calt',
-                'kern',
-                'liga',
-                'ss01',
-                'ss04',
-                'zero' 0,
-                'ss02' 0;
-            line-height: var(--kbq-markdown-internal-body-line-height);
-        }
-
         .kbq-markdown__a {
             font: inherit;
         }
@@ -187,7 +188,7 @@
             line-height: var(--kbq-markdown-internal-code-line-height);
         }
 
-        .kbq-markdown__img + em,
+        .kbq-markdown__img:not(.kbq-markdown__img_inline) + em,
         figcaption {
             @include -kbq-markdown-typography-level(md-caption);
 
