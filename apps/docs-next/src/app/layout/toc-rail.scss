@@ -76,8 +76,7 @@
     }
 }
 
-// The panel opens over the rail, a little above its first tick, with its right edges on the rail's, and spreads to the
-// left over the text, sliding in from the right. It is part of the rail's own element, so the pointer does not leave the two on its way into it.
+// The panel stays inside the rail so the pointer can move from the ticks into the panel without closing it.
 // It stops at the bottom of the window: the list scrolls inside it.
 .docs-next-toc-rail__panel {
     // The room from the top of the panel down to the bottom of the window.
@@ -87,7 +86,7 @@
 
     position: absolute;
     top: calc(-1 * var(--kbq-size-s));
-    right: 0;
+    right: var(--kbq-size-s);
     z-index: 1;
 
     box-sizing: border-box;
