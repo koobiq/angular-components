@@ -38,11 +38,10 @@
 
     touch-action: pan-y;
 
-    transition:
-        transform 250ms cubic-bezier(0.32, 0.72, 0, 1),
-        max-height 250ms cubic-bezier(0.32, 0.72, 0, 1),
-        overlay 250ms allow-discrete,
-        display 250ms allow-discrete;
+    transition-property: transform, max-height, overlay, display;
+    transition-duration: var(--docs-next-sheet-enter-duration, var(--kbq-duration-xxl));
+    transition-timing-function: var(--kbq-easing-enter), var(--kbq-easing-normal);
+    transition-behavior: allow-discrete;
 
     &:not([open]) {
         display: none;
@@ -52,14 +51,21 @@
     &::backdrop {
         background: var(--kbq-background-overlay);
         opacity: 1;
-        transition:
-            opacity 250ms ease-out,
-            overlay 250ms allow-discrete,
-            display 250ms allow-discrete;
+
+        transition-property: opacity, overlay, display;
+        transition-duration: var(--docs-next-sheet-enter-duration, var(--kbq-duration-xxl));
+        transition-timing-function: var(--kbq-easing-enter);
+        transition-behavior: allow-discrete;
     }
 
     &:not([open])::backdrop {
         opacity: 0;
+    }
+
+    &:not([open]),
+    &:not([open])::backdrop {
+        transition-duration: var(--docs-next-sheet-exit-duration, var(--kbq-duration-xl));
+        transition-timing-function: var(--kbq-easing-exit);
     }
 
     // The menu slides in from the right and leaves a strip of the page visible (Figma: Drawer, x = 64).
@@ -70,6 +76,9 @@
                 transform: translateX(calc(100% + var(--kbq-size-s)));
             }
         }
+
+        --docs-next-sheet-enter-duration: var(--kbq-duration-xl);
+        --docs-next-sheet-exit-duration: var(--kbq-duration-l);
 
         inset: var(--kbq-size-s) var(--kbq-size-s) var(--kbq-size-s) auto;
 

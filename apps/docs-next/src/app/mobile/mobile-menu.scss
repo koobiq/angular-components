@@ -75,9 +75,6 @@
 }
 
 .docs-next-menu__track {
-    --docs-next-menu-slide: 350ms cubic-bezier(0.22, 1, 0.36, 1);
-    // The fade is shorter than the slide, so the leaving level is still visible while the new one arrives.
-    --docs-next-menu-fade: 200ms ease-out;
     --docs-next-menu-distance: 16px;
 
     position: relative;
@@ -95,13 +92,16 @@
 
     .docs-next-menu__track_animated & {
         transition:
-            opacity var(--docs-next-menu-fade),
-            transform var(--docs-next-menu-slide);
+            opacity var(--kbq-duration-l),
+            transform var(--kbq-duration-xl);
+        transition-timing-function: var(--docs-next-menu-easing, var(--kbq-easing-enter));
     }
 }
 
 // The list of sections leaves to the left while the level of the section is open.
 .docs-next-menu__track_deep .docs-next-menu__pane:not(.docs-next-menu__pane_section) {
+    --docs-next-menu-easing: var(--kbq-easing-exit);
+
     opacity: 0;
     pointer-events: none;
     transform: translateX(calc(var(--docs-next-menu-distance) * -1));
@@ -116,6 +116,8 @@
 }
 
 .docs-next-menu__track:not(.docs-next-menu__track_deep) .docs-next-menu__pane_section {
+    --docs-next-menu-easing: var(--kbq-easing-exit);
+
     opacity: 0;
     pointer-events: none;
     transform: translateX(var(--docs-next-menu-distance));
@@ -124,7 +126,6 @@
 // Reduced motion: no travel, the two levels only cross-fade.
 @media (prefers-reduced-motion: reduce) {
     .docs-next-menu__track {
-        --docs-next-menu-fade: 150ms ease-out;
         --docs-next-menu-distance: 0px;
     }
 }
