@@ -105,6 +105,11 @@ h2 {
 }
 
 @media (width <= 719.98px) {
+    .docs-next-icons__intro {
+        // Match the space occupied by the mobile action bar above component articles.
+        padding-top: 42px;
+    }
+
     h1 {
         width: 100%;
     }
