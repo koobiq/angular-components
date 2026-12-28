@@ -12,7 +12,7 @@
                 kbqInput
                 [ngModel]="query()"
                 [attr.aria-label]="state.t('iconSearch')"
-                [placeholder]="state.t('iconSearch')"
+                [placeholder]="state.t('iconSearchPlaceholder')"
                 (ngModelChange)="filter($event, size())"
             />
             <kbq-cleaner />

@@ -198,6 +198,7 @@ export const DOCS_NEXT_I18N = {
         en: 'The Koobiq design system for Angular and React. Switch the framework and version in the header.'
     },
     iconSearch: { ru: 'Поиск по названию, тегам или коду', en: 'Search by name, tags or code' },
+    iconSearchPlaceholder: { ru: 'Название, тег или код', en: 'Name, tag or code' },
     iconSetup: { ru: 'Подключение иконок', en: 'Icon setup' },
     iconColor: { ru: 'Цвет', en: 'Color' },
     iconEmpty: { ru: 'Иконки не найдены', en: 'No icons found' },
