@@ -26,8 +26,6 @@
     margin-top: 6px;
 }
 
-// Figma: Frame 104, 18px under the description (the 6px under its line and the 12px margin of the title): the tabs on
-// the left, the actions on the right.
 .docs-next-page-header__bar {
     position: relative;
 
@@ -37,7 +35,7 @@
     justify-content: space-between;
 
     height: 48px;
-    margin-top: calc(6px + var(--kbq-size-m));
+    margin-top: var(--kbq-size-xs);
     // The actions beside the tabs ask how much room the row has (page-actions.ts).
     container: docs-next-page-bar / inline-size;
 
