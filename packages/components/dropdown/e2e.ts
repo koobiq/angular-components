@@ -288,33 +288,17 @@ export class E2eDropdownNestedRtl {}
         >
             Toggle
         </button>
-        <kbq-dropdown #dropdown="kbqDropdown">
-            <button
-                data-testid="dropdown_title_overflow_plain"
-                style="max-width: 150px; width: 150px"
-                kbq-dropdown-item
-                kbq-title
-            >
+        <kbq-dropdown #dropdown="kbqDropdown" [panelWidth]="150">
+            <button data-testid="dropdown_title_overflow_plain" kbq-dropdown-item kbq-title>
                 {{ longValue }}
             </button>
-            <button
-                data-testid="dropdown_title_overflow_complex"
-                style="max-width: 150px; width: 150px"
-                kbq-dropdown-item
-                kbq-title
-            >
+            <button data-testid="dropdown_title_overflow_complex" kbq-dropdown-item kbq-title>
                 <div #kbqTitleContainer>
                     <div>Complex header</div>
                     <div #kbqTitleText>{{ longValue }}</div>
                 </div>
             </button>
-            <button
-                data-testid="dropdown_title_overflow_explicit"
-                style="max-width: 150px; width: 150px"
-                kbq-dropdown-item
-                kbq-title
-                kbqPlacement="top"
-            >
+            <button data-testid="dropdown_title_overflow_explicit" kbq-dropdown-item kbq-title kbqPlacement="top">
                 {{ longValue }}
             </button>
         </kbq-dropdown>
