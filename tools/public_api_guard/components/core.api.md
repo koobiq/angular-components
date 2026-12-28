@@ -2567,6 +2567,9 @@ export const KBQ_OPTION_ACTION_PARENT: InjectionToken<KbqOptionActionParent>;
 export const KBQ_OPTION_PARENT_COMPONENT: InjectionToken<KbqOptionParentComponent>;
 
 // @public
+export const KBQ_OPTION_TITLE: InjectionToken<boolean>;
+
+// @public
 export const KBQ_OVERFLOW_SHADOW_SOURCE: InjectionToken<KbqOverflowShadowSource>;
 
 // @public
@@ -4353,6 +4356,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     abstract placementChange: EventEmitter<KbqPopUpPlacementValues>;
     protected placementPriority: string | string[] | null;
     protected portal: ComponentPortal<T> | undefined;
+    protected preferSidePositions: boolean;
     protected preventClose: boolean;
     resetOrigin(): void;
     protected readonly scrollable: CdkScrollable | null;

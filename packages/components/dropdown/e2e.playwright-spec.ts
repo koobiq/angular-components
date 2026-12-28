@@ -284,20 +284,48 @@ test.describe('KbqDropdownModule', () => {
     });
 
     test.describe('with KbqTitle directive', () => {
-        test('should display tooltip if text is overflown', async ({ page }) => {
+        test('should display tooltip on the right of an overflown item', async ({ page }) => {
             await page.goto('/E2eDropdownTitleOverflow');
             await page.getByTestId('dropdown_title_overflow_trigger').click();
             await page.getByTestId('dropdown_title_overflow_plain').hover();
 
-            await expect(page.locator('.kbq-tooltip')).toBeVisible();
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-right/);
         });
 
-        test('should display tooltip if text is complex and overflown', async ({ page }) => {
+        test('should display tooltip on the right of a complex overflown item', async ({ page }) => {
             await page.goto('/E2eDropdownTitleOverflow');
             await page.getByTestId('dropdown_title_overflow_trigger').click();
             await page.getByTestId('dropdown_title_overflow_complex').hover();
 
-            await expect(page.locator('.kbq-tooltip')).toBeVisible();
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-right/);
+        });
+
+        test('should keep an explicit kbqPlacement on the item', async ({ page }) => {
+            await page.goto('/E2eDropdownTitleOverflow');
+            await page.getByTestId('dropdown_title_overflow_trigger').click();
+            await page.getByTestId('dropdown_title_overflow_explicit').hover();
+
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-top/);
+        });
+
+        test('should open the tooltip on the left when the item sits at the right viewport edge', async ({ page }) => {
+            await page.goto('/E2eDropdownTitleOverflowRightEdge');
+            await page.getByTestId('dropdown_title_right_edge_trigger').click();
+            await page.getByTestId('dropdown_title_right_edge_item').hover();
+
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-left/);
         });
     });
 

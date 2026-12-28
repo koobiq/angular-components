@@ -3,7 +3,6 @@ import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { Platform } from '@angular/cdk/platform';
 import { type AfterViewInit, Directive, inject, input, type OnDestroy } from '@angular/core';
 import { debounceTime, Subscription, throttleTime } from 'rxjs';
-import { PopUpPlacements } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { KbqTimezoneOption } from './timezone-option.component';
 
@@ -49,7 +48,7 @@ export class KbqTimezoneOptionTooltip extends KbqTooltipTrigger implements After
 
     constructor() {
         super();
-        this.tooltipPlacement = PopUpPlacements.Right;
+        this.useSidePlacement();
     }
 
     override ngAfterViewInit(): void {

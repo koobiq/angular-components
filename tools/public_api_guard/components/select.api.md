@@ -87,8 +87,9 @@ export const KBQ_SELECT_OPTIONS: InjectionToken<Partial<{
     clearPredicate: (option: KbqOptionBase) => boolean;
 }>>;
 
-// @public (undocumented)
+// @public
 export class KbqOptionTooltip extends KbqTooltipTrigger implements AfterViewInit, OnDestroy {
+    constructor();
     protected readonly derivedDisabledWins = true;
     // (undocumented)
     handleElementEnter(): void;

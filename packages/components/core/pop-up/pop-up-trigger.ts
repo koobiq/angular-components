@@ -430,6 +430,9 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
      */
     protected readonly availablePositions: { [key: string]: ConnectionPositionPair } = POSITION_MAP;
 
+    /** Whether to try only the physical right and left sides by default. @docs-private */
+    protected preferSidePositions = false;
+
     /**
      * Last mouse event, used to position the pop-up relative to the cursor.
      *
@@ -464,6 +467,15 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
      * @docs-private
      */
     protected preventClose: boolean = false;
+
+    // CDK mirrors start/end in RTL, but the placement classes and arrows are physical.
+    private get positionMap(): Record<string, ConnectionPositionPair> {
+        if (this.preferSidePositions && !this.placementPriority && this.direction?.value === 'rtl') {
+            return { right: POSITION_MAP.left, left: POSITION_MAP.right };
+        }
+
+        return this.availablePositions;
+    }
 
     /** Whether the pop-up overlay is currently open. */
     get isOpen(): boolean {
@@ -1027,7 +1039,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
 
         const { originX, originY, overlayX, overlayY } = $event.connectionPair;
 
-        Object.entries(this.availablePositions).some(([key, position]) => {
+        Object.entries(this.positionMap).some(([key, position]) => {
             if (
                 originX === position.originX &&
                 originY === position.originY &&
@@ -1242,7 +1254,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
      */
     protected getPriorityPlacementStrategy(value: string | string[]): ConnectionPositionPair[] {
         const result: ConnectionPositionPair[] = [];
-        const possiblePositions = new Map(Object.entries(this.availablePositions));
+        const possiblePositions = new Map(Object.entries(this.positionMap));
 
         for (const position of Array.isArray(value) ? value : [value]) {
             const pair = possiblePositions.get(position);
@@ -1261,6 +1273,10 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     protected getPrioritizedPositions(): ConnectionPositionPair[] {
         if (this.placementPriority) {
             return this.getPriorityPlacementStrategy(this.placementPriority);
+        }
+
+        if (this.preferSidePositions) {
+            return this.getPriorityPlacementStrategy([PopUpPlacements.Right, PopUpPlacements.Left]);
         }
 
         return POSITION_PRIORITY_STRATEGY[this.placement];

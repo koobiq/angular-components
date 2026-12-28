@@ -8,7 +8,13 @@ import {
     viewChild,
     ViewEncapsulation
 } from '@angular/core';
-import { KBQ_GROUP_OPTION, KBQ_TITLE_TEXT_REF, KbqHighlightBackgroundPipe, KbqOption } from '@koobiq/components/core';
+import {
+    KBQ_GROUP_OPTION,
+    KBQ_OPTION_TITLE,
+    KBQ_TITLE_TEXT_REF,
+    KbqHighlightBackgroundPipe,
+    KbqOption
+} from '@koobiq/components/core';
 import { CitiesByFilterPipe } from './cities-by-filter.pipe';
 import type { KbqTimezoneZone } from './timezone.models';
 import { filterCitiesBySearchString, offsetFormatter, resolveZoneOffset } from './timezone.utils';
@@ -31,6 +37,7 @@ import { UtcOffsetPipe } from './utc-offset.pipe';
         },
         // Declared again rather than inherited from `KbqOption`: Angular copies `providers` to a subclass
         // only when that subclass has no decorator of its own, and this one has.
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         {
             provide: KBQ_TITLE_TEXT_REF,
             useExisting: forwardRef(() => KbqTimezoneOption)
