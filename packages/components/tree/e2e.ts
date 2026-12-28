@@ -539,7 +539,7 @@ const buildVirtualTreeItems = (count: number): VirtualItem[] =>
                 [ngModel]="multiSelected()"
                 (ngModelChange)="multiSelected.set($event)"
             >
-                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid="'multi-' + node.id"]>
+                <kbq-tree-option *kbqTreeNodeDef="let node" kbqTreeNodePadding [attr.data-testid]="multiTestId(node)">
                     {{ multiTreeControl.getViewValue(node) }}
                 </kbq-tree-option>
             </kbq-tree-selection>
@@ -589,4 +589,8 @@ export class E2eTreeVirtualScroll {
         ),
         buildVirtualTreeItems(500)
     );
+
+    protected multiTestId(node: VirtualFlatItem): string {
+        return `multi-${node.id}`;
+    }
 }
