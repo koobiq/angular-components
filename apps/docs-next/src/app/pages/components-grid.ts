@@ -35,16 +35,43 @@ import { DocsNextPageLayout } from '../ui/page-layout';
         </docs-next-page-layout>
     `,
     styles: `
+        @media (min-width: 720px) {
+            :host {
+                /* Start where the centered article starts and let the grid use the space of its outline. */
+                --outline-space: var(--docs-next-toc-width);
+                --docs-next-column-start: max(0px, (100% - var(--docs-next-text-width) - var(--outline-space)) / 2);
+            }
+        }
+
         .docs-next-grid {
             --column-gap: var(--kbq-size-l);
             --card-padding: calc(var(--column-gap) / 2);
 
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(calc(200px + var(--column-gap)), 1fr));
-            margin: calc(var(--kbq-size-xxl) - var(--kbq-size-s)) calc(-1 * var(--card-padding))
+            margin: calc(var(--kbq-size-xl) - var(--kbq-size-s)) calc(-1 * var(--card-padding))
                 calc(-1 * var(--kbq-size-s));
             padding: 0;
             list-style: none;
+        }
+
+        @media (width > 1024px) {
+            .docs-next-grid {
+                margin-top: var(--kbq-size-xxs);
+            }
+        }
+
+        @media (min-width: 720px) and (max-width: 1024px) {
+            :host {
+                --docs-next-page-padding-inline: var(--kbq-size-xxl);
+                --outline-space: calc(
+                    var(--docs-next-toc-rail-width) + var(--kbq-size-l) - var(--docs-next-page-padding-inline)
+                );
+            }
+
+            .docs-next-grid {
+                margin-top: calc(var(--kbq-size-xxl) - var(--kbq-size-s));
+            }
         }
 
         @media (max-width: 719.98px) {
@@ -52,7 +79,6 @@ import { DocsNextPageLayout } from '../ui/page-layout';
                 --column-gap: var(--kbq-size-m);
 
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                margin-top: calc(var(--kbq-size-xl) - var(--kbq-size-s));
             }
         }
 

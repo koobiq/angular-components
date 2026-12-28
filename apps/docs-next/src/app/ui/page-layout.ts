@@ -74,6 +74,7 @@ export const DOCS_NEXT_ARTICLE_WIDTH = new InjectionToken<{ readonly canExpand: 
         .docs-next-page-layout__column {
             max-width: var(--docs-next-text-width);
             margin: 0 auto;
+            margin-inline-start: var(--docs-next-column-start, auto);
         }
 
         :host(.docs-next-page-layout_wide) .docs-next-page-layout__column {
@@ -82,6 +83,7 @@ export const DOCS_NEXT_ARTICLE_WIDTH = new InjectionToken<{ readonly canExpand: 
 
         :host(.docs-next-page-layout_expanded) .docs-next-page-layout__column {
             max-width: none;
+            margin-inline-start: 0;
         }
 
         /* Keep the same article width while the outline loads and on tabs without headings. */
