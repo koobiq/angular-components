@@ -57,6 +57,10 @@ h2 {
     }
 }
 
+section + section > h2 {
+    margin-top: var(--kbq-size-4xl);
+}
+
 .docs-next-icons__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
