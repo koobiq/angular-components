@@ -1,10 +1,5 @@
 @use '../../../../../packages/components/core/styles/common/tokens';
 
-// The panel opens slower than it closes: opening is the reader's choice, closing answers a tap or Escape.
-$easing: cubic-bezier(0.32, 0.72, 0, 1);
-$open-duration: 500ms;
-$close-duration: 300ms;
-$fade-easing: cubic-bezier(0.23, 1, 0.32, 1);
 $bar-height: 48px;
 // Figma: Buttom Sheet (122:35244), 144px from the top of the screen and 8px from its edges.
 $open-top-gap: 144px;
@@ -16,7 +11,13 @@ $island-bottom-inset: calc(var(--kbq-size-xxl) - #{$open-gap});
 $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
 :host {
+    --docs-next-toc-sheet-duration: var(--kbq-duration-l);
+
     display: contents;
+}
+
+:host(.docs-next-toc-sheet_open) {
+    --docs-next-toc-sheet-duration: var(--kbq-duration-xl);
 }
 
 .docs-next-toc-sheet__backdrop {
@@ -33,11 +34,12 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     pointer-events: none;
     touch-action: none;
 
-    transition: opacity 200ms $fade-easing;
+    transition: opacity var(--docs-next-toc-sheet-duration) var(--kbq-easing-exit);
 
     :host(.docs-next-toc-sheet_open) & {
         opacity: 1;
         pointer-events: auto;
+        transition-timing-function: var(--kbq-easing-enter);
     }
 }
 
@@ -66,7 +68,7 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     border-radius: var(--kbq-size-s);
     box-shadow: var(--kbq-shadow-overlay);
 
-    transition: opacity 200ms $fade-easing 100ms;
+    transition: opacity var(--kbq-duration-s) var(--kbq-easing-normal) var(--kbq-duration-xs);
 
     :host(.docs-next-toc-sheet_open) & {
         opacity: 0;
@@ -90,11 +92,11 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
     pointer-events: auto;
 
-    transition: clip-path $close-duration $easing;
+    transition: clip-path var(--docs-next-toc-sheet-duration) var(--kbq-easing-exit);
 
     :host(.docs-next-toc-sheet_open) & {
         clip-path: inset(0 round var(--kbq-size-m));
-        transition-duration: $open-duration;
+        transition-timing-function: var(--kbq-easing-enter);
     }
 }
 
@@ -116,15 +118,15 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
     translate: 0 var(--kbq-size-s);
     transition:
-        opacity 150ms $fade-easing,
-        translate 150ms $fade-easing;
+        opacity var(--kbq-duration-l) var(--kbq-easing-exit),
+        translate var(--kbq-duration-l) var(--kbq-easing-exit);
 
     :host(.docs-next-toc-sheet_open) & {
         opacity: 1;
         translate: 0 0;
         transition:
-            opacity 200ms $fade-easing 60ms,
-            translate 200ms $fade-easing 60ms;
+            opacity var(--kbq-duration-l) var(--kbq-easing-enter) var(--kbq-duration-xs),
+            translate var(--kbq-duration-l) var(--kbq-easing-enter) var(--kbq-duration-xs);
     }
 }
 
@@ -215,7 +217,7 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     padding: 0 calc(#{$island-side-inset} + var(--kbq-size-xxs));
 
     translate: 0 calc(-1 * #{$island-bottom-inset});
-    transition: translate $close-duration $easing;
+    transition: translate var(--docs-next-toc-sheet-duration) var(--kbq-easing-normal);
 
     // The island is a card; the open panel is on the page background.
     &::after {
@@ -227,7 +229,7 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
         background: var(--kbq-background-card);
 
-        transition: opacity 200ms $fade-easing;
+        transition: opacity var(--docs-next-toc-sheet-duration) var(--kbq-easing-normal);
     }
 
     // The top border of the open panel.
@@ -244,12 +246,11 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
         background: var(--kbq-line-contrast-less);
         opacity: 0;
 
-        transition: opacity 200ms $fade-easing;
+        transition: opacity var(--docs-next-toc-sheet-duration) var(--kbq-easing-normal);
     }
 
     :host(.docs-next-toc-sheet_open) & {
         translate: 0 0;
-        transition-duration: $open-duration;
 
         &::after {
             opacity: 0;
@@ -299,12 +300,8 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
     pointer-events: none;
 
     transition:
-        translate $close-duration $easing,
-        rotate $close-duration $easing;
-
-    :host(.docs-next-toc-sheet_open) & {
-        transition-duration: $open-duration;
-    }
+        translate var(--docs-next-toc-sheet-duration) var(--kbq-easing-normal),
+        rotate var(--docs-next-toc-sheet-duration) var(--kbq-easing-normal);
 }
 
 :host(.docs-next-toc-sheet_open) .docs-next-toc-sheet__progress {
@@ -342,7 +339,7 @@ $icon-shift: calc(#{$island-side-inset} + var(--kbq-size-xxs) - #{$open-gap});
 
     pointer-events: none;
 
-    transition: opacity 200ms $fade-easing 100ms;
+    transition: opacity var(--kbq-duration-s) var(--kbq-easing-normal) var(--kbq-duration-xs);
 
     :host(.docs-next-toc-sheet_open) & {
         opacity: 0;
