@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
 
             <button
                 type="button"
-                kbq-icon-button="kbq-magnifying-glass_24"
+                kbq-icon-button="kbq-magnifying-glass_16"
                 class="custom-icon-button_normal"
                 [attr.aria-label]="t().search"
                 [color]="colors.Theme"
@@ -44,13 +44,13 @@ import { TRANSLATIONS } from './l10n';
         }
 
         .custom-icon-button_compact {
-            --kbq-icon-button-size-small-vertical-padding: var(--kbq-size-xs);
-            --kbq-icon-button-size-small-horizontal-padding: var(--kbq-size-xs);
+            --kbq-icon-button-size-small-vertical-padding: var(--kbq-size-xxs);
+            --kbq-icon-button-size-small-horizontal-padding: var(--kbq-size-xxs);
         }
 
         .custom-icon-button_normal {
-            --kbq-icon-button-size-normal-vertical-padding: var(--kbq-size-xxs);
-            --kbq-icon-button-size-normal-horizontal-padding: var(--kbq-size-xxs);
+            --kbq-icon-button-size-normal-vertical-padding: var(--kbq-size-s);
+            --kbq-icon-button-size-normal-horizontal-padding: var(--kbq-size-s);
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

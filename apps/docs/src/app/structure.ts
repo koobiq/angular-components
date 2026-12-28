@@ -666,7 +666,8 @@ const structure: DocsStructure = makeStructure({
                     path: 'packages/components/icon',
                     hasApi: true,
                     apiId: 'icon',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-11')
                 },
                 {
                     id: DocsStructureItemId.IconItem,
