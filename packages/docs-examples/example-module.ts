@@ -1972,6 +1972,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "content-panel-close-on-escape-example.ts",
     "importPath": "components/content-panel"
   },
+  "content-panel-docked": {
+    "packagePath": "components/content-panel/content-panel-docked",
+    "title": "Docked content panel",
+    "componentName": "ContentPanelDockedExample",
+    "files": [
+      "content-panel-docked-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "content-panel-docked-example",
+    "primaryFile": "content-panel-docked-example.ts",
+    "importPath": "components/content-panel"
+  },
   "content-panel-overview": {
     "packagePath": "components/content-panel/content-panel-overview",
     "title": "Content panel overview",
@@ -10902,6 +10917,7 @@ export type LiveExampleId =
   | 'code-block-with-tabs'
   | 'content-panel-before-close'
   | 'content-panel-close-on-escape'
+  | 'content-panel-docked'
   | 'content-panel-overview'
   | 'content-panel-state-saving'
   | 'theme-css-variables'

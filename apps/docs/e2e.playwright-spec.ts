@@ -68,6 +68,27 @@ test.beforeEach(async ({ context, baseURL }) => {
     );
 });
 
+test('the docked content panel fits a narrow example frame when opened and closed', async ({ page }) => {
+    await page.goto('/ru/components/content-panel/overview');
+    await waitForHydration(page);
+
+    const frame = page.locator('.docs-live-example__example_content-panel-docked');
+    const toggle = frame.getByRole('button', { name: 'Переключить' });
+    const closeButton = frame.locator('.kbq-content-panel-header__close-button');
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await frame.scrollIntoViewIfNeeded();
+    await expect.poll(() => frame.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    await expect(closeButton).toBeInViewport({ ratio: 1 });
+    await expect(toggle).toBeInViewport({ ratio: 1 });
+
+    await closeButton.click();
+    await expect(closeButton).toBeHidden();
+    await expect(toggle).toBeInViewport({ ratio: 1 });
+    await toggle.click();
+    await expect(closeButton).toBeInViewport({ ratio: 1 });
+});
+
 test('Markdown keeps documentation big and adapts the live article to its container', async ({ page }) => {
     const errors = collectErrors(page);
 
