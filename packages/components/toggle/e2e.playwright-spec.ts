@@ -53,24 +53,35 @@ test.describe('KbqToggleModule', () => {
             await expect(input).toBeDisabled();
         });
 
-        test('should not draw a focus ring on a keyboard-focused loading toggle', async ({ page }) => {
+        test('should keep the focus ring on a keyboard-focused loading toggle', async ({ page }) => {
             await page.goto('/E2eToggleStateAndStyle');
 
             const component = getComponent(page);
+            const uncheckedToggle = component.getByTestId('e2eToggle-theme-loading-default');
+            const uncheckedBar = uncheckedToggle.locator('.kbq-toggle-bar');
 
-            for (const testId of ['e2eToggle-theme-loading-default', 'e2eToggle-theme-loading-checked']) {
-                const toggle = component.getByTestId(testId);
-                const bar = toggle.locator('.kbq-toggle-bar');
+            await uncheckedToggle.locator('input').focus();
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Shift+Tab');
 
-                await toggle.locator('input').focus();
-                await page.keyboard.press('Tab');
-                await page.keyboard.press('Shift+Tab');
+            await expect(uncheckedToggle).toHaveClass(/kbq-disabled/);
+            await expect(uncheckedToggle).toHaveClass(/cdk-keyboard-focused/);
+            await expect(uncheckedBar).not.toHaveCSS('box-shadow', 'none');
+            await expect(uncheckedBar).toHaveCSS('outline-style', 'none');
 
-                await expect(toggle).toHaveClass(/kbq-disabled/);
-                await expect(toggle).toHaveClass(/cdk-keyboard-focused/);
-                await expect(bar).toHaveCSS('box-shadow', 'none');
-                await expect(bar).toHaveCSS('outline-style', 'none');
-            }
+            const checkedToggle = component.getByTestId('e2eToggle-theme-loading-checked');
+            const checkedBar = checkedToggle.locator('.kbq-toggle-bar');
+
+            await checkedToggle.locator('input').focus();
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Shift+Tab');
+
+            await expect(checkedToggle).toHaveClass(/kbq-disabled/);
+            await expect(checkedToggle).toHaveClass(/cdk-keyboard-focused/);
+            await expect(checkedBar).toHaveCSS('box-shadow', 'none');
+            await expect(checkedBar).toHaveCSS('outline-style', 'solid');
+            await expect(checkedBar).toHaveCSS('outline-width', '2px');
+            await expect(checkedBar).toHaveCSS('outline-offset', '2px');
         });
 
         test('should not animate when reduced motion is preferred', async ({ page }) => {
@@ -133,6 +144,24 @@ test.describe('KbqToggleModule', () => {
                     height: validBox?.height
                 });
             }
+        });
+
+        test('should keep horizontal spacing for error and hint without a label', async ({ page }) => {
+            await page.goto('/E2eToggleValidation');
+
+            const component = getComponent(page);
+
+            await expect(
+                component.getByTestId('e2eToggleInvalidWithoutLabel').locator('.kbq-toggle__content')
+            ).toHaveCSS('margin-left', '0px');
+            await expect(component.getByTestId('e2eToggleErrorWithoutLabel').locator('.kbq-toggle__content')).toHaveCSS(
+                'margin-left',
+                '8px'
+            );
+            await expect(component.getByTestId('e2eToggleHintWithoutLabel').locator('.kbq-toggle__content')).toHaveCSS(
+                'margin-left',
+                '8px'
+            );
         });
     });
 

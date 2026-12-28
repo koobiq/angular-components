@@ -202,6 +202,16 @@ export class E2eToggleHeight {
             [errorStateMatcher]="errorStateMatcher"
             [formControl]="unchecked"
         />
+        <kbq-toggle
+            data-testid="e2eToggleErrorWithoutLabel"
+            [errorStateMatcher]="errorStateMatcher"
+            [formControl]="checked"
+        >
+            <kbq-error>Error</kbq-error>
+        </kbq-toggle>
+        <kbq-toggle data-testid="e2eToggleHintWithoutLabel" [formControl]="checked">
+            <kbq-hint>Hint</kbq-hint>
+        </kbq-toggle>
     `,
     styles: `
         :host {
