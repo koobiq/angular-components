@@ -125,6 +125,12 @@ test.describe('KbqIconModule', () => {
 
             await expect(wideIcon).toHaveCSS('font-size', '24px');
             await expect(wideIcon).toHaveCSS('padding-top', '4px');
+
+            const wideBox = await wideIcon.boundingBox();
+
+            expect(wideBox).not.toBeNull();
+            expect(Math.round(wideBox!.width)).toBe(32);
+            expect(Math.round(wideBox!.height)).toBe(32);
         });
     });
 });
