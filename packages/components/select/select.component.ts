@@ -168,6 +168,8 @@ const FOOTER_DISABLED_CLASS = 'kbq-disabled';
 
 const SCROLLED_TO_BOTTOM_THROTTLE_TIME = 100;
 
+const defaultCompareWith = (o1: any, o2: any) => o1 === o2;
+
 /** Change event object that is emitted when the select value has changed. */
 export class KbqSelectChange {
     constructor(
@@ -738,7 +740,7 @@ export class KbqSelect
      * Should return true if the values match.
      * Defaults to strict equality comparison.
      */
-    readonly compareWith = input<(o1: any, o2: any) => boolean, (o1: any, o2: any) => boolean>((o1, o2) => o1 === o2, {
+    readonly compareWith = input<(o1: any, o2: any) => boolean, (o1: any, o2: any) => boolean>(defaultCompareWith, {
         transform: (fn) => {
             if (typeof fn !== 'function') {
                 throw getKbqSelectNonFunctionValueError();
@@ -2806,12 +2808,14 @@ export class KbqSelect
 
     /**
      * Whether a rendered selected option keeps the selection when its value changes to a fresh object
-     * that the comparator cannot match to the model value: the captured value is the model value itself,
-     * and no option matches it, so re-applying would only replace the rendered option with a hidden copy.
-     * A primitive has no fresh-object rebuild — a rebound primitive is another item — so it still detaches.
+     * that the default comparator cannot match to the model value: the captured value is the model value
+     * itself, no option matches it, and the row still displays the captured label, so re-applying would
+     * only replace the rendered option with a hidden copy. A custom comparator answers identity itself,
+     * and a primitive has no fresh-object rebuild — a rebound primitive is another item — so both detach.
      */
     private shouldKeepReboundSelection(value: any, options: readonly KbqOption[]): boolean {
         if (this.withVirtualScroll || this.showPreselectedValues()) return false;
+        if (this.compareWith() !== defaultCompareWith) return false;
         if (this.optionsMatchValue(value, options)) return false;
 
         const selected = options.filter((option) => option.selected);
@@ -2827,6 +2831,7 @@ export class KbqSelect
                 !!copy &&
                 typeof copy.value === 'object' &&
                 copy.value !== null &&
+                option.viewValue === copy.viewValue &&
                 values.some((currentValue) => Object.is(copy.value, currentValue))
             );
         });

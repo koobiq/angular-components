@@ -2089,6 +2089,31 @@ class FreshObjectSelect {
         <kbq-form-field>
             <kbq-select placeholder="Placeholder">
                 @for (item of items; track $index) {
+                    <kbq-option [value]="item">{{ item.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class IndexTrackedObjectSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 0, name: 'First' },
+        { id: 1, name: 'Second' },
+        { id: 2, name: 'Third' }
+    ];
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder">
+                @for (item of items; track $index) {
                     <kbq-option [value]="item">{{ item }}</kbq-option>
                 }
             </kbq-select>
@@ -2176,6 +2201,84 @@ class DuplicateMatchRebindSelect {
     ];
 
     compareWith = (a: CityOption | null, b: CityOption | null) => a?.name === b?.name;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder" [formControl]="control">
+                @for (value of values; track $index) {
+                    <kbq-option [value]="value">{{ value ?? 'Any' }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class DuplicateNullMultiSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    values: (string | null)[] = [null, 'pizza-1', null];
+    control = new UntypedFormControl([]);
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder" [compareWith]="compareWith" [formControl]="control">
+                @for (option of options; track option) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class DuplicateNameMultiSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    options: CityOption[] = [
+        { id: 1, name: 'Apple' },
+        { id: 4, name: 'Apple' }
+    ];
+    control = new UntypedFormControl([]);
+
+    compareWith = (a: CityOption | null, b: CityOption | null) => a?.name === b?.name;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder" [showPreselectedValues]="true">
+                @for (option of options; track option.id) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class FreshObjectShowPreselectedSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    get options(): CityOption[] {
+        return [
+            { id: 0, name: 'First' },
+            { id: 1, name: 'Second' },
+            { id: 2, name: 'Third' }
+        ];
+    }
 }
 
 /** Same as `CdkVirtualScrollFilteredSelect`, but the trigger is rendered by the consumer. */
@@ -8583,6 +8686,40 @@ describe('KbqSelect', () => {
                 expect(select.options.toArray()[1].selected).toBe(true);
             });
 
+            it('should apply the selection once when adding an option rebinds another view to the selected value', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                instance.trackByIndex = true;
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const select = instance.select();
+                const applySpy = vi.spyOn(select as any, 'setSelectionByValue');
+
+                instance.items = [
+                    { id: 1, name: 'Second' },
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' },
+                    { id: 12, name: 'Twelfth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(applySpy).toHaveBeenCalledTimes(1);
+                expect(select.options.toArray()[0].selected).toBe(true);
+            });
+
             it('should settle when option values are fresh objects on every change detection', async () => {
                 const fixture = TestBed.createComponent(FreshObjectSelect);
                 const select = fixture.componentInstance.select;
@@ -8635,6 +8772,31 @@ describe('KbqSelect', () => {
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
             });
 
+            it('should detach a fresh object into a virtual option when showPreselectedValues is true', async () => {
+                const fixture = TestBed.createComponent(FreshObjectShowPreselectedSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(false);
+
+                const selected = instance.select().selected as KbqVirtualOption;
+
+                expect(selected).toBeInstanceOf(KbqVirtualOption);
+                expect(selected.value).toEqual({ id: 1, name: 'Second' });
+            });
+
             it('should leave no option marked when a primitive option value is rebound to another value', async () => {
                 const fixture = TestBed.createComponent(PrimitiveRebindSelect);
                 const instance = fixture.componentInstance;
@@ -8665,6 +8827,85 @@ describe('KbqSelect', () => {
                     ['y', false],
                     ['z', false]
                 ]);
+            });
+
+            it('should leave no option marked when a selected object is replaced in place', async () => {
+                const fixture = TestBed.createComponent(IndexTrackedObjectSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+
+                instance.items = [
+                    { id: 0, name: 'First' },
+                    { id: 3, name: 'Eleventh' },
+                    { id: 2, name: 'Third' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => [option.value.name, option.selected])
+                ).toEqual([
+                    ['First', false],
+                    ['Eleventh', false],
+                    ['Third', false]
+                ]);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(0);
+            });
+
+            it('should leave no option marked when a custom-comparator selected option is replaced in place', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                instance.trackByIndex = true;
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+
+                instance.items = [
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' },
+                    { id: 12, name: 'Twelfth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([false, false, false]);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(0);
             });
 
             it('should not pass null-valued options to compareWith when option values change in place', async () => {
@@ -8712,6 +8953,62 @@ describe('KbqSelect', () => {
 
                 expect(instance.select().options.toArray()[0].selected).toBe(true);
                 expect(instance.select().value()).toEqual([null]);
+            });
+
+            it('should select every matching option when a multi-select model repeats null', async () => {
+                const fixture = TestBed.createComponent(DuplicateNullMultiSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.control.setValue([null, 'pizza-1', null]);
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([true, true, true]);
+            });
+
+            it('should mark distinct options for model values equal by compareWith in a multi-select', async () => {
+                const fixture = TestBed.createComponent(DuplicateNameMultiSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.control.setValue([
+                    { id: 1, name: 'Apple' },
+                    { id: 4, name: 'Apple' }
+                ]);
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => [option.value.id, option.selected])
+                ).toEqual([
+                    [1, true],
+                    [4, true]
+                ]);
             });
 
             it('should keep the selected duplicate when another option becomes equal by compareWith', async () => {

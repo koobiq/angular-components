@@ -2921,6 +2921,22 @@ class IndexTrackedSelectedList {
     }
 }
 
+@Component({
+    imports: [KbqListModule, FormsModule],
+    template: `
+        <kbq-list-selection [(ngModel)]="value">
+            @for (item of items; track $index) {
+                <kbq-list-option [value]="item" [selected]="item === foreignItem">{{ item }}</kbq-list-option>
+            }
+        </kbq-list-selection>
+    `
+})
+class IndexTrackedForeignSelectedList {
+    items = ['One', 'Two', 'Three'];
+    value = ['Two'];
+    foreignItem: string | null = null;
+}
+
 describe('KbqListSelection option view reused in place', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({ imports: [IndexTrackedList] }).compileComponents();
@@ -2990,6 +3006,46 @@ describe('KbqListSelection option view reused in place', () => {
         fixture.detectChanges();
 
         expect(options()[1].selected).toBe(true);
+    });
+
+    it('should keep a selection set through [selected] when the model is non-empty and option values change in place', async () => {
+        const fixture = TestBed.createComponent(IndexTrackedForeignSelectedList);
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const options = () =>
+            fixture.debugElement
+                .queryAll(By.directive(KbqListOption))
+                .map((option) => option.componentInstance as KbqListOption);
+
+        expect(options().map((option) => [option.value, option.selected])).toEqual([
+            ['One', false],
+            ['Two', true],
+            ['Three', false]
+        ]);
+
+        fixture.componentInstance.foreignItem = 'Three';
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(options().map((option) => [option.value, option.selected])).toEqual([
+            ['One', false],
+            ['Two', false],
+            ['Three', true]
+        ]);
+
+        fixture.componentInstance.items = ['Ten', 'Two', 'Three'];
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(options().map((option) => [option.value, option.selected])).toEqual([
+            ['Ten', false],
+            ['Two', false],
+            ['Three', true]
+        ]);
     });
 });
 
