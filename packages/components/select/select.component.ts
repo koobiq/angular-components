@@ -117,6 +117,7 @@ import {
     KbqErrorStateTracker,
     kbqGetElementHeight,
     KbqLocaleOverridesDirective,
+    kbqOnOptionValueChanges,
     KbqOptgroup,
     KbqOption,
     type KbqOptionBase,
@@ -134,7 +135,9 @@ import {
     type KbqSelectAllAdapter,
     KbqSelectAllEvent,
     kbqSelectAllHandlerTransform,
+    kbqSelectedOptionsMatchValues,
     KbqSelectFooter,
+    kbqSelectionCoversValues,
     KbqSelectMatcher,
     KbqSelectSearch,
     KbqSelectSearchEmptyResult,
@@ -1382,25 +1385,11 @@ export class KbqSelect
         // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
         // the value behind the same option instance without `options.changes` emitting, so the selection has
         // to be matched against the new values the way it is after a comparator change.
-        let optionValues: Map<KbqOption, any> | undefined;
-
-        effect(() => {
-            const options = this.optionsQuery();
-            const values = options.map((option) => option.valueInput());
-
-            untracked(() => {
-                const previousValues = optionValues;
-
-                optionValues = new Map(options.map((option, index): [KbqOption, any] => [option, values[index]]));
-
-                if (!previousValues || !this.selectionModel) return;
-
-                const valueChanged = options.some(
-                    (option, index) =>
-                        previousValues.has(option) && !Object.is(previousValues.get(option), values[index])
-                );
-
-                if (!valueChanged) return;
+        kbqOnOptionValueChanges(
+            this.optionsQuery,
+            (option) => option.valueInput(),
+            (options) => {
+                if (!this.selectionModel) return;
 
                 const value = this.ngControl ? this.ngControl.value : this.value();
 
@@ -1413,8 +1402,8 @@ export class KbqSelect
                 if (this.shouldKeepReboundSelection(value, options)) return;
 
                 this.initializeSelection();
-            });
-        });
+            }
+        );
 
         // The selection model is created with the multiplicity of the first binding and cannot follow a change.
         effect(() => {
@@ -2774,23 +2763,21 @@ export class KbqSelect
         if (this.multiSelection && value) {
             if (!Array.isArray(value)) return false;
 
-            const matchesValue = (option: KbqOption) =>
-                value.some((currentValue) => this.optionMatchesValue(option, currentValue, true));
+            const matches = (option: KbqOption, currentValue: any) =>
+                this.optionMatchesValue(option, currentValue, true);
 
-            if (!selected.every(matchesValue)) return false;
-
-            return value.every(
-                (currentValue) =>
-                    !options.some((option) => this.optionMatchesValue(option, currentValue, true)) ||
-                    selected.some((option) => this.optionMatchesValue(option, currentValue, true))
+            return (
+                kbqSelectedOptionsMatchValues(selected, value, matches) &&
+                kbqSelectionCoversValues(options, selected, value, matches)
             );
         }
 
-        const matchesValue = (option: KbqOption) => this.optionMatchesValue(option, value, false);
+        const matches = (option: KbqOption, currentValue: any) => this.optionMatchesValue(option, currentValue, false);
 
-        if (!selected.every(matchesValue)) return false;
-
-        return !options.some(matchesValue) || selected.some(matchesValue);
+        return (
+            kbqSelectedOptionsMatchValues(selected, [value], matches) &&
+            kbqSelectionCoversValues(options, selected, [value], matches)
+        );
     }
 
     /** Whether any rendered option matches the model value. */
@@ -2837,8 +2824,11 @@ export class KbqSelect
         });
     }
 
-    /** Whether `option` carries `value` under the current comparator. */
-    private optionMatchesValue(option: KbqOption, value: any, allowNullish: boolean): boolean {
+    /**
+     * Whether `option` carries `value` under the current comparator. A nullish value normally matches no
+     * option (null is the reset value); `allowNullish` lets multi-select writes pair null with null.
+     */
+    private optionMatchesValue(option: KbqOptionBase, value: any, allowNullish: boolean): boolean {
         if (option.value == null || value == null) {
             return allowNullish && option.value == null && value == null;
         }
@@ -2966,11 +2956,7 @@ export class KbqSelect
         ].find((option: KbqOptionBase) => {
             if (usedOptions?.has(option)) return false;
 
-            if (option.value == null || value == null) {
-                return allowNullish && option.value == null && value == null;
-            }
-
-            return runCompareWith(this.compareWith(), option.value, value);
+            return this.optionMatchesValue(option, value, allowNullish);
         });
     }
 
