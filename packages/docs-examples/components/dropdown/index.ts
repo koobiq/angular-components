@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { DropdownDisabledExample } from './dropdown-disabled/dropdown-disabled-example';
+import { DropdownIconButtonExample } from './dropdown-icon-button/dropdown-icon-button-example';
 import { DropdownItemActionExample } from './dropdown-item-action/dropdown-item-action-example';
 import { DropdownItemBadgeExample } from './dropdown-item-badge/dropdown-item-badge-example';
 import { DropdownItemLinkExample } from './dropdown-item-link/dropdown-item-link-example';
@@ -20,6 +21,7 @@ import { DropdownXPositionExample } from './dropdown-x-position/dropdown-x-posit
 
 export {
     DropdownDisabledExample,
+    DropdownIconButtonExample,
     DropdownItemActionExample,
     DropdownItemBadgeExample,
     DropdownItemLinkExample,
@@ -45,6 +47,7 @@ const EXAMPLES = [
     DropdownWithFooterExample,
     DropdownNavigationWrapExample,
     DropdownDisabledExample,
+    DropdownIconButtonExample,
     DropdownItemActionExample,
     DropdownItemBadgeExample,
     DropdownItemLinkExample,

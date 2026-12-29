@@ -639,3 +639,53 @@ export class E2eDropdownSearchScoping {
     protected readonly legacyControl = new FormControl('');
     protected readonly nonFirstControl = new FormControl('');
 }
+
+@Component({
+    selector: 'e2e-dropdown-icon-button-trigger',
+    imports: [KbqDropdownModule, KbqIconModule],
+    template: `
+        <button
+            type="button"
+            kbq-icon-button="kbq-ellipsis-vertical_16"
+            color="theme"
+            data-testid="e2eDropdownIconButtonTrigger"
+            aria-label="Open menu"
+            [kbqDropdownTriggerFor]="dropdown"
+        ></button>
+
+        <button
+            type="button"
+            kbq-icon-button="kbq-ellipsis-vertical_16"
+            color="theme"
+            data-testid="e2eDropdownIconButtonDisabledTrigger"
+            aria-label="Open menu"
+            disabled
+            [kbqDropdownTriggerFor]="disabledDropdown"
+        ></button>
+
+        <kbq-dropdown #dropdown="kbqDropdown" [panelWidth]="200">
+            <button kbq-dropdown-item>Item</button>
+            <button kbq-dropdown-item>Other item</button>
+            <button kbq-dropdown-item>Third item</button>
+        </kbq-dropdown>
+
+        <kbq-dropdown #disabledDropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--kbq-size-m);
+            height: 220px;
+            width: 280px;
+            padding: var(--kbq-size-s);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eDropdownIconButtonTriggerStates'
+    }
+})
+export class E2eDropdownIconButtonTrigger {}

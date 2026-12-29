@@ -132,12 +132,10 @@
                             @for (app of site.apps; track app.id || app.name) {
                                 @if (app.aliases) {
                                     <div
-                                        #dropdownWithGroupedAppsTrigger="kbqDropdownTrigger"
                                         [kbq-app-switcher-dropdown-app]="app"
                                         [kbqDropdownTriggerFor]="dropdownWithGroupedApps"
                                         [kbqDropdownTriggerData]="{ site, app }"
                                         [offsetX]="0"
-                                        [class.kbq-pressed]="dropdownWithGroupedAppsTrigger.opened"
                                     ></div>
                                 } @else {
                                     <a

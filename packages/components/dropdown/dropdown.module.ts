@@ -3,6 +3,7 @@ import { NgModule } from '@angular/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqDropdown, KbqDropdownFooter, KbqDropdownGroupHeader, KbqDropdownStaticContent } from './dropdown.component';
 import { KbqDropdownContent } from './dropdown-content.directive';
+import { KbqDropdownIconButtonTrigger } from './dropdown-icon-button-trigger.directive';
 import { KbqDropdownItem, KbqDropdownItemCaption } from './dropdown-item.component';
 import { KbqDropdownItemAction } from './dropdown-item-action';
 import { KbqDropdownSearch } from './dropdown-search';
@@ -21,6 +22,7 @@ import { KbqDropdownTrigger } from './dropdown-trigger.directive';
         KbqDropdownContent,
         KbqDropdownFooter,
         KbqDropdownGroupHeader,
+        KbqDropdownIconButtonTrigger,
         KbqDropdownSearch
     ],
     exports: [
@@ -33,6 +35,7 @@ import { KbqDropdownTrigger } from './dropdown-trigger.directive';
         KbqDropdownStaticContent,
         KbqDropdownFooter,
         KbqDropdownGroupHeader,
+        KbqDropdownIconButtonTrigger,
         KbqDropdownSearch
     ]
 })

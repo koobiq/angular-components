@@ -608,7 +608,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'dropdown',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-12-28')
+                    isUpdated: expiresAt('2027-01-12')
                 },
                 {
                     id: DocsStructureItemId.DynamicTranslation,
