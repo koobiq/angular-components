@@ -2476,6 +2476,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "dropdown-disabled-example.ts",
     "importPath": "components/dropdown"
   },
+  "dropdown-icon-button": {
+    "packagePath": "components/dropdown/dropdown-icon-button",
+    "title": "Dropdown with an icon-button trigger",
+    "componentName": "DropdownIconButtonExample",
+    "files": [
+      "dropdown-icon-button-example.ts",
+      "dropdown-icon-button-example.html"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "dropdown-icon-button-example",
+    "primaryFile": "dropdown-icon-button-example.ts",
+    "importPath": "components/dropdown"
+  },
   "dropdown-item-action": {
     "packagePath": "components/dropdown/dropdown-item-action",
     "title": "Dropdown item with a secondary action",
@@ -10982,6 +10998,7 @@ export type LiveExampleId =
   | 'dl-wide'
   | 'dl-width-sync'
   | 'dropdown-disabled'
+  | 'dropdown-icon-button'
   | 'dropdown-item-action'
   | 'dropdown-item-badge'
   | 'dropdown-item-link'

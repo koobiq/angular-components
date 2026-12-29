@@ -29,13 +29,20 @@
   `_icon-button-theme.scss`; `-states-active-border` не меняем (у filled-вариантов такого токена нет, у
   outline он совпадает с обычной рамкой).
 - Не централизуем `kbq-active` в `KbqPopUpTrigger`.
-- Не трогаем `datepicker-toggle`, `calendar-header`, `inline-edit`, `breadcrumbs.scss`, ручные биндинги
-  `filters.html` (они выражают собственную семантику focus/open, а не открытие popover/dropdown).
+- Не трогаем `breadcrumbs.scss` и ручные биндинги, выражающие собственную семантику focus/open:
+  `filters.html` (`focusedElementBeforeIs(...) && opened`). `datepicker-toggle` (`datepicker().opened`),
+  `calendar-header` (`panelOpen`) и `inline-edit` (`dropdownTrigger?.opened`) тоже оставляем: сейчас это
+  единственный механизм активного состояния для этих триггеров — их не покрывает ни `KbqDropdownTrigger`,
+  ни `KbqPopoverTrigger`; заменять их общим механизмом — отдельная задача. У `KbqInlineEditMenu` биндинг
+  `kbq-active` совпадает с новым директивом по значению (`dropdownTrigger.opened`), но покрывает и меню без
+  `[kbqDropdownTriggerFor]` (`inject(..., { optional: true })`), поэтому не является дублем.
 
 ## Anti-goals
 
-- Вешать `kbq-active` безусловно в `KbqDropdownTrigger`: это изменит вид не-кнопочных триггеров
-  (breadcrumbs, вложенные пункты и строки app-switcher), у которых стили завязаны на `kbq-pressed`.
+- Вешать `kbq-active` безусловно в `KbqDropdownTrigger`: `kbq-active` уже значит «нажатое состояние» у
+  не-кнопочных хостов — у вложенных пунктов `.kbq-dropdown-item.kbq-active` (активный фон пункта меню) и у
+  строк app-switcher `.kbq-app-switcher-dropdown-app.kbq-active`; такие триггеры открывают подменю по hover,
+  и постоянный активный фон изменил бы их вид и e2e-снимки открытых вложенных меню.
 - Менять поведение `KbqTooltipTrigger`, в том числе через базовый `KbqPopUpTrigger`.
 - Добавлять зависимость icon-пакета от dropdown-пакета.
 
@@ -52,21 +59,27 @@
 
 ## Design
 
-- Новая директива `KbqIconButtonDropdownTrigger`
+- Новая директива `KbqDropdownIconButtonTrigger`
   (`packages/components/dropdown/dropdown-icon-button-trigger.directive.ts`):
     - селектор `[kbq-icon-button][kbqDropdownTriggerFor]` (строка-атрибут, без импорта icon-пакета);
     - `host: { '[class.kbq-active]': 'dropdownTrigger.opened' }`;
-    - `dropdownTrigger = inject(KbqDropdownTrigger)`.
+    - `protected readonly dropdownTrigger = inject(KbqDropdownTrigger)` — поле читает только host-биндинг,
+      наружу не публикуется.
     - Экспортируется из `dropdown.module.ts` (imports + exports), `dropdown/public-api.ts`, обновляется
       API-golden (`yarn run approve-api`).
     - Почему не в `button`/`icon`: button уже зависит от dropdown, а dropdown от icon; новая зависимость
       icon → dropdown дала бы цикл, а button-директива требовала бы `KbqButtonModule`. `KbqDropdownModule`
       есть у любого потребителя dropdown.
+- `KbqButtonDropdownTrigger` не дублирует реализацию, а наследует `KbqDropdownIconButtonTrigger` со своим
+  селектором `[kbq-button][kbqDropdownTriggerFor]`; host-биндинг приходит от базовой директивы (как у
+  `KbqPopoverConfirmTrigger`). Публичное поле `dropdownTrigger` кнопка оставляет у себя, чтобы не менять
+  опубликованный API `KbqButtonDropdownTrigger`.
 - `KbqPopoverConfirmTrigger` не меняем: Angular складывает hostBindings наследника и базовой директивы
   (`inheritHostBindings` в `ɵɵInheritDefinitionFeature`), поэтому `[class.kbq-active]` приходит от
   `KbqPopoverTrigger`. Покрывается тестом, чтобы наследование не потерялось.
 - `packages/components/app-switcher/app-switcher.html`: удалить `[class.kbq-pressed]` у триггера
-  `dropdownWithGroupedApps` — `KbqDropdownTrigger` уже биндит `kbq-pressed` от `opened`.
+  `dropdownWithGroupedApps` вместе с осиротевшим template-ref `#dropdownWithGroupedAppsTrigger` —
+  `KbqDropdownTrigger` уже биндит `kbq-pressed` от `opened`.
 - `packages/components/filter-bar/pipes/pipe-text.html`: удалить `[class]`-биндинг с `kbq-active` —
   `KbqPopoverTrigger` уже ставит `kbq-active` для click-триггера (дефолт `click, keydown`). ViewChild
   `popover` в `pipe-text.ts` продолжает использоваться для `show()/hide()`, его не трогаем.
@@ -84,6 +97,9 @@
 - `yarn run approve-api` (новая публичная директива), затем `yarn run check-api`.
 - `yarn run eslint`, `yarn run stylelint`, `yarn run prettier`, `yarn run cspell` из основного чекаута
   (в worktree cspell проблем нет; проверить по месту).
-- E2E: ожидаемых изменений baseline нет (в e2e-сценариях нет `kbq-icon-button` с dropdown-триггером), но
-  точечно прогнать `button`, `icon`, `dropdown`, `popover`, `app-switcher`, `filter-bar` в Docker; если
-  скриншот всё же изменился — обновить через `yarn run e2e:docker:update-snapshots` и проверить дифф.
+- E2E: в e2e-сценариях inline-edit уже есть `kbq-icon-button` с dropdown-триггером, но `KbqInlineEditMenu`
+  вешает `kbq-active` от того же `dropdownTrigger.opened`, поэтому baseline inline-edit не меняется. Добавлен
+  новый сценарий в `dropdown/e2e.ts` с `kbq-icon-button`-триггером с `color="theme"` (открытый dropdown и disabled-вариант) и
+  скриншотами light/dark, а также docs-пример `dropdown-icon-button`. Точечно прогнать
+  `button`, `icon`, `dropdown`, `popover`, `app-switcher`, `filter-bar`, `inline-edit` в Docker; если
+  скриншот изменился — обновить через `yarn run e2e:docker:update-snapshots` и проверить дифф.

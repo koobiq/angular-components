@@ -4,7 +4,7 @@
 
 **Goal:** An Angular dropdown/popover trigger stays visually active (`kbq-active`) while the overlay is open, including `kbq-icon-button` dropdown triggers, with duplicate manual bindings removed and Tooltip untouched.
 
-**Architecture:** `KbqPopoverTrigger` (and its inheriting `KbqPopoverConfirmTrigger`), `KbqAppSwitcherTrigger`, `KbqNotificationCenterTrigger` and `KbqButtonDropdownTrigger` already bind `kbq-active` from open state. Only `kbq-icon-button` dropdown triggers lack it: a new `KbqIconButtonDropdownTrigger` directive in the dropdown package binds the class from `KbqDropdownTrigger.opened`. Two redundant template bindings are removed.
+**Architecture:** `KbqPopoverTrigger` (and its inheriting `KbqPopoverConfirmTrigger`), `KbqAppSwitcherTrigger`, `KbqNotificationCenterTrigger` and `KbqButtonDropdownTrigger` already bind `kbq-active` from open state. Only `kbq-icon-button` dropdown triggers lack it: a new `KbqDropdownIconButtonTrigger` directive in the dropdown package binds the class from `KbqDropdownTrigger.opened`. Two redundant template bindings are removed.
 
 **Tech Stack:** Angular 21, Vitest (`@analogjs/vitest-angular`), SCSS themes, Playwright e2e in Docker, API Extractor (`check-api` / `approve-api`).
 
@@ -30,7 +30,7 @@
 
 ---
 
-### Task 1: `KbqIconButtonDropdownTrigger` directive
+### Task 1: `KbqDropdownIconButtonTrigger` directive
 
 **Files:**
 
@@ -42,7 +42,7 @@
 
 **Interfaces:**
 
-- Produces: `KbqIconButtonDropdownTrigger` — directive, selector `[kbq-icon-button][kbqDropdownTriggerFor]`, host binding `'[class.kbq-active]': 'dropdownTrigger.opened'`, `dropdownTrigger = inject(KbqDropdownTrigger)`. Exported from `@koobiq/components/dropdown` and declared/exported by `KbqDropdownModule`.
+- Produces: `KbqDropdownIconButtonTrigger` — directive, selector `[kbq-icon-button][kbqDropdownTriggerFor]`, host binding `'[class.kbq-active]': 'dropdownTrigger.opened'`, `protected readonly dropdownTrigger = inject(KbqDropdownTrigger)`. Exported from `@koobiq/components/dropdown` and declared/exported by `KbqDropdownModule`; `KbqButtonDropdownTrigger` extends it.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -117,8 +117,8 @@ import { KbqDropdownTrigger } from './dropdown-trigger.directive';
         '[class.kbq-active]': 'dropdownTrigger.opened'
     }
 })
-export class KbqIconButtonDropdownTrigger {
-    dropdownTrigger = inject(KbqDropdownTrigger);
+export class KbqDropdownIconButtonTrigger {
+    protected readonly dropdownTrigger = inject(KbqDropdownTrigger);
 }
 ```
 
@@ -132,7 +132,7 @@ Expected: PASS.
 - [ ] **Step 5: Approve API and verify the golden**
 
 Run: `yarn run approve-api && yarn run check-api`
-Expected: `dropdown.api.md` gains `KbqIconButtonDropdownTrigger`; `check-api` passes.
+Expected: `dropdown.api.md` gains `KbqDropdownIconButtonTrigger` (with `protected readonly dropdownTrigger`); `button.api.md` shows `KbqButtonDropdownTrigger extends KbqDropdownIconButtonTrigger` keeping its public `dropdownTrigger`; `check-api` passes.
 
 - [ ] **Step 6: Commit**
 
@@ -224,8 +224,8 @@ Expected: all exit 0. Auto-fix formatter issues with `yarn run eslint:fix`, `yar
 - [ ] **Step 3: Run targeted e2e in Docker**
 
 Run:
-`node tools/e2e/run.js yarn playwright test packages/components/button/e2e.playwright-spec.ts packages/components/dropdown/e2e.playwright-spec.ts packages/components/popover/e2e.playwright-spec.ts packages/components/app-switcher/e2e.playwright-spec.ts packages/components/filter-bar/e2e.playwright-spec.ts packages/components/icon/e2e.playwright-spec.ts`
-Expected: all PASS with no changed baselines (no e2e story uses `kbq-icon-button` as a dropdown trigger). If a screenshot legitimately changed, update with `node tools/e2e/run.js yarn playwright test <paths> --update-snapshots` (flag last), inspect the binary diff, and commit the updated baseline with the message `fix(dropdown): update e2e snapshots for active trigger (#DS-4281)`.
+`node tools/e2e/run.js yarn playwright test packages/components/button/e2e.playwright-spec.ts packages/components/dropdown/e2e.playwright-spec.ts packages/components/popover/e2e.playwright-spec.ts packages/components/app-switcher/e2e.playwright-spec.ts packages/components/filter-bar/e2e.playwright-spec.ts packages/components/icon/e2e.playwright-spec.ts packages/components/inline-edit/e2e.playwright-spec.ts`
+Expected: all PASS with no changed baselines: inline-edit e2e stories use `kbq-icon-button` dropdown triggers, but `KbqInlineEditMenu` already binds `kbq-active` from the same `dropdownTrigger.opened`, so no baseline change is expected; the new dropdown scenario pins the directive's own active state (its triggers use `color="theme"` so the icon-button theme mixin's `&.kbq-active` matches). If a screenshot legitimately changed, update with `node tools/e2e/run.js yarn playwright test <paths> --update-snapshots` (flag last), inspect the binary diff, and commit the updated baseline with the message `fix(dropdown): update e2e snapshots for active trigger (#DS-4281)`.
 
 - [ ] **Step 4: Report**
 

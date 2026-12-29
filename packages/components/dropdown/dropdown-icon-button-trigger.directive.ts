@@ -13,7 +13,7 @@ import { KbqDropdownTrigger } from './dropdown-trigger.directive';
         '[class.kbq-active]': 'dropdownTrigger.opened'
     }
 })
-export class KbqIconButtonDropdownTrigger {
+export class KbqDropdownIconButtonTrigger {
     /** The dropdown trigger whose opened state drives the active class. */
-    dropdownTrigger = inject(KbqDropdownTrigger);
+    protected readonly dropdownTrigger = inject(KbqDropdownTrigger);
 }

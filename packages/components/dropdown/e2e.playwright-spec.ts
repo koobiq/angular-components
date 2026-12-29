@@ -490,4 +490,40 @@ test.describe('KbqDropdownModule', () => {
             await e2eExpectNoScrollbarAfterFlash(panel);
         });
     });
+
+    test.describe('E2eDropdownIconButtonTrigger', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eDropdownIconButtonTriggerStates');
+        const getTrigger = (page: Page) => page.getByTestId('e2eDropdownIconButtonTrigger');
+        const getDisabledTrigger = (page: Page) => page.getByTestId('e2eDropdownIconButtonDisabledTrigger');
+
+        test('states', async ({ page }) => {
+            await page.goto('/E2eDropdownIconButtonTrigger');
+            const component = getComponent(page);
+            const trigger = getTrigger(page);
+            const disabledTrigger = getDisabledTrigger(page);
+
+            await component.scrollIntoViewIfNeeded();
+
+            await expect(trigger).not.toHaveClass(/kbq-active/);
+            await expect(disabledTrigger).toHaveClass(/kbq-disabled/);
+            await expect(disabledTrigger).not.toHaveClass(/kbq-active/);
+
+            await trigger.click();
+            await expect(page.locator('.kbq-dropdown__panel')).toBeVisible();
+            await expect(trigger).toHaveClass(/kbq-active/);
+            await expect(disabledTrigger).not.toHaveClass(/kbq-active/);
+
+            const viewport = page.viewportSize()!;
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+
+            await expect(component).toHaveScreenshot('05-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(component).toHaveScreenshot('05-dark.png');
+
+            await page.keyboard.press('Escape');
+            await expect(page.locator('.kbq-dropdown__panel')).toBeHidden();
+            await expect(trigger).not.toHaveClass(/kbq-active/);
+        });
+    });
 });

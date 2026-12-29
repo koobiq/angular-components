@@ -313,6 +313,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/dl').then((m) => m.DlWidthSyncExample);
         case 'dropdown-disabled':
             return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownDisabledExample);
+        case 'dropdown-icon-button':
+            return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownIconButtonExample);
         case 'dropdown-item-action':
             return import('@koobiq/docs-examples/components/dropdown').then((m) => m.DropdownItemActionExample);
         case 'dropdown-item-badge':

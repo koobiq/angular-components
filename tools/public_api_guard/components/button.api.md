@@ -14,6 +14,7 @@ import * as i2 from '@angular/cdk/platform';
 import * as i3 from '@angular/cdk/observers';
 import { KbqColorDirective } from '@koobiq/components/core';
 import { KbqComponentColors } from '@koobiq/components/core';
+import { KbqDropdownIconButtonTrigger } from '@koobiq/components/dropdown';
 import { KbqDropdownTrigger } from '@koobiq/components/dropdown';
 import { KbqEnumValues } from '@koobiq/components/core';
 import { KbqIcon } from '@koobiq/components/icon';
@@ -107,7 +108,7 @@ export class KbqButtonCssStyler implements AfterContentInit {
 }
 
 // @public
-export class KbqButtonDropdownTrigger {
+export class KbqButtonDropdownTrigger extends KbqDropdownIconButtonTrigger {
     // (undocumented)
     dropdownTrigger: KbqDropdownTrigger;
     // (undocumented)

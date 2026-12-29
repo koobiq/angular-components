@@ -6772,6 +6772,7 @@ class HostClassDropdown {
         <button
             type="button"
             kbq-icon-button="kbq-gear_16"
+            color="theme"
             aria-label="Open menu"
             [kbqDropdownTriggerFor]="dropdown"
         ></button>
