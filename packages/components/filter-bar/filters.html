@@ -93,7 +93,7 @@
 
         <kbq-divider />
 
-        @for (filter of filteredOptions(); track filter) {
+        @for (filter of filteredOptions(); track $index) {
             <button
                 kbq-dropdown-item
                 kbq-title

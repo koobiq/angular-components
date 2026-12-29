@@ -3819,6 +3819,9 @@ export interface KbqNumericPipe {
 }
 
 // @public
+export function kbqOnOptionValueChanges<T, V>(options: () => readonly T[], readValue: (option: T) => V, onChanged: (options: readonly T[]) => void): void;
+
+// @public
 export class KbqOptgroup implements AfterContentInit {
     readonly disabled: i0.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     protected readonly hasProjectedLabel: i0.Signal<boolean>;
@@ -4697,6 +4700,9 @@ export class KbqSelectAllEvent<T, S = unknown> {
 // @public
 export function kbqSelectAllHandlerTransform<S>(handler: ((event: KeyboardEvent, source: S) => void) | undefined): ((event: KeyboardEvent, source: S) => void) | undefined;
 
+// @public
+export function kbqSelectedOptionsMatchValues<O, V>(selected: readonly O[], values: readonly V[], matches: (option: O, value: V) => boolean): boolean;
+
 // @public (undocumented)
 export class KbqSelectFooter {
     // (undocumented)
@@ -4712,6 +4718,9 @@ export class KbqSelectFooterItem {
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqSelectFooterItem, never>;
 }
+
+// @public
+export function kbqSelectionCoversValues<O, V>(options: readonly O[], selected: readonly O[], values: readonly V[], matches: (option: O, value: V) => boolean): boolean;
 
 // @public
 export type KbqSelectLocaleConfiguration = {

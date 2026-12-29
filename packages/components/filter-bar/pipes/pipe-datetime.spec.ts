@@ -840,6 +840,50 @@ describe('KbqPipeDatetimeComponent', () => {
         });
     });
 
+    describe('preset list', () => {
+        beforeEach(() => {
+            setupSinglePipe({ value: PRESET_VALUES[0] });
+        });
+
+        it('should not warn NG0956 when a template update recreates the presets', async () => {
+            vi.useFakeTimers();
+
+            const component = getPipeComponent();
+            const overlayContainer = TestBed.inject(OverlayContainer).getContainerElement();
+
+            component.open();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+            try {
+                fixture.componentInstance.pipeTemplates = [
+                    {
+                        ...fixture.componentInstance.pipeTemplates[0],
+                        values: PRESET_VALUES.map((preset) => ({ ...preset }))
+                    }
+                ];
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const rows = Array.from(overlayContainer.querySelectorAll<HTMLElement>('kbq-list-option'), (option) =>
+                    option.textContent?.trim()
+                );
+
+                expect(rows).toEqual([
+                    component.localeConfiguration().datePipe.customPeriod,
+                    ...PRESET_VALUES.map((preset) => preset.name)
+                ]);
+            } finally {
+                warn.mockRestore();
+            }
+        });
+    });
+
     describe('without values', () => {
         const setupWithoutValues = (value: unknown = null) => {
             fixture = TestBed.createComponent(TestComponent);

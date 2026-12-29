@@ -88,7 +88,7 @@
         </kbq-option>
     }
 
-    @for (item of filteredOptions(); track item) {
+    @for (item of filteredOptions(); track $index) {
         <!-- Declared inside the loop: an `@let` among projected content fails the prerender with NG0502. -->
         @let optionTemplate = isTemplateRef(valueTemplate) ? valueTemplate : null;
         @let caption = optionTemplate ? null : item.caption;
