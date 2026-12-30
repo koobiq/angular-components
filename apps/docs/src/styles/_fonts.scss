@@ -1,5 +1,5 @@
 @use 'inter-ui/default' as inter with (
-    $inter-font-display: fallback,
+    $inter-font-display: optional,
     $inter-font-path: 'inter-ui/web'
 );
 @use '@fontsource/jetbrains-mono/scss/metadata' as jetbrains-mono;
@@ -16,7 +16,7 @@
                 url('@fontsource/jetbrains-mono/files/jetbrains-mono-#{$subset}-#{$weight}-normal.woff2')
                     format('woff2'),
                 url('@fontsource/jetbrains-mono/files/jetbrains-mono-#{$subset}-#{$weight}-normal.woff') format('woff');
-            font-display: fallback;
+            font-display: optional;
             unicode-range: $range;
         }
     }
