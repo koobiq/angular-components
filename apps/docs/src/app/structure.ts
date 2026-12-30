@@ -238,8 +238,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: '',
                     isGuide: true,
                     hasApi: false,
-                    hasExamples: false,
-                    isNew: expiresAt('2026-12-22')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Versioning,
@@ -293,8 +292,7 @@ const structure: DocsStructure = makeStructure({
                     },
                     svgPreview: 'tokens',
                     hasApi: false,
-                    hasExamples: false,
-                    isUpdated: expiresAt('2026-12-28')
+                    hasExamples: false
                 },
                 {
                     id: DocsStructureItemId.Icons,
@@ -435,8 +433,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'breadcrumbs',
                     hasApi: true,
                     apiId: 'breadcrumbs',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-17')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.Button,
@@ -518,8 +515,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'code-block',
                     hasApi: true,
                     apiId: 'code-block',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-30')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.ContentPanel,
@@ -715,8 +711,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'file upload',
                     hasApi: true,
                     apiId: 'file-upload',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-16')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.FilterBar,
@@ -728,8 +723,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'filter-bar',
                     hasApi: true,
                     apiId: 'filter-bar',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-22')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.Flag,
@@ -799,8 +793,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'list',
                     hasApi: true,
                     apiId: 'list',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-23')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.LoaderOverlay,
@@ -849,8 +842,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'navbar',
                     hasApi: true,
                     apiId: 'navbar',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-23')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.NotificationCenter,
@@ -885,8 +877,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'popover',
                     hasApi: true,
                     apiId: 'popover',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-23')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.ProgressBar,
@@ -958,8 +949,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'select',
                     hasApi: true,
                     apiId: 'select',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-16')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.SearchExpandable,
@@ -995,8 +985,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'sidepanel',
                     hasApi: true,
                     apiId: 'sidepanel',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-24')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.Skeleton,
@@ -1212,8 +1201,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tooltip',
                     hasApi: true,
                     apiId: 'tooltip',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-21')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.TopBar,
@@ -1237,8 +1225,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tree',
                     hasApi: true,
                     apiId: 'tree',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-28')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.TreeSelect,
@@ -1250,8 +1237,7 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tree-select',
                     hasApi: true,
                     apiId: 'tree-select',
-                    hasExamples: true,
-                    isUpdated: expiresAt('2026-12-28')
+                    hasExamples: true
                 },
                 {
                     id: DocsStructureItemId.Username,
