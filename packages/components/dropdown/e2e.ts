@@ -360,35 +360,35 @@ export class E2eDropdownTitleOverflowRightEdge {
         <kbq-dropdown #dropdown="kbqDropdown">
             <div kbq-dropdown-item data-testid="e2eDropdownItemActionDefault">
                 Default with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item class="kbq-active" data-testid="e2eDropdownItemActionPressed">
                 Pressed row with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item disabled data-testid="e2eDropdownItemActionDisabled">
                 Disabled row and action
-                <a disabled kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a disabled kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item progress data-testid="e2eDropdownItemActionProgress">
                 In progress row with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item data-testid="e2eDropdownItemActionNested" [kbqDropdownTriggerFor]="nestedWithAction">
                 Nested row with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
@@ -400,7 +400,7 @@ export class E2eDropdownTitleOverflowRightEdge {
                 data-testid="e2eDropdownItemActionTruncated"
             >
                 Row with a very long label that does not fit next to the action and gets truncated
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>

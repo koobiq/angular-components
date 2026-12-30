@@ -21,7 +21,6 @@ import { TRANSLATIONS } from './l10n';
                 <button
                     type="button"
                     kbq-icon-button="kbq-magnifying-glass_16"
-                    size="compact"
                     [attr.aria-label]="t().search"
                     [color]="color"
                 ></button>

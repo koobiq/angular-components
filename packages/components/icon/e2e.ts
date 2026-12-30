@@ -476,3 +476,40 @@ export class E2eIconUnresolvedName {}
 export class E2eIconButtonNativeActivation {
     readonly clicks = signal(0);
 }
+
+/** Icon size stays from the icon name; size only changes the padding/hit area. */
+@Component({
+    selector: 'e2e-icon-button-size',
+    imports: [KbqIconButton],
+    template: `
+        <button
+            type="button"
+            kbq-icon-button="kbq-chevron-down-s_16"
+            data-testid="e2eIconButtonNormalButton"
+            aria-label="Normal button"
+        ></button>
+        <i kbq-icon-button="kbq-chevron-down-s_16" data-testid="e2eIconButtonNormalIcon" aria-label="Normal icon"></i>
+        <button
+            type="button"
+            kbq-icon-button="kbq-chevron-down-s_16"
+            size="compact"
+            data-testid="e2eIconButtonCompactButton"
+            aria-label="Compact button"
+        ></button>
+        <i
+            kbq-icon-button="kbq-chevron-down-s_16"
+            size="compact"
+            data-testid="e2eIconButtonCompactIcon"
+            aria-label="Compact icon"
+        ></i>
+        <i kbq-icon-button="kbq-magnifying-glass_24" data-testid="e2eIconButtonWideIcon" aria-label="Wide icon"></i>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        // Without a cross-axis alignment the row stretches every item to the tallest one (the 24px icon),
+        // and the geometry assertions would measure the stretch, not the padding.
+        class: 'kbq-layout-row kbq-layout-align-start-start kbq-layout-gap-s',
+        'data-testid': 'e2eIconButtonSize'
+    }
+})
+export class E2eIconButtonSize {}

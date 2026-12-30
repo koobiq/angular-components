@@ -91,4 +91,46 @@ test.describe('KbqIconModule', () => {
             await expect(count).toHaveText('3');
         });
     });
+
+    test.describe('E2eIconButtonSize', () => {
+        test('normal is 24×24 with 4px padding, compact is 16×16 with no padding', async ({ page }) => {
+            await page.goto('/E2eIconButtonSize');
+
+            const cases = [
+                ['e2eIconButtonNormalButton', '4px', 24],
+                ['e2eIconButtonNormalIcon', '4px', 24],
+                ['e2eIconButtonCompactButton', '0px', 16],
+                ['e2eIconButtonCompactIcon', '0px', 16]
+            ] as const;
+
+            for (const [testId, padding, size] of cases) {
+                const host = page.getByTestId(testId);
+
+                await expect(host).toHaveCSS('padding-top', padding);
+                await expect(host).toHaveCSS('padding-right', padding);
+                await expect(host).toHaveCSS('padding-bottom', padding);
+                await expect(host).toHaveCSS('padding-left', padding);
+                await expect(host).toHaveCSS('box-sizing', 'border-box');
+
+                const box = await host.boundingBox();
+
+                expect(box).not.toBeNull();
+                // `boundingBox` returns fractional CSS pixels under non-integer display scaling;
+                // the contract is the integer geometry.
+                expect(Math.round(box!.width)).toBe(size);
+                expect(Math.round(box!.height)).toBe(size);
+            }
+
+            const wideIcon = page.getByTestId('e2eIconButtonWideIcon');
+
+            await expect(wideIcon).toHaveCSS('font-size', '24px');
+            await expect(wideIcon).toHaveCSS('padding-top', '4px');
+
+            const wideBox = await wideIcon.boundingBox();
+
+            expect(wideBox).not.toBeNull();
+            expect(Math.round(wideBox!.width)).toBe(32);
+            expect(Math.round(wideBox!.height)).toBe(32);
+        });
+    });
 });

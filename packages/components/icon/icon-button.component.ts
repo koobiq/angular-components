@@ -17,9 +17,9 @@ import {
 import { KbqIcon } from './icon.component';
 
 /**
- * Size options for `KbqIconButton`.
- * - `compact`: 16px icon with padding, 24×24px container.
- * - `normal`: 24px icon, no padding.
+ * Size options for `KbqIconButton`. Both are designed for a 16px icon; the size only changes the padding.
+ * - `compact`: no padding, 16×16px hit area.
+ * - `normal`: 4px padding, 24×24px hit area.
  */
 export type KbqIconButtonSize = 'compact' | 'normal';
 
