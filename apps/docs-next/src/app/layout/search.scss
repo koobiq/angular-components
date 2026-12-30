@@ -153,8 +153,7 @@
     box-shadow: var(--kbq-shadow-popup);
 
     &::backdrop {
-        background: var(--kbq-background-overlay-inverse);
-        opacity: 0.4;
+        background: var(--kbq-background-overlay);
     }
 }
 
