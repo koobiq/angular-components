@@ -98,7 +98,15 @@ export class ElementVisibilityManager {
     host: { class: 'kbq-overflow-items-result' },
     exportAs: 'kbqOverflowItemsResult'
 })
-export class KbqOverflowItemsResult extends ElementVisibilityManager {}
+export class KbqOverflowItemsResult extends ElementVisibilityManager {
+    constructor() {
+        super();
+
+        // The overflow trigger is shown only once an item overflows; starting hidden prevents
+        // painting it on SSR/first frame and shifting sibling items when the first measurement hides it.
+        this.hide();
+    }
+}
 
 /**
  * Directive for the item that can be hidden by the `KbqOverflowItems` directive.

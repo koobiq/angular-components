@@ -204,7 +204,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
     // Without the capability guard the action would render on platforms with no element Fullscreen
     // API (iOS Safari supports it for video only), where the click rejects into an empty `catch`.
-    it('does not render the fullscreen action when the Fullscreen API is unavailable', async () => {
+    it('does not render the fullscreen action or placeholder when the Fullscreen API is unavailable', async () => {
         TestBed.resetTestingModule();
         Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
 
@@ -212,6 +212,7 @@ describe(DocsLiveExampleViewerComponent.name, () => {
 
         expect(fullscreenButton()).toBeNull();
         expect(fixture.nativeElement.querySelector('[aria-label="Exit full screen"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.docs-live-example__fullscreen-placeholder')).toBeNull();
     });
 
     it('exits fullscreen mode from the action button', async () => {

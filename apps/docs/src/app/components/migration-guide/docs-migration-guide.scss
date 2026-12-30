@@ -86,7 +86,10 @@
  * Only where scripts run: without them nothing would ever let go, and the whole guide is the page.
  */
 @media (scripting: enabled) {
-    .docs-migration-guide:not(.docs-migration-guide_ready) .docs-migration-guide__article {
+    // Also hold the footer divider and callout while the pickers are hidden, so revealing the
+    // pickers after hydration does not push the footer down.
+    .docs-migration-guide:not(.docs-migration-guide_ready) .docs-migration-guide__article,
+    .docs-migration-guide:has(.docs-migration-guide__range[hidden]) :is(.docs-article__divider, .kbq-callout) {
         display: none;
     }
 }

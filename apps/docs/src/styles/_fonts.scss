@@ -1,0 +1,113 @@
+@use 'inter-ui/default' as inter with (
+    $inter-font-display: optional,
+    $inter-font-path: 'inter-ui/web'
+);
+@use '@fontsource/jetbrains-mono/scss/metadata' as jetbrains-mono;
+
+@include inter.all;
+
+@each $weight in (400, 600, 700) {
+    @each $subset, $range in jetbrains-mono.$unicode {
+        @font-face {
+            font-family: 'JetBrains Mono';
+            font-weight: $weight;
+            font-style: normal;
+            src:
+                url('@fontsource/jetbrains-mono/files/jetbrains-mono-#{$subset}-#{$weight}-normal.woff2')
+                    format('woff2'),
+                url('@fontsource/jetbrains-mono/files/jetbrains-mono-#{$subset}-#{$weight}-normal.woff') format('woff');
+            font-display: optional;
+            unicode-range: $range;
+        }
+    }
+}
+
+// Metric-matched local fallback for Inter v4.1 (ascent 969, descent 241, lineGap 0 per 1000 upm).
+// Liberation Sans is metrically identical to Arial, keeping fallback layout consistent across macOS, Windows and Linux.
+@font-face {
+    font-family: 'Inter Fallback';
+    font-weight: 400;
+    font-style: normal;
+    src: local('Arial'), local('Liberation Sans');
+    size-adjust: 107.3%;
+    ascent-override: 90.4%;
+    descent-override: 22.5%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Inter Fallback';
+    font-weight: 400;
+    font-style: italic;
+    src: local('Arial Italic'), local('Liberation Sans Italic');
+    size-adjust: 107.3%;
+    ascent-override: 90.4%;
+    descent-override: 22.5%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Inter Fallback';
+    font-weight: 500;
+    font-style: normal;
+    src: local('Arial'), local('Liberation Sans');
+    size-adjust: 108%;
+    ascent-override: 89.72%;
+    descent-override: 22.31%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Inter Fallback';
+    font-weight: 600 700;
+    font-style: normal;
+    src: local('Arial Bold'), local('Liberation Sans Bold');
+    size-adjust: 102%;
+    ascent-override: 95%;
+    descent-override: 23.63%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Inter Fallback';
+    font-weight: 600 700;
+    font-style: italic;
+    src: local('Arial Bold Italic'), local('Liberation Sans Bold Italic');
+    size-adjust: 102%;
+    ascent-override: 95%;
+    descent-override: 23.63%;
+    line-gap-override: 0%;
+}
+
+// Metric-matched local fallback for JetBrains Mono (ascent 1020, descent 300, lineGap 0 per 1000 upm).
+@font-face {
+    font-family: 'JetBrains Mono Fallback';
+    font-weight: 400;
+    font-style: normal;
+    src: local('Menlo Regular'), local('Menlo'), local('Consolas'), local('Liberation Mono'), local('Courier New');
+    size-adjust: 100%;
+    ascent-override: 102%;
+    descent-override: 30%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono Fallback';
+    font-weight: 600 700;
+    font-style: normal;
+    src: local('Menlo Bold'), local('Consolas Bold'), local('Liberation Mono Bold'), local('Courier New Bold');
+    size-adjust: 100%;
+    ascent-override: 102%;
+    descent-override: 30%;
+    line-gap-override: 0%;
+}
+
+/* stylelint-disable value-keyword-case -- BlinkMacSystemFont is a macOS system-font keyword */
+:root {
+    --kbq-font-family-accent: var(--kbq-font-family-base);
+    --kbq-font-family-base:
+        'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', 'Arial', sans-serif;
+    --kbq-font-family-mono:
+        'JetBrains Mono', 'JetBrains Mono Fallback', 'Roboto Mono', 'Consolas', 'Menlo', 'Monaco', monospace;
+}
+/* stylelint-enable value-keyword-case */

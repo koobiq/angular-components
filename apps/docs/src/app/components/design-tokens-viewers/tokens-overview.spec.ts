@@ -1,3 +1,4 @@
+import { Directive, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { BehaviorSubject, map, of } from 'rxjs';
@@ -6,7 +7,25 @@ import { KBQ_WINDOW } from '@koobiq/components/core';
 import { DocsLocale } from '../../constants/locale';
 import { DocsLocaleService } from '../../services/locale';
 import { DocsStructureTokensTab } from '../../structure';
+import { DocsAnchorsComponent } from '../anchors/anchors.component';
+import { DocsComponentViewerWrapperComponent } from '../component-viewer/component-viewer-wrapper';
 import { DocsTokensOverview } from './tokens-overview';
+
+@Directive({
+    selector: '[docsStubWrapper]',
+    providers: [{ provide: DocsComponentViewerWrapperComponent, useExisting: StubWrapperDirective }]
+})
+class StubWrapperDirective {
+    scrollToSelectedContentSection = () => {};
+}
+
+@Directive({
+    selector: '[docsStubAnchors]',
+    providers: [{ provide: DocsAnchorsComponent, useExisting: StubAnchorsDirective }]
+})
+class StubAnchorsDirective {
+    setScrollPosition = () => {};
+}
 
 const provideDocsLocale = (locale: DocsLocale) => {
     const changes = new BehaviorSubject<DocsLocale>(locale);
@@ -24,7 +43,10 @@ const provideDocsLocale = (locale: DocsLocale) => {
     };
 };
 
-type TokensOverviewInternals = { calculateViewData(): unknown };
+type TokensOverviewInternals = {
+    calculateViewData(): unknown[];
+    tokensInfo: WritableSignal<unknown[]>;
+};
 
 describe('DocsTokensOverview token value caching (PERF-02)', () => {
     const setup = (getPropertyValue: Mock) => {
@@ -51,16 +73,20 @@ describe('DocsTokensOverview token value caching (PERF-02)', () => {
             ]
         });
 
-        // Blank the template so only DocsTokensOverview is created — the child viewers need a fuller
-        // ActivatedRoute (parent.url) that is irrelevant to calculateViewData, which reads no view.
-        TestBed.overrideComponent(DocsTokensOverview, { set: { template: '' } });
+        // Replace heavy child viewers with minimal stubs so `viewChild.required` resolves cleanly.
+        TestBed.overrideComponent(DocsTokensOverview, {
+            set: {
+                imports: [StubWrapperDirective, StubAnchorsDirective],
+                template: '<div docsStubWrapper></div><div docsStubAnchors></div>'
+            }
+        });
 
-        return TestBed.createComponent(DocsTokensOverview).componentInstance as unknown as TokensOverviewInternals;
+        return TestBed.createComponent(DocsTokensOverview);
     };
 
     it('reads each token via getComputedStyle only once per theme', () => {
         const getPropertyValue = vi.fn((token: string) => `value-of-${token}`);
-        const component = setup(getPropertyValue);
+        const component = setup(getPropertyValue).componentInstance as unknown as TokensOverviewInternals;
 
         const first = component.calculateViewData();
         const readsAfterFirstPass = getPropertyValue.mock.calls.length;
@@ -74,5 +100,27 @@ describe('DocsTokensOverview token value caching (PERF-02)', () => {
         expect(getPropertyValue.mock.calls.length).toBe(readsAfterFirstPass);
         // ...and produces byte-identical view data (the optimization is behavior-preserving).
         expect(second).toEqual(first);
+    });
+
+    it('toggles docs-tokens-overview_empty according to tokensInfo', () => {
+        const getPropertyValue = vi.fn((token: string) => `value-of-${token}`);
+        const fixture = setup(getPropertyValue);
+        const component = fixture.componentInstance as unknown as TokensOverviewInternals;
+        const host = fixture.nativeElement as HTMLElement;
+
+        fixture.detectChanges();
+
+        expect(host.classList).toContain('docs-tokens-overview');
+        expect(host.classList).not.toContain('docs-tokens-overview_empty');
+
+        component.tokensInfo.set([]);
+        fixture.detectChanges();
+
+        expect(host.classList).toContain('docs-tokens-overview_empty');
+
+        component.tokensInfo.set(component.calculateViewData());
+        fixture.detectChanges();
+
+        expect(host.classList).not.toContain('docs-tokens-overview_empty');
     });
 });

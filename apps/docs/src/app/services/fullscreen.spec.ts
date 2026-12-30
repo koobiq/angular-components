@@ -60,14 +60,20 @@ describe(DocsFullscreenService.name, () => {
 
     // The capability is resolved in a render hook so that SSR markup, which cannot carry the
     // fullscreen controls, matches what hydration finds on the client.
-    it('reports nothing as available before the first render', () => {
-        expect(TestBed.inject(DocsFullscreenService).available()).toBe(false);
+    it('reports nothing as available or resolved before the first render', () => {
+        const service = TestBed.inject(DocsFullscreenService);
+
+        expect(service.available()).toBe(false);
+        expect(service.resolved()).toBe(false);
     });
 
-    it('reports the Fullscreen API as unavailable when the document disallows it', () => {
+    it('reports the Fullscreen API as unavailable and resolved when the document disallows it', () => {
         Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
 
-        expect(createService().available()).toBe(false);
+        const service = createService();
+
+        expect(service.available()).toBe(false);
+        expect(service.resolved()).toBe(true);
     });
 
     // iOS Safari exposes `fullscreenEnabled` but implements the request only for video elements.

@@ -66,10 +66,33 @@
     gap: var(--kbq-size-3xs);
     align-items: center;
 
+    // Pin direct icon controls to icon-button width from the first frame so inserting the fullscreen
+    // button does not briefly paint with text-button horizontal padding before `kbq-button-icon` applies.
+    > :is(button, a) {
+        flex: 0 0 var(--kbq-size-3xl);
+        box-sizing: border-box;
+        inline-size: var(--kbq-size-3xl);
+        padding-inline: calc(
+            var(--kbq-button-icon-size-horizontal-padding, var(--kbq-size-s)) - var(--kbq-size-border-width)
+        );
+    }
+
     .kbq-button-icon.cdk-keyboard-focused:not(.kbq-disabled) {
         border-color: transparent;
         outline: 2px solid var(--kbq-states-line-focus-theme);
         outline-offset: 2px;
+    }
+}
+
+.docs-live-example__fullscreen-placeholder {
+    display: none;
+}
+
+@media (scripting: enabled) {
+    .docs-live-example__fullscreen-placeholder {
+        // Keep the footer width stable while the browser's fullscreen support is being resolved.
+        display: block;
+        flex: 0 0 var(--kbq-size-3xl);
     }
 }
 

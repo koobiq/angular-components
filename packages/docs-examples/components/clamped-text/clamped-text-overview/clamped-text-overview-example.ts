@@ -18,10 +18,12 @@ import { TRANSLATIONS } from './l10n';
     `,
     styles: `
         :host > div {
+            box-sizing: border-box;
             overflow: auto;
             resize: horizontal;
             max-width: 100%;
             min-width: 150px;
+            min-height: 152px;
             padding: var(--kbq-size-xxs);
         }
     `,

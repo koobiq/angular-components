@@ -269,6 +269,7 @@ export class DocsLiveExampleViewerComponent extends DocsLocaleState {
         return isLoader(component) ? this.loadedComponent() : component;
     });
     protected readonly fullscreenAvailable = this.fullscreen.available;
+    protected readonly fullscreenResolved = this.fullscreen.resolved;
     protected readonly isFullscreen = computed(() => this.fullscreen.element() === this.host);
 
     constructor() {

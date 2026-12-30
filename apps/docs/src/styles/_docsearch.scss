@@ -1,5 +1,24 @@
 @use '@docsearch/css/dist/style';
 
+docs-docsearch {
+    // Reserve the button's box before DocSearch mounts and fills in the keyboard shortcut:
+    // 126px covers DocSearch's fixed px chrome and Ctrl+K keycaps, plus 4.25rem for the label.
+    flex: none;
+    inline-size: calc(126px + 4.25rem);
+    block-size: 38px;
+
+    .DocSearch-Button {
+        box-sizing: border-box;
+        inline-size: 100%;
+        block-size: 100%;
+    }
+
+    // DocSearch hides the label and shortcut at this breakpoint.
+    @media (width <= 768px) {
+        inline-size: 38px;
+    }
+}
+
 .DocSearch-Container {
     // higher than kbq-top-bar
     z-index: 1001;

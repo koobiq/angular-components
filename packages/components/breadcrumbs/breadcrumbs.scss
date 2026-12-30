@@ -191,6 +191,8 @@
     .kbq-breadcrumb__separator {
         @include vendor-prefixes.user-select(none);
         @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
+
+        white-space: nowrap;
     }
 }
 
