@@ -58,6 +58,8 @@
                             "
                         ></i>
                     </button>
+                } @else if (!fullscreenResolved()) {
+                    <span class="docs-live-example__fullscreen-placeholder" aria-hidden="true"></span>
                 }
                 <a
                     kbq-button

@@ -10966,6 +10966,7 @@ __metadata:
     unified: "npm:^11.0.5"
     vite: "npm:^8.4.4"
     vitest: "npm:4.1.12"
+    web-vitals: "npm:^6.2.3"
     write-excel-file: "npm:^4.1.1"
     yaml: "npm:^2.9.1"
     zod: "npm:^4.6.5"
@@ -15890,6 +15891,13 @@ __metadata:
   version: 1.2.2
   resolution: "weak-lru-cache@npm:1.2.2"
   checksum: 10c0/744847bd5b96ca86db1cb40d0aea7e92c02bbdb05f501181bf9c581e82fa2afbda32a327ffbe75749302b8492ab449f1c657ca02410d725f5d412d1e6c607d72
+  languageName: node
+  linkType: hard
+
+"web-vitals@npm:^6.2.3":
+  version: 6.2.3
+  resolution: "web-vitals@npm:6.2.3"
+  checksum: 10c0/d7db74ab8503f069db0f697b1b1318670062616a1b46464abde98dc599ffbf71c0080f39bfe739ed122da12f6980fe882d471e86a78fedad61a4bfa1abffa32c
   languageName: node
   linkType: hard
 

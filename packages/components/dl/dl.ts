@@ -6,6 +6,7 @@ import {
     afterRenderEffect,
     booleanAttribute,
     ChangeDetectionStrategy,
+    ChangeDetectorRef,
     Component,
     computed,
     contentChildren,
@@ -238,6 +239,7 @@ export class KbqDl {
     readonly dtWidth = linkedSignal(() => this.dtWidthInput());
 
     private readonly nativeElement = kbqInjectNativeElement();
+    private readonly cdr = inject(ChangeDetectorRef);
     private readonly window = inject(KBQ_WINDOW);
     private readonly destroyRef = inject(DestroyRef);
     private readonly resizeObserver = inject(SharedResizeObserver);
@@ -394,9 +396,10 @@ export class KbqDl {
     constructor() {
         // `afterNextRender` runs in the browser only, so no explicit platform guard is needed here.
         afterNextRender(() => {
-            // Decided before the first paint rather than on the first observation, which only arrives after it: a
-            // list too narrow for the horizontal layout would show it for a frame and then jump.
+            // Decided and flushed before the first paint rather than waiting for the next tick or the first
+            // observation: a list too narrow for the horizontal layout would otherwise paint horizontally and jump.
             this.updateLayout();
+            this.cdr.detectChanges();
 
             // Everything the layout decides is derived from this measurement, so nothing here has to re-run when an
             // input changes.

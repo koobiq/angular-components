@@ -17,10 +17,14 @@ export class DocsFullscreenService {
     private readonly destroyRef = inject(DestroyRef);
 
     private readonly availableState = signal(false);
+    private readonly resolvedState = signal(false);
     private readonly elementState = signal<Element | null>(null);
 
     /** Whether an element is allowed to request fullscreen. Stays `false` on the server. */
     readonly available = this.availableState.asReadonly();
+
+    /** Whether client-side fullscreen support has been probed. Stays `false` on the server. */
+    readonly resolved = this.resolvedState.asReadonly();
 
     /** Element currently displayed fullscreen, or `null` when the document is not in fullscreen. */
     readonly element = this.elementState.asReadonly();
@@ -32,6 +36,7 @@ export class DocsFullscreenService {
             this.availableState.set(
                 Boolean(this.document.fullscreenEnabled && this.document.documentElement.requestFullscreen)
             );
+            this.resolvedState.set(true);
             this.elementState.set(this.document.fullscreenElement);
 
             fromEvent(this.document, 'fullscreenchange')

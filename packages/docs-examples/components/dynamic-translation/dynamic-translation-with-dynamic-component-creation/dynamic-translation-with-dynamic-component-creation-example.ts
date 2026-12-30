@@ -1,11 +1,13 @@
 import {
+    type AfterViewInit,
     ApplicationRef,
     ChangeDetectionStrategy,
     Component,
     type ComponentRef,
     createComponent,
+    DestroyRef,
     effect,
-    ElementRef,
+    type ElementRef,
     inject,
     Renderer2,
     viewChild
@@ -27,21 +29,47 @@ import { TRANSLATIONS } from './l10n';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class DynamicTranslationWithDynamicComponentCreationExample {
+export class DynamicTranslationWithDynamicComponentCreationExample implements AfterViewInit {
     private readonly applicationRef = inject(ApplicationRef);
+    private readonly destroyRef = inject(DestroyRef);
     private readonly renderer = inject(Renderer2);
 
-    private readonly container = viewChild.required('container', { read: ElementRef });
+    private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
+
+    private componentRef: ComponentRef<KbqDynamicTranslationHelper> | null = null;
+    private renderedText: string | null = null;
 
     protected readonly t = injectTranslation(TRANSLATIONS);
 
     constructor() {
-        effect((onCleanup) => {
-            const componentRef = this.createElement(this.t().registered, [{ name: 'bold', tag: 'b' }]);
+        this.destroyRef.onDestroy(() => this.componentRef?.destroy());
 
-            this.renderer.appendChild(this.container().nativeElement, componentRef.location.nativeElement);
-            onCleanup(() => componentRef.destroy());
+        effect(() => {
+            const text = this.t().registered;
+
+            if (this.renderedText !== null && this.renderedText !== text) {
+                this.mount(text);
+            }
         });
+    }
+
+    ngAfterViewInit(): void {
+        this.mount(this.t().registered);
+    }
+
+    private mount(text: string): void {
+        this.componentRef?.destroy();
+        this.renderedText = text;
+
+        const container = this.container().nativeElement;
+
+        // Clear any prerendered child before attaching the hydrated dynamic component.
+        while (container.firstChild) {
+            this.renderer.removeChild(container, container.firstChild);
+        }
+
+        this.componentRef = this.createElement(text, [{ name: 'bold', tag: 'b' }]);
+        this.renderer.appendChild(container, this.componentRef.location.nativeElement);
     }
 
     private createElement(

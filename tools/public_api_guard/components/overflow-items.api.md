@@ -64,6 +64,7 @@ export class KbqOverflowItemsModule {
 
 // @public
 export class KbqOverflowItemsResult extends ElementVisibilityManager {
+    constructor();
     // (undocumented)
     static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqOverflowItemsResult, "[kbqOverflowItemsResult]", ["kbqOverflowItemsResult"], {}, {}, never, never, true, never>;
     // (undocumented)

@@ -184,7 +184,8 @@ export class DocsTokensTable extends DocsLocaleState {
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited'
+        class: 'docs-tokens-overview kbq-markdown kbq-markdown_size_big kbq-markdown_use-visited',
+        '[class.docs-tokens-overview_empty]': 'tokensInfo().length === 0'
     }
 })
 export class DocsTokensOverview extends DocsLocaleState implements AfterViewInit {
@@ -197,7 +198,6 @@ export class DocsTokensOverview extends DocsLocaleState implements AfterViewInit
     protected readonly wrapper = viewChild.required(DocsComponentViewerWrapperComponent);
     protected readonly anchors = viewChild.required(DocsAnchorsComponent);
 
-    protected readonly tokensInfo = signal<DocsTokensInfo[]>([]);
     protected readonly activatedTab = toSignal(
         this.activatedRoute.url.pipe(
             map(([tab]: UrlSegment[]) => <DocsTokensTab>(tab?.path ?? DocsStructureTokensTab.Colors)),
@@ -213,6 +213,7 @@ export class DocsTokensOverview extends DocsLocaleState implements AfterViewInit
      */
     private readonly tokenValueCache = new Map<string, Map<string, string>>();
 
+    protected readonly tokensInfo = signal<DocsTokensInfo[]>([]);
     protected tokenDataMap: Record<DocsTokensTab, DocsTokensInfoRaw[]> = {
         [DocsStructureTokensTab.Colors]: colors,
         [DocsStructureTokensTab.Shadows]: shadows,
@@ -224,6 +225,7 @@ export class DocsTokensOverview extends DocsLocaleState implements AfterViewInit
 
     constructor() {
         super();
+
         effect(() => {
             this.themeService.currentTheme();
             this.tokensInfo.set(this.calculateViewData());
@@ -231,7 +233,6 @@ export class DocsTokensOverview extends DocsLocaleState implements AfterViewInit
 
         afterNextRender(() => {
             this.tokensInfo.set(this.calculateViewData());
-
             this.anchors().setScrollPosition();
         });
     }

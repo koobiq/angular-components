@@ -16,6 +16,16 @@
     display: block;
 }
 
+@media (scripting: enabled) {
+    // Hold the footer divider and callout while client-resolved design-token tables are still empty.
+    .docs-tokens-overview_empty {
+        .docs-article__divider,
+        .kbq-callout {
+            display: none;
+        }
+    }
+}
+
 .docs-component-overview {
     display: flex;
     flex-direction: row;
@@ -131,7 +141,28 @@
     }
 }
 
-@media (1201px <= width <= 1920px) {
+@media (width > 1200px) {
+    .docs-component-viewer {
+        --docs-component-anchors-width: 340px;
+
+        @media (width <= 1280px) {
+            --docs-component-anchors-width: 300px;
+        }
+    }
+
+    .docs-component-overview_with-anchors {
+        // The article can paint while the HTML parser has yet to reach the anchors column.
+        display: grid;
+        grid-template-columns: minmax(0, var(--docs-component-article-width, 850px)) var(--docs-component-anchors-width);
+        gap: var(--kbq-size-7xl);
+
+        .docs-anchors {
+            width: 100%;
+        }
+    }
+}
+
+@media (1200px < width < 1920px) {
     .docs-component-header,
     .docs-component-overview {
         padding-left: var(--kbq-size-7xl);
@@ -139,25 +170,14 @@
 
     .docs-component-header {
         .docs-component-navbar {
-            width: calc(100% - 340px - var(--kbq-size-7xl));
+            width: calc(100% - var(--docs-component-anchors-width) - var(--kbq-size-7xl));
             max-width: 850px;
         }
     }
 
     .docs-component-overview {
-        gap: var(--kbq-size-7xl);
-
         .docs-component-viewer__article {
             max-width: 850px;
-        }
-    }
-
-    @media (1201px <= width <= 1280px) {
-        .docs-component-header {
-            .docs-component-navbar {
-                width: calc(100% - 300px - var(--kbq-size-7xl));
-                max-width: 850px;
-            }
         }
     }
 }
@@ -175,7 +195,7 @@
     }
 
     .docs-component-overview {
-        gap: var(--kbq-size-7xl);
+        --docs-component-article-width: 650px;
 
         .docs-component-viewer__article {
             width: 650px;

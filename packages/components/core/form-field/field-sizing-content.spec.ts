@@ -44,4 +44,14 @@ describe(KbqFieldSizingContent.name, () => {
 
         expect((input.style as CSSStyleDeclaration & { fieldSizing: string }).fieldSizing).toBe('content');
     });
+
+    it('should apply field-sizing: content on host creation before afterNextRender', () => {
+        vi.spyOn(CSS, 'supports').mockReturnValue(false);
+        TestBed.configureTestingModule({ imports: [TestFieldSizingContent] });
+
+        const fixture = TestBed.createComponent(TestFieldSizingContent);
+        const input = getInputNativeElement(fixture);
+
+        expect(input.getAttribute('style')).toContain('field-sizing: content');
+    });
 });

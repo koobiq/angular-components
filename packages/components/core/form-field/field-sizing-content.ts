@@ -28,7 +28,8 @@ const FIELD_RESIZE_EVENTS = ['input', 'change', 'focus', 'blur'] as const;
 @Directive({
     selector: '[kbqFieldSizingContent]',
     host: {
-        class: 'kbq-field-sizing-content'
+        class: 'kbq-field-sizing-content',
+        style: 'field-sizing: content'
     },
     exportAs: 'kbqFieldSizingContent'
 })

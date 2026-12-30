@@ -73,6 +73,18 @@
     }
 }
 
+.docs-live-example__fullscreen-placeholder {
+    display: none;
+}
+
+@media (scripting: enabled) {
+    .docs-live-example__fullscreen-placeholder {
+        // Keep the footer width stable while the browser's fullscreen support is being resolved.
+        display: block;
+        flex: 0 0 var(--kbq-size-3xl);
+    }
+}
+
 .docs-example-vertical-margin {
     margin-top: var(--kbq-size-l);
     margin-bottom: var(--kbq-size-l);

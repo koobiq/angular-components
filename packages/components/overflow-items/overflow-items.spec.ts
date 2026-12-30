@@ -257,6 +257,23 @@ describe('KbqOverflowItems', () => {
         expect(getOverflowItemsResultDebugElement(debugElement).nativeElement).toBeInstanceOf(HTMLDivElement);
     });
 
+    it('should hide result on initial render before the first overflow recalculation', () => {
+        vi.useFakeTimers();
+
+        const { debugElement } = createComponent(TestOverflowItems, [
+            { provide: SharedResizeObserver, useValue: { observe: () => NEVER } }
+        ]);
+        const resultDebugElement = getOverflowItemsResultDebugElement(debugElement);
+        const resultElement = resultDebugElement.nativeElement as HTMLElement;
+        const resultDirective = resultDebugElement.injector.get(KbqOverflowItemsResult);
+
+        expect(resultDirective.hidden()).toBe(true);
+        expect(resultElement.classList).toContain('kbq-overflow-item-hidden');
+        expect(resultElement.getAttribute('aria-hidden')).toBe('true');
+        expect(resultElement.style.visibility).toBe('hidden');
+        expect(resultElement.style.position).toBe('absolute');
+    });
+
     it('should apply alwaysVisible host class to items with the input set', () => {
         const { debugElement } = createComponent(TestOverflowItems);
         const items = getOverflowItemDebugElements(debugElement);

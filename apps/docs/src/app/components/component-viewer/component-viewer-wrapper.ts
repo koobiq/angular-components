@@ -44,7 +44,8 @@ import { DocsAnchorsComponent } from '../anchors/anchors.component';
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
-        class: 'docs-component-overview'
+        class: 'docs-component-overview',
+        '[class.docs-component-overview_with-anchors]': 'withAnchors()'
     }
 })
 export class DocsComponentViewerWrapperComponent extends DocsLocaleState {

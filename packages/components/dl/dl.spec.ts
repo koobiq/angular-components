@@ -1,7 +1,15 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { type Direction, Directionality } from '@angular/cdk/bidi';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
-import { Component, Injectable, type Provider, signal, type Type, type WritableSignal } from '@angular/core';
+import {
+    afterNextRender,
+    Component,
+    Injectable,
+    type Provider,
+    signal,
+    type Type,
+    type WritableSignal
+} from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { EMPTY, type Observable, Subject } from 'rxjs';
@@ -1021,6 +1029,34 @@ describe(KbqDl.name, () => {
         const fixture = createComponent(KbqDl);
 
         expect(getDlElement(fixture).classList).toContain('kbq-dl_vertical');
+    });
+
+    it('should flush view changes synchronously during the first afterNextRender pass', () => {
+        vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{ width: 300 }] as unknown as DOMRectList);
+        TestBed.configureTestingModule({
+            imports: [KbqDl],
+            providers: [{ provide: SharedResizeObserver, useClass: MockResizeObserver }]
+        });
+
+        const fixture = TestBed.createComponent(KbqDl);
+
+        fixture.componentRef.setInput('resizable', true);
+
+        let hasSeparatorInSameRenderPass: boolean | null = null;
+
+        // `read` runs after `KbqDl`'s default (`mixedReadWrite`) `afterNextRender` callback within
+        // the same render batch, before `ApplicationRef.tick()` can run a follow-up `synchronizeOnce()`.
+        TestBed.runInInjectionContext(() => {
+            afterNextRender({
+                read: () => {
+                    hasSeparatorInSameRenderPass = getDlElement(fixture).querySelector('[role="separator"]') !== null;
+                }
+            });
+        });
+
+        fixture.autoDetectChanges();
+
+        expect(hasSeparatorInSameRenderPass).toBe(false);
     });
 
     it('should keep the layout and the width of a list that gets hidden', () => {

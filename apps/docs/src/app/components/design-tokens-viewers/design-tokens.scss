@@ -98,6 +98,10 @@
 }
 
 .docs-font-classes-table {
+    thead th {
+        white-space: nowrap;
+    }
+
     tr {
         td {
             &:first-child > div {
@@ -125,7 +129,13 @@
         }
     }
 
-    @media (1280px <= width <= 1920px) {
+    @media (1280px <= width <= 1359px) {
+        & tr td:first-child > div {
+            max-width: 340px;
+        }
+    }
+
+    @media (1360px <= width <= 1920px) {
         & tr td:first-child > div {
             max-width: 394px;
         }
