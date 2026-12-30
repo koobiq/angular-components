@@ -104,4 +104,31 @@ describe('KbqRoundDecimalPipe', () => {
         expect(pipe.transform(2800)).toBe('3K');
         expect(pipe.transform(1750)).toBe('2K');
     }));
+
+    it('should carry a rounded tenth of 10 into the integer part in every locale', () => {
+        // tk-TM keeps an empty fraction separator on these lines (fixed separately in #DS-5831).
+        const cases: [string, string[]][] = [
+            ['ru-RU', ['2,0 М', '2,0 B', '10,0 B']],
+            ['en-US', ['2.0M', '2.0B', '10.0B']],
+            ['es-LA', ['2,0M', '2,0MRD', '10,0MRD']],
+            ['pt-BR', ['2,0 mi', '2,0 bi', '10,0 bi']]
+        ];
+        const values = [1_990_000, 1_990_000_000, 9_999_999_999];
+
+        for (const [locale, expected] of cases) {
+            expect(values.map((value) => pipe.transform(value, locale))).toEqual(expected);
+
+            localeService.setLocale(locale);
+
+            expect(values.map((value) => pipe.transform(value))).toEqual(expected);
+        }
+    });
+
+    it('should round tenth boundaries in en-US', () => {
+        expect(pipe.transform(1_949_999, 'en-US')).toBe('1.9M');
+        expect(pipe.transform(1_950_000, 'en-US')).toBe('2.0M');
+        expect(pipe.transform(9_999_999, 'en-US')).toBe('10.0M');
+        expect(pipe.transform(1_950_000_000, 'en-US')).toBe('2.0B');
+        expect(pipe.transform(9_950_000_000, 'en-US')).toBe('10.0B');
+    });
 });
