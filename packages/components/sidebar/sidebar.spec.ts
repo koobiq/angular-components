@@ -1,7 +1,13 @@
 import { Component, effect, signal, type Type, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { KBQ_STATE_STORE, KbqStateSavingService, type KbqStateStore } from '@koobiq/components/core';
-import { KbqSidebar, KbqSidebarModule, SidebarPositions } from './index';
+import {
+    KBQ_PLATFORM_MAC,
+    KBQ_STATE_STORE,
+    KbqHotkeyScopeStack,
+    KbqStateSavingService,
+    type KbqStateStore
+} from '@koobiq/components/core';
+import { KbqSidebar, KbqSidebarModule, kbqSidebarShortcutsProvider, SidebarPositions } from './index';
 
 /**
  * Gives `element` a width transition that runs until the returned function ends it. jsdom has no Web Animations
@@ -148,24 +154,90 @@ describe(KbqSidebarModule.name, () => {
             expect(host.classList).not.toContain('kbq-sidebar_toggling');
         });
 
-        it('should toggle on `BracketLeft` keypress', () => {
+        it('should toggle on `BracketLeft` keydown', () => {
             const toggleSpy = vi.spyOn(sidebarComponent, 'toggle');
 
             expect(testComponent.position).toBe(SidebarPositions.Left);
 
-            document.dispatchEvent(new KeyboardEvent('keypress', { code: 'BracketLeft' }));
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketLeft' }));
 
             expect(toggleSpy).toHaveBeenCalledTimes(1);
         });
 
-        it('should NOT toggle on `BracketRight` keypress', () => {
+        it('should NOT toggle on `BracketRight` keydown', () => {
             const toggleSpy = vi.spyOn(sidebarComponent, 'toggle');
 
             expect(testComponent.position).toBe(SidebarPositions.Left);
 
-            document.dispatchEvent(new KeyboardEvent('keypress', { code: 'BracketRight' }));
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketRight' }));
 
             expect(toggleSpy).toHaveBeenCalledTimes(0);
+        });
+
+        it('should NOT toggle while typing in an input or when a hotkey scope is active', () => {
+            const toggleSpy = vi.spyOn(sidebarComponent, 'toggle');
+            const input = document.createElement('input');
+
+            document.body.appendChild(input);
+            input.focus();
+
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketLeft', bubbles: true }));
+            expect(toggleSpy).not.toHaveBeenCalled();
+
+            input.blur();
+            input.remove();
+
+            const scope = TestBed.inject(KbqHotkeyScopeStack).createScope(true);
+
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketLeft' }));
+            expect(toggleSpy).not.toHaveBeenCalled();
+
+            scope.deactivate();
+
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketLeft' }));
+            expect(toggleSpy).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('shortcuts config', () => {
+        it('should disable the shortcut when configured with null', () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                imports: [KbqSidebarModule, TestSidebar],
+                providers: [kbqSidebarShortcutsProvider({ toggleLeft: null })]
+            });
+
+            const fixture = TestBed.createComponent(TestSidebar);
+
+            fixture.detectChanges();
+
+            const toggleSpy = vi.spyOn(fixture.componentInstance.sidebar(), 'toggle');
+
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketLeft' }));
+            expect(toggleSpy).not.toHaveBeenCalled();
+        });
+
+        it('should allow overriding the shortcut with mod modifier', () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                imports: [KbqSidebarModule, TestSidebar],
+                providers: [
+                    { provide: KBQ_PLATFORM_MAC, useValue: true },
+                    kbqSidebarShortcutsProvider({ toggleLeft: 'mod+KeyB' })
+                ]
+            });
+
+            const fixture = TestBed.createComponent(TestSidebar);
+
+            fixture.detectChanges();
+
+            const toggleSpy = vi.spyOn(fixture.componentInstance.sidebar(), 'toggle');
+
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketLeft' }));
+            expect(toggleSpy).not.toHaveBeenCalled();
+
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB', metaKey: true }));
+            expect(toggleSpy).toHaveBeenCalledTimes(1);
         });
     });
 });

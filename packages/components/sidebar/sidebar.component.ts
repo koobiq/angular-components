@@ -2,34 +2,31 @@
 import { DOCUMENT } from '@angular/common';
 import {
     type AfterContentInit,
-    afterNextRender,
     ChangeDetectionStrategy,
     Component,
+    computed,
     contentChild,
     Directive,
     ElementRef,
     inject,
     Injector,
     input,
-    NgZone,
     type OnChanges,
     type OnDestroy,
     output,
-    Renderer2,
     signal,
     type SimpleChanges,
     untracked,
     ViewEncapsulation
 } from '@angular/core';
 import {
-    isControl,
-    isInput,
-    isLeftBracket,
-    isRightBracket,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
+    kbqInjectShortcut,
+    type KbqShortcutBinding,
     KbqStateSaving
 } from '@koobiq/components/core';
+import { DEFAULT_SIDEBAR_SHORTCUTS, KBQ_SIDEBAR_SHORTCUTS } from './sidebar-shortcuts';
 
 export enum SidebarPositions {
     Left = 'left',
@@ -113,16 +110,15 @@ const normalizeSidebarState = (parsed: unknown): KbqSidebarState | null => {
     exportAs: 'kbqSidebar'
 })
 export class KbqSidebar implements OnChanges, OnDestroy, AfterContentInit {
-    private ngZone = inject(NgZone);
     private elementRef = inject(ElementRef);
 
     /**
      * @docs-private
      */
     protected readonly document = inject<Document>(DOCUMENT);
-    private readonly renderer = inject(Renderer2);
     private readonly isBrowser = inject(Platform).isBrowser;
     private readonly injector = inject(Injector);
+    private readonly shortcuts = inject(KBQ_SIDEBAR_SHORTCUTS);
 
     /**
      * Persistence of the opened state and width, applied as a host directive. `useStateSaving` and
@@ -165,7 +161,6 @@ export class KbqSidebar implements OnChanges, OnDestroy, AfterContentInit {
         closedStateWidth: '32px'
     });
     private readonly internalStateSignal = signal(true);
-    private unbindKeydownListener: ReturnType<Renderer2['listen']> | null = null;
 
     /**
      * Whether the sidebar opens and closes without motion.
@@ -231,7 +226,25 @@ export class KbqSidebar implements OnChanges, OnDestroy, AfterContentInit {
     }
 
     constructor() {
-        afterNextRender(() => this.registerKeydownListener());
+        const shortcut = computed<KbqShortcutBinding>(() => {
+            const position = this.position();
+
+            if (position === SidebarPositions.Left) {
+                return this.shortcuts.toggleLeft !== undefined
+                    ? this.shortcuts.toggleLeft
+                    : DEFAULT_SIDEBAR_SHORTCUTS.toggleLeft;
+            }
+
+            if (position === SidebarPositions.Right) {
+                return this.shortcuts.toggleRight !== undefined
+                    ? this.shortcuts.toggleRight
+                    : DEFAULT_SIDEBAR_SHORTCUTS.toggleRight;
+            }
+
+            return null;
+        });
+
+        kbqInjectShortcut(shortcut, () => this.toggle());
 
         // The state lives under the new key now, so restore from it and report it as any other change.
         this.stateSaving.keyChanges.subscribe(() => {
@@ -270,7 +283,7 @@ export class KbqSidebar implements OnChanges, OnDestroy, AfterContentInit {
     }
 
     ngOnDestroy(): void {
-        this.unRegisterKeydownListener();
+        this.stateAnimation?.destroy();
     }
 
     /**
@@ -374,34 +387,6 @@ export class KbqSidebar implements OnChanges, OnDestroy, AfterContentInit {
             },
             this.injector
         );
-    }
-
-    private registerKeydownListener(): void {
-        this.ngZone.runOutsideAngular(() => {
-            this.unbindKeydownListener ||= this.renderer.listen(this.document, 'keypress', (event) =>
-                this.handleKeydown(event)
-            );
-        });
-    }
-
-    private unRegisterKeydownListener(): void {
-        if (this.unbindKeydownListener) {
-            this.unbindKeydownListener();
-            this.unbindKeydownListener = null;
-        }
-    }
-
-    private handleKeydown(event: KeyboardEvent): void {
-        if (isControl(event) || isInput(event)) return;
-
-        const position = this.position();
-
-        if (
-            (position === SidebarPositions.Left && isLeftBracket(event)) ||
-            (position === SidebarPositions.Right && isRightBracket(event))
-        ) {
-            this.toggle();
-        }
     }
 
     /** The whole state, with the width left out while it is the one the content declares. */

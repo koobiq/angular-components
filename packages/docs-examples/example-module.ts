@@ -2017,6 +2017,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "content-panel-state-saving-example.ts",
     "importPath": "components/content-panel"
   },
+  "shortcuts-with-modal": {
+    "packagePath": "components/core/shortcuts-with-modal",
+    "title": "Keyboard shortcuts with modal scope isolation",
+    "componentName": "ShortcutsWithModalExample",
+    "files": [
+      "shortcuts-with-modal-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "shortcuts-with-modal-example",
+    "primaryFile": "shortcuts-with-modal-example.ts",
+    "importPath": "components/core"
+  },
   "theme-css-variables": {
     "packagePath": "components/core/theme-css-variables",
     "title": "Theme values in your own styles",
@@ -10966,6 +10981,7 @@ export type LiveExampleId =
   | 'content-panel-docked'
   | 'content-panel-overview'
   | 'content-panel-state-saving'
+  | 'shortcuts-with-modal'
   | 'theme-css-variables'
   | 'theme-static-selection'
   | 'absolute-date-formatter'

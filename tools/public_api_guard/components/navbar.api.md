@@ -28,6 +28,7 @@ import { KbqFormField } from '@koobiq/components/form-field';
 import { KbqIcon } from '@koobiq/components/icon';
 import { KbqNavbarLocaleConfiguration } from '@koobiq/components/core';
 import { KbqOverflowFitItem } from '@koobiq/components/core';
+import { KbqShortcutBinding } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 import { Observable } from 'rxjs';
 import { OnChanges } from '@angular/core';
@@ -46,6 +47,9 @@ export const KBQ_NAVBAR_ITEM_TRIGGER: InjectionToken<KbqNavbarItemTrigger>;
 
 // @public
 export const KBQ_NAVBAR_LOCALE_CONFIGURATION: InjectionToken<KbqNavbarLocaleConfiguration>;
+
+// @public
+export const KBQ_NAVBAR_SHORTCUTS: InjectionToken<KbqNavbarShortcutsConfig>;
 
 // @public @deprecated (undocumented)
 export const KBQ_VERTICAL_NAVBAR_CONFIGURATION: InjectionToken<KbqNavbarLocaleConfiguration>;
@@ -313,6 +317,14 @@ export class KbqNavbarRectangleElement implements KbqOverflowFitItem {
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqNavbarRectangleElement, never>;
 }
+
+// @public
+export interface KbqNavbarShortcutsConfig {
+    readonly toggle?: KbqShortcutBinding;
+}
+
+// @public
+export function kbqNavbarShortcutsProvider(config: KbqNavbarShortcutsConfig): Provider;
 
 // @public (undocumented)
 export class KbqNavbarTitle {

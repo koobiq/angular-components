@@ -48,6 +48,7 @@ Koobiq получает глобальные настройки через Angul
 | `kbqDateTimezoneProvider(timezone)`                  | Задает часовой пояс, в котором отображаются даты                                                                |
 | `kbqSizeUnitsLocaleConfigurationProvider(config)`    | Настраивает единицы измерения объема данных                                                                     |
 | `kbqErrorStateMatcherProvider(matcher)`              | Определяет момент показа ошибок в полях формы                                                                   |
+| `kbqHotkeyScopeProvider(options?)`                   | Создает иерархическую область `KBQ_HOTKEY_SCOPE`, изолирующую сочетания клавиш внутри панели или оверлея        |
 | `kbqShadowDomOverlayProvider(host?)`                 | Переносит контейнер overlay внутрь Shadow DOM                                                                   |
 
 Без `kbqLocaleServiceProvider()` локализация компонентов не работает.
@@ -61,6 +62,10 @@ Koobiq получает глобальные настройки через Angul
 | Токен                                     | Что настраивает                                                                                                                           |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `KBQ_WINDOW`                              | Ссылка на `window`, безопасная при серверном рендеринге                                                                                   |
+| `KBQ_PLATFORM_MAC`                        | Признак платформы macOS; на сервере по умолчанию `false`, можно переопределить через DI                                                   |
+| `KBQ_DOCUMENT_KEYDOWN_EVENTS`             | Общий поток событий `keydown` на `document` вне `NgZone`, возвращает `EMPTY` на сервере                                                   |
+| `KBQ_ACTIVE_ELEMENT`                      | Общий поток активного элемента фокуса с обходом Shadow DOM, возвращает `of(null)` на сервере                                              |
+| `KBQ_HOTKEY_SCOPE`                        | Иерархическая область изоляции, определяющая активные обработчики `kbqInjectShortcut`                                                     |
 | `KBQ_THEME_CONFIG`                        | Настройки `KbqThemeService`: `themes`, `mode`, `theme`, `storageKey`                                                                      |
 | `KBQ_THEME_STORE`                         | Режим оформления (`light`, `dark`, `auto`) и закрепленный вариант. Готовые реализации: `KbqThemeLocalStorageStore`, `KbqThemeCookieStore` |
 | `KBQ_STATE_STORE`                         | Куда компоненты сохраняют состояние между перезагрузками. Готовые реализации: `KbqLocalStorageStateStore`, `KbqSessionStorageStateStore`  |
@@ -350,6 +355,43 @@ this.keyManager = new FocusKeyManager(this.items)
 
 - `withScrollSize()`, `setNextPageItemActive()` и `setPreviousPageItemActive()` добавляют постраничное перемещение;
 - `previousActiveItemIndex` хранит предыдущий активный индекс для выделения диапазона с `Shift`.
+
+### Горячие клавиши
+
+`kbqInjectShortcut` привязывает действие компонента к сочетанию клавиш. Например, `mod+KeyK` означает `⌘ + K` на macOS и `Ctrl + K` на остальных платформах, а `KeyK` обозначает физическую клавишу и работает при любой раскладке. Подписка снимается автоматически при уничтожении компонента.
+
+Попробуйте нажать `⌘ / Ctrl + S` на странице, чтобы сохранить черновик (в том числе из поля ввода — в примере для этого задан `allowInInput: true`; по умолчанию ввод текста пропускает сочетания), а затем откройте модальное окно и нажмите то же сочетание снова: оно сохранит и закроет окно.
+
+<Example id="shortcuts-with-modal" />
+
+#### Изоляция в модальных окнах и панелях
+
+Пока открыто [модальное окно](/ru/components/modal/overview) или [боковая панель](/ru/components/sidepanel/overview) в модальном режиме, фоновые сочетания `kbqInjectShortcut` с настройками по умолчанию приостанавливаются до закрытия.
+
+Для собственной панели добавьте `kbqHotkeyScopeProvider()` в `providers` компонента, который создается при открытии и уничтожается при закрытии.
+
+```ts
+import { Component, output } from '@angular/core';
+import { kbqHotkeyScopeProvider, kbqInjectShortcut } from '@koobiq/components/core';
+
+@Component({
+    selector: 'app-custom-panel',
+    template: '<ng-content />',
+    providers: [kbqHotkeyScopeProvider()]
+})
+export class CustomPanel {
+    readonly save = output<void>();
+
+    constructor() {
+        kbqInjectShortcut('mod+KeyS', () => this.save.emit());
+    }
+}
+```
+
+#### Выбор подхода
+
+- **Прикладное сочетание клавиш** (`mod+KeyK`, `mod+KeyS`, `Delete`) — используйте `kbqInjectShortcut`.
+- **Локальная навигация в компоненте** (`Enter`, `Escape`, стрелки) — используйте `(keydown)` с `event.key` или `@angular/cdk/keycodes`.
 
 ### Валидаторы
 

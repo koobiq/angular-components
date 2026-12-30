@@ -1,15 +1,5 @@
 import { FocusMonitor } from '@angular/cdk/a11y';
-import {
-    DOWN_ARROW,
-    ENTER,
-    ESCAPE,
-    LEFT_ARROW,
-    NUMPAD_DIVIDE,
-    RIGHT_ARROW,
-    SLASH,
-    SPACE,
-    TAB
-} from '@angular/cdk/keycodes';
+import { DOWN_ARROW, ENTER, ESCAPE, LEFT_ARROW, RIGHT_ARROW, SPACE, TAB } from '@angular/cdk/keycodes';
 import { ContentObserver } from '@angular/cdk/observers';
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -24,6 +14,7 @@ import {
     enUSLocaleData,
     KBQ_ANIMATIONS_CONFIG,
     KBQ_LOCALE_SERVICE,
+    type KbqKeyboardCode,
     KbqLocaleService,
     KbqOverlayLayer,
     ruRULocaleData
@@ -58,13 +49,8 @@ const LONG_TITLE_DEBOUNCE_MS = 100;
 /** Matches `KbqNavbar`'s own resize debounce window. */
 const RESIZE_DEBOUNCE_MS = 100;
 
-/** `dispatchKeyboardEvent` cannot carry modifiers, and the shortcut is defined by `Ctrl` plus the key code. */
-const dispatchGlobalShortcut = (keyCode: number): void => {
-    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true });
-
-    Object.defineProperty(event, 'keyCode', { get: () => keyCode });
-
-    window.dispatchEvent(event);
+const dispatchGlobalShortcut = (code: KbqKeyboardCode): void => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code, ctrlKey: true }));
 };
 
 /** A primary-button click. CDK reads a `mousedown` with `buttons` or `detail` of 0 as a screen reader's. */
@@ -2304,13 +2290,33 @@ describe('KbqNavbar', () => {
             document.body.appendChild(fixture.nativeElement);
             secondHost.focus();
 
-            dispatchGlobalShortcut(SLASH);
+            dispatchGlobalShortcut('Slash');
             fixture.detectChanges();
 
             expect(second.expanded()).toBe(true);
             expect(first.expanded()).toBe(false);
 
             fixture.nativeElement.remove();
+        });
+
+        it('Ctrl+/ should select the navbar containing the focused Shadow DOM host', () => {
+            const fixture = TestBed.createComponent(TestTwoVerticalNavbarsApp);
+
+            fixture.detectChanges();
+
+            const [first, second] = fixture.debugElement.queryAll(By.directive(KbqVerticalNavbar));
+            const host = document.createElement('div');
+            const button = document.createElement('button');
+
+            second.nativeElement.appendChild(host);
+            host.attachShadow({ mode: 'open' }).appendChild(button);
+            document.body.appendChild(fixture.nativeElement);
+
+            button.focus();
+            dispatchGlobalShortcut('Slash');
+
+            expect(second.componentInstance.expanded()).toBe(true);
+            expect(first.componentInstance.expanded()).toBe(false);
         });
 
         it('Ctrl+/ should fall back to the first navbar when focus is elsewhere', async () => {
@@ -2324,7 +2330,7 @@ describe('KbqNavbar', () => {
                 .queryAll(By.directive(KbqVerticalNavbar))
                 .map((el) => el.componentInstance as KbqVerticalNavbar);
 
-            dispatchGlobalShortcut(NUMPAD_DIVIDE);
+            dispatchGlobalShortcut('NumpadDivide');
             fixture.detectChanges();
 
             expect(first.expanded()).toBe(true);
@@ -2344,7 +2350,7 @@ describe('KbqNavbar', () => {
 
             fixture.destroy();
 
-            dispatchGlobalShortcut(SLASH);
+            dispatchGlobalShortcut('Slash');
 
             expect(spy).not.toHaveBeenCalled();
         });

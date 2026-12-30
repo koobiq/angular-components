@@ -1,5 +1,5 @@
 import { CdkTrapFocus, FocusMonitor, type FocusOrigin, InputModalityDetector } from '@angular/cdk/a11y';
-import { ENTER, ESCAPE } from '@angular/cdk/keycodes';
+import { ESCAPE } from '@angular/cdk/keycodes';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { _getFocusedElementPierceShadowDom, Platform } from '@angular/cdk/platform';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
@@ -42,12 +42,16 @@ import { type KbqButtonColor, KbqButtonModule } from '@koobiq/components/button'
 import {
     coerceCanCloseDecision,
     KBQ_A11Y_LOCALE_CONFIGURATION,
+    KBQ_HOTKEY_SCOPE,
+    KBQ_PLATFORM_MAC,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
     type KbqCanClose,
     type KbqCloseReason,
     KbqComponentColors,
+    kbqHotkeyScopeProvider,
     KbqLocaleOverridesDirective,
+    kbqMatchShortcut,
     KbqOverflowShadowBottom,
     KbqOverflowShadowContainer,
     type KbqOverflowShadowState,
@@ -71,6 +75,7 @@ import {
 } from './modal.type';
 import { KbqModalControlService } from './modal-control.service';
 import { KbqModalRef } from './modal-ref.class';
+import { DEFAULT_MODAL_CONFIRM_SHORTCUT, KBQ_MODAL_SHORTCUTS } from './modal-shortcuts';
 
 /** Phase of the open/close animation the dialog is in, or `null` between phases. */
 export type AnimationState = 'enter' | 'leave' | null;
@@ -116,7 +121,7 @@ let uniqueIdCounter = 0;
     ],
     templateUrl: './modal.component.html',
     styleUrls: ['./modal.scss', './modal-tokens.scss'],
-    providers: [{ provide: KBQ_MODAL, useExisting: KbqModalComponent }],
+    providers: [{ provide: KBQ_MODAL, useExisting: KbqModalComponent }, kbqHotkeyScopeProvider({ active: false })],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
@@ -144,6 +149,9 @@ export class KbqModalComponent<T = any, R = any>
     private readonly inputModalityDetector = inject(InputModalityDetector);
     private readonly injector = inject(Injector);
     private readonly platform = inject(Platform);
+    private readonly hotkeyScope = inject(KBQ_HOTKEY_SCOPE, { self: true });
+    private readonly shortcuts = inject(KBQ_MODAL_SHORTCUTS);
+    private readonly isMac = inject(KBQ_PLATFORM_MAC);
 
     /** Accessible name for the icon-only close button. */
     protected readonly a11yLocaleConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
@@ -267,6 +275,7 @@ export class KbqModalComponent<T = any, R = any>
     // so `observed` still tells a bound output.
     // Trigger when modal open(visible) after animations
     readonly kbqAfterOpen = new EventEmitter<void>();
+
     /** @docs-private */
     readonly kbqAfterOpenOutput = outputFromObservable(this.kbqAfterOpen, { alias: 'kbqAfterOpen' });
 
@@ -323,6 +332,11 @@ export class KbqModalComponent<T = any, R = any>
      * `KbqModalControlService` fades the layer of a covered dialog out on its own.
      */
     private readonly maskPhase = signal<AnimationState>(null);
+
+    /** Supplies the modal shortcut scope to templates declared outside the modal. @docs-private */
+    protected readonly templateHotkeyInjector = Injector.create([
+        { provide: KBQ_HOTKEY_SCOPE, useValue: this.hotkeyScope }
+    ]);
 
     /**
      * Whether the dialog and its dim layer move without motion. Read from the dialog's own injector, under
@@ -782,28 +796,28 @@ export class KbqModalComponent<T = any, R = any>
 
     /** @docs-private */
     protected onKeyDown(event: KeyboardEvent): void {
-        if (event.keyCode === ESCAPE) {
-            // A control inside the dialog consumed the key to close a popup of its own, such as a calendar.
-            if (event.defaultPrevented) return;
+        const isEscape = event.code === 'Escape' || event.keyCode === ESCAPE;
 
-            // One implementation for both entry paths: the event only reaches the host from inside
-            // the dialog, so it cannot be the keystroke that opened it. Escape is the Cancel
-            // button, veto included.
-            if (this.kbqCloseByESC() && this.kbqVisible()) {
-                this.onClickOkCancel('cancel', 'escape');
-                event.preventDefault();
-            }
+        // A control inside the dialog may consume Escape to close a popup of its own.
+        if (isEscape && event.defaultPrevented) return;
 
-            return;
-        }
+        const confirmShortcut =
+            this.shortcuts.confirm !== undefined ? this.shortcuts.confirm : DEFAULT_MODAL_CONFIRM_SHORTCUT;
 
-        if (event.ctrlKey && event.keyCode === ENTER) {
+        if (kbqMatchShortcut(event, confirmShortcut, this.isMac)) {
             if (this.kbqModalType() === 'confirm') {
                 this.triggerOk();
             }
 
             (this.getElement().querySelector('[kbq-modal-main-action]') as HTMLElement)?.click();
 
+            event.preventDefault();
+
+            return;
+        }
+
+        if (isEscape && this.kbqCloseByESC() && this.kbqVisible()) {
+            this.onClickOkCancel('cancel', 'escape');
             event.preventDefault();
         }
     }
@@ -921,12 +935,14 @@ export class KbqModalComponent<T = any, R = any>
         if (visible) {
             // A completed close unregisters the dialog, but a declarative instance can open again.
             this.modalControl.registerModal(this);
+            this.hotkeyScope.activate();
             this.captureFocus();
             this.modalControl.setVisible(this, true);
             // Hide scrollbar at the first time when shown up
             this.changeBodyOverflow();
             this.focusOnShow();
         } else {
+            this.hotkeyScope.deactivate();
             this.kbqBeforeClose.emit(closeResult);
             this.modalControl.setVisible(this, false);
         }
@@ -1046,7 +1062,7 @@ export class KbqModalComponent<T = any, R = any>
 
     // Change kbqVisible from inside
     private changeVisibleFromInside(visible: boolean, closeResult?: R): Promise<void> {
-        if (this.kbqVisible() === visible) return Promise.resolve();
+        if (this.kbqVisible() === visible && this.handledVisible === visible) return Promise.resolve();
 
         // Claimed before the write, because `model.set()` reports it through `ngOnChanges` too and
         // the flow is run here, synchronously, where the caller can still await it.
