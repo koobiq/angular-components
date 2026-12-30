@@ -363,7 +363,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'actions-panel',
                     hasApi: true,
                     apiId: 'actions-panel',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-11')
                 },
                 {
                     id: DocsStructureItemId.AppSwitcher,
@@ -873,7 +874,8 @@ const structure: DocsStructure = makeStructure({
                     path: 'packages/components/overflow-items',
                     hasApi: true,
                     apiId: 'overflow-items',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-11')
                 },
                 {
                     id: DocsStructureItemId.Popover,
@@ -1225,7 +1227,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'top-bar',
                     hasApi: true,
                     apiId: 'top-bar',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-11')
                 },
                 {
                     id: DocsStructureItemId.Tree,

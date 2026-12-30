@@ -8,7 +8,6 @@ export interface ExampleTranslation {
     list: string;
     filter: string;
     action: string;
-    primaryAction: string;
     more: string;
 }
 
@@ -20,7 +19,6 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         list: 'Список',
         filter: 'Фильтр',
         action: 'Действие',
-        primaryAction: 'Основное действие',
         more: 'Ещё'
     },
     default: {
@@ -30,7 +28,6 @@ export const TRANSLATIONS: Translations<ExampleTranslation> = {
         list: 'List',
         filter: 'Filter',
         action: 'Action',
-        primaryAction: 'Primary action',
         more: 'More'
     }
 };

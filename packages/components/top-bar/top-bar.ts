@@ -6,7 +6,8 @@ import {
     input,
     ViewEncapsulation
 } from '@angular/core';
-import { kbqAnimationsDisabled, KbqOverlayLayerExclude } from '@koobiq/components/core';
+import { kbqAnimationsDisabled, kbqInjectNativeElement, KbqOverlayLayerExclude } from '@koobiq/components/core';
+import { KBQ_OVERFLOW_ITEMS_RESIZE_OBSERVER_TARGETS } from '@koobiq/components/overflow-items';
 
 /**
  * Separator between the two `[kbqTopBarContainer]` slots of a `kbq-top-bar`. It reserves
@@ -65,6 +66,12 @@ export class KbqTopBarTitle {}
     styleUrls: [
         './top-bar.scss',
         './top-bar-tokens.scss'
+    ],
+    providers: [
+        {
+            provide: KBQ_OVERFLOW_ITEMS_RESIZE_OBSERVER_TARGETS,
+            useFactory: () => [kbqInjectNativeElement()]
+        }
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,

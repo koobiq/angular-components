@@ -1,9 +1,10 @@
 import { NgModule } from '@angular/core';
-import { KbqOverflowItem, KbqOverflowItems, KbqOverflowItemsResult } from './overflow-items';
+import { KbqOverflowItem, KbqOverflowItemCollapse, KbqOverflowItems, KbqOverflowItemsResult } from './overflow-items';
 
 const COMPONENTS = [
     KbqOverflowItems,
     KbqOverflowItem,
+    KbqOverflowItemCollapse,
     KbqOverflowItemsResult
 ];
 

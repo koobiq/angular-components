@@ -711,9 +711,9 @@ export class KbqNavbarItem implements AfterContentInit {
         () => !this.bento && this.hasDropDownTrigger && this.rectangleElement.isVertical() && !this.isCollapsed()
     );
 
-    /** @docs-private */
+    /** Keep the angle mounted so the fit can measure the expanded width synchronously. @docs-private */
     protected readonly showHorizontalDropDownAngle: Signal<boolean> = computed(
-        () => this.hasDropDownTrigger && this.rectangleElement.isHorizontal() && !this.isCollapsed()
+        () => this.hasDropDownTrigger && this.rectangleElement.isHorizontal()
     );
 
     /**

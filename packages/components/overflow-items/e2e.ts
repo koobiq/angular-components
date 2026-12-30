@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { KbqButtonModule } from '@koobiq/components/button';
 import type { KbqFlexWrap } from '@koobiq/components/core';
+import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqOverflowItemsModule } from './module';
 
 type HorizontalScenario = {
@@ -397,4 +399,60 @@ export class E2eOverflowItemsDynamic {
     protected removeItem(): void {
         this.items.update((items) => items.slice(0, -1));
     }
+}
+
+@Component({
+    selector: 'e2e-overflow-items-collapsible',
+    imports: [KbqOverflowItemsModule, KbqButtonModule, KbqIconModule],
+    template: `
+        <div
+            #ref="kbqOverflowItems"
+            kbqOverflowItems
+            collapsible
+            data-testid="overflowItemsCollapsible_block"
+            [style.width.px]="containerWidth()"
+        >
+            <button kbq-button type="button" kbqOverflowItem="first" data-testid="overflowItemsCollapsible_first">
+                <i kbqButtonPrefix kbq-icon="kbq-user_16"></i>
+                <span kbqOverflowItemCollapse>Responsible</span>
+            </button>
+            <button
+                kbq-button
+                type="button"
+                kbqOverflowItem="second"
+                data-testid="overflowItemsCollapsible_second"
+                [style.margin-left.px]="4"
+            >
+                <i kbqButtonPrefix kbq-icon="kbq-shield_16"></i>
+                <span kbqOverflowItemCollapse>Protection</span>
+                <i kbqButtonSuffix kbq-icon="kbq-chevron-down-s_16" kbqOverflowItemCollapse></i>
+            </button>
+            <button
+                kbq-button
+                type="button"
+                kbqOverflowItem="third"
+                data-testid="overflowItemsCollapsible_third"
+                [style.margin-left.px]="4"
+            >
+                <i kbqButtonPrefix kbq-icon="kbq-user_16" kbqOverflowItemCollapse [order]="2"></i>
+                <span kbqOverflowItemCollapse [order]="1">Archive</span>
+                <i kbqButtonSuffix kbq-icon="kbq-box-archive-arrow-down_16"></i>
+            </button>
+            <button
+                kbq-button
+                type="button"
+                kbqOverflowItemsResult
+                aria-label="More"
+                data-testid="overflowItemsCollapsible_result"
+                [style.margin-left.px]="4"
+            >
+                <i kbq-icon="kbq-ellipsis-vertical_16"></i>
+            </button>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { 'data-testid': 'e2eOverflowItemsCollapsible' }
+})
+export class E2eOverflowItemsCollapsible {
+    protected readonly containerWidth = signal(420);
 }

@@ -1,0 +1,179 @@
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    ElementRef,
+    inject,
+    TemplateRef,
+    viewChild
+} from '@angular/core';
+import { KbqActionsPanel, type KbqActionsPanelRef } from '@koobiq/components/actions-panel';
+import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqDividerModule } from '@koobiq/components/divider';
+import { KbqDropdownModule } from '@koobiq/components/dropdown';
+import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqOverflowItemsModule } from '@koobiq/components/overflow-items';
+import { KbqToastService } from '@koobiq/components/toast';
+import { KbqToolTipModule } from '@koobiq/components/tooltip';
+import { injectTranslation } from '@koobiq/docs-examples/i18n';
+import { TRANSLATIONS } from './l10n';
+
+type ExampleAction = {
+    id: string;
+    icon: string;
+    label: string;
+};
+
+/**
+ * @title Actions panel collapsible buttons
+ */
+@Component({
+    selector: 'actions-panel-collapsible-buttons-example',
+    imports: [
+        KbqOverflowItemsModule,
+        KbqButtonModule,
+        KbqIconModule,
+        KbqDropdownModule,
+        KbqDividerModule,
+        KbqToolTipModule
+    ],
+    template: `
+        <button kbq-button type="button" (click)="open()">{{ t().open }}</button>
+
+        <ng-template let-data>
+            <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems>
+                <div order="99" kbqOverflowItem="counter">
+                    <div class="example-counter">{{ t().selected }} {{ data.length }}</div>
+                    <kbq-divider class="example-divider-vertical" [vertical]="true" />
+                </div>
+
+                @for (action of actions(); track action.id) {
+                    <button
+                        #overflowItem="kbqOverflowItem"
+                        type="button"
+                        color="contrast"
+                        kbq-button
+                        collapsible
+                        [kbqOverflowItem]="action.id"
+                        [kbqTooltip]="action.label"
+                        [kbqTooltipDisabled]="!overflowItem.collapsed()"
+                        [kbqTooltipOffset]="16"
+                        [class.kbq-layout-margin-left-xxs]="!$first"
+                        (click)="onAction(action)"
+                    >
+                        <i kbqButtonPrefix [kbq-icon]="action.icon"></i>
+                        <span kbqOverflowItemCollapse>{{ action.label }}</span>
+                    </button>
+                }
+
+                @let hiddenItemIDs = kbqOverflowItems.hiddenItemIDs();
+                <!-- Show the menu only when an action is hidden. -->
+                @if (hiddenItemIDs.size > 1) {
+                    <button
+                        kbqOverflowItemsResult
+                        type="button"
+                        color="contrast"
+                        kbq-button
+                        [attr.aria-label]="t().more"
+                        [kbqDropdownTriggerFor]="dropdown"
+                    >
+                        <i kbq-icon="kbq-ellipsis-vertical_16"></i>
+                    </button>
+                }
+
+                <kbq-dropdown #dropdown="kbqDropdown">
+                    <div class="example-counter-dropdown">{{ t().selected }} {{ data.length }}</div>
+                    <kbq-divider />
+
+                    @for (action of actions(); track action.id) {
+                        @if (hiddenItemIDs.has(action.id)) {
+                            <button kbq-dropdown-item type="button" (click)="onAction(action)">
+                                <i [kbq-icon]="action.icon"></i>
+                                {{ action.label }}
+                            </button>
+                        }
+                    }
+                </kbq-dropdown>
+            </div>
+        </ng-template>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 64px;
+            min-width: 89px;
+            max-width: 100%;
+            overflow: hidden;
+            resize: horizontal;
+        }
+
+        .kbq-overflow-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .example-counter {
+            margin: 0 var(--kbq-size-m);
+            width: 75px;
+        }
+
+        .example-counter,
+        .example-counter-dropdown {
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .example-counter-dropdown {
+            font-weight: var(--kbq-typography-text-normal-strong-font-weight);
+            margin: var(--kbq-size-s) var(--kbq-size-m);
+        }
+
+        .example-divider-vertical {
+            background-color: var(--kbq-actions-panel-vertical-divider-background-color);
+            height: var(--kbq-actions-panel-vertical-divider-height) !important;
+            margin: var(--kbq-actions-panel-vertical-divider-margin);
+        }
+    `,
+    providers: [KbqActionsPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class ActionsPanelCollapsibleButtonsExample {
+    private readonly actionsPanel = inject(KbqActionsPanel, { self: true });
+    private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly toast = inject(KbqToastService);
+
+    private readonly templateRef = viewChild.required(TemplateRef);
+
+    private actionsPanelRef: KbqActionsPanelRef | null = null;
+
+    protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly actions = computed<ExampleAction[]>(() => [
+        { id: 'Responsible', icon: 'kbq-user_16', label: this.t().responsible },
+        { id: 'Status', icon: 'kbq-arrow-right-s_16', label: this.t().status },
+        { id: 'Archive', icon: 'kbq-box-archive-arrow-down_16', label: this.t().archive }
+    ]);
+
+    constructor() {
+        afterNextRender(() => this.open());
+    }
+
+    protected open(): void {
+        if (this.actionsPanelRef) return;
+
+        this.actionsPanelRef = this.actionsPanel.open(this.templateRef(), {
+            data: { length: 5 },
+            overlayContainer: this.elementRef
+        });
+
+        this.actionsPanelRef.afterClosed.subscribe(() => {
+            this.actionsPanelRef = null;
+        });
+    }
+
+    protected onAction(action: ExampleAction): void {
+        this.toast.show({ title: this.t().actionInitiated(action.label) });
+    }
+}

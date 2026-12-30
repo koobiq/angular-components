@@ -21,6 +21,24 @@ If you need some elements to always remain visible, you can use the `alwaysVisib
 
 <Example id="overflow-items-with-always-visible-item" />
 
+### Collapsing items
+
+Before hiding an item, you can collapse part of its content into a compact form. Enable collapsing with `collapsible` on `kbqOverflowItem` (or on the `kbqOverflowItems` container for all eligible items) and mark the content to hide with `kbqOverflowItemCollapse`. When multiple parts inside one item are marked, they collapse one by one from the end — pass `order` on `kbqOverflowItemCollapse` to customize the sequence. The state is exposed through `collapsed()` and `collapsedItemIDs()`.
+
+```html
+<div kbqOverflowItems collapsible>
+    @for (item of items; track item.id) {
+    <div [kbqOverflowItem]="item.id">
+        <span>{{ item.shortLabel }}</span>
+        <span kbqOverflowItemCollapse>{{ item.details }}</span>
+    </div>
+    }
+    <div kbqOverflowItemsResult>More</div>
+</div>
+```
+
+`KbqButton` also supports collapsing out of the box and switches to icon-button styling when its label is hidden.
+
 ### Element alignment
 
 Element alignment within the container is set using the CSS property [`justify-content`](https://developer.mozilla.org/en-US/docs/Web/CSS/justify-content).

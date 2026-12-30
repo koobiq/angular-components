@@ -1,7 +1,4 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import {
     type KbqButtonColor,
     KbqButtonModule,
@@ -25,7 +22,7 @@ type ExampleAction = {
     action?: () => void;
     style: KbqButtonStyleInput;
     color: KbqButtonColor;
-    alwaysVisible?: boolean;
+    order?: number;
 };
 
 /**
@@ -42,67 +39,78 @@ type ExampleAction = {
         KbqOverflowItemsModule
     ],
     template: `
-        <kbq-top-bar>
-            <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
-                <span class="kbq-truncate-line" kbqTopBarTitle>{{ t().actions }}</span>
-            </div>
+        <div class="example-resizable-container">
+            <kbq-top-bar>
+                <div class="kbq-layout-row kbq-layout-align-center-center" kbqTopBarContainer placement="start">
+                    <span class="kbq-truncate-line" kbqTopBarTitle>{{ t().actions }}</span>
+                </div>
 
-            <div kbqTopBarSpacer></div>
+                <div kbqTopBarSpacer></div>
 
-            <div kbqTopBarContainer placement="end">
-                <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems>
-                    @for (action of actions(); track action.id) {
-                        <button
-                            kbq-button
-                            type="button"
-                            [kbqOverflowItem]="action.id"
-                            [alwaysVisible]="action?.alwaysVisible"
-                            [kbqStyle]="action.style"
-                            [color]="action.color"
-                            [attr.aria-label]="action.text || action.ariaLabel"
-                            [kbqPlacement]="PopUpPlacements.Bottom"
-                            [kbqTooltipArrow]="false"
-                            [kbqTooltipDisabled]="canTooltipBeAppied(action)"
-                            [kbqTooltip]="action.text || action.ariaLabel"
-                        >
-                            @if (action.icon) {
-                                <i kbq-icon="" [class]="action.icon"></i>
-                            }
-                            @if (canTooltipBeAppied(action)) {
-                                {{ action.text }}
-                            }
-                        </button>
-                    }
-
-                    <div kbqOverflowItemsResult>
-                        <button
-                            kbq-button
-                            type="button"
-                            [attr.aria-label]="t().more"
-                            [kbqStyle]="KbqButtonStyles.Transparent"
-                            [color]="KbqComponentColors.Contrast"
-                            [kbqDropdownTriggerFor]="appDropdown"
-                        >
-                            <i kbq-icon="kbq-ellipsis-horizontal_16"></i>
-                        </button>
-
-                        <kbq-dropdown #appDropdown="kbqDropdown">
-                            @for (action of actions(); track action.id) {
-                                @if (kbqOverflowItems.hiddenItemIDs().has(action.id)) {
-                                    <button kbq-dropdown-item type="button">
-                                        {{ action.text || action.ariaLabel }}
-                                    </button>
+                <div kbqTopBarContainer placement="end">
+                    <div #kbqOverflowItems="kbqOverflowItems" kbqOverflowItems collapsible>
+                        @for (action of actions(); track action.id) {
+                            <button
+                                #overflowItem="kbqOverflowItem"
+                                kbq-button
+                                type="button"
+                                [kbqOverflowItem]="action.id"
+                                [order]="action.order"
+                                [kbqStyle]="action.style"
+                                [color]="action.color"
+                                [attr.aria-label]="action.text || action.ariaLabel"
+                                [kbqPlacement]="PopUpPlacements.Bottom"
+                                [kbqTooltipArrow]="false"
+                                [kbqTooltipDisabled]="!!action.text && !overflowItem.collapsed()"
+                                [kbqTooltip]="action.text || action.ariaLabel"
+                            >
+                                @if (action.icon) {
+                                    <i kbqButtonPrefix [kbq-icon]="action.icon"></i>
                                 }
-                            }
-                        </kbq-dropdown>
+                                @if (action.text) {
+                                    <span kbqOverflowItemCollapse>{{ action.text }}</span>
+                                }
+                            </button>
+                        }
+
+                        <div kbqOverflowItemsResult>
+                            <button
+                                kbq-button
+                                type="button"
+                                [attr.aria-label]="t().more"
+                                [kbqStyle]="KbqButtonStyles.Transparent"
+                                [color]="KbqComponentColors.Contrast"
+                                [kbqDropdownTriggerFor]="appDropdown"
+                            >
+                                <i kbq-icon="kbq-ellipsis-horizontal_16"></i>
+                            </button>
+
+                            <kbq-dropdown #appDropdown="kbqDropdown">
+                                @for (action of actions(); track action.id) {
+                                    @if (kbqOverflowItems.hiddenItemIDs().has(action.id)) {
+                                        <button kbq-dropdown-item type="button">
+                                            @if (action.icon) {
+                                                <i [kbq-icon]="action.icon"></i>
+                                            }
+                                            {{ action.text || action.ariaLabel }}
+                                        </button>
+                                    }
+                                }
+                            </kbq-dropdown>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </kbq-top-bar>
+            </kbq-top-bar>
+        </div>
     `,
     styles: `
-        .kbq-overflow-items {
-            max-width: 400px;
+        .example-resizable-container {
+            overflow: hidden;
+            resize: horizontal;
+            min-width: 240px;
+            max-width: 100%;
+            border: var(--kbq-size-border-width) dashed var(--kbq-line-contrast-less);
+            border-radius: var(--kbq-size-border-radius);
         }
 
         :host {
@@ -115,65 +123,55 @@ type ExampleAction = {
 })
 export class TopBarActionsExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
-    readonly isDesktop = toSignal(
-        inject(BreakpointObserver)
-            .observe('(min-width: 900px)')
-            .pipe(
-                takeUntilDestroyed(),
-                map(({ matches }) => matches)
-            ),
-        { initialValue: true }
-    );
     readonly actions = computed<ExampleAction[]>(() => [
         {
             id: 'refresh',
             icon: 'kbq-arrow-rotate-right_16',
             text: this.t().reload,
             color: KbqComponentColors.Contrast,
-            style: KbqButtonStyles.Transparent
+            style: KbqButtonStyles.Transparent,
+            order: 1
         },
         {
             id: 'Search',
             icon: 'kbq-magnifying-glass_16',
             ariaLabel: this.t().search,
             color: KbqComponentColors.Contrast,
-            style: KbqButtonStyles.Transparent
+            style: KbqButtonStyles.Transparent,
+            order: 2
         },
         {
             id: 'List',
             icon: 'kbq-list_16',
             ariaLabel: this.t().list,
             color: KbqComponentColors.Contrast,
-            style: KbqButtonStyles.Transparent
+            style: KbqButtonStyles.Transparent,
+            order: 3
         },
         {
             id: 'Filter',
             icon: 'kbq-filter_16',
             ariaLabel: this.t().filter,
             color: KbqComponentColors.Contrast,
-            style: KbqButtonStyles.Transparent
+            style: KbqButtonStyles.Transparent,
+            order: 4
         },
-        { id: 'Action', text: this.t().action, color: KbqComponentColors.ContrastFade, style: '' },
         {
-            id: 'primary-action',
-            text: this.t().primaryAction,
+            id: 'actionA',
+            text: `${this.t().action} A`,
             color: KbqComponentColors.Contrast,
             style: '',
-            alwaysVisible: true
+            order: 0
         },
-        ...Array.from({ length: 3 }, (_, i): ExampleAction => ({
-            id: `action${i + 7}`,
-            text: `${this.t().action} ${i + 7}`,
+        {
+            id: 'actionB',
+            text: `${this.t().action} B`,
             color: KbqComponentColors.ContrastFade,
-            style: ''
-        }))
+            style: '',
+            order: 5
+        }
     ]);
     protected readonly KbqComponentColors = KbqComponentColors;
     protected readonly KbqButtonStyles = KbqButtonStyles;
     protected readonly PopUpPlacements = PopUpPlacements;
-
-    // only show tooltip on button icon
-    canTooltipBeAppied(action: ExampleAction): boolean {
-        return (!!action.text && this.isDesktop()) || (!action.icon && !!action.text);
-    }
 }

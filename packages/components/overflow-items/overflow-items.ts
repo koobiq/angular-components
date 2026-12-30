@@ -1,3 +1,4 @@
+import { ContentObserver } from '@angular/cdk/observers';
 import { DOCUMENT } from '@angular/common';
 import {
     booleanAttribute,
@@ -16,15 +17,21 @@ import {
     untracked
 } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { map, merge, switchMap } from 'rxjs';
 import {
+    KBQ_OVERFLOW_ITEM_COLLAPSE,
     KBQ_WINDOW,
     type KbqFlexWrap,
     kbqInjectNativeElement,
+    kbqOptionalNumberAttribute,
     type KbqOrientation,
+    type KbqOverflowFitCollapsibleItem,
     KbqOverflowFitEngine,
     kbqOverflowRecalculationTriggers
 } from '@koobiq/components/core';
+
+/** Identifier value emitted in `collapsedItemIDs` and `collapseChanges`. */
+export type KbqOverflowItemId = string | number | boolean | symbol | object;
 
 /**
  * Elements that `KbqOverflowItems` observes for resize changes on top of its own element and
@@ -101,17 +108,83 @@ export class ElementVisibilityManager {
 export class KbqOverflowItemsResult extends ElementVisibilityManager {}
 
 /**
+ * Marks descendant content inside a `KbqOverflowItem` to be visually hidden when the item collapses into its compact
+ * presentation. Uses `.cdk-visually-hidden` so label text remains available as the host's accessible name.
+ */
+@Directive({
+    selector: '[kbqOverflowItemCollapse]',
+    host: {
+        class: 'kbq-overflow-item-collapse',
+        '[class.cdk-visually-hidden]': 'hidden()'
+    },
+    exportAs: 'kbqOverflowItemCollapse'
+})
+export class KbqOverflowItemCollapse {
+    private readonly renderer = inject(Renderer2);
+
+    /** @docs-private */
+    readonly element = kbqInjectNativeElement<Element>();
+
+    /**
+     * Defines the order in which this element collapses inside its enclosing `KbqOverflowItem`.
+     * Higher values collapse first; when unset, the element's index is used so trailing elements collapse first.
+     * Defaults to `undefined`.
+     */
+    readonly order = input<number | undefined, number | string | null | undefined>(undefined, {
+        transform: kbqOptionalNumberAttribute
+    });
+
+    private addedInert = false;
+    private readonly hiddenState = signal(false);
+
+    /** Whether this content is currently hidden by a collapse. */
+    readonly hidden = computed(() => this.hiddenState());
+
+    /** Visually hides the element synchronously in the DOM. @docs-private */
+    hide(): void {
+        const interactive =
+            'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]';
+
+        // Keep plain text available for accessible names, but remove clipped controls from the tab order.
+        if (
+            !this.element.hasAttribute('inert') &&
+            (this.element.matches(interactive) || this.element.querySelector(interactive))
+        ) {
+            this.renderer.setAttribute(this.element, 'inert', '');
+            this.addedInert = true;
+        }
+
+        this.renderer.addClass(this.element, 'cdk-visually-hidden');
+        this.hiddenState.set(true);
+    }
+
+    /** Restores the element's visibility synchronously in the DOM. @docs-private */
+    show(): void {
+        if (this.addedInert) {
+            this.renderer.removeAttribute(this.element, 'inert');
+            this.addedInert = false;
+        }
+
+        this.renderer.removeClass(this.element, 'cdk-visually-hidden');
+        this.hiddenState.set(false);
+    }
+}
+
+/**
  * Directive for the item that can be hidden by the `KbqOverflowItems` directive.
  */
 @Directive({
     selector: '[kbqOverflowItem]',
     host: {
         class: 'kbq-overflow-item',
-        '[class.kbq-overflow-item_always-visible]': 'alwaysVisible()'
+        '[class.kbq-overflow-item_always-visible]': 'alwaysVisible()',
+        '[class.kbq-overflow-item_collapsed]': 'collapsed()'
     },
     exportAs: 'kbqOverflowItem'
 })
-export class KbqOverflowItem extends ElementVisibilityManager {
+export class KbqOverflowItem extends ElementVisibilityManager implements KbqOverflowFitCollapsibleItem {
+    private readonly collapseAdapter = inject(KBQ_OVERFLOW_ITEM_COLLAPSE, { self: true, optional: true });
+
     /**
      * Unique identifier for the item.
      */
@@ -129,6 +202,27 @@ export class KbqOverflowItem extends ElementVisibilityManager {
     readonly alwaysVisible = input(false, { transform: booleanAttribute });
 
     /**
+     * Whether the item may collapse into a compact presentation before being hidden. Defaults to `false`.
+     */
+    readonly collapsible = input<boolean, boolean | string | null | undefined>(false, {
+        transform: booleanAttribute
+    });
+
+    private readonly collapseTargets = contentChildren(KbqOverflowItemCollapse, { descendants: true });
+
+    private readonly collapsedState = signal(false);
+
+    /**
+     * Whether the item is currently collapsed into its compact presentation.
+     */
+    readonly collapsed = computed(() => this.collapsedState());
+
+    /** @docs-private */
+    readonly collapseTargetDescriptors = computed(() =>
+        this.collapseTargets().map((target) => [target.element, target.order()] as const)
+    );
+
+    /**
      * @docs-private
      */
     override hide(): void {
@@ -136,6 +230,84 @@ export class KbqOverflowItem extends ElementVisibilityManager {
         if (untracked(this.alwaysVisible)) return;
 
         super.hide();
+    }
+
+    /**
+     * Whether this item is allowed to collapse, taking the enclosing `KbqOverflowItems` flag into account.
+     *
+     * @docs-private
+     */
+    isCollapsible(containerCollapsible: boolean): boolean {
+        return this.collapsible() || containerCollapsible;
+    }
+
+    /** @docs-private */
+    canCollapse(): boolean {
+        const targets = untracked(this.collapseTargets);
+
+        if (targets.length) {
+            return !!this.nextCollapseTarget(targets);
+        }
+
+        if (untracked(this.collapsedState)) return false;
+
+        return this.collapseAdapter?.canCollapse({ hiddenElements: [] }) ?? false;
+    }
+
+    /**
+     * Collapses the next step of the item into its compact presentation synchronously in the DOM.
+     *
+     * @docs-private
+     */
+    collapse(): void {
+        const targets = untracked(this.collapseTargets);
+
+        if (targets.length) {
+            const next = this.nextCollapseTarget(targets);
+
+            if (!next) return;
+
+            next.hide();
+        } else {
+            if (untracked(this.collapsedState)) return;
+
+            if (!this.collapseAdapter?.canCollapse({ hiddenElements: [] })) return;
+        }
+
+        this.collapseAdapter?.collapse();
+        this.collapsedState.set(true);
+    }
+
+    /**
+     * Restores the item into its full presentation synchronously in the DOM.
+     *
+     * @docs-private
+     */
+    expand(): void {
+        if (!untracked(this.collapsedState)) return;
+
+        untracked(this.collapseTargets).forEach((target) => target.show());
+        this.collapseAdapter?.expand();
+        this.collapsedState.set(false);
+    }
+
+    private nextCollapseTarget(targets: ReadonlyArray<KbqOverflowItemCollapse>): KbqOverflowItemCollapse | undefined {
+        const alreadyHidden = targets.filter((target) => untracked(target.hidden)).map((target) => target.element);
+
+        return Array.from(targets, (target, index) => ({
+            target,
+            index,
+            order: untracked(target.order) ?? index
+        }))
+            .sort((a, b) => b.order - a.order || b.index - a.index)
+            .find(({ target }) => {
+                if (untracked(target.hidden)) return false;
+
+                return (
+                    !this.collapseAdapter ||
+                    this.collapseAdapter.canCollapse({ hiddenElements: [...alreadyHidden, target.element] })
+                );
+            })?.target;
     }
 }
 
@@ -148,6 +320,7 @@ export class KbqOverflowItem extends ElementVisibilityManager {
     exportAs: 'kbqOverflowItems'
 })
 export class KbqOverflowItems {
+    private readonly contentObserver = inject(ContentObserver);
     private readonly element = kbqInjectNativeElement();
     private readonly destroyRef = inject(DestroyRef);
     private readonly renderer = inject(Renderer2);
@@ -186,10 +359,23 @@ export class KbqOverflowItems {
     readonly wrap = input<KbqFlexWrap>('nowrap');
 
     /**
+     * Whether eligible items should collapse into their compact presentation before being hidden.
+     * Individual items can also opt in via `KbqOverflowItem.collapsible`. Defaults to `false`.
+     */
+    readonly collapsible = input<boolean, boolean | string | null | undefined>(false, {
+        transform: booleanAttribute
+    });
+
+    /**
      * Emits the set of hidden items after every recalculation, also when it has not changed: a recalculation shows every
      * item before it hides the overflown ones again, so a consumer that hides items itself re-applies that here.
      */
     readonly changes = output<ReadonlySet<unknown>>();
+
+    /**
+     * Emits the set of collapsed item IDs after every recalculation.
+     */
+    readonly collapseChanges = output<ReadonlySet<KbqOverflowItemId>>();
 
     /**
      * `KbqOverflowItem` directive references.
@@ -213,46 +399,83 @@ export class KbqOverflowItems {
         initialValue: new Set<unknown>([]) as ReadonlySet<unknown>
     });
 
+    /**
+     * Set of collapsed item IDs.
+     */
+    readonly collapsedItemIDs = toSignal(outputToObservable(this.collapseChanges), {
+        initialValue: new Set<KbqOverflowItemId>() as ReadonlySet<KbqOverflowItemId>
+    });
+
     constructor() {
         this.setStyles();
         this.setupObservers();
     }
 
     private setupObservers(): void {
-        // What the hidden set depends on besides the geometry.
+        // What the hidden and collapsed sets depend on besides the geometry.
         const inputs = computed(() => [
-            this.items().map((item) => [item.order(), item.alwaysVisible()]),
+            this.items().map((item) => [
+                item.isCollapsible(this.collapsible()) ? item.id() : undefined,
+                item.order(),
+                item.alwaysVisible(),
+                item.collapsible(),
+                item.collapseTargetDescriptors()
+            ]),
             this.result(),
             this.reverseOverflowOrder(),
             this.orientation(),
-            this.wrap()
+            this.wrap(),
+            this.collapsible()
         ]);
+
+        // A collapsed label is out of flow, so text updates can change its expanded width without a resize.
+        const collapseTargets = computed(() =>
+            this.orientation() === 'horizontal'
+                ? this.items()
+                      .filter((item) => item.isCollapsible(this.collapsible()))
+                      .flatMap((item) => item.collapseTargetDescriptors().map(([element]) => element))
+                : []
+        );
+        const contentChanges = toObservable(collapseTargets).pipe(
+            switchMap((targets) => merge(...targets.map((target) => this.contentObserver.observe(target)))),
+            map(() => undefined)
+        );
 
         kbqOverflowRecalculationTriggers({
             element: this.element,
             targets: this.resizeObserverTargets,
             additionalTargets: this.additionalResizeObserverTargets,
             debounceTime: this.debounceTime,
-            extra: [toObservable(inputs).pipe(map(() => undefined))]
+            extra: [toObservable(inputs).pipe(map(() => undefined)), contentChanges]
         })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
+                const sortedItems = this.sortItemsByOrder(this.items());
                 const hiddenItems = this.getHiddenItems(
-                    this.sortItemsByOrder(this.items()),
+                    sortedItems,
                     this.reverseOverflowOrder(),
                     this.result(),
                     this.element,
                     this.orientation()
                 );
                 const hiddenItemIDs = new Set(hiddenItems.map(({ id }) => id()));
+                const collapsedItemIDs = new Set(
+                    sortedItems
+                        .filter((item) => item.collapsed())
+                        .map(({ id }) => id())
+                        .filter(
+                            (id): id is KbqOverflowItemId => id !== null && id !== undefined && typeof id !== 'bigint'
+                        )
+                );
 
                 this.changes.emit(hiddenItemIDs);
+                this.collapseChanges.emit(collapsedItemIDs);
             });
     }
 
     /**
-     * Manages the visibility of items based on the available space in the container and returns the hidden items.
-     * Direction of hiding is determined by the `reverseOverflowOrder` attribute.
+     * Manages the collapsed and hidden visibility of items based on the available space in the container and returns the
+     * hidden items. Direction of collapsing and hiding is determined by the `reverseOverflowOrder` attribute.
      */
     private getHiddenItems(
         items: ReadonlyArray<KbqOverflowItem>,
@@ -261,13 +484,36 @@ export class KbqOverflowItems {
         container: HTMLElement,
         orientation: KbqOrientation
     ): ReadonlyArray<KbqOverflowItem> {
+        items.forEach((item) => item.expand());
         this.engine.showAll(items, result);
 
-        // The engine hides in the order the items are handed in; the default order is the end of the list.
-        const subject = this.engine.containerSubject(container, orientation, this.wrap());
-        const hideOrder = reverseOverflowOrder ? items : [...items].reverse();
+        // The engine collapses and hides in the order the items are handed in; the default order is the end of the list.
+        const wrap = this.wrap();
+        const subject = this.engine.containerSubject(container, orientation, wrap);
+        const overflowOrder = reverseOverflowOrder ? items : [...items].reverse();
 
-        this.engine.hideOverflownItems(hideOrder, subject, result, this.wrap());
+        // Stage 1: collapse eligible items for outer container overflow (horizontal only — collapsing labels does not
+        // save height).
+        const containerCollapsible = this.collapsible();
+        const collapsibleOrder =
+            orientation === 'horizontal'
+                ? overflowOrder.filter((item) => item.isCollapsible(containerCollapsible))
+                : [];
+
+        if (collapsibleOrder.length) {
+            this.engine.collapseOverflownItems(collapsibleOrder, subject);
+        }
+
+        // Stage 2: hide remaining overflown items and show the result slot once any item is hidden.
+        this.engine.hideOverflownItems(overflowOrder, subject, result, wrap);
+
+        // Keep collapsed and hidden states mutually exclusive: an item hidden behind the result slot is no longer
+        // reported as collapsed.
+        items.forEach((item) => {
+            if (item.hidden() && item.collapsed()) {
+                item.expand();
+            }
+        });
 
         return items.filter((item) => item.hidden());
     }

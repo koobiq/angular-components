@@ -15,6 +15,7 @@ import { provideRouter, RouterLink } from '@angular/router';
 import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
+    KBQ_OVERFLOW_ITEM_COLLAPSE,
     KbqComponentColors,
     type KbqOrientation,
     leftIconClassName,
@@ -2028,3 +2029,210 @@ class OverriddenChildTestComponent {
 class ButtonGroupTestApp {
     orientation: KbqOrientation = 'horizontal';
 }
+
+@Component({
+    imports: [KbqButtonModule, KbqIconModule],
+    template: `
+        <button id="icon-and-text" kbq-button type="button">
+            <i kbqButtonPrefix kbq-icon="kbq-user_16"></i>
+            <span><span class="label">Responsible</span></span>
+        </button>
+
+        <button id="two-icons" kbq-button type="button">
+            <i class="leading" kbqButtonPrefix kbq-icon="kbq-shield_16"></i>
+            <span class="label">Protection</span>
+            <i class="trailing" kbqButtonSuffix kbq-icon="kbq-chevron-down-s_16"></i>
+        </button>
+
+        <button id="text-only" kbq-button type="button">
+            <span><span class="label">Save</span></span>
+        </button>
+
+        <button id="svg-only" kbq-button type="button" aria-label="Save">
+            <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" /></svg>
+        </button>
+
+        <button id="icon-only" kbq-button type="button" aria-label="More">
+            <i kbq-icon="kbq-ellipsis-vertical_16"></i>
+        </button>
+    `
+})
+class ButtonCollapseTestApp {}
+
+describe('KbqButton overflow collapse provider', () => {
+    const createCollapseFixture = () => {
+        TestBed.configureTestingModule({
+            imports: [ButtonCollapseTestApp]
+        });
+
+        const fixture = TestBed.createComponent(ButtonCollapseTestApp);
+
+        fixture.detectChanges();
+
+        return fixture;
+    };
+
+    it('should synchronously switch an icon+text button to icon-only classes on collapse and restore on expand', () => {
+        const fixture = createCollapseFixture();
+        const buttonDe = fixture.debugElement.query(By.css('#icon-and-text'));
+        const buttonEl = buttonDe.nativeElement as HTMLButtonElement;
+        const labelEl = buttonEl.querySelector('.label') as HTMLElement;
+        const adapter = buttonDe.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE);
+        const styler = buttonDe.injector.get(KbqButtonCssStyler);
+
+        expect(adapter.canCollapse({ hiddenElements: [labelEl] })).toBe(true);
+        expect(buttonEl.classList.contains('kbq-button')).toBe(true);
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(false);
+
+        labelEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+
+        // Applied synchronously before the next change detection pass.
+        expect(buttonEl.classList.contains('kbq-button')).toBe(false);
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(true);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(false);
+        expect(styler.isIconButton).toBe(true);
+        expect(adapter.canCollapse({ hiddenElements: [labelEl] })).toBe(false);
+
+        fixture.detectChanges();
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(true);
+
+        labelEl.classList.remove('cdk-visually-hidden');
+        adapter.expand();
+
+        expect(buttonEl.classList.contains('kbq-button')).toBe(true);
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(false);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(true);
+        expect(styler.isIconButton).toBe(false);
+    });
+
+    it('should keep the only SVG visible', () => {
+        const fixture = createCollapseFixture();
+        const button = fixture.debugElement.query(By.css('#svg-only'));
+        const svg = (button.nativeElement as HTMLButtonElement).querySelector('svg')!;
+        const adapter = button.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE);
+
+        expect(adapter.canCollapse({ hiddenElements: [svg] })).toBe(false);
+    });
+
+    it('should not allow collapsing without hiddenElements, without an icon, or when already icon-only', () => {
+        const fixture = createCollapseFixture();
+
+        const iconAndTextDe = fixture.debugElement.query(By.css('#icon-and-text'));
+        const iconAndTextAdapter = iconAndTextDe.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE);
+        const iconEl = iconAndTextDe.nativeElement.querySelector('.kbq-icon') as HTMLElement;
+        const labelEl = iconAndTextDe.nativeElement.querySelector('.label') as HTMLElement;
+
+        expect(iconAndTextAdapter.canCollapse()).toBe(false);
+        expect(iconAndTextAdapter.canCollapse({ hiddenElements: [] })).toBe(false);
+        // Hiding the only icon leaves no visible icon.
+        expect(iconAndTextAdapter.canCollapse({ hiddenElements: [iconEl, labelEl] })).toBe(false);
+
+        const textOnlyDe = fixture.debugElement.query(By.css('#text-only'));
+        const textOnlyLabel = textOnlyDe.nativeElement.querySelector('.label') as HTMLElement;
+
+        expect(
+            textOnlyDe.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE).canCollapse({ hiddenElements: [textOnlyLabel] })
+        ).toBe(false);
+
+        const iconOnlyDe = fixture.debugElement.query(By.css('#icon-only'));
+
+        expect(
+            iconOnlyDe.injector
+                .get(KBQ_OVERFLOW_ITEM_COLLAPSE)
+                .canCollapse({ hiddenElements: [iconOnlyDe.nativeElement.querySelector('.kbq-icon') as HTMLElement] })
+        ).toBe(false);
+    });
+
+    it('should support hiding either prefix or suffix icon in a two-icon button', () => {
+        const fixture = createCollapseFixture();
+        const buttonDe = fixture.debugElement.query(By.css('#two-icons'));
+        const buttonEl = buttonDe.nativeElement as HTMLButtonElement;
+        const leadingEl = buttonEl.querySelector('.leading') as HTMLElement;
+        const labelEl = buttonEl.querySelector('.label') as HTMLElement;
+        const trailingEl = buttonEl.querySelector('.trailing') as HTMLElement;
+        const adapter = buttonDe.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE);
+
+        // Hide label + suffix, keep prefix.
+        expect(adapter.canCollapse({ hiddenElements: [labelEl, trailingEl] })).toBe(true);
+        labelEl.classList.add('cdk-visually-hidden');
+        trailingEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(true);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(false);
+        expect(buttonEl.classList.contains(buttonRightIconClassName)).toBe(false);
+
+        labelEl.classList.remove('cdk-visually-hidden');
+        trailingEl.classList.remove('cdk-visually-hidden');
+        adapter.expand();
+
+        // Hide prefix + label, keep suffix.
+        expect(adapter.canCollapse({ hiddenElements: [leadingEl, labelEl] })).toBe(true);
+        leadingEl.classList.add('cdk-visually-hidden');
+        labelEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(true);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(false);
+        expect(buttonEl.classList.contains(buttonRightIconClassName)).toBe(false);
+
+        leadingEl.classList.remove('cdk-visually-hidden');
+        labelEl.classList.remove('cdk-visually-hidden');
+        adapter.expand();
+
+        // Hide only label, keep both icons spaced as an icon pair.
+        expect(adapter.canCollapse({ hiddenElements: [labelEl] })).toBe(true);
+        labelEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+
+        expect(buttonEl.classList.contains('kbq-button-icon')).toBe(true);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(true);
+        expect(buttonEl.classList.contains(buttonRightIconClassName)).toBe(true);
+    });
+
+    it('should allow step-by-step collapse down to text-only and stop before emptying the button', () => {
+        const fixture = createCollapseFixture();
+        const buttonDe = fixture.debugElement.query(By.css('#two-icons'));
+        const buttonEl = buttonDe.nativeElement as HTMLButtonElement;
+        const leadingEl = buttonEl.querySelector('.leading') as HTMLElement;
+        const labelEl = buttonEl.querySelector('.label') as HTMLElement;
+        const trailingEl = buttonEl.querySelector('.trailing') as HTMLElement;
+        const adapter = buttonDe.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE);
+
+        // Step 1: hide suffix, keep prefix + label.
+        expect(adapter.canCollapse({ hiddenElements: [trailingEl] })).toBe(true);
+        trailingEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+
+        expect(buttonEl.classList.contains('kbq-button')).toBe(true);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(true);
+        expect(buttonEl.classList.contains(buttonRightIconClassName)).toBe(false);
+
+        // Step 2: hide prefix too, keep label only (plain text button).
+        expect(adapter.canCollapse({ hiddenElements: [trailingEl, leadingEl] })).toBe(true);
+        leadingEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+
+        expect(buttonEl.classList.contains('kbq-button')).toBe(true);
+        expect(buttonEl.classList.contains(buttonLeftIconClassName)).toBe(false);
+        expect(buttonEl.classList.contains(buttonRightIconClassName)).toBe(false);
+
+        // Step 3: hiding the final remaining label would leave an empty button and must be rejected.
+        expect(adapter.canCollapse({ hiddenElements: [trailingEl, leadingEl, labelEl] })).toBe(false);
+    });
+
+    it('should preserve accessible name and pass axe checks when collapsed with visually-hidden label', async () => {
+        const fixture = createCollapseFixture();
+        const buttonDe = fixture.debugElement.query(By.css('#icon-and-text'));
+        const buttonEl = buttonDe.nativeElement as HTMLButtonElement;
+        const labelEl = buttonEl.querySelector('.label') as HTMLElement;
+        const adapter = buttonDe.injector.get(KBQ_OVERFLOW_ITEM_COLLAPSE);
+
+        labelEl.classList.add('cdk-visually-hidden');
+        adapter.collapse();
+        fixture.detectChanges();
+
+        await expect(buttonEl).toHaveNoViolations();
+    });
+});

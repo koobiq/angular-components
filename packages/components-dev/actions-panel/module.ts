@@ -3,6 +3,7 @@ import { RouterLink, RouterOutlet, type Routes } from '@angular/router';
 import {
     ActionsPanelAdaptiveExample,
     ActionsPanelCloseExample,
+    ActionsPanelCollapsibleButtonsExample,
     ActionsPanelCustomCounterExample,
     ActionsPanelGlobalExample,
     ActionsPanelOverviewExample,
@@ -16,6 +17,7 @@ import { DevThemeToggle } from '../theme-toggle';
     imports: [
         ActionsPanelAdaptiveExample,
         ActionsPanelCloseExample,
+        ActionsPanelCollapsibleButtonsExample,
         ActionsPanelCustomCounterExample,
         ActionsPanelGlobalExample,
         ActionsPanelOverviewExample,
@@ -31,6 +33,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <actions-panel-custom-counter-example />
         <hr />
         <actions-panel-adaptive-example />
+        <hr />
+        <actions-panel-collapsible-buttons-example />
         <hr />
         <actions-panel-close-example />
     `,
