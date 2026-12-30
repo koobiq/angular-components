@@ -2495,6 +2495,45 @@ describe('KbqNavbar', () => {
             expect(items.every((item) => !item.isCollapsed())).toBe(true);
         });
 
+        it('should include the dropdown angle when measuring a collapsed item for expansion', async () => {
+            const fixture = TestBed.createComponent(TestCollapseDropdownApp);
+
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const navbar = fixture.debugElement.query(By.directive(KbqNavbar));
+            const item = queryNavbarItems(fixture.debugElement)[0];
+            const element = item.nativeElement as HTMLElement;
+            let width = 60;
+
+            navbar.nativeElement.getBoundingClientRect = () => ({ width }) as DOMRect;
+
+            element.getBoundingClientRect = () => {
+                const itemWidth = element.classList.contains('kbq-navbar-item_collapsed')
+                    ? 48
+                    : element.querySelector('.kbq-navbar-item__arrow-icon')
+                      ? 100
+                      : 84;
+
+                return { width: itemWidth } as DOMRect;
+            };
+
+            navbar.componentInstance.updateExpandedStateForItems();
+            fixture.detectChanges();
+            expect(item.componentInstance.isCollapsed()).toBe(true);
+
+            width = 94;
+            navbar.componentInstance.updateExpandedStateForItems();
+            fixture.detectChanges();
+            expect(item.componentInstance.isCollapsed()).toBe(true);
+
+            width = 100;
+            navbar.componentInstance.updateExpandedStateForItems();
+            fixture.detectChanges();
+            expect(item.componentInstance.isCollapsed()).toBe(false);
+        });
+
         it('should count the gap between containers as content', async () => {
             const fixture = TestBed.createComponent(TestTwoContainersApp);
 
@@ -3162,7 +3201,12 @@ const stubNavbarWidths = (
 
     for (const container of Array.from(navbarEl.children)) {
         for (const child of Array.from(container.children)) {
-            child.getBoundingClientRect = () => ({ width: item }) as DOMRect;
+            child.getBoundingClientRect = () =>
+                ({
+                    width: child.classList.contains('kbq-navbar-item_collapsed')
+                        ? Math.max(item - (collapsible ?? item), 0)
+                        : item
+                }) as DOMRect;
         }
     }
 
@@ -3380,6 +3424,25 @@ class TestItemCustomTriggerApp {}
 class TestCollapseApp {
     asLinks = false;
 }
+
+@Component({
+    selector: 'test-collapse-dropdown-app',
+    imports: [KbqNavbarModule, KbqIconModule, KbqDropdownModule],
+    template: `
+        <kbq-navbar>
+            <kbq-navbar-container>
+                <kbq-navbar-item [kbqDropdownTriggerFor]="dropdown">
+                    <i kbq-icon="kbq-circle-info_16"></i>
+                    <kbq-navbar-title>Dropdown</kbq-navbar-title>
+                </kbq-navbar-item>
+            </kbq-navbar-container>
+        </kbq-navbar>
+        <kbq-dropdown #dropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+    `
+})
+class TestCollapseDropdownApp {}
 
 /** An icon-only item, a divider, titled items and an `alwaysVisible` one: the third fit stage over them. */
 @Component({

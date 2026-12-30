@@ -41,6 +41,22 @@ export interface KbqOverflowFitItem {
 }
 
 /**
+ * An item the overflow fit engine can collapse into a compact form before hiding it.
+ *
+ * @docs-private
+ */
+export interface KbqOverflowFitCollapsibleItem {
+    /** Whether the item can collapse in its current state. */
+    canCollapse(): boolean;
+
+    /** Switches the item into its compact presentation synchronously in the DOM. */
+    collapse(): void;
+
+    /** Restores the item into its full presentation synchronously in the DOM. */
+    expand(): void;
+}
+
+/**
  * The slot the engine shows once it has hidden an item, a "More" trigger: its width joins the budget the items are
  * hidden against.
  *
@@ -140,13 +156,47 @@ export class KbqOverflowFitEngine {
 
     /**
      * Shows every item and hides the result slot: the state to measure in, before anything is hidden. Kept apart from
-     * `hideOverflownItems()`, because a caller that changes an item's presentation on the way (a navbar collapses its
-     * items into icons first) has to run between the two.
+     * `hideOverflownItems()`, because a caller that changes an item's presentation on the way (a navbar or collapsible
+     * overflow items collapsing into icons first) has to run between the two.
      */
     showAll(items: ReadonlyArray<KbqOverflowFitItem>, result?: KbqOverflowFitResult): void {
         result?.hide();
 
         items.forEach((item) => item.show());
+    }
+
+    /**
+     * Collapses items, in the order they are handed in, until the subject no longer overflows or no collapsible item
+     * remains. Skips measurement altogether when no item can collapse.
+     *
+     * @param items Items in the order they are given up, not necessarily the order they sit in the DOM.
+     * @param subject The container the items are collapsed against.
+     * @returns The items that were collapsed, in the order they sit in the handed-in list.
+     */
+    collapseOverflownItems<T extends KbqOverflowFitCollapsibleItem>(
+        items: ReadonlyArray<T>,
+        subject: KbqOverflowFitSubject
+    ): T[] {
+        const collapsible = items.filter((item) => item.canCollapse());
+
+        if (!collapsible.length) return [];
+
+        const collapsed: T[] = [];
+
+        for (const item of collapsible) {
+            if (!subject.hasOverflown()) break;
+
+            let itemCollapsed = false;
+
+            while (item.canCollapse() && subject.hasOverflown()) {
+                item.collapse();
+                itemCollapsed = true;
+            }
+
+            if (itemCollapsed) collapsed.push(item);
+        }
+
+        return collapsed;
     }
 
     /**

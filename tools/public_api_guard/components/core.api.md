@@ -2570,6 +2570,9 @@ export const KBQ_OPTION_PARENT_COMPONENT: InjectionToken<KbqOptionParentComponen
 export const KBQ_OPTION_TITLE: InjectionToken<boolean>;
 
 // @public
+export const KBQ_OVERFLOW_ITEM_COLLAPSE: InjectionToken<KbqOverflowItemCollapseHandler>;
+
+// @public
 export const KBQ_OVERFLOW_SHADOW_SOURCE: InjectionToken<KbqOverflowShadowSource>;
 
 // @public
@@ -4025,8 +4028,16 @@ export interface KbqOverflowAxisConfig {
 }
 
 // @public
+export interface KbqOverflowFitCollapsibleItem {
+    canCollapse(): boolean;
+    collapse(): void;
+    expand(): void;
+}
+
+// @public
 export class KbqOverflowFitEngine {
     constructor(window: Window);
+    collapseOverflownItems<T extends KbqOverflowFitCollapsibleItem>(items: ReadonlyArray<T>, subject: KbqOverflowFitSubject): T[];
     containerSubject(container: HTMLElement, orientation: KbqOrientation, wrap: KbqFlexWrap): KbqOverflowFitSubject;
     deviceThreshold(): number;
     hasContainerOverflown(container: HTMLElement, orientation: KbqOrientation, wrap: KbqFlexWrap): boolean;
@@ -4068,6 +4079,21 @@ export interface KbqOverflowFitSubject {
         sizes: ReadonlyMap<Element, number>;
     };
 }
+
+// @public
+export interface KbqOverflowItemCollapseContext {
+    readonly hiddenElements: readonly Element[];
+}
+
+// @public
+export interface KbqOverflowItemCollapseHandler {
+    canCollapse(context?: KbqOverflowItemCollapseContext): boolean;
+    collapse(): void;
+    expand(): void;
+}
+
+// @public
+export const kbqOverflowItemCollapseProvider: (factory: () => KbqOverflowItemCollapseHandler) => Provider;
 
 // @public
 export function kbqOverflowRecalculationTriggers(options: {

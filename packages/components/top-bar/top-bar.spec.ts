@@ -1,8 +1,10 @@
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { Component, type Type, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { KBQ_ANIMATIONS_CONFIG, KbqOverlayLayer } from '@koobiq/components/core';
 import { KbqDropdownModule, KbqDropdownTrigger } from '@koobiq/components/dropdown';
+import { KBQ_OVERFLOW_ITEMS_RESIZE_OBSERVER_TARGETS } from '@koobiq/components/overflow-items';
 import { KbqTopBar, KbqTopBarContainer, KbqTopBarSpacer, KbqTopBarTitle } from './top-bar';
 
 const createFixture = <T>(component: Type<T>): ComponentFixture<T> => {
@@ -118,6 +120,14 @@ describe(KbqTopBar.name, () => {
         await expect(fixture.nativeElement).toHaveNoViolations();
 
         fixture.nativeElement.remove();
+    });
+
+    it('should provide its host element as an overflow-items resize observer target', () => {
+        const fixture = createFixture(PopulatedTestApp);
+        const topBarDe = fixture.debugElement.query(By.directive(KbqTopBar));
+        const targets = topBarDe.injector.get(KBQ_OVERFLOW_ITEMS_RESIZE_OBSERVER_TARGETS);
+
+        expect(targets).toEqual([topBarDe.nativeElement]);
     });
 });
 

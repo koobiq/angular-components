@@ -4,6 +4,8 @@ import {
     Component,
     type DebugElement,
     effect,
+    ElementRef,
+    inject,
     type Provider,
     signal,
     type Type,
@@ -13,11 +15,14 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { EMPTY, NEVER, Subject } from 'rxjs';
 import type { Mock } from 'vitest';
-import type { KbqFlexWrap, KbqOrientation } from '@koobiq/components/core';
+import { KbqButtonModule } from '@koobiq/components/button';
+import { type KbqFlexWrap, type KbqOrientation, kbqOverflowItemCollapseProvider } from '@koobiq/components/core';
+import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqOverflowItemsModule } from './module';
 import {
     KBQ_OVERFLOW_ITEMS_RESIZE_OBSERVER_TARGETS,
     KbqOverflowItem,
+    type KbqOverflowItemId,
     KbqOverflowItems,
     KbqOverflowItemsResult
 } from './overflow-items';
@@ -899,4 +904,598 @@ describe('KbqOverflowItems', () => {
             expect(directive.hiddenItemIDs()).toBe(ids);
         });
     });
+
+    describe('collapsing items', () => {
+        const EXPANDED_WIDTH = 120;
+        const COLLAPSED_WIDTH = 32;
+        const RESULT_WIDTH = 32;
+
+        const rect = (width: number) => ({ width }) as DOMRect;
+
+        afterEach(() => vi.restoreAllMocks());
+
+        it('should collapse buttons one by one before hiding and re-expand when space grows', async () => {
+            vi.useFakeTimers();
+
+            const containerWidth = signal(400);
+            const hostResize$ = new Subject<void>();
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return rect(0);
+
+                if (this.classList.contains('kbq-overflow-items')) return rect(containerWidth());
+
+                if (this.classList.contains('kbq-overflow-items-result')) return rect(RESULT_WIDTH);
+
+                if (this.classList.contains('kbq-overflow-item')) {
+                    return rect(this.classList.contains('kbq-button-icon') ? COLLAPSED_WIDTH : EXPANDED_WIDTH);
+                }
+
+                return rect(0);
+            });
+
+            const fixture = createComponent(TestCollapsibleButtons, [
+                {
+                    provide: SharedResizeObserver,
+                    useValue: { observe: (target: Element) => (target === document.body ? EMPTY : hostResize$) }
+                }
+            ]);
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+            const emissions: ReadonlySet<KbqOverflowItemId>[] = [];
+
+            directive.collapseChanges.subscribe((ids) => emissions.push(ids));
+
+            const items = getOverflowItemDebugElements(fixture.debugElement).map((de) =>
+                de.injector.get(KbqOverflowItem)
+            );
+
+            await vi.advanceTimersByTimeAsync(0);
+
+            // 3 * 120 = 360 <= 400 -> all expanded, none hidden.
+            expect(directive.collapsedItemIDs()).toEqual(new Set());
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+
+            // 2 * 120 + 32 = 272 <= 280 -> only last button ('C') collapses, none hidden.
+            containerWidth.set(280);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['C']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+            expect(items[2].collapsed()).toBe(true);
+            expect(items[2].element.classList.contains('kbq-button-icon')).toBe(true);
+            expect(items[2].element.querySelector('.label')?.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(items[0].collapsed()).toBe(false);
+            expect(items[1].collapsed()).toBe(false);
+
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(emissions.slice(-2)).toEqual([new Set(['C']), new Set(['C'])]);
+
+            // 3 * 32 = 96 <= 100 -> all 3 buttons collapse, none hidden.
+            containerWidth.set(100);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['A', 'B', 'C']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+
+            // 2 * 32 + 32 (result) = 96 > 95 -> only 1 collapsed button + result (64 <= 95) fits; B and C hidden.
+            containerWidth.set(95);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.hiddenItemIDs()).toEqual(new Set(['B', 'C']));
+            // Hidden items are no longer reported as collapsed.
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['A']));
+            expect(items[0].collapsed()).toBe(true);
+            expect(items[1].collapsed()).toBe(false);
+            expect(items[2].collapsed()).toBe(false);
+
+            // Grow back to 400 -> all expand and show.
+            containerWidth.set(400);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set());
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+            expect(items[0].element.classList.contains('kbq-button')).toBe(true);
+            expect(items[0].element.querySelector('.label')?.classList.contains('cdk-visually-hidden')).toBe(false);
+        });
+
+        it('should respect order, reverseOverflowOrder and alwaysVisible when collapsing and hiding', async () => {
+            vi.useFakeTimers();
+
+            const containerWidth = signal(280);
+            const hostResize$ = new Subject<void>();
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return rect(0);
+
+                if (this.classList.contains('kbq-overflow-items')) return rect(containerWidth());
+
+                if (this.classList.contains('kbq-overflow-items-result')) return rect(RESULT_WIDTH);
+
+                if (this.classList.contains('kbq-overflow-item')) {
+                    return rect(this.classList.contains('kbq-button-icon') ? COLLAPSED_WIDTH : EXPANDED_WIDTH);
+                }
+
+                return rect(0);
+            });
+
+            const fixture = createComponent(TestCollapsibleButtons, [
+                {
+                    provide: SharedResizeObserver,
+                    useValue: { observe: (target: Element) => (target === document.body ? EMPTY : hostResize$) }
+                }
+            ]);
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+
+            // Give 'A' the highest order so it collapses first instead of 'C'.
+            fixture.componentInstance.orderA.set(10);
+            fixture.componentInstance.alwaysVisibleC.set(true);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            // 2 * 120 + 32 = 272 <= 280 -> 'A' (order 10) collapses first.
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['A']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+
+            // Reverse order: lowest order ('B', order 1) collapses first.
+            fixture.componentInstance.reverseOverflowOrder.set(true);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['B']));
+
+            // Very narrow (64px): 'C' has alwaysVisible + collapsible -> collapses, but is never hidden.
+            fixture.componentInstance.reverseOverflowOrder.set(false);
+            containerWidth.set(64);
+            fixture.detectChanges();
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.hiddenItemIDs()).toEqual(new Set(['A', 'B']));
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['C']));
+        });
+
+        it('should apply container collapsible flag and allow per-item opt-in', async () => {
+            vi.useFakeTimers();
+
+            const containerWidth = signal(280);
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return rect(0);
+
+                if (this.classList.contains('kbq-overflow-items')) return rect(containerWidth());
+
+                if (this.classList.contains('kbq-overflow-items-result')) return rect(RESULT_WIDTH);
+
+                if (this.classList.contains('kbq-overflow-item')) {
+                    return rect(this.classList.contains('kbq-button-icon') ? COLLAPSED_WIDTH : EXPANDED_WIDTH);
+                }
+
+                return rect(0);
+            });
+
+            const fixture = createComponent(TestCollapsibleInheritance, [
+                { provide: SharedResizeObserver, useValue: { observe: () => EMPTY } }
+            ]);
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+
+            await vi.advanceTimersByTimeAsync(0);
+
+            // With container collapsible enabled, 'C' collapses first (end of overflow order).
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['C']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+
+            // Disabling container collapsible leaves only 'B' (which opted in with `collapsible`) collapsible.
+            fixture.componentInstance.containerCollapsible.set(false);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['B']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+        });
+
+        it('should skip collapsing in vertical orientation', async () => {
+            vi.useFakeTimers();
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return { width: 0, height: 0 } as DOMRect;
+
+                if (this.classList.contains('kbq-overflow-items')) return { width: 200, height: 100 } as DOMRect;
+
+                if (this.classList.contains('kbq-overflow-items-result')) return { width: 32, height: 32 } as DOMRect;
+
+                if (this.classList.contains('kbq-overflow-item')) return { width: 120, height: 40 } as DOMRect;
+
+                return { width: 0, height: 0 } as DOMRect;
+            });
+
+            const fixture = createComponent(TestCollapsibleButtons, [
+                { provide: SharedResizeObserver, useValue: { observe: () => EMPTY } }
+            ]);
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+
+            fixture.componentInstance.orientation.set('vertical');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set());
+            expect(directive.hiddenItemIDs().size).toBeGreaterThan(0);
+        });
+
+        it('should support custom kbqOverflowItemCollapseProvider and plain elements with kbqOverflowItemCollapse', async () => {
+            vi.useFakeTimers();
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return rect(0);
+
+                if (this.classList.contains('kbq-overflow-items')) return rect(100);
+
+                if (this.classList.contains('kbq-overflow-items-result')) return rect(RESULT_WIDTH);
+
+                if (this.classList.contains('custom-collapsible')) {
+                    return rect(this.classList.contains('is-compact') ? 40 : 100);
+                }
+
+                if (this.classList.contains('plain-collapsible')) {
+                    const hidden = this.querySelector('.cdk-visually-hidden');
+
+                    return rect(hidden ? 40 : this.querySelector('a')?.textContent === 'Edit' ? 60 : 100);
+                }
+
+                return rect(0);
+            });
+
+            const fixture = createComponent(TestCustomAndPlainCollapsible, [
+                { provide: SharedResizeObserver, useValue: { observe: () => EMPTY } }
+            ]);
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+
+            await vi.advanceTimersByTimeAsync(0);
+
+            const link = fixture.debugElement.query(By.css('.plain-collapsible a')).nativeElement as HTMLAnchorElement;
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['custom', 'plain']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+            expect(link.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(link.hasAttribute('inert')).toBe(true);
+
+            fixture.componentInstance.id.set('updated');
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['custom', 'updated']));
+
+            fixture.componentInstance.label.set('Edit');
+            fixture.detectChanges();
+            await Promise.resolve();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['custom']));
+            expect(link.classList.contains('cdk-visually-hidden')).toBe(false);
+            expect(link.hasAttribute('inert')).toBe(false);
+        });
+
+        it('should collapse multiple kbqOverflowItemCollapse targets step by step according to order and ignore reverseOverflowOrder internally', async () => {
+            vi.useFakeTimers();
+
+            const containerWidth = signal(200);
+            const hostResize$ = new Subject<void>();
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return rect(0);
+
+                if (this.classList.contains('kbq-overflow-items')) return rect(containerWidth());
+
+                if (this.classList.contains('kbq-overflow-items-result')) return rect(RESULT_WIDTH);
+
+                if (this.classList.contains('kbq-overflow-item')) {
+                    const hiddenCount = this.querySelectorAll('.cdk-visually-hidden').length;
+
+                    // Full (prefix + label + suffix) = 150, minus 1 part = 120, minus 2 parts = 90.
+                    return rect(150 - hiddenCount * 30);
+                }
+
+                return rect(0);
+            });
+
+            const fixture = createComponent(TestMultiStepCollapseOrder, [
+                {
+                    provide: SharedResizeObserver,
+                    useValue: { observe: (target: Element) => (target === document.body ? EMPTY : hostResize$) }
+                }
+            ]);
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+            const buttonEl = fixture.debugElement.query(By.css('.multi-step-button')).nativeElement as HTMLElement;
+            const prefix = buttonEl.querySelector('.prefix') as HTMLElement;
+            const label = buttonEl.querySelector('.label') as HTMLElement;
+            const suffix = buttonEl.querySelector('.suffix') as HTMLElement;
+
+            await vi.advanceTimersByTimeAsync(0);
+            expect(directive.collapsedItemIDs()).toEqual(new Set());
+
+            // Width 130: hides suffix (order 3) first -> 120 <= 130.
+            containerWidth.set(130);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(suffix.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(prefix.classList.contains('cdk-visually-hidden')).toBe(false);
+            expect(label.classList.contains('cdk-visually-hidden')).toBe(false);
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['multi']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+
+            // Width 100: hides suffix (order 3), then prefix (order 2) -> label remains -> 90 <= 100.
+            containerWidth.set(100);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(suffix.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(prefix.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(label.classList.contains('cdk-visually-hidden')).toBe(false);
+            expect(directive.collapsedItemIDs()).toEqual(new Set(['multi']));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+
+            containerWidth.set(130);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            fixture.componentInstance.prefixOrder.set(4);
+            fixture.detectChanges();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(prefix.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(suffix.classList.contains('cdk-visually-hidden')).toBe(false);
+
+            // With equal orders, the last target collapses first regardless of the container's direction.
+            fixture.componentInstance.reverseOverflowOrder.set(true);
+            fixture.componentInstance.prefixOrder.set(3);
+            fixture.detectChanges();
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(suffix.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(prefix.classList.contains('cdk-visually-hidden')).toBe(false);
+            expect(label.classList.contains('cdk-visually-hidden')).toBe(false);
+
+            // Width 80: cannot collapse label (would empty button), so the button hides into the result slot.
+            containerWidth.set(80);
+            hostResize$.next();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(directive.hiddenItemIDs()).toEqual(new Set(['multi']));
+            expect(directive.collapsedItemIDs()).toEqual(new Set());
+        });
+
+        it.each([
+            { id: 'skip-forbidden', expectedIDs: ['skip-forbidden'] },
+            { id: 0, expectedIDs: [0] },
+            { id: false, expectedIDs: [false] },
+            { id: null, expectedIDs: [] },
+            { id: undefined, expectedIDs: [] },
+            { id: 1n, expectedIDs: [] }
+        ])('should skip the forbidden target and report $expectedIDs for item ID $id', async ({ id, expectedIDs }) => {
+            vi.useFakeTimers();
+
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+                if (!this.isConnected || this.style.display === 'none') return rect(0);
+
+                if (this.classList.contains('kbq-overflow-items')) return rect(120);
+
+                if (this.classList.contains('per-target-overflow')) {
+                    const hiddenCount = this.querySelectorAll('.cdk-visually-hidden').length;
+
+                    return rect(150 - hiddenCount * 40);
+                }
+
+                return rect(0);
+            });
+
+            const fixture = createComponent(TestSkippedForbiddenTarget, [
+                { provide: SharedResizeObserver, useValue: { observe: () => EMPTY } }
+            ]);
+
+            fixture.componentInstance.id.set(id);
+            fixture.detectChanges();
+
+            const directive = getOverflowItemsDirective(fixture.debugElement);
+            const allowedLabel = fixture.nativeElement.querySelector('.allowed-label') as HTMLElement;
+            const forbiddenLabel = fixture.nativeElement.querySelector('.forbidden-label') as HTMLElement;
+
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(forbiddenLabel.classList.contains('cdk-visually-hidden')).toBe(false);
+            expect(allowedLabel.classList.contains('cdk-visually-hidden')).toBe(true);
+            expect(directive.collapsedItemIDs()).toEqual(new Set<KbqOverflowItemId>(expectedIDs));
+            expect(directive.hiddenItemIDs()).toEqual(new Set());
+        });
+    });
 });
+
+@Component({
+    selector: 'custom-collapsible-item',
+    template: `
+        <span>Item</span>
+    `,
+    providers: [
+        kbqOverflowItemCollapseProvider(() => {
+            const host = inject(CustomCollapsibleItem);
+
+            return {
+                canCollapse: () => !host.compact(),
+                collapse: () => host.setCompact(true),
+                expand: () => host.setCompact(false)
+            };
+        })
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        class: 'custom-collapsible',
+        '[class.is-compact]': 'compact()'
+    }
+})
+class CustomCollapsibleItem {
+    private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+    readonly compact = signal(false);
+
+    setCompact(value: boolean): void {
+        this.compact.set(value);
+        this.elementRef.nativeElement.classList.toggle('is-compact', value);
+    }
+}
+
+@Component({
+    selector: 'test-collapsible-buttons',
+    imports: [KbqOverflowItemsModule, KbqButtonModule, KbqIconModule],
+    template: `
+        <div
+            #ref="kbqOverflowItems"
+            kbqOverflowItems
+            [reverseOverflowOrder]="reverseOverflowOrder()"
+            [orientation]="orientation()"
+        >
+            <button kbq-button kbqOverflowItem="A" collapsible [order]="orderA()">
+                <i kbq-icon="kbq-user_16"></i>
+                <span class="label" kbqOverflowItemCollapse>Action A</span>
+            </button>
+            <button kbq-button kbqOverflowItem="B" collapsible [order]="1">
+                <i kbq-icon="kbq-arrow-right-s_16"></i>
+                <span class="label" kbqOverflowItemCollapse>Action B</span>
+            </button>
+            <button kbq-button kbqOverflowItem="C" collapsible [order]="2" [alwaysVisible]="alwaysVisibleC()">
+                <i kbq-icon="kbq-box-archive-arrow-down_16"></i>
+                <span class="label" kbqOverflowItemCollapse>Action C</span>
+            </button>
+            <button kbq-button kbqOverflowItemsResult aria-label="More">
+                <i kbq-icon="kbq-ellipsis-vertical_16"></i>
+            </button>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TestCollapsibleButtons {
+    readonly reverseOverflowOrder = signal(false);
+    readonly orientation = signal<KbqOrientation>('horizontal');
+    readonly orderA = signal(0);
+    readonly alwaysVisibleC = signal(false);
+}
+
+@Component({
+    selector: 'test-collapsible-inheritance',
+    imports: [KbqOverflowItemsModule, KbqButtonModule, KbqIconModule],
+    template: `
+        <div kbqOverflowItems [collapsible]="containerCollapsible()">
+            <button kbq-button kbqOverflowItem="A">
+                <i kbq-icon="kbq-user_16"></i>
+                <span class="label" kbqOverflowItemCollapse>Action A</span>
+            </button>
+            <button kbq-button kbqOverflowItem="B" collapsible>
+                <i kbq-icon="kbq-arrow-right-s_16"></i>
+                <span class="label" kbqOverflowItemCollapse>Action B</span>
+            </button>
+            <button kbq-button kbqOverflowItem="C">
+                <i kbq-icon="kbq-box-archive-arrow-down_16"></i>
+                <span class="label" kbqOverflowItemCollapse>Action C</span>
+            </button>
+            <button kbq-button kbqOverflowItemsResult aria-label="More">
+                <i kbq-icon="kbq-ellipsis-vertical_16"></i>
+            </button>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TestCollapsibleInheritance {
+    readonly containerCollapsible = signal(true);
+}
+
+@Component({
+    selector: 'test-custom-and-plain-collapsible',
+    imports: [KbqOverflowItemsModule, CustomCollapsibleItem],
+    template: `
+        <div kbqOverflowItems collapsible>
+            <div class="plain-collapsible" [kbqOverflowItem]="id()">
+                <a href="#" kbqOverflowItemCollapse>{{ label() }}</a>
+                5
+            </div>
+            <custom-collapsible-item kbqOverflowItem="custom" />
+            <div kbqOverflowItemsResult>More</div>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TestCustomAndPlainCollapsible {
+    readonly id = signal('plain');
+    readonly label = signal('Edit selected items');
+}
+
+@Component({
+    selector: 'test-multi-step-collapse-order',
+    imports: [KbqOverflowItemsModule, KbqButtonModule, KbqIconModule],
+    template: `
+        <div kbqOverflowItems collapsible [reverseOverflowOrder]="reverseOverflowOrder()">
+            <button class="multi-step-button" kbq-button kbqOverflowItem="multi">
+                <i
+                    class="prefix"
+                    kbqButtonPrefix
+                    kbq-icon="kbq-shield_16"
+                    kbqOverflowItemCollapse
+                    [order]="prefixOrder()"
+                ></i>
+                <span class="label" kbqOverflowItemCollapse [order]="1">Protection</span>
+                <i
+                    class="suffix"
+                    kbqButtonSuffix
+                    kbq-icon="kbq-chevron-down-s_16"
+                    kbqOverflowItemCollapse
+                    [order]="3"
+                ></i>
+            </button>
+            <div kbqOverflowItemsResult>More</div>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TestMultiStepCollapseOrder {
+    readonly reverseOverflowOrder = signal(false);
+    readonly prefixOrder = signal(2);
+}
+
+@Component({
+    selector: 'per-target-overflow-item',
+    template: '<ng-content />',
+    providers: [
+        kbqOverflowItemCollapseProvider(() => ({
+            canCollapse: (context) =>
+                !!context?.hiddenElements.every((el) => !el.classList.contains('forbidden-label')),
+            collapse: () => undefined,
+            expand: () => undefined
+        }))
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        class: 'per-target-overflow'
+    }
+})
+class PerTargetOverflowItem {}
+
+@Component({
+    selector: 'test-skipped-forbidden-target',
+    imports: [KbqOverflowItemsModule, PerTargetOverflowItem],
+    template: `
+        <div kbqOverflowItems collapsible>
+            <per-target-overflow-item alwaysVisible [kbqOverflowItem]="id()">
+                <span class="allowed-label" kbqOverflowItemCollapse>Allowed</span>
+                <span class="forbidden-label" kbqOverflowItemCollapse>Forbidden</span>
+            </per-target-overflow-item>
+        </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class TestSkippedForbiddenTarget {
+    readonly id = signal<unknown>('skip-forbidden');
+}

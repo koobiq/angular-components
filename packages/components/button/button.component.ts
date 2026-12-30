@@ -35,6 +35,7 @@ import {
     KbqComponentColors,
     type KbqEnumValues,
     kbqOptionalNumberAttribute,
+    kbqOverflowItemCollapseProvider,
     type KbqTitleTextRef,
     leftIconClassName,
     rightIconClassName,
@@ -109,6 +110,24 @@ export const buttonRightIconClassName = 'kbq-button-icon_right';
 
 /** A button containing more icons than this keeps regular (non icon-button) styling. */
 const maxIconsForIconButton = 2;
+
+/** Treat default-slot children as siblings of the prefix and suffix slots. */
+const getButtonContentNodes = (wrapper: Element): Node[] => {
+    const textElement = wrapper.querySelector('.kbq-button-text');
+
+    return getContentNodes(wrapper).flatMap((node) => (node === textElement ? getContentNodes(node) : [node]));
+};
+
+/** Whether the node contributes content after the marked descendants are hidden. */
+const hasVisibleContent = (node: Node, hiddenElements: readonly Element[] = []): boolean => {
+    if (!(node instanceof Element)) return true;
+
+    if (node.classList.contains('cdk-visually-hidden') || hiddenElements.includes(node)) return false;
+
+    const children = getContentNodes(node);
+
+    return !children.length || children.some((child) => hasVisibleContent(child, hiddenElements));
+};
 
 /**
  * Applies the `kbq-button`/`kbq-button-icon` host class and the left/right icon modifier classes.
@@ -210,31 +229,25 @@ export class KbqButtonCssStyler implements AfterContentInit {
         // projecting it (e.g. KbqButtonToggle), where the icon is not a direct child at all.
         this._hasNoLabel.set(!textElement?.textContent?.trim());
 
-        // Build an ordered list of "effective" content nodes: the left-slot content, then the
-        // default-slot content flattened out of `.kbq-button-text`, then the right-slot content.
-        // Flattening the text span keeps legacy `<i kbq-icon> Text` markup (projected into the
-        // default slot) working: those icons live inside `.kbq-button-text`, but for placement
-        // they must be treated as direct siblings of the text, exactly as before the text span
-        // existed. With no marker slots this list equals the old wrapper children.
-        const effectiveNodes: Node[] = [];
+        const effectiveNodes = getButtonContentNodes(wrapper).filter((node) => hasVisibleContent(node));
+        const visibleIcons = icons.filter((icon) => !icon.getHostElement().closest('.cdk-visually-hidden'));
 
-        for (const node of getContentNodes(wrapper)) {
-            if (node === textElement) {
-                effectiveNodes.push(...getContentNodes(node));
-            } else {
-                effectiveNodes.push(node);
-            }
-        }
+        const isIconButton =
+            !!visibleIcons.length &&
+            visibleIcons.length === effectiveNodes.length &&
+            visibleIcons.length <= maxIconsForIconButton;
 
-        this._isIconButton.set(
-            !!icons.length && icons.length === effectiveNodes.length && icons.length <= maxIconsForIconButton
-        );
+        this._isIconButton.set(isIconButton);
+        // Write host classes synchronously too so `KbqOverflowFitEngine` measures the icon-only geometry
+        // in the same pass, before the next change detection updates the host bindings.
+        this.toggleHostClass('kbq-button', !isIconButton);
+        this.toggleHostClass('kbq-button-icon', isIconButton);
 
         let leftIcon: HTMLElement | null = null;
         let rightIcon: HTMLElement | null = null;
 
-        if (icons.length && effectiveNodes.length > 1) {
-            for (const icon of icons) {
+        if (visibleIcons.length && effectiveNodes.length > 1) {
+            for (const icon of visibleIcons) {
                 const iconHostElement = icon.getHostElement();
                 const iconIndex = effectiveNodes.indexOf(iconHostElement);
 
@@ -253,6 +266,14 @@ export class KbqButtonCssStyler implements AfterContentInit {
         // A label bound inside an @if block is still an empty text node here, so the button would look
         // icon-only; judge the name once the content has rendered.
         afterNextRender(() => this.warnIfIconButtonHasNoAccessibleName(), { injector: this.injector });
+    }
+
+    private toggleHostClass(className: string, active: boolean): void {
+        if (active) {
+            this.renderer.addClass(this.nativeElement, className);
+        } else {
+            this.renderer.removeClass(this.nativeElement, className);
+        }
     }
 
     private updateIconClass(
@@ -319,7 +340,30 @@ export class KbqButtonStyling extends KbqButtonCssStyler {}
     templateUrl: './button.component.html',
     styleUrls: ['./button.scss', './button-tokens.scss'],
     providers: [
-        { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqButton }
+        { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqButton },
+        kbqOverflowItemCollapseProvider(() => {
+            const button = inject(KbqButton);
+            const refreshContent = () => button.projectContentChanged();
+
+            return {
+                canCollapse: (context) => {
+                    const wrapper = button.getHostElement().querySelector('.kbq-button-wrapper');
+
+                    if (
+                        !wrapper ||
+                        !context?.hiddenElements.some((element) => !element.classList.contains('cdk-visually-hidden'))
+                    ) {
+                        return false;
+                    }
+
+                    return getButtonContentNodes(wrapper).some((node) =>
+                        hasVisibleContent(node, context.hiddenElements)
+                    );
+                },
+                collapse: refreshContent,
+                expand: refreshContent
+            };
+        })
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,

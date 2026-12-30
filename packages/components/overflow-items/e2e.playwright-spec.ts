@@ -17,6 +17,7 @@ const ordered = (page: Page, testid: string) => blockOnPage(page, '/E2eOverflowI
 const additionalTargets = (page: Page, testid: string) =>
     blockOnPage(page, '/E2eOverflowItemsAdditionalTargets', testid);
 const dynamic = (page: Page, testid: string) => blockOnPage(page, '/E2eOverflowItemsDynamic', testid);
+const collapsible = (page: Page, testid: string) => blockOnPage(page, '/E2eOverflowItemsCollapsible', testid);
 
 test.describe('KbqOverflowItems', () => {
     test('should hide overflown items', async ({ page }) => {
@@ -391,5 +392,72 @@ test.describe('KbqOverflowItems', () => {
         await removeButton.click();
         await removeButton.click();
         await expect(hiddenItems(block)).toHaveCount(0);
+    });
+
+    test('should collapse button labels to square icon buttons before hiding and re-expand on grow', async ({
+        page
+    }) => {
+        const { navigate, block } = collapsible(page, 'overflowItemsCollapsible_block');
+        const first = page.getByTestId('overflowItemsCollapsible_first');
+        const second = page.getByTestId('overflowItemsCollapsible_second');
+        const third = page.getByTestId('overflowItemsCollapsible_third');
+
+        await navigate();
+
+        // Full width (420px): every button stays expanded, result hidden.
+        await expect(hiddenItems(block)).toHaveCount(0);
+        await expect(first).toHaveClass(/(?:^|\s)kbq-button(?:\s|$)/);
+        await expect(second).toHaveClass(/(?:^|\s)kbq-button(?:\s|$)/);
+        await expect(third).toHaveClass(/(?:^|\s)kbq-button(?:\s|$)/);
+        await expect(result(block)).toHaveClass(/(?:^|\s)kbq-overflow-item-hidden(?:\s|$)/);
+
+        // Shrink so all 3 buttons fit only as 32x32 icon buttons (32 + 36 + 36 = 104 <= 112).
+        await block.evaluate((element) => {
+            (element as HTMLElement).style.width = '112px';
+        });
+
+        await expect(hiddenItems(block)).toHaveCount(0);
+        await expect(first).toHaveClass(/(?:^|\s)kbq-button-icon(?:\s|$)/);
+        await expect(second).toHaveClass(/(?:^|\s)kbq-button-icon(?:\s|$)/);
+        await expect(third).toHaveClass(/(?:^|\s)kbq-button-icon(?:\s|$)/);
+        await expect(result(block)).toHaveClass(/(?:^|\s)kbq-overflow-item-hidden(?:\s|$)/);
+
+        await expect(first).toHaveAccessibleName('Responsible');
+        await expect(second).toHaveAccessibleName('Protection');
+        await expect(third).toHaveAccessibleName('Archive');
+
+        // Every collapsed button (including the 2-icon button whose chevron is hidden) renders as a 32x32 square.
+        for (const button of [first, second, third]) {
+            await expect
+                .poll(() =>
+                    button.evaluate((el) => {
+                        const box = el.getBoundingClientRect();
+
+                        return { width: Math.round(box.width), height: Math.round(box.height) };
+                    })
+                )
+                .toEqual({ width: 32, height: 32 });
+        }
+
+        // Shrink further so only one icon button + result fits (32 + 36 = 68 <= 80): two buttons hide behind result.
+        await block.evaluate((element) => {
+            (element as HTMLElement).style.width = '80px';
+        });
+
+        await expect(hiddenItems(block)).toHaveCount(2);
+        await expect(first).toHaveClass(/(?:^|\s)kbq-overflow-item_collapsed(?:\s|$)/);
+        await expect(second).not.toHaveClass(/(?:^|\s)kbq-overflow-item_collapsed(?:\s|$)/);
+        await expect(third).not.toHaveClass(/(?:^|\s)kbq-overflow-item_collapsed(?:\s|$)/);
+        await expect(result(block)).not.toHaveClass(/(?:^|\s)kbq-overflow-item-hidden(?:\s|$)/);
+
+        // Grow back to 420px: all buttons expand and show again.
+        await block.evaluate((element) => {
+            (element as HTMLElement).style.width = '420px';
+        });
+
+        await expect(hiddenItems(block)).toHaveCount(0);
+        await expect(first).toHaveClass(/(?:^|\s)kbq-button(?:\s|$)/);
+        await expect(second).toHaveClass(/(?:^|\s)kbq-button(?:\s|$)/);
+        await expect(third).toHaveClass(/(?:^|\s)kbq-button(?:\s|$)/);
     });
 });

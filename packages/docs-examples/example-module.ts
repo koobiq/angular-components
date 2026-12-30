@@ -218,6 +218,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "actions-panel-close-example.ts",
     "importPath": "components/actions-panel"
   },
+  "actions-panel-collapsible-buttons": {
+    "packagePath": "components/actions-panel/actions-panel-collapsible-buttons",
+    "title": "Actions panel collapsible buttons",
+    "componentName": "ActionsPanelCollapsibleButtonsExample",
+    "files": [
+      "actions-panel-collapsible-buttons-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "actions-panel-collapsible-buttons-example",
+    "primaryFile": "actions-panel-collapsible-buttons-example.ts",
+    "importPath": "components/actions-panel"
+  },
   "actions-panel-custom-counter": {
     "packagePath": "components/actions-panel/actions-panel-custom-counter",
     "title": "Actions panel custom counter",
@@ -10858,6 +10873,7 @@ export type LiveExampleId =
   | 'accordion-states'
   | 'actions-panel-adaptive'
   | 'actions-panel-close'
+  | 'actions-panel-collapsible-buttons'
   | 'actions-panel-custom-counter'
   | 'actions-panel-global'
   | 'actions-panel-overview'

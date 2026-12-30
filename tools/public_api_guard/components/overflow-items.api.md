@@ -8,6 +8,7 @@ import * as _angular_core from '@angular/core';
 import { InjectionToken } from '@angular/core';
 import { KbqFlexWrap } from '@koobiq/components/core';
 import { KbqOrientation } from '@koobiq/components/core';
+import { KbqOverflowFitCollapsibleItem } from '@koobiq/components/core';
 
 // @public
 export class ElementVisibilityManager {
@@ -25,29 +26,55 @@ export class ElementVisibilityManager {
 export const KBQ_OVERFLOW_ITEMS_RESIZE_OBSERVER_TARGETS: InjectionToken<readonly Element[]>;
 
 // @public
-export class KbqOverflowItem extends ElementVisibilityManager {
+export class KbqOverflowItem extends ElementVisibilityManager implements KbqOverflowFitCollapsibleItem {
     readonly alwaysVisible: _angular_core.InputSignalWithTransform<boolean, unknown>;
+    canCollapse(): boolean;
+    collapse(): void;
+    readonly collapsed: _angular_core.Signal<boolean>;
+    readonly collapseTargetDescriptors: _angular_core.Signal<(readonly [Element, number | undefined])[]>;
+    readonly collapsible: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
+    expand(): void;
     hide(): void;
     readonly id: _angular_core.InputSignal<unknown>;
+    isCollapsible(containerCollapsible: boolean): boolean;
     readonly order: _angular_core.InputSignalWithTransform<number | null, unknown>;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqOverflowItem, "[kbqOverflowItem]", ["kbqOverflowItem"], { "id": { "alias": "kbqOverflowItem"; "required": true; "isSignal": true; }; "order": { "alias": "order"; "required": false; "isSignal": true; }; "alwaysVisible": { "alias": "alwaysVisible"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqOverflowItem, "[kbqOverflowItem]", ["kbqOverflowItem"], { "id": { "alias": "kbqOverflowItem"; "required": true; "isSignal": true; }; "order": { "alias": "order"; "required": false; "isSignal": true; }; "alwaysVisible": { "alias": "alwaysVisible"; "required": false; "isSignal": true; }; "collapsible": { "alias": "collapsible"; "required": false; "isSignal": true; }; }, {}, ["collapseTargets"], never, true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqOverflowItem, never>;
 }
+
+// @public
+export class KbqOverflowItemCollapse {
+    readonly element: Element;
+    readonly hidden: _angular_core.Signal<boolean>;
+    hide(): void;
+    readonly order: _angular_core.InputSignalWithTransform<number | undefined, string | number | null | undefined>;
+    show(): void;
+    // (undocumented)
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqOverflowItemCollapse, "[kbqOverflowItemCollapse]", ["kbqOverflowItemCollapse"], { "order": { "alias": "order"; "required": false; "isSignal": true; }; }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqOverflowItemCollapse, never>;
+}
+
+// @public
+export type KbqOverflowItemId = string | number | boolean | symbol | object;
 
 // @public
 export class KbqOverflowItems {
     constructor();
     readonly additionalResizeObserverTargets: _angular_core.InputSignal<Element | Element[]>;
     readonly changes: _angular_core.OutputEmitterRef<ReadonlySet<unknown>>;
+    readonly collapseChanges: _angular_core.OutputEmitterRef<ReadonlySet<KbqOverflowItemId>>;
+    readonly collapsedItemIDs: _angular_core.Signal<ReadonlySet<KbqOverflowItemId>>;
+    readonly collapsible: _angular_core.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     readonly debounceTime: _angular_core.InputSignalWithTransform<number, unknown>;
     readonly hiddenItemIDs: _angular_core.Signal<ReadonlySet<unknown>>;
     readonly orientation: _angular_core.InputSignal<KbqOrientation>;
     readonly reverseOverflowOrder: _angular_core.InputSignalWithTransform<boolean, unknown>;
     readonly wrap: _angular_core.InputSignal<KbqFlexWrap>;
     // (undocumented)
-    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqOverflowItems, "[kbqOverflowItems]", ["kbqOverflowItems"], { "reverseOverflowOrder": { "alias": "reverseOverflowOrder"; "required": false; "isSignal": true; }; "debounceTime": { "alias": "debounceTime"; "required": false; "isSignal": true; }; "additionalResizeObserverTargets": { "alias": "additionalResizeObserverTargets"; "required": false; "isSignal": true; }; "orientation": { "alias": "orientation"; "required": false; "isSignal": true; }; "wrap": { "alias": "wrap"; "required": false; "isSignal": true; }; }, { "changes": "changes"; }, ["items", "result"], never, true, never>;
+    static ɵdir: _angular_core.ɵɵDirectiveDeclaration<KbqOverflowItems, "[kbqOverflowItems]", ["kbqOverflowItems"], { "reverseOverflowOrder": { "alias": "reverseOverflowOrder"; "required": false; "isSignal": true; }; "debounceTime": { "alias": "debounceTime"; "required": false; "isSignal": true; }; "additionalResizeObserverTargets": { "alias": "additionalResizeObserverTargets"; "required": false; "isSignal": true; }; "orientation": { "alias": "orientation"; "required": false; "isSignal": true; }; "wrap": { "alias": "wrap"; "required": false; "isSignal": true; }; "collapsible": { "alias": "collapsible"; "required": false; "isSignal": true; }; }, { "changes": "changes"; "collapseChanges": "collapseChanges"; }, ["items", "result"], never, true, never>;
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqOverflowItems, never>;
 }
@@ -59,7 +86,7 @@ export class KbqOverflowItemsModule {
     // (undocumented)
     static ɵinj: _angular_core.ɵɵInjectorDeclaration<KbqOverflowItemsModule>;
     // (undocumented)
-    static ɵmod: _angular_core.ɵɵNgModuleDeclaration<KbqOverflowItemsModule, never, [typeof KbqOverflowItems, typeof KbqOverflowItem, typeof KbqOverflowItemsResult], [typeof KbqOverflowItems, typeof KbqOverflowItem, typeof KbqOverflowItemsResult]>;
+    static ɵmod: _angular_core.ɵɵNgModuleDeclaration<KbqOverflowItemsModule, never, [typeof KbqOverflowItems, typeof KbqOverflowItem, typeof KbqOverflowItemCollapse, typeof KbqOverflowItemsResult], [typeof KbqOverflowItems, typeof KbqOverflowItem, typeof KbqOverflowItemCollapse, typeof KbqOverflowItemsResult]>;
 }
 
 // @public

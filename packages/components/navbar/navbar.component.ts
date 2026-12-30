@@ -565,12 +565,7 @@ export class KbqNavbar extends KbqFocusableComponent implements AfterViewInit, A
 
     /**
      * Recomputes which items fit into the current navbar width, collapsing the collapsable ones into icons first
-     * and hiding what still does not fit under the «More» trigger.
-     *
-     * Every measurement is taken up front, and only then is anything written: collapsing or hiding an item
-     * invalidates layout, so a measurement taken afterwards forces a synchronous reflow for each of the remaining
-     * items. The width an item frees by collapsing comes from its own record of both presentations, see
-     * `KbqNavbarItem.measureWidths()`; the width it frees by hiding is its own outer width.
+     * and hiding what still does not fit under the «More» trigger via the shared `KbqOverflowFitEngine`.
      *
      * @docs-private
      */
@@ -601,22 +596,28 @@ export class KbqNavbar extends KbqFocusableComponent implements AfterViewInit, A
         // it per stage would re-read the DOM children and the element queries for nothing.
         const containers = this.containerElements();
         const rectangles = this.containerRectangles(containers);
+        const collapsableItems = this.collapsableItems;
+        const fitSubject = this.navbarFitSubject(containers);
 
-        // Stage 0: everything shown, the result hidden — the state to measure in.
+        // Stage 0: everything shown and expanded, the result hidden — the state to measure in.
+        collapsableItems.forEach((item) => (item.collapsed = false));
         this.engine.showAll(rectangles, this.moreResult);
 
-        // Stage 1: collapse into icons, the fit the navbar has always had.
-        this.fitItems(containers);
+        // Stage 1: collapse into icons via the shared overflow fit engine.
+        this.engine.collapseOverflownItems(
+            collapsableItems.map((item) => ({
+                canCollapse: () => !item.isCollapsed(),
+                collapse: () => (item.collapsed = true),
+                expand: () => (item.collapsed = false)
+            })),
+            fitSubject
+        );
 
         // Stage 2: hide under «More», from the end, the trigger's width joining the budget once it is shown.
         // Dividers ride along in the order the engine gives things up: each right after the neighbour it
         // dangles from, so its width leaves the budget with that neighbour's instead of costing an item that
         // would fit without it.
-        this.engine.hideOverflownItems(
-            this.rectanglesInHideOrder(rectangles),
-            this.navbarFitSubject(containers),
-            this.moreResult
-        );
+        this.engine.hideOverflownItems(this.rectanglesInHideOrder(rectangles), fitSubject, this.moreResult);
 
         // Stage 3: dividers, by the state of their neighbours.
         this.fitDividers(containers, rectangles);
@@ -653,22 +654,6 @@ export class KbqNavbar extends KbqFocusableComponent implements AfterViewInit, A
         if (focusedItemHidden) {
             this.focusMonitor.focusVia(trigger, this.inputModalityDetector.mostRecentModality ?? 'program');
             this.keyManager.updateActiveItem(this.focusableItems.toArray().indexOf(triggerFocusable));
-        }
-    }
-
-    /** Body of the first fit stage, unchanged apart from measuring after everything is shown. */
-    private fitItems(containers: readonly HTMLElement[]): void {
-        const items = this.collapsableItems;
-
-        // Before the content is read, because an item seen in one presentation measures the other by toggling a class.
-        items.forEach((item) => item.measureWidths());
-
-        const collapseDelta = this.measureContent(containers).overflow;
-
-        if (collapseDelta > 0) {
-            this.collapseItems(items, collapseDelta);
-        } else {
-            this.expandItems(items, collapseDelta);
         }
     }
 
@@ -710,29 +695,6 @@ export class KbqNavbar extends KbqFocusableComponent implements AfterViewInit, A
         const input = event.target as HTMLInputElement;
 
         return input.selectionEnd === input.value.length;
-    }
-
-    private collapseItems(items: KbqNavbarItem[], collapseDelta: number) {
-        let delta = collapseDelta;
-
-        // An item that frees nothing has not been measured, because it is hidden, and collapsing it gains nothing.
-        for (const item of items.filter((item) => !item.isCollapsed() && item.getCollapsibleWidth() > 0)) {
-            item.collapsed = true;
-            delta -= item.getCollapsibleWidth();
-
-            if (delta <= 0) break;
-        }
-    }
-
-    private expandItems(items: KbqNavbarItem[], collapseDelta: number) {
-        let delta = collapseDelta;
-
-        for (const item of items.filter((item) => item.isCollapsed())) {
-            if (delta + item.getCollapsibleWidth() <= 0) {
-                item.collapsed = false;
-                delta += item.getCollapsibleWidth();
-            }
-        }
     }
 
     /** The containers projected into the navbar, in the order they sit in it. */

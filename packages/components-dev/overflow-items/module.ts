@@ -1,10 +1,20 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
+import { ActionsPanelCollapsibleButtonsExample } from 'packages/docs-examples/components/actions-panel';
 import { OverflowItemsExamplesModule } from 'packages/docs-examples/components/overflow-items';
+import { TopBarActionsExample } from 'packages/docs-examples/components/top-bar';
 
 @Component({
     selector: 'dev-examples',
-    imports: [OverflowItemsExamplesModule],
+    imports: [
+        ActionsPanelCollapsibleButtonsExample,
+        OverflowItemsExamplesModule,
+        TopBarActionsExample
+    ],
     template: `
+        <actions-panel-collapsible-buttons-example />
+        <hr />
+        <top-bar-actions-example />
+        <hr />
         <overflow-items-with-vertical-orientation-example />
         <hr />
         <overflow-items-overview-example />

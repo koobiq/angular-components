@@ -33,6 +33,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/actions-panel').then((m) => m.ActionsPanelAdaptiveExample);
         case 'actions-panel-close':
             return import('@koobiq/docs-examples/components/actions-panel').then((m) => m.ActionsPanelCloseExample);
+        case 'actions-panel-collapsible-buttons':
+            return import('@koobiq/docs-examples/components/actions-panel').then((m) => m.ActionsPanelCollapsibleButtonsExample);
         case 'actions-panel-custom-counter':
             return import('@koobiq/docs-examples/components/actions-panel').then((m) => m.ActionsPanelCustomCounterExample);
         case 'actions-panel-global':

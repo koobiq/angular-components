@@ -11,6 +11,7 @@ export * from './keycodes/index';
 export * from './locales/index';
 export * from './option/index';
 export * from './overflow-fit-engine/overflow-fit-engine';
+export * from './overflow-fit-engine/overflow-item-collapse';
 export * from './overflow-shadow/index';
 export * from './overlay/auto-hide-scroll-strategy';
 export * from './overlay/can-close';

@@ -21,6 +21,22 @@
 
 <Example id="overflow-items-with-always-visible-item" />
 
+### Схлопывание элементов
+
+Перед тем как скрыть элемент, можно сжать часть его содержимого до компактного вида. Включите схлопывание атрибутом `collapsible` на `kbqOverflowItem` (или на контейнере `kbqOverflowItems` для всех подходящих элементов сразу) и пометьте скрываемое содержимое директивой `kbqOverflowItemCollapse`. Если внутри одного элемента помечено несколько частей, они схлопываются по очереди с конца — порядок можно задать атрибутом `order` на `kbqOverflowItemCollapse`. Состояние элемента доступно через `collapsed()` и `collapsedItemIDs()`.
+
+```html
+<div kbqOverflowItems collapsible>
+    @for (item of items; track item.id) {
+    <div [kbqOverflowItem]="item.id">
+        <span>{{ item.shortLabel }}</span>
+        <span kbqOverflowItemCollapse>{{ item.details }}</span>
+    </div>
+    }
+    <div kbqOverflowItemsResult>Ещё</div>
+</div>
+```
+
 ### Выравнивание элементов
 
 Выравнивание элементов внутри контейнера задается с помощью CSS-свойства [`justify-content`](https://developer.mozilla.org/ru/docs/Web/CSS/justify-content).
