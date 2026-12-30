@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KbqButtonModule } from '@koobiq/components/button';
@@ -47,12 +48,12 @@ const docsNextHeaderGroups = (sections: readonly DocsNextSection[]): DocsNextHea
 
 /**
  * One row, left to right: logo, version, framework, sections, search, language, theme (spec/navigation/header.md).
- * The version and the framework are always in sight; on a tablet the framework links fold into one dropdown
- * (Figma: Navbar, 91:43170).
+ * On a tablet the sections move to a second row (Figma: Navbar, 159:26981).
  */
 @Component({
     selector: 'docs-next-header',
     imports: [
+        NgTemplateOutlet,
         RouterLink,
         KbqButtonModule,
         KbqDropdownModule,

@@ -101,6 +101,23 @@ describe(compilePage.name, () => {
         );
     });
 
+    it('starts article sections at h2 while preserving their styles and anchors', () => {
+        const { template } = compilePage('### Usage\n\n#### Details\n\n### Usage', {
+            path: 'KbqAlert',
+            examples: {},
+            url: null,
+            normalizeHeadingDepth: true
+        });
+
+        expect(template).toBe(
+            [
+                '<h2 id="usage" class="docs-header-link kbq-markdown__h3" data-docsearch-lvl2>Usage</h2>',
+                '<h3 id="details" class="docs-header-link kbq-markdown__h4" data-docsearch-lvl2>Details</h3>',
+                '<h2 id="usage-2" class="docs-header-link kbq-markdown__h3" data-docsearch-lvl2>Usage</h2>'
+            ].join('\n')
+        );
+    });
+
     // Angular drops a text node of whitespace alone, which would join the words around it.
     it('keeps the space between inline elements', () => {
         const { nodes, errors } = parseTemplate(compile('`disabled` _and_ `aria-disabled`').template, 'page.html');

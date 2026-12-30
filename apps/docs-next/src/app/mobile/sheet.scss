@@ -36,7 +36,7 @@
     border: none;
     border-radius: var(--kbq-size-m);
 
-    touch-action: pan-y;
+    touch-action: pan-x pinch-zoom;
 
     transition-property: transform, max-height, overlay, display;
     transition-duration: var(--docs-next-sheet-enter-duration, var(--kbq-duration-xxl));
@@ -86,7 +86,7 @@
         height: auto;
         max-height: none;
 
-        touch-action: pan-y;
+        touch-action: pan-y pinch-zoom;
 
         &:not([open]) {
             transform: translateX(calc(100% + var(--kbq-size-s)));

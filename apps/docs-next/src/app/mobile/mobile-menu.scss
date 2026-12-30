@@ -5,6 +5,11 @@
     display: contents;
 }
 
+// Touch-action is evaluated up to the nearest scroller, so the drawer's lists need their own policy.
+[data-sheet-scroll] {
+    touch-action: pan-y pinch-zoom;
+}
+
 // Figma: Drawer Top bar (66:33908): 48px of buttons and a 1px line, 4px from the sides. Icon Button - Mobile (69:35144)
 // is 40 × 48: a 16px icon with 12px around it.
 .docs-next-menu__top {

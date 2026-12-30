@@ -21,6 +21,7 @@
             [href]="state.githubUrl()"
         ></a>
         <button
+            #closeButton
             kbq-icon-button="kbq-xmark_16"
             class="docs-next-menu__icon-button docs-next-menu__close"
             color="contrast"
@@ -181,7 +182,7 @@
             class="docs-next-menu__variant-option"
             type="button"
             [attr.aria-pressed]="navVariant.variant() === 'levels'"
-            (click)="navVariant.set('levels')"
+            (click)="setVariant('levels')"
         >
             {{ state.t('menuLevels') }}
         </button>
@@ -189,7 +190,7 @@
             class="docs-next-menu__variant-option"
             type="button"
             [attr.aria-pressed]="navVariant.variant() === 'accordion'"
-            (click)="navVariant.set('accordion')"
+            (click)="setVariant('accordion')"
         >
             {{ state.t('menuAccordion') }}
         </button>

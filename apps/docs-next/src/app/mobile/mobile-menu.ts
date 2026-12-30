@@ -4,7 +4,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    type ElementRef,
+    ElementRef,
     inject,
     Injector,
     signal,
@@ -18,7 +18,7 @@ import { DOCS_NEXT_SECTIONS, type DocsNextSection } from '../data/sections';
 import { DocsNextContent } from '../services/content';
 import { DocsNextSiteState } from '../services/site-state';
 import { DocsNextMenuFooter } from './menu-footer';
-import { DocsNextNavVariantState } from './nav-variant';
+import { type DocsNextNavVariant, DocsNextNavVariantState } from './nav-variant';
 import { DocsNextSheet } from './sheet';
 
 const EXPANDED_STORAGE_KEY = 'docs-next-nav-expanded';
@@ -56,6 +56,7 @@ export class DocsNextMobileMenu {
     private readonly injector = inject(Injector);
 
     protected readonly sheet = viewChild.required(DocsNextSheet);
+    private readonly closeButton = viewChild.required('closeButton', { read: ElementRef<HTMLButtonElement> });
     private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
     private readonly sectionScroll = viewChild<ElementRef<HTMLElement>>('sectionScroll');
 
@@ -95,6 +96,14 @@ export class DocsNextMobileMenu {
 
     protected close(): void {
         this.sheet().close();
+    }
+
+    protected setVariant(variant: DocsNextNavVariant): void {
+        if (variant === this.navVariant.variant()) return;
+
+        // The switch belongs to the layout being replaced, so move focus before it is removed.
+        this.closeButton().nativeElement.focus({ preventScroll: true });
+        this.navVariant.set(variant);
     }
 
     protected onOpened(): void {

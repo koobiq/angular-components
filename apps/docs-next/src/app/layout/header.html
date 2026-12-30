@@ -29,6 +29,10 @@
     </nav>
 </div>
 
+@if (state.isTablet()) {
+    <ng-container [ngTemplateOutlet]="headerActions" />
+}
+
 <nav
     #overflow="kbqOverflowItems"
     kbqOverflowItems
@@ -64,33 +68,39 @@
     </button>
 </nav>
 
-<div class="docs-next-header__end">
-    <docs-next-search />
+@if (!state.isTablet()) {
+    <ng-container [ngTemplateOutlet]="headerActions" />
+}
 
-    <button
-        type="button"
-        kbq-button
-        class="kbq-button-icon"
-        color="contrast"
-        kbqStyle="transparent"
-        [attr.aria-label]="state.t('language')"
-        [kbqDropdownTriggerFor]="localeDropdown"
-    >
-        <i kbq-icon="kbq-globe_16"></i>
-    </button>
+<ng-template #headerActions>
+    <div class="docs-next-header__end">
+        <docs-next-search />
 
-    <button
-        type="button"
-        kbq-button
-        class="kbq-button-icon"
-        color="contrast"
-        kbqStyle="transparent"
-        [attr.aria-label]="state.t('theme')"
-        [kbqDropdownTriggerFor]="themeDropdown"
-    >
-        <i kbq-icon="" [class]="themeIcon()"></i>
-    </button>
-</div>
+        <button
+            type="button"
+            kbq-button
+            class="kbq-button-icon"
+            color="contrast"
+            kbqStyle="transparent"
+            [attr.aria-label]="state.t('language')"
+            [kbqDropdownTriggerFor]="localeDropdown"
+        >
+            <i kbq-icon="kbq-globe_16"></i>
+        </button>
+
+        <button
+            type="button"
+            kbq-button
+            class="kbq-button-icon"
+            color="contrast"
+            kbqStyle="transparent"
+            [attr.aria-label]="state.t('theme')"
+            [kbqDropdownTriggerFor]="themeDropdown"
+        >
+            <i kbq-icon="" [class]="themeIcon()"></i>
+        </button>
+    </div>
+</ng-template>
 
 <kbq-dropdown #versionDropdown="kbqDropdown">
     @for (version of state.versions(); track version.id) {

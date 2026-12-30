@@ -61,13 +61,19 @@ export class DocsNextSheet {
                 ['click', (event) => this.onClick(event as MouseEvent)],
                 ['pointerdown', (event) => this.onPointerDown(event as PointerEvent)],
                 ['pointermove', (event) => this.onPointerMove(event as PointerEvent)],
-                ['pointerup', () => this.onPointerUp()],
-                ['pointercancel', () => this.resetDrag()],
+                ['pointerup', (event) => this.onPointerUp(event as PointerEvent)],
+                [
+                    'pointercancel',
+                    (event) => {
+                        if ((event as PointerEvent).isPrimary) this.resetDrag();
+                    }
+                ],
                 ['keydown', (event) => this.onKeydown(event as KeyboardEvent)]
             ];
 
             // Listened here rather than in the template: a click on the backdrop lands on the dialog itself.
             const onKeydownCapture = (event: Event) => this.onKeydownCapture(event as KeyboardEvent);
+            const onTouchMove = (event: TouchEvent) => this.onTouchMove(event);
 
             for (const [type, listener] of listeners) {
                 dialog.addEventListener(type, listener);
@@ -75,12 +81,15 @@ export class DocsNextSheet {
 
             dialog.addEventListener('keydown', onKeydownCapture, { capture: true });
 
+            if (this.placement() === 'bottom') dialog.addEventListener('touchmove', onTouchMove, { passive: false });
+
             destroyRef.onDestroy(() => {
                 for (const [type, listener] of listeners) {
                     dialog.removeEventListener(type, listener);
                 }
 
                 dialog.removeEventListener('keydown', onKeydownCapture, { capture: true });
+                dialog.removeEventListener('touchmove', onTouchMove);
             });
         });
     }
@@ -133,7 +142,7 @@ export class DocsNextSheet {
     }
 
     private onPointerDown(event: PointerEvent): void {
-        if (event.pointerType === 'mouse') return;
+        if (!event.isPrimary || event.pointerType === 'mouse') return;
 
         const scroller = (event.target as HTMLElement).closest('[data-sheet-scroll]');
 
@@ -144,15 +153,30 @@ export class DocsNextSheet {
     }
 
     private onPointerMove(event: PointerEvent): void {
-        if (!this.dragStart) return;
+        if (!event.isPrimary || !this.dragStart) return;
 
-        const delta = this.placement() === 'end' ? event.clientX - this.dragStart.x : event.clientY - this.dragStart.y;
+        const x = event.clientX - this.dragStart.x;
+        const y = event.clientY - this.dragStart.y;
+        const [delta, cross] = this.placement() === 'end' ? [x, y] : [y, x];
 
-        this.dragOffset.set(Math.max(0, delta));
+        this.dragOffset.set(delta > Math.abs(cross) ? delta : 0);
     }
 
-    private onPointerUp(): void {
-        if (!this.dragStart) return;
+    private onTouchMove(event: TouchEvent): void {
+        const touch = event.touches.item(0);
+
+        if (!this.dragStart || !touch || event.touches.length !== 1) return;
+
+        // The bottom sheet and its list share the vertical axis. At the top of the list, reserve a downward
+        // movement for dismissal before the browser starts to scroll and cancels the pointer stream.
+        const x = touch.clientX - this.dragStart.x;
+        const y = touch.clientY - this.dragStart.y;
+
+        if (event.cancelable && y > Math.abs(x)) event.preventDefault();
+    }
+
+    private onPointerUp(event: PointerEvent): void {
+        if (!event.isPrimary || !this.dragStart) return;
 
         const shouldClose = this.dragOffset() > SWIPE_CLOSE_DISTANCE;
 

@@ -69,6 +69,8 @@ export interface CompilePageOptions {
      * repeat its ids.
      */
     headingDepth?: number;
+    /** Starts article sections at h2 beneath an external page title while preserving heading styles and anchors. */
+    normalizeHeadingDepth?: boolean;
     /**
      * `html` compiles into HTML for `[innerHTML]` rather than into a template: the text is escaped for HTML alone.
      * HTML cannot render a component, so a block of code is left to the caller, which finds it among the blocks
@@ -232,9 +234,24 @@ const isComment = (expression: string): boolean => /^\s*\/\*(?:[^*]|\*(?!\/))*\*
 /** Compiles the MDX source of a documentation page. Throws on anything the site cannot render yet. */
 export function compilePage(
     source: string,
-    { path, examples, readExampleSources, url, layout, headingDepth, output = 'template' }: CompilePageOptions
+    {
+        path,
+        examples,
+        readExampleSources,
+        url,
+        layout,
+        headingDepth,
+        normalizeHeadingDepth = false,
+        output = 'template'
+    }: CompilePageOptions
 ): CompiledPage {
     const page: CompiledPage = { template: '', codeBlocks: [], examples: [], exampleMarks: [], browserExamples: [] };
+
+    const root = parsePage(source, path);
+    const firstSectionDepth = normalizeHeadingDepth
+        ? root.children.reduce((depth, node) => (node.type === 'heading' ? Math.min(depth, node.depth) : depth), 6)
+        : 2;
+    const headingOffset = Math.max(0, firstSectionDepth - 2);
 
     const isTemplate = output === 'template';
     const escapeText = isTemplate ? escapeTemplateText : escapeHtml;
@@ -488,11 +505,14 @@ export function compilePage(
                 }
 
                 const tag = `h${node.depth}`;
+                const headingTag = `h${Math.max(2, node.depth - headingOffset)}`;
                 const id = LINKED_HEADING_DEPTHS.includes(node.depth)
                     ? ` id="${escapeText(takeHeadingId(node, headingIds))}"`
                     : '';
 
-                return `<${tag}${id} class="docs-header-link ${CLASS_PREFIX}__${tag}"${renderSearchAttribute(tag)}>${renderChildren(node, { ...context, inParagraph: true, inHeading: true })}</${tag}>`;
+                const element = normalizeHeadingDepth ? headingTag : tag;
+
+                return `<${element}${id} class="docs-header-link ${CLASS_PREFIX}__${tag}"${renderSearchAttribute(tag)}>${renderChildren(node, { ...context, inParagraph: true, inHeading: true })}</${element}>`;
             }
             case 'text':
                 return renderText(node.value);
@@ -578,7 +598,7 @@ export function compilePage(
         }
     };
 
-    page.template = render(parsePage(source, path), { inParagraph: false, inLink: false });
+    page.template = render(root, { inParagraph: false, inLink: false });
 
     return page;
 }

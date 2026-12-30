@@ -182,11 +182,9 @@
         padding-right: var(--kbq-size-m);
     }
 
-    // The sections come before the end of the first line in the markup, and after it on the screen.
     .docs-next-header__sections {
         flex: 0 0 100%;
         justify-content: flex-start;
-        order: 1;
 
         box-sizing: border-box;
         height: 48px;

@@ -4,9 +4,9 @@
  * The source files of the examples go to a file of their own next to the
  * page (`<page>.sources.json`): they are most of the weight of a page and are only needed when the code is opened.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { globSync } from 'glob';
-import { basename, join } from 'path';
+import { dirname, join } from 'path';
 import type { DocsApiEntryPoints } from '../../apps/docs/src/app/components/api-page/api-page.types';
 import { DOCS_NEXT_COMPONENTS } from '../../apps/docs-next/src/app/data/components';
 import { DOCS_NEXT_EXAMPLES } from '../../apps/docs-next/src/app/data/examples';
@@ -64,7 +64,10 @@ const articlePath = (path: string): string => {
 };
 
 const articleLinks = (html: string): string =>
-    html.replace(/href="\/(ru|en)\/((?:main|other|components)\/[^"#?]+)/g, (_, locale: string, path: string) => {
+    html.replace(/href="\/(ru|en)\/((?:main|other|components)\/[^"#?]+)/g, (href, locale: string, path: string) => {
+        // Markdown downloads are copied from dist/docs-llms at their existing URLs.
+        if (path.endsWith('.md')) return href;
+
         const target = articlePath(path);
 
         return target === path && !target.startsWith('components/')
@@ -98,6 +101,7 @@ const compileBlocks = (path: string, sourcesKey: string, sources: Record<string,
         examples: EXAMPLE_COMPONENTS,
         url: null,
         output: 'html',
+        normalizeHeadingDepth: true,
         layout: (blocks) => {
             topLevel = blocks;
 
@@ -130,6 +134,8 @@ const compileBlocks = (path: string, sourcesKey: string, sources: Record<string,
         }
     }
 
+    if (!blocks.length) throw new Error(`${path}: the article has no content`);
+
     return blocks;
 };
 
@@ -137,25 +143,23 @@ const findComponentSource = (name: string, locale: string, examples: boolean): s
     globSync(`packages/components/**/${examples ? 'examples.' : ''}${name}.${locale}.mdx`, { posix: true })[0];
 
 const write = (path: string, blocks: ContentBlock[], sources: Record<string, ExampleFiles>): void => {
-    mkdirSync(join(OUTPUT_DIR, ...path.split('/').slice(0, -1)), { recursive: true });
-    writeFileSync(join(OUTPUT_DIR, `${path}.json`), JSON.stringify(blocks));
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(`${path}.json`, JSON.stringify(blocks));
 
-    if (Object.keys(sources).length) writeFileSync(join(OUTPUT_DIR, `${path}.sources.json`), JSON.stringify(sources));
+    if (Object.keys(sources).length) writeFileSync(`${path}.sources.json`, JSON.stringify(sources));
 };
 
-const generate = async (): Promise<void> => {
+const generate = async (outputDir: string): Promise<number> => {
     const registry = '../../dist/docs-pages-api/index.ts';
     const { DOCS_COMPILED_API_PAGES }: { DOCS_COMPILED_API_PAGES: DocsApiEntryPoints } = await import(registry);
 
     const icons = buildIconCatalog();
 
-    if (existsSync(OUTPUT_DIR)) rmSync(OUTPUT_DIR, { recursive: true });
-
     let count = 0;
 
-    mkdirSync(join(OUTPUT_DIR, 'api'), { recursive: true });
+    mkdirSync(join(outputDir, 'api'), { recursive: true });
 
-    writeFileSync(join(OUTPUT_DIR, 'icons.json'), JSON.stringify(icons));
+    writeFileSync(join(outputDir, 'icons.json'), JSON.stringify(icons));
 
     for (const [name, load] of Object.entries(DOCS_COMPILED_API_PAGES)) {
         const id =
@@ -171,7 +175,7 @@ const generate = async (): Promise<void> => {
             key === 'page' && typeof value === 'string' ? 'angular/' + articlePath(value) : value
         );
 
-        writeFileSync(join(OUTPUT_DIR, 'api', id + '.json'), json);
+        writeFileSync(join(outputDir, 'api', id + '.json'), json);
     }
 
     for (const component of DOCS_NEXT_COMPONENTS) {
@@ -186,7 +190,7 @@ const generate = async (): Promise<void> => {
 
             const blocks = compileBlocks(overview, key, exampleFiles);
 
-            write(key, blocks, exampleFiles);
+            write(join(outputDir, key), blocks, exampleFiles);
             count++;
         }
     }
@@ -200,7 +204,7 @@ const generate = async (): Promise<void> => {
 
             const files: Record<string, ExampleFiles> = {};
 
-            write(key, compileBlocks(path, key, files), files);
+            write(join(outputDir, key), compileBlocks(path, key, files), files);
             count++;
         }
     }
@@ -208,25 +212,30 @@ const generate = async (): Promise<void> => {
     for (const [pageId, pattern] of Object.entries(DOCS_NEXT_GUIDE_SOURCES)) {
         for (const locale of LOCALES) {
             const path = pattern.replace('{locale}', locale);
+            const key = `pages/${pageId}.${locale}`;
+            const exampleFiles: Record<string, ExampleFiles> = {};
 
-            if (!existsSync(path)) {
-                console.warn(`${path}: not found, the page "${pageId}" shows placeholder text`);
-                continue;
-            }
-
-            try {
-                const key = `pages/${pageId}.${locale}`;
-                const exampleFiles: Record<string, ExampleFiles> = {};
-
-                write(key, compileBlocks(path, key, exampleFiles), exampleFiles);
-                count++;
-            } catch (error) {
-                console.warn(`${basename(path)}: skipped, ${(error as Error).message}`);
-            }
+            write(join(outputDir, key), compileBlocks(path, key, exampleFiles), exampleFiles);
+            count++;
         }
     }
 
-    console.log(`docs-next: compiled ${count} pages into ${OUTPUT_DIR}`);
+    return count;
 };
 
-void generate();
+const main = async (): Promise<void> => {
+    mkdirSync(dirname(OUTPUT_DIR), { recursive: true });
+    const staged = mkdtempSync(`${OUTPUT_DIR}-`);
+
+    try {
+        const count = await generate(staged);
+
+        rmSync(OUTPUT_DIR, { recursive: true, force: true });
+        renameSync(staged, OUTPUT_DIR);
+        console.log(`docs-next: compiled ${count} pages into ${OUTPUT_DIR}`);
+    } finally {
+        rmSync(staged, { recursive: true, force: true });
+    }
+};
+
+void main();
