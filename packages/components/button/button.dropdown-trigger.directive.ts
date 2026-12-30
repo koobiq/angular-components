@@ -1,5 +1,5 @@
 import { Directive, inject } from '@angular/core';
-import { KbqDropdownTrigger } from '@koobiq/components/dropdown';
+import { KbqDropdownIconButtonTrigger, KbqDropdownTrigger } from '@koobiq/components/dropdown';
 
 /**
  * This directive enhances `kbq-button` elements acting as dropdown triggers,
@@ -9,11 +9,8 @@ import { KbqDropdownTrigger } from '@koobiq/components/dropdown';
  * The directive relies on a separate `KbqDropdownTrigger` directive to get dropdown's state.
  */
 @Directive({
-    selector: `[kbq-button][kbqDropdownTriggerFor]`,
-    host: {
-        '[class.kbq-active]': 'dropdownTrigger.opened'
-    }
+    selector: `[kbq-button][kbqDropdownTriggerFor]`
 })
-export class KbqButtonDropdownTrigger {
-    dropdownTrigger = inject(KbqDropdownTrigger);
+export class KbqButtonDropdownTrigger extends KbqDropdownIconButtonTrigger {
+    override dropdownTrigger = inject(KbqDropdownTrigger);
 }

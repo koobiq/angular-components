@@ -4,8 +4,8 @@ import { isDevMode } from '@angular/core';
  * Runs a consumer-supplied `compareWith` defensively: a comparator that throws is reported in dev mode
  * and treated as "no match", so one bad comparison cannot take a whole selection down with it.
  *
- * Callers own the `null` policy — `KbqSelect` refuses to match a `null` option value, `KbqListSelection`
- * lets the comparator decide — so nothing is filtered here.
+ * Callers own the `null` policy — `KbqSelect` matches a nullish option value only where the caller allows
+ * it (multi-select writes), `KbqListSelection` lets the comparator decide — so nothing is filtered here.
  *
  * @docs-private
  */

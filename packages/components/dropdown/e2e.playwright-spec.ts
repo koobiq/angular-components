@@ -284,20 +284,48 @@ test.describe('KbqDropdownModule', () => {
     });
 
     test.describe('with KbqTitle directive', () => {
-        test('should display tooltip if text is overflown', async ({ page }) => {
+        test('should display tooltip on the right of an overflown item', async ({ page }) => {
             await page.goto('/E2eDropdownTitleOverflow');
             await page.getByTestId('dropdown_title_overflow_trigger').click();
             await page.getByTestId('dropdown_title_overflow_plain').hover();
 
-            await expect(page.locator('.kbq-tooltip')).toBeVisible();
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-right/);
         });
 
-        test('should display tooltip if text is complex and overflown', async ({ page }) => {
+        test('should display tooltip on the right of a complex overflown item', async ({ page }) => {
             await page.goto('/E2eDropdownTitleOverflow');
             await page.getByTestId('dropdown_title_overflow_trigger').click();
             await page.getByTestId('dropdown_title_overflow_complex').hover();
 
-            await expect(page.locator('.kbq-tooltip')).toBeVisible();
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-right/);
+        });
+
+        test('should keep an explicit kbqPlacement on the item', async ({ page }) => {
+            await page.goto('/E2eDropdownTitleOverflow');
+            await page.getByTestId('dropdown_title_overflow_trigger').click();
+            await page.getByTestId('dropdown_title_overflow_explicit').hover();
+
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-top/);
+        });
+
+        test('should open the tooltip on the left when the item sits at the right viewport edge', async ({ page }) => {
+            await page.goto('/E2eDropdownTitleOverflowRightEdge');
+            await page.getByTestId('dropdown_title_right_edge_trigger').click();
+            await page.getByTestId('dropdown_title_right_edge_item').hover();
+
+            const tooltip = page.locator('.kbq-tooltip');
+
+            await expect(tooltip).toBeVisible();
+            await expect(tooltip).toHaveClass(/kbq-tooltip_placement-left/);
         });
     });
 
@@ -460,6 +488,42 @@ test.describe('KbqDropdownModule', () => {
             const panel = getPanel(page);
 
             await e2eExpectNoScrollbarAfterFlash(panel);
+        });
+    });
+
+    test.describe('E2eDropdownIconButtonTrigger', () => {
+        const getComponent = (page: Page) => page.getByTestId('e2eDropdownIconButtonTriggerStates');
+        const getTrigger = (page: Page) => page.getByTestId('e2eDropdownIconButtonTrigger');
+        const getDisabledTrigger = (page: Page) => page.getByTestId('e2eDropdownIconButtonDisabledTrigger');
+
+        test('states', async ({ page }) => {
+            await page.goto('/E2eDropdownIconButtonTrigger');
+            const component = getComponent(page);
+            const trigger = getTrigger(page);
+            const disabledTrigger = getDisabledTrigger(page);
+
+            await component.scrollIntoViewIfNeeded();
+
+            await expect(trigger).not.toHaveClass(/kbq-active/);
+            await expect(disabledTrigger).toHaveClass(/kbq-disabled/);
+            await expect(disabledTrigger).not.toHaveClass(/kbq-active/);
+
+            await trigger.click();
+            await expect(page.locator('.kbq-dropdown__panel')).toBeVisible();
+            await expect(trigger).toHaveClass(/kbq-active/);
+            await expect(disabledTrigger).not.toHaveClass(/kbq-active/);
+
+            const viewport = page.viewportSize()!;
+
+            await page.mouse.move(viewport.width - 1, viewport.height - 1);
+
+            await expect(component).toHaveScreenshot('05-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(component).toHaveScreenshot('05-dark.png');
+
+            await page.keyboard.press('Escape');
+            await expect(page.locator('.kbq-dropdown__panel')).toBeHidden();
+            await expect(trigger).not.toHaveClass(/kbq-active/);
         });
     });
 });

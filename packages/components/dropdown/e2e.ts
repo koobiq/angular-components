@@ -281,26 +281,25 @@ export class E2eDropdownNestedRtl {}
     selector: 'e2e-dropdown-title-overflow',
     imports: [KbqDropdownModule, KbqTitleModule],
     template: `
-        <button data-testid="dropdown_title_overflow_trigger" [kbqDropdownTriggerFor]="dropdown">Toggle</button>
-        <kbq-dropdown #dropdown="kbqDropdown">
-            <button
-                data-testid="dropdown_title_overflow_plain"
-                style="max-width: 150px; width: 150px"
-                kbq-dropdown-item
-                kbq-title
-            >
+        <button
+            data-testid="dropdown_title_overflow_trigger"
+            style="display: block; margin: 0 auto"
+            [kbqDropdownTriggerFor]="dropdown"
+        >
+            Toggle
+        </button>
+        <kbq-dropdown #dropdown="kbqDropdown" [panelWidth]="150">
+            <button data-testid="dropdown_title_overflow_plain" kbq-dropdown-item kbq-title>
                 {{ longValue }}
             </button>
-            <button
-                data-testid="dropdown_title_overflow_complex"
-                style="max-width: 150px; width: 150px"
-                kbq-dropdown-item
-                kbq-title
-            >
+            <button data-testid="dropdown_title_overflow_complex" kbq-dropdown-item kbq-title>
                 <div #kbqTitleContainer>
                     <div>Complex header</div>
                     <div #kbqTitleText>{{ longValue }}</div>
                 </div>
+            </button>
+            <button data-testid="dropdown_title_overflow_explicit" kbq-dropdown-item kbq-title kbqPlacement="top">
+                {{ longValue }}
             </button>
         </kbq-dropdown>
     `,
@@ -321,6 +320,35 @@ export class E2eDropdownTitleOverflow {
 }
 
 @Component({
+    selector: 'e2e-dropdown-title-overflow-right-edge',
+    imports: [KbqDropdownModule, KbqTitleModule],
+    template: `
+        <div style="display: flex; justify-content: flex-end">
+            <button data-testid="dropdown_title_right_edge_trigger" [kbqDropdownTriggerFor]="dropdown">Toggle</button>
+        </div>
+        <kbq-dropdown #dropdown="kbqDropdown">
+            <button data-testid="dropdown_title_right_edge_item" kbq-dropdown-item kbq-title>
+                {{ longValue }}
+            </button>
+        </kbq-dropdown>
+    `,
+    styles: `
+        :host {
+            display: block;
+            padding: var(--kbq-size-s);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eDropdownTitleOverflowRightEdge'
+    }
+})
+export class E2eDropdownTitleOverflowRightEdge {
+    protected readonly longValue =
+        'Just a text and a long text and a long text and a long text and a long text and a long text and a long text';
+}
+
+@Component({
     selector: 'e2e-dropdown-item-action',
     imports: [KbqDropdownModule, KbqButtonModule, KbqIconModule, KbqTitleModule],
     template: `
@@ -332,35 +360,35 @@ export class E2eDropdownTitleOverflow {
         <kbq-dropdown #dropdown="kbqDropdown">
             <div kbq-dropdown-item data-testid="e2eDropdownItemActionDefault">
                 Default with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item class="kbq-active" data-testid="e2eDropdownItemActionPressed">
                 Pressed row with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item disabled data-testid="e2eDropdownItemActionDisabled">
                 Disabled row and action
-                <a disabled kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a disabled kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item progress data-testid="e2eDropdownItemActionProgress">
                 In progress row with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
 
             <div kbq-dropdown-item data-testid="e2eDropdownItemActionNested" [kbqDropdownTriggerFor]="nestedWithAction">
                 Nested row with action
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
@@ -372,7 +400,7 @@ export class E2eDropdownTitleOverflow {
                 data-testid="e2eDropdownItemActionTruncated"
             >
                 Row with a very long label that does not fit next to the action and gets truncated
-                <a kbq-icon-button kbqDropdownItemAction aria-label="Settings" href="/settings">
+                <a kbq-icon-button kbqDropdownItemAction size="compact" aria-label="Settings" href="/settings">
                     <i kbq-icon="kbq-gear_16" color="contrast-fade"></i>
                 </a>
             </div>
@@ -611,3 +639,53 @@ export class E2eDropdownSearchScoping {
     protected readonly legacyControl = new FormControl('');
     protected readonly nonFirstControl = new FormControl('');
 }
+
+@Component({
+    selector: 'e2e-dropdown-icon-button-trigger',
+    imports: [KbqDropdownModule, KbqIconModule],
+    template: `
+        <button
+            type="button"
+            kbq-icon-button="kbq-ellipsis-vertical_16"
+            color="theme"
+            data-testid="e2eDropdownIconButtonTrigger"
+            aria-label="Open menu"
+            [kbqDropdownTriggerFor]="dropdown"
+        ></button>
+
+        <button
+            type="button"
+            kbq-icon-button="kbq-ellipsis-vertical_16"
+            color="theme"
+            data-testid="e2eDropdownIconButtonDisabledTrigger"
+            aria-label="Open menu"
+            disabled
+            [kbqDropdownTriggerFor]="disabledDropdown"
+        ></button>
+
+        <kbq-dropdown #dropdown="kbqDropdown" [panelWidth]="200">
+            <button kbq-dropdown-item>Item</button>
+            <button kbq-dropdown-item>Other item</button>
+            <button kbq-dropdown-item>Third item</button>
+        </kbq-dropdown>
+
+        <kbq-dropdown #disabledDropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+    `,
+    styles: `
+        :host {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--kbq-size-m);
+            height: 220px;
+            width: 280px;
+            padding: var(--kbq-size-s);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eDropdownIconButtonTriggerStates'
+    }
+})
+export class E2eDropdownIconButtonTrigger {}

@@ -1462,6 +1462,97 @@ describe('KbqPipeMultiSelectComponent', () => {
         });
     });
 
+    describe('template updates', () => {
+        beforeEach(() => {
+            fixture = TestBed.createComponent(TestComponent);
+            filterBarDebugElement = fixture.debugElement.query(By.directive(KbqFilterBar));
+        });
+
+        it('should not warn NG0956 when a template update recreates the option objects', async () => {
+            vi.useFakeTimers();
+
+            fixture.componentInstance.activeFilter = createFilter([createPipe({ name: 'test', value: [] })]);
+            fixture.detectChanges();
+
+            openSelect();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+            try {
+                fixture.componentInstance.pipeTemplates = [
+                    {
+                        ...fixture.componentInstance.pipeTemplates[0],
+                        values: SELECT_VALUES.map((value) => ({ ...value }))
+                    }
+                ];
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const options = Array.from(
+                    document.querySelectorAll<HTMLElement>('.kbq-pipe-multiselect__panel kbq-option'),
+                    (option) => option.textContent?.trim()
+                );
+
+                expect(options).toEqual(SELECT_VALUES.map((value) => value.name));
+            } finally {
+                warn.mockRestore();
+            }
+        });
+
+        it('should keep the selected checks with their options when search swaps the list for another of the same length', async () => {
+            vi.useFakeTimers();
+
+            const values: KbqSelectValue[] = [
+                { id: 1, name: 'Apple', value: 'apple' },
+                { id: 2, name: 'Apricot', value: 'apricot' },
+                { id: 3, name: 'Banana', value: 'banana' },
+                { id: 4, name: 'Berry', value: 'berry' }
+            ];
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[0], values }
+            ];
+            fixture.componentInstance.activeFilter = createFilter([
+                createPipe({ name: 'test', value: [values[3]], search: true })
+            ]);
+            fixture.detectChanges();
+
+            const component = getPipeComponent();
+
+            openSelect();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const selectedNames = () =>
+                Array.from(
+                    document.querySelectorAll<HTMLElement>('.kbq-pipe-multiselect__panel kbq-option.kbq-selected')
+                ).map((option) => option.textContent?.trim());
+
+            expect(selectedNames()).toEqual(['Berry']);
+
+            component.searchControl.setValue('ap');
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(selectedNames()).toEqual([]);
+
+            component.searchControl.setValue('b');
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            expect(selectedNames()).toEqual(['Berry']);
+        });
+    });
+
     describe('allVisibleOptionsSelected', () => {
         beforeEach(() => {
             fixture = TestBed.createComponent(TestComponent);

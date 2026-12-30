@@ -137,6 +137,20 @@ describe('docs-examples', () => {
         30_000
     );
 
+    it('tag-autocomplete-copy: clears the search after choosing a suggestion without typing', async () => {
+        const fixture = await mountExample('tag-autocomplete-copy');
+        const element = fixture.nativeElement as HTMLElement;
+        const input = element.querySelector<HTMLInputElement>('kbq-tag-list input')!;
+
+        input.focus();
+        await fixture.whenStable();
+        document.querySelector<HTMLElement>('kbq-option')!.click();
+        await fixture.whenStable();
+
+        expect(element.querySelectorAll('kbq-tag')).toHaveLength(3);
+        expect(input.value).toBe('');
+    });
+
     // The section test above only mounts each example: a control that renders later — the tags examples'
     // restore button, the edit submit button — is never created, so dropping its aria-label would ship
     // the AXE button-name failure DS-5905 tracks. These specs drive the examples into those states.

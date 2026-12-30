@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import {
     TagAutocompleteCleanerWithDisabledExample,
+    TagAutocompleteCopyExample,
     TagAutocompleteDraggableExample,
     TagAutocompleteEditableExample,
     TagAutocompleteOnpasteOffExample,
@@ -15,6 +16,7 @@ import {
     TagEditableWithValidationExample,
     TagFillAndStyleExample,
     TagInputCleanerWithDisabledExample,
+    TagInputCopyExample,
     TagInputDraggableExample,
     TagInputEditableExample,
     TagInputOnpasteOffExample,
@@ -42,8 +44,10 @@ import { DevThemeToggle } from '../theme-toggle';
         TagFillAndStyleExample,
         TagLongTextExample,
         TagInputOverviewExample,
+        TagInputCopyExample,
         TagListOverviewExample,
         TagAutocompleteOverviewExample,
+        TagAutocompleteCopyExample,
         TagAutocompleteRelativeToCaretExample,
         TagAutocompleteSearchExample,
         TagAutocompleteOptionOperationsExample,
@@ -74,6 +78,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <tag-autocomplete-relative-to-caret-example />
         <hr />
         <tag-autocomplete-overview-example />
+        <hr />
+        <tag-autocomplete-copy-example />
         <hr />
         <tag-autocomplete-search-example />
         <hr />
@@ -110,6 +116,8 @@ import { DevThemeToggle } from '../theme-toggle';
         <tag-input-editable-example />
         <hr />
         <tag-input-overview-example />
+        <hr />
+        <tag-input-copy-example />
         <hr />
         <tag-input-with-form-control-validators-example />
         <hr />

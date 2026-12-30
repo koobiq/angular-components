@@ -665,6 +665,8 @@ export class KbqTooltipTrigger
      * otherwise — so switching the input off while the tooltip is open does not leave it on the caret.
      */
     private readonly caretOrigin = kbqCreateCaretOrigin(() => this.measureCaretAnchor());
+    private sidePlacementDefault = false;
+    private resolvedSide?: string;
 
     /** @docs-private */
     protected get scrollStrategy(): () => ScrollStrategy {
@@ -686,6 +688,8 @@ export class KbqTooltipTrigger
     }
 
     set tooltipPlacement(value: KbqPopUpPlacementValues) {
+        this.preferSidePositions = false;
+        this.resolvedSide = undefined;
         super.updatePlacement(value);
     }
 
@@ -1024,7 +1028,15 @@ export class KbqTooltipTrigger
         }
 
         if (changes['tooltipPlacementInput']) {
-            this.tooltipPlacement = this.tooltipPlacementInput() ?? PopUpPlacements.Top;
+            const placement = this.tooltipPlacementInput();
+
+            if (placement == null && this.sidePlacementDefault) {
+                this.preferSidePositions = true;
+                this.resolvedSide = undefined;
+                super.updatePlacement(PopUpPlacements.Right);
+            } else {
+                this.tooltipPlacement = placement ?? PopUpPlacements.Top;
+            }
         }
 
         if (changes['tooltipVisibleInput']) {
@@ -1057,6 +1069,13 @@ export class KbqTooltipTrigger
         this.focusMonitor.stopMonitoring(this.elementRef.nativeElement);
 
         super.ngOnDestroy();
+    }
+
+    /** Configure an overflow hint that must not cover adjacent rows. @docs-private */
+    protected useSidePlacement(): void {
+        this.sidePlacementDefault = true;
+        this.preferSidePositions = true;
+        this.placement = PopUpPlacements.Right;
     }
 
     /**
@@ -1318,18 +1337,29 @@ export class KbqTooltipTrigger
     }
 
     /** @docs-private */
-    updateClassMap(newPlacement: string = this.placement) {
+    updateClassMap(newPlacement?: string) {
         if (!this.instance) {
             return;
         }
 
+        const previous = this.resolvedSide ?? this.placement;
+
+        if (this.preferSidePositions && newPlacement) this.resolvedSide = newPlacement;
+        const placement = newPlacement ?? this.resolvedSide ?? this.placement;
         const hoverTriggeredClass = this.triggerName === 'mouseenter' ? 'kbq-tooltip_hover-triggered' : '';
 
         this.instance.updateClassMap(
-            POSITION_TO_CSS_MAP[newPlacement],
+            POSITION_TO_CSS_MAP[placement],
             `${this.customClass} ${this.colorClass} ${hoverTriggeredClass}`,
             { modifier: this.modifier }
         );
+
+        if (this.preferSidePositions && previous !== placement && this.instance.offset != null) {
+            // The old placement class still owns the inline margin until the next render.
+            applyPopupMargins(this.renderer, this.instance.elementRef.nativeElement, 'kbq-tooltip', '');
+            this.instance.detectChanges();
+            this.instance.applyOffset();
+        }
     }
 
     /**
@@ -1361,6 +1391,7 @@ export class KbqTooltipTrigger
             .detachments()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
+                this.resolvedSide = undefined;
                 this.stopListeningForEscape();
                 this.stopTrackingCaret();
             });

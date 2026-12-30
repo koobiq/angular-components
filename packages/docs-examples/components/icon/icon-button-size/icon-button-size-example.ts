@@ -16,7 +16,7 @@ import { TRANSLATIONS } from './l10n';
 
             <button
                 type="button"
-                kbq-icon-button="kbq-magnifying-glass_24"
+                kbq-icon-button="kbq-magnifying-glass_16"
                 [attr.aria-label]="t().search"
                 [color]="colors.Theme"
             ></button>

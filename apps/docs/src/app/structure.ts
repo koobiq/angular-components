@@ -261,7 +261,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'themes',
                     isGuide: true,
                     hasApi: false,
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-08')
                 },
                 {
                     id: DocsStructureItemId.Localization,
@@ -409,7 +410,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'autocomplete',
                     hasApi: true,
                     apiId: 'autocomplete',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-01')
                 },
                 {
                     id: DocsStructureItemId.Badge,
@@ -529,7 +531,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'content-panel',
                     hasApi: true,
                     apiId: 'content-panel',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-05')
                 },
                 {
                     id: DocsStructureItemId.Core,
@@ -542,7 +545,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'core',
                     hasExamples: false,
-                    isUpdated: expiresAt('2026-12-11')
+                    isUpdated: expiresAt('2027-01-08')
                 },
                 {
                     id: DocsStructureItemId.Datepicker,
@@ -605,7 +608,7 @@ const structure: DocsStructure = makeStructure({
                     hasApi: true,
                     apiId: 'dropdown',
                     hasExamples: true,
-                    isUpdated: expiresAt('2026-12-28')
+                    isUpdated: expiresAt('2027-01-12')
                 },
                 {
                     id: DocsStructureItemId.DynamicTranslation,
@@ -663,7 +666,8 @@ const structure: DocsStructure = makeStructure({
                     path: 'packages/components/icon',
                     hasApi: true,
                     apiId: 'icon',
-                    hasExamples: false
+                    hasExamples: false,
+                    isUpdated: expiresAt('2027-01-11')
                 },
                 {
                     id: DocsStructureItemId.IconItem,
@@ -1086,7 +1090,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tags autocomplete',
                     hasApi: true,
                     apiId: 'tags',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.TagInput,
@@ -1098,7 +1103,8 @@ const structure: DocsStructure = makeStructure({
                     svgPreview: 'tags input',
                     hasApi: true,
                     apiId: 'tags',
-                    hasExamples: true
+                    hasExamples: true,
+                    isUpdated: expiresAt('2027-01-04')
                 },
                 {
                     id: DocsStructureItemId.TagList,

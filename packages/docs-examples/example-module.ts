@@ -1972,6 +1972,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "content-panel-close-on-escape-example.ts",
     "importPath": "components/content-panel"
   },
+  "content-panel-docked": {
+    "packagePath": "components/content-panel/content-panel-docked",
+    "title": "Docked content panel",
+    "componentName": "ContentPanelDockedExample",
+    "files": [
+      "content-panel-docked-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "content-panel-docked-example",
+    "primaryFile": "content-panel-docked-example.ts",
+    "importPath": "components/content-panel"
+  },
   "content-panel-overview": {
     "packagePath": "components/content-panel/content-panel-overview",
     "title": "Content panel overview",
@@ -2459,6 +2474,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     ],
     "selector": "dropdown-disabled-example",
     "primaryFile": "dropdown-disabled-example.ts",
+    "importPath": "components/dropdown"
+  },
+  "dropdown-icon-button": {
+    "packagePath": "components/dropdown/dropdown-icon-button",
+    "title": "Dropdown with an icon-button trigger",
+    "componentName": "DropdownIconButtonExample",
+    "files": [
+      "dropdown-icon-button-example.ts",
+      "dropdown-icon-button-example.html"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "dropdown-icon-button-example",
+    "primaryFile": "dropdown-icon-button-example.ts",
     "importPath": "components/dropdown"
   },
   "dropdown-item-action": {
@@ -8413,6 +8444,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tag-autocomplete-cleaner-with-disabled-example.ts",
     "importPath": "components/tags"
   },
+  "tag-autocomplete-copy": {
+    "packagePath": "components/tags/tag-autocomplete-copy",
+    "title": "Copy sorted MITRE ATT&CK technique IDs from autocomplete tags",
+    "componentName": "TagAutocompleteCopyExample",
+    "files": [
+      "tag-autocomplete-copy-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tag-autocomplete-copy-example",
+    "primaryFile": "tag-autocomplete-copy-example.ts",
+    "importPath": "components/tags"
+  },
   "tag-autocomplete-draggable": {
     "packagePath": "components/tags/tag-autocomplete-draggable",
     "title": "Tag autocomplete draggable",
@@ -8595,6 +8641,21 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "localImportFiles": [],
     "selector": "tag-input-cleaner-with-disabled-example",
     "primaryFile": "tag-input-cleaner-with-disabled-example.ts",
+    "importPath": "components/tags"
+  },
+  "tag-input-copy": {
+    "packagePath": "components/tags/tag-input-copy",
+    "title": "Copy protocol names separated by commas",
+    "componentName": "TagInputCopyExample",
+    "files": [
+      "tag-input-copy-example.ts"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tag-input-copy-example",
+    "primaryFile": "tag-input-copy-example.ts",
     "importPath": "components/tags"
   },
   "tag-input-draggable": {
@@ -10902,6 +10963,7 @@ export type LiveExampleId =
   | 'code-block-with-tabs'
   | 'content-panel-before-close'
   | 'content-panel-close-on-escape'
+  | 'content-panel-docked'
   | 'content-panel-overview'
   | 'content-panel-state-saving'
   | 'theme-css-variables'
@@ -10936,6 +10998,7 @@ export type LiveExampleId =
   | 'dl-wide'
   | 'dl-width-sync'
   | 'dropdown-disabled'
+  | 'dropdown-icon-button'
   | 'dropdown-item-action'
   | 'dropdown-item-badge'
   | 'dropdown-item-link'
@@ -11345,6 +11408,7 @@ export type LiveExampleId =
   | 'tabs-with-scroll-vertical'
   | 'tabs-with-scroll'
   | 'tag-autocomplete-cleaner-with-disabled'
+  | 'tag-autocomplete-copy'
   | 'tag-autocomplete-draggable'
   | 'tag-autocomplete-editable'
   | 'tag-autocomplete-onpaste-off'
@@ -11359,6 +11423,7 @@ export type LiveExampleId =
   | 'tag-editable'
   | 'tag-fill-and-style'
   | 'tag-input-cleaner-with-disabled'
+  | 'tag-input-copy'
   | 'tag-input-draggable'
   | 'tag-input-editable'
   | 'tag-input-onpaste-off'

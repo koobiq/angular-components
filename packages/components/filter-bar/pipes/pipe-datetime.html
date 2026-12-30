@@ -45,7 +45,7 @@
                         </ng-container>
                     </kbq-list-option>
 
-                    @for (item of values; track item) {
+                    @for (item of values; track $index) {
                         <kbq-list-option [value]="item.name" (click)="onSelect(item)" (keydown.enter)="onSelect(item)">
                             {{ presetName(item) }}
                         </kbq-list-option>

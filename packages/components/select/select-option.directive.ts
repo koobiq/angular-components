@@ -6,6 +6,11 @@ import { debounceTime, Subscription, throttleTime } from 'rxjs';
 import { KBQ_WINDOW, KbqOption } from '@koobiq/components/core';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
 
+/**
+ * Built-in overflow tooltip of a `kbq-option`: shows the full option text when the option clips it.
+ * Opens beside the option — on the right, or on the left when nothing fits on the right — so it never
+ * covers the neighbouring options; an explicit `kbqPlacement`/`kbqPlacementPriority` on the option wins.
+ */
 @Directive({
     selector: 'kbq-option',
     host: {
@@ -50,6 +55,11 @@ export class KbqOptionTooltip extends KbqTooltipTrigger implements AfterViewInit
 
         // A two-line option's lines clip themselves, so they never widen this element's `scrollWidth`.
         return textElement.clientWidth < textElement.scrollWidth || this.hasClippedLine(textElement);
+    }
+
+    constructor() {
+        super();
+        this.useSidePlacement();
     }
 
     override ngAfterViewInit() {

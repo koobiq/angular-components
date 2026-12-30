@@ -122,6 +122,8 @@ describe('KbqThemeService', () => {
 
     afterEach(() => {
         document.body.className = '';
+        document.body.style.removeProperty('color-scheme');
+        document.body.removeAttribute('data-kbq-color-scheme');
         localStorage.clear();
     });
 
@@ -435,6 +437,8 @@ describe('KbqThemeService', () => {
 
         expect(service.currentTheme()?.className).toBe('kbq-acme-dark');
         expect(document.body.classList.contains('kbq-acme-dark')).toBe(true);
+        expect(document.body.getAttribute('data-kbq-color-scheme')).toBe('dark');
+        expect(document.body.classList.contains('kbq-light')).toBe(false);
     });
 
     it('keeps the class applied when two registered themes share a className, regardless of array order', () => {
@@ -498,6 +502,7 @@ describe('KbqThemeService', () => {
         expect(service.mode()).toBe('auto');
         expect(service.currentTheme()?.name).toBe('midnight');
         expect(document.body.classList.contains('kbq-midnight')).toBe(true);
+        expect(document.body.getAttribute('data-kbq-color-scheme')).toBe('dark');
 
         service.toggle();
         TestBed.tick();
@@ -505,6 +510,60 @@ describe('KbqThemeService', () => {
         expect(service.mode()).toBe('light');
         expect(service.currentTheme()?.name).toBe('sunrise');
         expect(document.body.classList.contains('kbq-sunrise')).toBe(true);
+        expect(document.body.getAttribute('data-kbq-color-scheme')).toBe('light');
+    });
+
+    it('renders the custom scheme on the server without an inline style', () => {
+        TestBed.configureTestingModule({
+            providers: [
+                serverPlatform,
+                { provide: KBQ_WINDOW, useValue: {} },
+                kbqThemeProvider({
+                    mode: 'dark',
+                    themes: [{ name: 'night', className: 'kbq-midnight', colorScheme: 'dark' }]
+                })
+            ]
+        });
+
+        TestBed.inject(KbqThemeService);
+        TestBed.tick();
+
+        expect(document.body.getAttribute('data-kbq-color-scheme')).toBe('dark');
+        expect(document.body.style.colorScheme).toBe('');
+    });
+
+    it('preserves the host inline scheme and releases the custom scheme on destroy', () => {
+        document.body.style.colorScheme = 'only light';
+        const { service } = setup(true);
+
+        expect(document.body.style.colorScheme).toBe('only light');
+        expect(document.body.hasAttribute('data-kbq-color-scheme')).toBe(false);
+
+        service.setThemes([{ name: 'night', className: 'kbq-midnight', colorScheme: 'dark' }]);
+        TestBed.tick();
+
+        expect(document.body.getAttribute('data-kbq-color-scheme')).toBe('dark');
+        expect(document.body.style.colorScheme).toBe('only light');
+
+        TestBed.resetTestingModule();
+        expect(document.body.hasAttribute('data-kbq-color-scheme')).toBe(false);
+        expect(document.body.style.colorScheme).toBe('only light');
+    });
+
+    it('clears the custom scheme when the OS switches to an unregistered mode', () => {
+        const { service, media } = setup(false);
+
+        service.setThemes([{ name: 'day', className: 'kbq-sunrise', colorScheme: 'light' }]);
+        TestBed.tick();
+        expect(document.body.getAttribute('data-kbq-color-scheme')).toBe('light');
+
+        media.emit(true);
+        TestBed.tick();
+
+        expect(service.currentTheme()).toBeNull();
+        expect(service.colorScheme()).toBe('dark');
+        expect(document.body.hasAttribute('data-kbq-color-scheme')).toBe(false);
+        expect(document.body.style.colorScheme).toBe('');
     });
 
     it('persists the selected mode via KBQ_THEME_STORE', () => {

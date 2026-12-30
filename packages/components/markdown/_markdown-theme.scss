@@ -5,6 +5,11 @@
 @use './markdown-typography' as typography;
 
 @mixin kbq-markdown-theme() {
+    // `:where` keeps the default paragraph color below authored classes such as `.lead` or `p.lead`.
+    :where(.kbq-markdown .kbq-markdown__p) {
+        color: var(--kbq-markdown-p-color);
+    }
+
     .kbq-markdown {
         @for $level from 1 through 6 {
             .kbq-markdown__h#{$level} {
@@ -28,10 +33,6 @@
 
         .kbq-markdown__a:visited {
             @include link.kbq-link-visited-states('&');
-        }
-
-        .kbq-markdown__p {
-            color: var(--kbq-markdown-p-color);
         }
 
         .kbq-markdown__ul,
@@ -58,7 +59,7 @@
             background-color: var(--kbq-background-theme-less);
         }
 
-        .kbq-markdown__img + em {
+        .kbq-markdown__img:not(.kbq-markdown__img_inline) + em {
             color: var(--kbq-markdown-image-caption-text);
         }
 

@@ -30,7 +30,7 @@
     --kbq-radio-theme-states-checked-focused-outer-circle-border: transparent;
     --kbq-radio-theme-states-checked-focused-outer-circle-background: var(--kbq-background-theme);
     --kbq-radio-theme-states-checked-focused-inner-circle-background: var(--kbq-foreground-white);
-    --kbq-radio-theme-states-checked-focused-outer-circle-shadow: 0 0 0.1px 2px var(--kbq-states-line-focus-theme);
+    --kbq-radio-theme-states-checked-focused-outer-circle-outline: 2px solid var(--kbq-states-line-focus-theme);
     --kbq-radio-theme-states-disabled-outer-circle-border: var(--kbq-states-line-disabled);
     --kbq-radio-theme-states-disabled-outer-circle-background: var(--kbq-states-background-disabled);
     --kbq-radio-theme-states-disabled-inner-circle-background: transparent;
@@ -57,7 +57,7 @@
     --kbq-radio-error-states-checked-focused-outer-circle-border: transparent;
     --kbq-radio-error-states-checked-focused-outer-circle-background: var(--kbq-background-error);
     --kbq-radio-error-states-checked-focused-inner-circle-background: var(--kbq-icon-white);
-    --kbq-radio-error-states-checked-focused-outer-circle-shadow: 0 0 0.1px 2px var(--kbq-states-line-focus-error);
+    --kbq-radio-error-states-checked-focused-outer-circle-outline: 2px solid var(--kbq-states-line-focus-error);
     --kbq-radio-error-states-disabled-outer-circle-border: var(--kbq-states-line-disabled);
     --kbq-radio-error-states-disabled-outer-circle-background: var(--kbq-states-background-disabled);
     --kbq-radio-error-states-disabled-inner-circle-background: transparent;
@@ -82,4 +82,5 @@
     --kbq-radio-size-big-inner-size: var(--kbq-size-xs);
     --kbq-radio-size-big-horizontal-content-padding: var(--kbq-size-s);
     --kbq-radio-size-big-vertical-content-padding: var(--kbq-size-3xs);
+    --kbq-radio-size-checked-focused-outline-offset: var(--kbq-size-3xs);
 }

@@ -73,6 +73,7 @@ import {
     isSelectAll,
     isVerticalMovement,
     KBQ_OPTION_ACTION_PARENT,
+    KBQ_OPTION_TITLE,
     KBQ_SELECT_LOCALE_CONFIGURATION,
     KBQ_TITLE_TEXT_REF,
     KBQ_WINDOW,
@@ -83,6 +84,7 @@ import {
     kbqInjectLocaleConfiguration,
     kbqLeaveTabOrderOnTabOut,
     type KbqMultipleInput,
+    kbqOnOptionValueChanges,
     KbqOptgroup,
     KbqOptionActionComponent,
     kbqOptionalNumberAttribute,
@@ -91,6 +93,8 @@ import {
     kbqQueryListFrom,
     type KbqSelectAllAdapter,
     kbqSelectAllHandlerTransform,
+    kbqSelectedOptionsMatchValues,
+    kbqSelectionCoversValues,
     KbqTestId,
     type KbqTitleTextRef,
     MultipleMode,
@@ -641,6 +645,38 @@ export class KbqListSelection<T = any>
             this.compareWith();
             this.initializeSelection();
         });
+
+        // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
+        // the value behind the same option instance without `options.changes` emitting, so the model selection
+        // has to be matched against the new values.
+        kbqOnOptionValueChanges(
+            this.optionsQuery,
+            (option) => option.valueInput(),
+            () => {
+                // Deferred past this pass's effects, so a selection set through `[selected]` or
+                // `setSelected()` has settled before the model selection is re-applied.
+                void Promise.resolve().then(() => {
+                    if (this.destroyed) return;
+
+                    const compareWith = this.compareWith();
+                    const currentOptions = this.options.toArray();
+                    const modelValues = this._value ?? [];
+                    const matches = (option: KbqListOption<T>, modelValue: T) =>
+                        runCompareWith(compareWith, option.value, modelValue);
+                    const selected = currentOptions.filter((option) => option.selected);
+
+                    // Leave a selection the model does not own alone.
+                    if (!kbqSelectedOptionsMatchValues(selected, modelValues, matches)) return;
+
+                    if (
+                        !kbqSelectionCoversValues(currentOptions, selected, modelValues, matches) &&
+                        (this._value || this.hasWrittenValue)
+                    ) {
+                        this.setOptionsFromValues(this._value ?? []);
+                    }
+                });
+            }
+        );
 
         // The "select all" row is rendered by this component's own template, so `options.changes` never
         // fires for it — the navigable list has to be rebuilt whenever the view query resolves or drops it.
@@ -1709,6 +1745,7 @@ export class KbqListOptionCaption {}
     templateUrl: './list-option.html',
     providers: [
         { provide: KBQ_OPTION_ACTION_PARENT, useExisting: KbqListOption },
+        { provide: KBQ_OPTION_TITLE, useValue: true },
         { provide: KBQ_TITLE_TEXT_REF, useExisting: KbqListOption }
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,

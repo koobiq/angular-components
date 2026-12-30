@@ -161,6 +161,33 @@ describe('KbqPipeAdd', () => {
                 expect(options[index].textContent).toContain(template.name);
             });
         });
+
+        it('should not warn NG0956 when the pipe templates are replaced with new objects', async () => {
+            vi.useFakeTimers();
+
+            getPipeAdd().select().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+            try {
+                fixture.componentInstance.pipeTemplates = fixture.componentInstance.pipeTemplates.map((template) => ({
+                    ...template
+                }));
+                fixture.detectChanges();
+
+                expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const options = Array.from(document.querySelectorAll<HTMLElement>('.kbq-option'), (option) =>
+                    option.textContent?.trim()
+                );
+
+                expect(options).toEqual(fixture.componentInstance.pipeTemplates.map((template) => template.name));
+            } finally {
+                warn.mockRestore();
+            }
+        });
     });
 
     describe('addedPipes', () => {
@@ -487,6 +514,33 @@ describe('KbqPipeAdd', () => {
             fixture.detectChanges();
 
             expect(filterBar.filter()!.pipes.length).toBe(1);
+        });
+
+        it('should keep the added template marked when a template update reorders the templates', async () => {
+            const pipeAdd = getPipeAdd();
+
+            pipeAdd.select().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            (document.querySelectorAll('.kbq-option')[0] as HTMLElement).click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            fixture.componentInstance.pipeTemplates = [
+                { ...fixture.componentInstance.pipeTemplates[1] },
+                { ...fixture.componentInstance.pipeTemplates[0] }
+            ];
+            fixture.detectChanges();
+
+            pipeAdd.select().open();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const options = document.querySelectorAll<HTMLElement>('.kbq-option');
+
+            expect(options[0].classList).not.toContain('kbq-selected');
+            expect(options[1].classList).toContain('kbq-selected');
         });
     });
 
