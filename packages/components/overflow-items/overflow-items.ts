@@ -1,6 +1,7 @@
 import { ContentObserver } from '@angular/cdk/observers';
 import { DOCUMENT } from '@angular/common';
 import {
+    afterRenderEffect,
     booleanAttribute,
     computed,
     contentChild,
@@ -17,7 +18,7 @@ import {
     untracked
 } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { map, merge, switchMap } from 'rxjs';
+import { map, merge, Subject, switchMap } from 'rxjs';
 import {
     KBQ_OVERFLOW_ITEM_COLLAPSE,
     KBQ_WINDOW,
@@ -415,7 +416,6 @@ export class KbqOverflowItems {
         // What the hidden and collapsed sets depend on besides the geometry.
         const inputs = computed(() => [
             this.items().map((item) => [
-                item.isCollapsible(this.collapsible()) ? item.id() : undefined,
                 item.order(),
                 item.alwaysVisible(),
                 item.collapsible(),
@@ -427,6 +427,20 @@ export class KbqOverflowItems {
             this.wrap(),
             this.collapsible()
         ]);
+
+        const idChanges = new Subject<void>();
+
+        // Projected items can be queried before their required ID bindings have run.
+        afterRenderEffect({
+            read: () => {
+                const items = this.items().filter((item) => item.isCollapsible(this.collapsible()));
+
+                if (!items.length) return;
+
+                items.forEach((item) => item.id());
+                idChanges.next();
+            }
+        });
 
         // A collapsed label is out of flow, so text updates can change its expanded width without a resize.
         const collapseTargets = computed(() =>
@@ -446,7 +460,7 @@ export class KbqOverflowItems {
             targets: this.resizeObserverTargets,
             additionalTargets: this.additionalResizeObserverTargets,
             debounceTime: this.debounceTime,
-            extra: [toObservable(inputs).pipe(map(() => undefined)), contentChanges]
+            extra: [toObservable(inputs).pipe(map(() => undefined)), idChanges, contentChanges]
         })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
