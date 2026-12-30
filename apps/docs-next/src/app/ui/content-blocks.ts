@@ -57,6 +57,8 @@ const COPIED_DURATION = 2000;
                         [exampleId]="block.id"
                         [exampleTitle]="block.title"
                         [sources]="block.sources"
+                        [marks]="block.marks"
+                        [showMarkdownSource]="block.showMarkdownSource"
                     />
                 }
             }

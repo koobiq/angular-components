@@ -167,7 +167,7 @@ export class DocsNextPageActions {
 
     // Constant links to editors, whose schemes the sanitizer would otherwise turn into `unsafe:`.
     protected readonly grokBuildUrl = this.sanitizer.bypassSecurityTrustUrl(
-        `cursor://anysphere.cursor-deeplink/mcp/install?name=koobiq&config=${this.window.btoa(JSON.stringify(MCP_SERVER))}`
+        `cursor://anysphere.cursor-deeplink/mcp/install?name=koobiq&config=${encodeURIComponent(this.window.btoa(JSON.stringify(MCP_SERVER)))}`
     );
     protected readonly vsCodeUrl = this.sanitizer.bypassSecurityTrustUrl(
         `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'koobiq', ...MCP_SERVER }))}`

@@ -16,8 +16,15 @@ export interface DocsNextExampleFile {
 export type DocsNextContentBlock =
     | { kind: 'html'; html: string }
     | { kind: 'code'; language: string; content: string }
-    /** The source files of an example are in `/content/<sources>.sources.json`, loaded when the code is opened. */
-    | { kind: 'example'; id: string; title: string; sources?: string };
+    | {
+          kind: 'example';
+          id: string;
+          title: string;
+          /** The source files are in `/content/<sources>.sources.json`. */
+          sources?: string;
+          marks?: string[];
+          showMarkdownSource?: true;
+      };
 
 /** Loads the static content compiled from the MDX of the current site. */
 @Injectable({ providedIn: 'root' })

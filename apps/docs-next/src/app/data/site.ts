@@ -177,8 +177,12 @@ export const DOCS_NEXT_I18N = {
         en: 'This page exists for {framework} only. Switch the framework in the header.'
     },
     redirectedNotice: {
-        ru: 'Страницы «{page}» нет для {framework}, открыта первая страница раздела «{section}».',
-        en: 'There is no “{page}” page for {framework}; the first page of “{section}” is open.'
+        ru: 'Страницы «{page}» нет для {framework}. Открыта первая доступная страница раздела «{section}».',
+        en: 'There is no “{page}” page for {framework}. The first available page of “{section}” is open.'
+    },
+    redirectedHomeNotice: {
+        ru: 'В разделе «{section}» пока нет страниц для {framework}. Открыта главная.',
+        en: 'There are no pages in “{section}” for {framework} yet. The home page is open.'
     },
     contentPlaceholder: {
         ru: 'Правила текста для компонента в формате «делать / не делать». Раздел новый, тексты появятся позже.',

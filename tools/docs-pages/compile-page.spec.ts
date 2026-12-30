@@ -399,6 +399,26 @@ describe(compilePage.name, () => {
         expect(compile('<Example id="alert-overview" />').template).not.toContain('showMarkdownSource');
     });
 
+    it('passes the source options of each example occurrence to an HTML layout', () => {
+        const layout = vi.fn(() => '');
+
+        compilePage(
+            '<Example id="alert-overview" />\n\n<Example id="alert-overview" source="markdown" marks="a  b" />',
+            {
+                path: 'alert.en.mdx',
+                examples: EXAMPLES,
+                url: null,
+                output: 'html',
+                layout
+            }
+        );
+
+        expect(layout).toHaveBeenCalledWith([
+            expect.objectContaining({ example: { id: 'alert-overview' } }),
+            expect.objectContaining({ example: { id: 'alert-overview', marks: ['a', 'b'], showMarkdownSource: true } })
+        ]);
+    });
+
     it.each([
         '<Example />',
         '<Example id="alert-overview" id="alert-overview" />',

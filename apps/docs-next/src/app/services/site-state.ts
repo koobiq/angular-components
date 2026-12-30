@@ -5,7 +5,13 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { KBQ_LOCALE_SERVICE, KBQ_WINDOW } from '@koobiq/components/core';
 import { DOCS_NEXT_COMPONENTS } from '../data/components';
-import { docsNextGetSection, docsNextGetSectionPages, docsNextIsAvailable } from '../data/sections';
+import {
+    docsNextArticleFramework,
+    docsNextFirstArticle,
+    docsNextGetSection,
+    docsNextGetSectionPages,
+    docsNextIsAvailable
+} from '../data/sections';
 import {
     DOCS_NEXT_I18N,
     DOCS_NEXT_MOBILE_QUERY,
@@ -184,19 +190,18 @@ export class DocsNextSiteState {
         const section = sectionId ? docsNextGetSection(sectionId) : undefined;
         const page = section && pageId ? docsNextGetSectionPages(section).find(({ id }) => id === pageId) : undefined;
 
-        if (!section || !page || docsNextIsAvailable(page, framework)) {
+        if (!section || !page || docsNextIsAvailable({ framework: docsNextArticleFramework(page) }, framework)) {
             return { url: [...base, ...this.rest()].join('/'), notice: null };
         }
 
-        const first = docsNextGetSectionPages(section).find((item) => docsNextIsAvailable(item, framework));
-        const notice = this.t('redirectedNotice', {
+        const first = docsNextFirstArticle(section, framework);
+        const notice = this.t(first ? 'redirectedNotice' : 'redirectedHomeNotice', {
             page: page.title[this.locale()],
             framework: docsNextFrameworkTitle(framework),
             section: section.title[this.locale()]
         });
 
-        // Without a page in the framework the section opens on its redirect to the home page of the framework.
-        return { url: [...base, section.id, ...(first ? [first.id] : [])].join('/'), notice };
+        return { url: (first ? [...base, section.id, first.id] : base).join('/'), notice };
     }
 
     /** Shows the notice once the navigation it explains ends. */

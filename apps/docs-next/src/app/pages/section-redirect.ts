@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { docsNextGetSection, docsNextGetSectionPages, docsNextIsAvailable } from '../data/sections';
+import {
+    docsNextFirstArticle,
+    docsNextGetSection,
+    docsNextGetSectionPages,
+    docsNextIsAvailable
+} from '../data/sections';
 
 /** A section opens on its first page in the selected framework. */
 @Component({
@@ -13,7 +18,10 @@ export class DocsNextSectionRedirect {
         const params = inject(ActivatedRoute).snapshot.paramMap;
         const section = docsNextGetSection(params.get('section') ?? '');
         const framework = params.get('framework') === 'react' ? 'react' : 'angular';
-        const first = section && docsNextGetSectionPages(section).find((page) => docsNextIsAvailable(page, framework));
+        const first =
+            section &&
+            (docsNextFirstArticle(section, framework) ??
+                docsNextGetSectionPages(section).find((page) => docsNextIsAvailable(page, framework)));
 
         const base = `/${params.get('locale')}/${framework}`;
 

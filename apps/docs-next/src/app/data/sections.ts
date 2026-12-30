@@ -149,6 +149,19 @@ export const docsNextGetSectionPages = (section: DocsNextSection): DocsNextPage[
 export const docsNextIsAvailable = (item: { framework?: DocsNextFramework }, framework: DocsNextFramework): boolean =>
     !item.framework || item.framework === framework;
 
+/** Framework of the available article when a guide has no shared text yet. */
+export const docsNextArticleFramework = (page: DocsNextPage): DocsNextFramework | undefined =>
+    page.framework ?? (page.dependent ? 'angular' : undefined);
+
+/** Skips guides that would only show a framework notice. */
+export const docsNextFirstArticle = (
+    section: DocsNextSection,
+    framework: DocsNextFramework
+): DocsNextPage | undefined =>
+    docsNextGetSectionPages(section).find((page) =>
+        docsNextIsAvailable({ framework: docsNextArticleFramework(page) }, framework)
+    );
+
 export const DOCS_NEXT_GUIDE_API: Record<string, string> = {
     core: 'core',
     'formatter-date': 'date-formatter',

@@ -47,6 +47,7 @@ export interface CompiledPage {
 export interface CompiledBlock {
     node: RootContent;
     template: string;
+    example?: { id: string; marks?: string[]; showMarkdownSource?: true };
 }
 
 export interface CompilePageOptions {
@@ -356,6 +357,7 @@ export function compilePage(
     };
 
     const occurrences = new Map<string, number>();
+    const exampleBlocks = new WeakMap<RootContent, NonNullable<CompiledBlock['example']>>();
     const renderExample = (element: MdxJsxFlowElement): string => {
         if (element.children.length > 0) return fail(element, '<Example> does not take content');
 
@@ -385,10 +387,11 @@ export function compilePage(
 
         // Code has no spaces between the tokens a reader is pointed at, such as `[lineNumbers]` or `markedLines:`.
         const marks = attributes.get('marks')?.split(/\s+/).filter(Boolean);
+        const showMarkdownSource = attributes.has('source');
 
         if (marks?.length === 0) return fail(element, '<Example marks> names no code to mark');
 
-        const sources = marks && readExampleSources?.(example, attributes.has('source'));
+        const sources = marks && readExampleSources?.(example, showMarkdownSource);
         const missingMark = sources && marks.find((mark) => !sources.some((source) => source.includes(mark)));
 
         if (missingMark) return fail(element, `the source of the example "${id}" has no "${missingMark}" to mark`);
@@ -404,7 +407,11 @@ export function compilePage(
         const occurrenceBinding = occurrence > 1 ? ` [occurrence]="${occurrence}"` : '';
         const marksBinding = marks ? ` [marks]="exampleMarks[${page.exampleMarks.push(marks) - 1}]"` : '';
 
-        const sourceBinding = attributes.has('source') ? ' [showMarkdownSource]="true"' : '';
+        const sourceBinding = showMarkdownSource ? ' [showMarkdownSource]="true"' : '';
+
+        if (layout) {
+            exampleBlocks.set(element, { id, marks, showMarkdownSource: showMarkdownSource || undefined });
+        }
 
         return `<docs-live-example-viewer example="${escapeText(id)}"${occurrenceBinding}${marksBinding} [component]="examples.${example.componentName}"${sourceBinding} />`;
     };
@@ -490,7 +497,12 @@ export function compilePage(
 
         switch (node.type) {
             case 'root': {
-                const blocks = node.children.map((child) => ({ node: child, template: render(child, context) }));
+                const blocks = node.children.map((child) => {
+                    const template = render(child, context);
+                    const example = exampleBlocks.get(child);
+
+                    return example ? { node: child, template, example } : { node: child, template };
+                });
 
                 // One block per line keeps the generated template readable; Angular drops the whitespace.
                 return layout ? layout(blocks) : blocks.map(({ template }) => template).join('\n');

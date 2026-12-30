@@ -6,9 +6,9 @@ import { KbqTabsModule } from '@koobiq/components/tabs';
 import { DOCS_NEXT_EXAMPLES } from '../data/examples';
 import {
     DOCS_NEXT_GUIDE_API,
+    docsNextArticleFramework,
     docsNextGetSection,
-    docsNextGetSectionPages,
-    docsNextIsAvailable
+    docsNextGetSectionPages
 } from '../data/sections';
 import { docsNextFrameworkTitle } from '../data/site';
 import { DocsNextContent } from '../services/content';
@@ -133,12 +133,9 @@ export class DocsNextArticlePage {
     protected readonly onlyFor = computed(() => {
         const page = this.page();
 
-        // The current guide sources contain only the Angular version of framework-specific articles.
-        if (page?.dependent && this.state.framework() === 'react') return docsNextFrameworkTitle('angular');
+        const framework = page && docsNextArticleFramework(page);
 
-        return page?.framework && !docsNextIsAvailable(page, this.state.framework())
-            ? docsNextFrameworkTitle(page.framework)
-            : null;
+        return framework && framework !== this.state.framework() ? docsNextFrameworkTitle(framework) : null;
     });
 
     private readonly blocks = toSignal(

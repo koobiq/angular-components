@@ -61,6 +61,10 @@
 
     &.docs-next-side-menu__item_selected {
         background: var(--kbq-background-contrast-less);
+
+        &:hover {
+            background: var(--kbq-states-background-contrast-less-hover);
+        }
     }
 
     // Still a link for the mouse, the keyboard and a screen reader; secondary text keeps the AA contrast.

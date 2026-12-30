@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DOCS_NEXT_SECTIONS } from '../data/sections';
 import { DocsNextSiteState } from '../services/site-state';
+import { DocsNextNotice } from '../ui/notice';
 import { DocsNextPageLayout } from '../ui/page-layout';
 
 const DESCRIPTIONS: Record<string, { ru: string; en: string }> = {
@@ -25,9 +26,12 @@ const DESCRIPTIONS: Record<string, { ru: string; en: string }> = {
  */
 @Component({
     selector: 'docs-next-home-page',
-    imports: [RouterLink, DocsNextPageLayout],
+    imports: [RouterLink, DocsNextNotice, DocsNextPageLayout],
     template: `
         <docs-next-page-layout [withActions]="false" [withToc]="false">
+            @if (state.notice(); as notice) {
+                <docs-next-notice [text]="notice" />
+            }
             <h1 class="docs-next-h1">{{ state.t('homeTitle') }}</h1>
             <p class="docs-next-lead">{{ state.t('homeLead') }}</p>
 

@@ -116,7 +116,12 @@
 
 @if (codeVisible()) {
     @if (codeFiles().length) {
-        <kbq-code-block class="docs-next-example__code" filled [files]="codeFiles()" />
+        <kbq-code-block
+            class="docs-next-example__code"
+            filled
+            [activeFileIndex]="initialFileIndex()"
+            [files]="codeFiles()"
+        />
     } @else if (codeLoading()) {
         <p class="docs-next-example__code-loading" role="status">{{ state.t('loading') }}</p>
     }

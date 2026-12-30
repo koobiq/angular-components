@@ -11,6 +11,7 @@ import type { DocsApiEntryPoints } from '../../apps/docs/src/app/components/api-
 import { DOCS_NEXT_COMPONENTS } from '../../apps/docs-next/src/app/data/components';
 import { DOCS_NEXT_EXAMPLES } from '../../apps/docs-next/src/app/data/examples';
 import { DOCS_NEXT_GUIDE_API, DOCS_NEXT_GUIDE_SOURCES } from '../../apps/docs-next/src/app/data/sections';
+import type { DocsNextContentBlock, DocsNextExampleFile } from '../../apps/docs-next/src/app/services/content';
 import { EXAMPLE_COMPONENTS, type LiveExample } from '../../packages/docs-examples/example-module';
 import { type CompiledBlock, compilePage, renderCodeBlockElement } from '../docs-pages/compile-page';
 import { buildIconCatalog } from './icons';
@@ -18,12 +19,7 @@ import { buildIconCatalog } from './icons';
 const OUTPUT_DIR = join('dist', 'docs-next-content');
 const LOCALES = ['ru', 'en'];
 
-type ContentBlock =
-    | { kind: 'html'; html: string }
-    | { kind: 'code'; language: string; content: string }
-    | { kind: 'example'; id: string; title: string; sources: string };
-
-type ExampleFiles = { name: string; content: string }[];
+type ExampleFiles = DocsNextExampleFile[];
 
 const readExampleFiles = (example: LiveExample): ExampleFiles =>
     [...example.files, ...example.localImportFiles.filter((file) => file === 'l10n.ts')].map((name) => ({
@@ -94,7 +90,11 @@ const withPlainCode = (template: string, codeBlocks: { content: string; language
  * The blocks of a page. The source files of its examples are added to `sources` by example id, and the blocks name the
  * file they will be in by `sourcesKey`, the address of the page without the extension.
  */
-const compileBlocks = (path: string, sourcesKey: string, sources: Record<string, ExampleFiles>): ContentBlock[] => {
+const compileBlocks = (
+    path: string,
+    sourcesKey: string,
+    sources: Record<string, ExampleFiles>
+): DocsNextContentBlock[] => {
     let topLevel: CompiledBlock[] = [];
     const { codeBlocks } = compilePage(readFileSync(path, 'utf8'), {
         path,
@@ -109,19 +109,16 @@ const compileBlocks = (path: string, sourcesKey: string, sources: Record<string,
         }
     });
 
-    const blocks: ContentBlock[] = [];
+    const blocks: DocsNextContentBlock[] = [];
 
-    for (const { node, template } of topLevel) {
+    for (const { node, template, example } of topLevel) {
         if (node.type === 'code') {
             blocks.push({ kind: 'code', content: node.value, language: node.lang ?? 'plaintext' });
-        } else if (node.type === 'mdxJsxFlowElement' && node.name === 'Example') {
-            const id = String(
-                node.attributes.find((attribute) => 'name' in attribute && attribute.name === 'id')?.value
-            );
-            const example = EXAMPLE_COMPONENTS[id];
+        } else if (example) {
+            const entry = EXAMPLE_COMPONENTS[example.id];
 
-            sources[id] = readExampleFiles(example);
-            blocks.push({ kind: 'example', id, title: example.title, sources: sourcesKey });
+            sources[example.id] ??= readExampleFiles(entry);
+            blocks.push({ kind: 'example', ...example, title: entry.title, sources: sourcesKey });
         } else if (template) {
             const html = articleLinks(withPlainCode(template, codeBlocks));
             const last = blocks.at(-1);
@@ -142,7 +139,7 @@ const compileBlocks = (path: string, sourcesKey: string, sources: Record<string,
 const findComponentSource = (name: string, locale: string, examples: boolean): string | undefined =>
     globSync(`packages/components/**/${examples ? 'examples.' : ''}${name}.${locale}.mdx`, { posix: true })[0];
 
-const write = (path: string, blocks: ContentBlock[], sources: Record<string, ExampleFiles>): void => {
+const write = (path: string, blocks: DocsNextContentBlock[], sources: Record<string, ExampleFiles>): void => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(`${path}.json`, JSON.stringify(blocks));
 
