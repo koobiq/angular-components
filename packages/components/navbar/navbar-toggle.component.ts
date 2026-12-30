@@ -1,5 +1,5 @@
 import { CdkMonitorFocus } from '@angular/cdk/a11y';
-import { ENTER, NUMPAD_DIVIDE, SLASH, SPACE } from '@angular/cdk/keycodes';
+import { ENTER, SPACE } from '@angular/cdk/keycodes';
 import { Platform } from '@angular/cdk/platform';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -14,10 +14,30 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { KBQ_WINDOW, kbqInjectNativeElement, PopUpPlacements } from '@koobiq/components/core';
+import type { Subscription } from 'rxjs';
+import {
+    KBQ_ACTIVE_ELEMENT,
+    KBQ_DOCUMENT_KEYDOWN_EVENTS,
+    KBQ_HOTKEY_SCOPE,
+    KBQ_PLATFORM_MAC,
+    type KbqHotkeyScope,
+    KbqHotkeyScopeStack,
+    kbqInjectNativeElement,
+    kbqMatchShortcut,
+    type KbqShortcutBinding,
+    PopUpPlacements
+} from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqTooltipTrigger } from '@koobiq/components/tooltip';
+import { DEFAULT_NAVBAR_TOGGLE_SHORTCUT, KBQ_NAVBAR_SHORTCUTS } from './navbar-shortcuts';
 import { KbqVerticalNavbar } from './vertical-navbar.component';
+
+interface NavbarToggleShortcutMeta {
+    readonly binding: KbqShortcutBinding;
+    readonly scope: KbqHotkeyScope | null;
+}
+
+const toggleShortcutMeta = new WeakMap<KbqNavbarToggle, NavbarToggleShortcutMeta>();
 
 /**
  * Dispatches the global `Ctrl+/` shortcut to exactly one navbar toggle.
@@ -30,22 +50,27 @@ import { KbqVerticalNavbar } from './vertical-navbar.component';
  */
 @Injectable({ providedIn: 'root' })
 export class KbqNavbarToggleRegistry implements OnDestroy {
-    private readonly window = inject(KBQ_WINDOW);
+    private readonly keydown$ = inject(KBQ_DOCUMENT_KEYDOWN_EVENTS);
+    private readonly activeElement$ = inject(KBQ_ACTIVE_ELEMENT);
+    private readonly isMac = inject(KBQ_PLATFORM_MAC);
+    private readonly scopeStack = inject(KbqHotkeyScopeStack);
     private readonly document = inject(DOCUMENT);
     private readonly ngZone = inject(NgZone);
 
     private readonly toggles = new Set<KbqNavbarToggle>();
+    private activeElement: Element | null = null;
+    private keydownSubscription: Subscription | null = null;
+    private activeElementSubscription: Subscription | null = null;
 
     ngOnDestroy(): void {
-        this.window.removeEventListener('keydown', this.handleKeydown);
-
+        this.stopListening();
         this.toggles.clear();
     }
 
     /** Starts listening for the shortcut on behalf of the given toggle. */
     add(toggle: KbqNavbarToggle): void {
         if (this.toggles.size === 0) {
-            this.ngZone.runOutsideAngular(() => this.window.addEventListener('keydown', this.handleKeydown));
+            this.startListening();
         }
 
         this.toggles.add(toggle);
@@ -56,26 +81,64 @@ export class KbqNavbarToggleRegistry implements OnDestroy {
         this.toggles.delete(toggle);
 
         if (this.toggles.size === 0) {
-            this.window.removeEventListener('keydown', this.handleKeydown);
+            this.stopListening();
         }
     }
 
-    private handleKeydown = (event: KeyboardEvent): void => {
-        if (!event.ctrlKey || ![NUMPAD_DIVIDE, SLASH].includes(event.keyCode)) return;
+    private startListening(): void {
+        this.activeElementSubscription = this.activeElement$.subscribe((element) => {
+            this.activeElement = element;
+        });
 
-        const target = this.resolveTarget();
+        this.keydownSubscription = this.keydown$.subscribe((event) => this.handleKeydown(event));
+    }
+
+    private stopListening(): void {
+        this.keydownSubscription?.unsubscribe();
+        this.keydownSubscription = null;
+        this.activeElementSubscription?.unsubscribe();
+        this.activeElementSubscription = null;
+        this.activeElement = null;
+    }
+
+    private handleKeydown(event: KeyboardEvent): void {
+        if (event.defaultPrevented) return;
+
+        const matching: KbqNavbarToggle[] = [];
+
+        for (const toggle of this.toggles) {
+            const meta = toggleShortcutMeta.get(toggle);
+
+            if (!meta || !this.scopeStack.isActive(meta.scope)) continue;
+            if (!kbqMatchShortcut(event, meta.binding, this.isMac)) continue;
+
+            matching.push(toggle);
+        }
+
+        const target = this.resolveTarget(matching);
 
         if (!target) return;
 
         this.ngZone.run(() => target.toggle());
-    };
+    }
 
-    private resolveTarget(): KbqNavbarToggle | undefined {
-        const toggles = [...this.toggles];
-        const activeElement = this.document.activeElement;
-        const focused = activeElement && toggles.find((toggle) => toggle.contains(activeElement));
+    private resolveTarget(toggles: KbqNavbarToggle[]): KbqNavbarToggle | undefined {
+        if (toggles.length === 0) return undefined;
 
-        return focused || toggles[0];
+        let activeElement = this.activeElement ?? this.document.activeElement;
+
+        while (activeElement) {
+            const element = activeElement;
+            const focused = toggles.find((toggle) => toggle.contains(element));
+
+            if (focused) return focused;
+
+            const root = activeElement.getRootNode();
+
+            activeElement = root instanceof ShadowRoot ? root.host : null;
+        }
+
+        return toggles[0];
     }
 }
 
@@ -121,6 +184,8 @@ export class KbqNavbarToggle implements OnDestroy {
     private readonly registry = inject(KbqNavbarToggleRegistry);
     private readonly isBrowser = inject(Platform).isBrowser;
     private readonly tooltip = inject(KbqTooltipTrigger, { self: true });
+    private readonly shortcuts = inject(KBQ_NAVBAR_SHORTCUTS);
+    private readonly hotkeyScope = inject(KBQ_HOTKEY_SCOPE, { optional: true });
 
     /** @docs-private */
     protected readonly navbar = inject(KbqVerticalNavbar);
@@ -133,6 +198,10 @@ export class KbqNavbarToggle implements OnDestroy {
     }
 
     constructor() {
+        const binding = this.shortcuts.toggle !== undefined ? this.shortcuts.toggle : DEFAULT_NAVBAR_TOGGLE_SHORTCUT;
+
+        toggleShortcutMeta.set(this, { binding, scope: this.hotkeyScope });
+
         if (this.isBrowser) {
             this.registry.add(this);
         }
@@ -152,6 +221,7 @@ export class KbqNavbarToggle implements OnDestroy {
     /** @docs-private */
     ngOnDestroy(): void {
         this.registry.remove(this);
+        toggleShortcutMeta.delete(this);
     }
 
     /** Whether the given element sits inside the navbar this toggle belongs to. @docs-private */

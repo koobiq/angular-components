@@ -249,6 +249,8 @@ export async function loadExampleComponent(id: string): Promise<Type<unknown> | 
             return import('@koobiq/docs-examples/components/content-panel').then((m) => m.ContentPanelOverviewExample);
         case 'content-panel-state-saving':
             return import('@koobiq/docs-examples/components/content-panel').then((m) => m.ContentPanelStateSavingExample);
+        case 'shortcuts-with-modal':
+            return import('@koobiq/docs-examples/components/core').then((m) => m.ShortcutsWithModalExample);
         case 'theme-css-variables':
             return import('@koobiq/docs-examples/components/core').then((m) => m.ThemeCssVariablesExample);
         case 'theme-static-selection':

@@ -22,9 +22,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, fromEvent, type Observable, Subject, type Subscription } from 'rxjs';
 import {
     KBQ_A11Y_LOCALE_CONFIGURATION,
+    KBQ_HOTKEY_SCOPE,
     KBQ_WINDOW,
     kbqAfterAnimations,
     kbqAnimationsDisabled,
+    kbqHotkeyScopeProvider,
     KbqLocaleOverridesDirective,
     KbqTestId
 } from '@koobiq/components/core';
@@ -57,7 +59,10 @@ export const KBQ_SIDEPANEL_WITH_INDENT = new InjectionToken<boolean>('kbq-sidepa
     // The configurable trap adds an inert strategy that pulls escaping focus back, which the anchor-only
     // default cannot do. Scoped to the container so it does not replace the factory the rest of the
     // application injects.
-    providers: [{ provide: FocusTrapFactory, useClass: ConfigurableFocusTrapFactory }],
+    providers: [
+        { provide: FocusTrapFactory, useClass: ConfigurableFocusTrapFactory },
+        kbqHotkeyScopeProvider({ active: false })
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
@@ -90,6 +95,13 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     private readonly injector = inject(Injector);
     sidepanelConfig = inject(KbqSidepanelConfig);
     private readonly window = inject(KBQ_WINDOW);
+
+    /**
+     * Hotkey isolation scope activated while this sidepanel is open with a backdrop.
+     *
+     * @docs-private
+     */
+    readonly hotkeyScope = inject(KBQ_HOTKEY_SCOPE, { self: true });
 
     /** @docs-private */
     protected readonly a11yLocaleConfiguration = inject(KbqLocaleOverridesDirective, { self: true }).read(
@@ -346,6 +358,10 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     enter(): void {
         if (this.destroyed) return;
 
+        if (this.sidepanelConfig.hasBackdrop !== false) {
+            this.hotkeyScope.activate();
+        }
+
         this.animationState.set(KbqSidepanelAnimationState.Visible);
         this.changeDetectorRef.detectChanges();
         this.startTransition(KbqSidepanelAnimationState.Visible);
@@ -355,6 +371,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     exit(): void {
         if (this.destroyed) return;
 
+        this.hotkeyScope.deactivate();
         this.setAnimationState(KbqSidepanelAnimationState.Hidden);
     }
 

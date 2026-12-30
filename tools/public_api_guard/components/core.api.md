@@ -1163,6 +1163,9 @@ export const K = 75;
 export const KBQ_A11Y_LOCALE_CONFIGURATION: InjectionToken<KbqA11yLocaleConfiguration>;
 
 // @public
+export const KBQ_ACTIVE_ELEMENT: InjectionToken<Observable<Element | null>>;
+
+// @public
 export const KBQ_ANIMATIONS_CONFIG: InjectionToken<KbqAnimationsConfig>;
 
 // @public
@@ -2523,6 +2526,9 @@ export const KBQ_DEFAULT_PRECISION_SEPARATOR = ".";
 export const KBQ_DEFAULT_THEMES: KbqThemeConfig[];
 
 // @public
+export const KBQ_DOCUMENT_KEYDOWN_EVENTS: InjectionToken<Observable<KeyboardEvent>>;
+
+// @public
 export const KBQ_FORM_FIELD_REF: InjectionToken<KbqFormFieldRef>;
 
 // @public
@@ -2530,6 +2536,9 @@ export const KBQ_FORMATTERS_LOCALE_CONFIGURATION: InjectionToken<KbqFormattersLo
 
 // @public
 export const KBQ_GROUP_OPTION: InjectionToken<KbqGroupOption>;
+
+// @public
+export const KBQ_HOTKEY_SCOPE: InjectionToken<KbqHotkeyScope>;
 
 // @public (undocumented)
 export const KBQ_INVALID_VALUE_ERROR = "Argument \"value\" must be a finite number!";
@@ -2585,6 +2594,9 @@ export const KBQ_PARENT_ANIMATION_COMPONENT: InjectionToken<{
 
 // @public
 export const KBQ_PARENT_POPUP: InjectionToken<KbqParentPopup>;
+
+// @public
+export const KBQ_PLATFORM_MAC: InjectionToken<boolean>;
 
 // @public
 export const KBQ_POINTER_INTERACTION: InjectionToken<{
@@ -3510,6 +3522,32 @@ export class KbqHighlightPipe implements PipeTransform {
 }
 
 // @public
+export interface KbqHotkeyScope {
+    activate(): void;
+    readonly active: Signal<boolean>;
+    deactivate(): void;
+}
+
+// @public
+export interface KbqHotkeyScopeOptions {
+    readonly active?: boolean;
+}
+
+// @public
+export function kbqHotkeyScopeProvider(options?: KbqHotkeyScopeOptions): Provider;
+
+// @public
+export class KbqHotkeyScopeStack {
+    createScope(active?: boolean): KbqHotkeyScope;
+    isActive(scope: KbqHotkeyScope | null): boolean;
+    get top(): KbqHotkeyScope | null;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<KbqHotkeyScopeStack, never>;
+    // (undocumented)
+    static ɵprov: i0.ɵɵInjectableDeclaration<KbqHotkeyScopeStack>;
+}
+
+// @public
 export function kbqInjectA11yLocaleConfiguration(): Signal<KbqA11yLocaleConfiguration>;
 
 // @public
@@ -3531,6 +3569,9 @@ export const kbqInjectNativeElement: <T extends Element = HTMLElement>() => T;
 
 // @public
 export function kbqInjectPopoverConfirmLocaleConfiguration(): Signal<KbqPopoverConfirmLocaleConfiguration>;
+
+// @public
+export function kbqInjectShortcut(shortcut: KbqShortcutBinding | Signal<KbqShortcutBinding>, handler: (event: KeyboardEvent) => void, options?: KbqShortcutOptions): void;
 
 // @public
 export type KbqInputLocaleConfiguration = {
@@ -3561,6 +3602,9 @@ export const kbqIsTextLaidOutFromStart: (computedStyle: CSSStyleDeclaration) => 
 
 // @public
 export const kbqIsWithinPopupOpenedAfter: (overlayHost: HTMLElement, target: Node) => boolean;
+
+// @public
+export type KbqKeyboardCode = 'KeyA' | 'KeyB' | 'KeyC' | 'KeyD' | 'KeyE' | 'KeyF' | 'KeyG' | 'KeyH' | 'KeyI' | 'KeyJ' | 'KeyK' | 'KeyL' | 'KeyM' | 'KeyN' | 'KeyO' | 'KeyP' | 'KeyQ' | 'KeyR' | 'KeyS' | 'KeyT' | 'KeyU' | 'KeyV' | 'KeyW' | 'KeyX' | 'KeyY' | 'KeyZ' | 'Digit0' | 'Digit1' | 'Digit2' | 'Digit3' | 'Digit4' | 'Digit5' | 'Digit6' | 'Digit7' | 'Digit8' | 'Digit9' | 'Enter' | 'NumpadEnter' | 'Escape' | 'Space' | 'Tab' | 'Backspace' | 'Delete' | 'Insert' | 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End' | 'PageUp' | 'PageDown' | 'BracketLeft' | 'BracketRight' | 'Slash' | 'Backslash' | 'IntlBackslash' | 'Minus' | 'Equal' | 'Comma' | 'Period' | 'Semicolon' | 'Quote' | 'Backquote' | 'Numpad0' | 'Numpad1' | 'Numpad2' | 'Numpad3' | 'Numpad4' | 'Numpad5' | 'Numpad6' | 'Numpad7' | 'Numpad8' | 'Numpad9' | 'NumpadAdd' | 'NumpadSubtract' | 'NumpadMultiply' | 'NumpadDivide' | 'NumpadDecimal' | 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8' | 'F9' | 'F10' | 'F11' | 'F12' | 'F13' | 'F14' | 'F15' | 'F16' | 'F17' | 'F18' | 'F19' | 'F20' | 'F21' | 'F22' | 'F23' | 'F24';
 
 // @public
 export function kbqLeaveTabOrderOnTabOut(tabOut: Observable<void>, host: HTMLElement, renderedTabIndex: () => number | null, destroyRef: DestroyRef): void;
@@ -3724,6 +3768,9 @@ export class KbqLocalStorageStateStore extends KbqWebStorageStateStore {
 
 // @public
 export function kbqMarkEventPreventHide(event: Event): void;
+
+// @public
+export function kbqMatchShortcut(event: KeyboardEvent, binding: KbqShortcutBinding, isMac?: boolean): boolean;
 
 // @public
 export enum KbqMeasurementSystem {
@@ -4846,6 +4893,27 @@ export type KbqShadowDomOverlayHost = HTMLElement | ElementRef<HTMLElement> | ((
 
 // @public
 export const kbqShadowDomOverlayProvider: (host?: KbqShadowDomOverlayHost) => Provider[];
+
+// Warning: (ae-forgotten-export) The symbol "KbqModifierPrefix" needs to be exported by the entry point koobiq-components-core.d.ts
+//
+// @public
+export type KbqShortcut = `${KbqModifierPrefix}${KbqKeyboardCode}`;
+
+// @public
+export type KbqShortcutBinding = KbqShortcut | readonly KbqShortcut[] | null;
+
+// @public
+export type KbqShortcutModifier = 'mod' | 'ctrl' | 'meta' | 'alt' | 'shift';
+
+// @public
+export interface KbqShortcutOptions {
+    readonly allowInInput?: boolean;
+    readonly enabled?: Signal<boolean> | (() => boolean);
+    readonly ignorePrevented?: boolean;
+    readonly preventDefault?: boolean;
+    readonly scope?: KbqHotkeyScope | 'global';
+    readonly target?: 'document' | 'host' | ElementRef<Element> | Signal<ElementRef<Element> | undefined>;
+}
 
 // @public
 export interface KbqSiblingPopup {

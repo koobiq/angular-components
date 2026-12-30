@@ -68,7 +68,10 @@
         @if (contentKind() !== 'component') {
             @switch (contentKind()) {
                 @case ('template') {
-                    <ng-container [ngTemplateOutlet]="contentTemplate()" />
+                    <ng-container
+                        [ngTemplateOutlet]="contentTemplate()"
+                        [ngTemplateOutletInjector]="templateHotkeyInjector"
+                    />
                 }
                 @case ('string') {
                     <div [innerHTML]="kbqContent()"></div>
@@ -90,7 +93,10 @@
                     <div class="kbq-modal-title" kbq-title [attr.id]="titleId">
                         @switch (titleKind()) {
                             @case ('template') {
-                                <ng-container [ngTemplateOutlet]="titleTemplate()" />
+                                <ng-container
+                                    [ngTemplateOutlet]="titleTemplate()"
+                                    [ngTemplateOutletInjector]="templateHotkeyInjector"
+                                />
                             }
                             @case ('string') {
                                 <div [innerHTML]="kbqTitle()"></div>
@@ -102,7 +108,10 @@
                     <div class="kbq-modal-caption" kbq-title [attr.id]="captionId">
                         @switch (captionKind()) {
                             @case ('template') {
-                                <ng-container [ngTemplateOutlet]="captionTemplate()" />
+                                <ng-container
+                                    [ngTemplateOutlet]="captionTemplate()"
+                                    [ngTemplateOutletInjector]="templateHotkeyInjector"
+                                />
                             }
                             @case ('string') {
                                 <div [innerHTML]="kbqCaption()"></div>
@@ -139,7 +148,10 @@
         <div class="kbq-modal-footer" [kbqOverflowShadowBottom]="modalBodyOverflow">
             @switch (footerKind()) {
                 @case ('template') {
-                    <ng-container [ngTemplateOutlet]="footerTemplate()" />
+                    <ng-container
+                        [ngTemplateOutlet]="footerTemplate()"
+                        [ngTemplateOutletInjector]="templateHotkeyInjector"
+                    />
                 }
                 @case ('string') {
                     <div [innerHTML]="footer()"></div>

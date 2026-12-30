@@ -25,6 +25,7 @@ import { KbqCanClose } from '@koobiq/components/core';
 import { KbqCloseReason } from '@koobiq/components/core';
 import { KbqComponentColors } from '@koobiq/components/core';
 import { KbqOverflowShadowState } from '@koobiq/components/core';
+import { KbqShortcutBinding } from '@koobiq/components/core';
 import * as _koobiq_components_modal from '@koobiq/components/modal';
 import { Location as Location_2 } from '@angular/common';
 import { Observable } from 'rxjs';
@@ -34,6 +35,7 @@ import { OnInit } from '@angular/core';
 import { Overlay } from '@angular/cdk/overlay';
 import { OverlayRef } from '@angular/cdk/overlay';
 import { PipeTransform } from '@angular/core';
+import { Provider } from '@angular/core';
 import { Signal } from '@angular/core';
 import { SimpleChanges } from '@angular/core';
 import { TemplateRef } from '@angular/core';
@@ -93,6 +95,9 @@ export const KBQ_MODAL_DATA: InjectionToken<unknown>;
 
 // @public
 export const KBQ_MODAL_OPTIONS: InjectionToken<ModalOptions<any, any>>;
+
+// @public
+export const KBQ_MODAL_SHORTCUTS: InjectionToken<KbqModalShortcutsConfig>;
 
 // @public
 export interface KbqModal {
@@ -252,6 +257,7 @@ export class KbqModalComponent<T = any, R = any> extends KbqModalRef<T, R> imple
     requestClose(reason: KbqCloseReason, result?: R, force?: boolean): void;
     setBodyOverflow(state: KbqOverflowShadowState): void;
     setMaskEnabled(enabled: boolean): void;
+    protected readonly templateHotkeyInjector: Injector;
     readonly titleId: string;
     // Warning: (ae-forgotten-export) The symbol "KbqModalSlotKind" needs to be exported by the entry point koobiq-components-modal.d.ts
     protected readonly titleKind: _angular_core.Signal<KbqModalSlotKind>;
@@ -345,6 +351,14 @@ export class KbqModalService {
     // (undocumented)
     static ɵprov: _angular_core.ɵɵInjectableDeclaration<KbqModalService>;
 }
+
+// @public
+export interface KbqModalShortcutsConfig {
+    readonly confirm?: KbqShortcutBinding;
+}
+
+// @public
+export function kbqModalShortcutsProvider(config: KbqModalShortcutsConfig): Provider;
 
 // @public (undocumented)
 export class KbqModalTitle {

@@ -7,9 +7,15 @@
 import { AfterContentInit } from '@angular/core';
 import * as _angular_core from '@angular/core';
 import * as i1 from '@koobiq/components/core';
+import { InjectionToken } from '@angular/core';
+import { KbqShortcutBinding } from '@koobiq/components/core';
 import { OnChanges } from '@angular/core';
 import { OnDestroy } from '@angular/core';
+import { Provider } from '@angular/core';
 import { SimpleChanges } from '@angular/core';
+
+// @public
+export const KBQ_SIDEBAR_SHORTCUTS: InjectionToken<KbqSidebarShortcutsConfig>;
 
 // @public (undocumented)
 export class KbqSidebar implements OnChanges, OnDestroy, AfterContentInit {
@@ -82,6 +88,15 @@ export class KbqSidebarOpened {
     // (undocumented)
     static ɵfac: _angular_core.ɵɵFactoryDeclaration<KbqSidebarOpened, never>;
 }
+
+// @public
+export interface KbqSidebarShortcutsConfig {
+    readonly toggleLeft?: KbqShortcutBinding;
+    readonly toggleRight?: KbqShortcutBinding;
+}
+
+// @public
+export function kbqSidebarShortcutsProvider(config: KbqSidebarShortcutsConfig): Provider;
 
 // @public
 export interface KbqSidebarState {

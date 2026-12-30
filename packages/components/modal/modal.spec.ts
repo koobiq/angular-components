@@ -1,5 +1,5 @@
 import { FocusMonitor, type FocusOrigin } from '@angular/cdk/a11y';
-import { ENTER, ESCAPE, TAB } from '@angular/cdk/keycodes';
+import { ESCAPE, TAB } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { Location } from '@angular/common';
 import { SpyLocation } from '@angular/common/testing';
@@ -434,13 +434,11 @@ describe('KbqModal', () => {
             fixture.detectChanges();
             await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
 
-            const event = document.createEvent('KeyboardEvent') as any;
-
-            event.initKeyboardEvent('keydown', true, true, window, 0, 0, 0, '', false);
-
-            Object.defineProperties(event, {
-                keyCode: { get: () => ENTER },
-                ctrlKey: { get: () => true }
+            const event = new KeyboardEvent('keydown', {
+                bubbles: true,
+                cancelable: true,
+                code: 'Enter',
+                ctrlKey: true
             });
 
             modalRef.getElement().dispatchEvent(event);
@@ -464,9 +462,13 @@ describe('KbqModal', () => {
             await vi.advanceTimersByTimeAsync(ANIMATION_DURATION);
 
             const [secondaryButton, mainButton] = modalRef.getElement().querySelectorAll('.kbq-modal-footer button');
-            const event = createKeyboardEvent('keydown', ENTER);
+            const event = new KeyboardEvent('keydown', {
+                bubbles: true,
+                cancelable: true,
+                code: 'Enter',
+                ctrlKey: true
+            });
 
-            Object.defineProperty(event, 'ctrlKey', { get: () => true });
             dispatchEvent(modalRef.getElement(), event);
             fixture.detectChanges();
 
@@ -542,13 +544,11 @@ describe('KbqModal', () => {
 
             fixture.detectChanges();
 
-            const event = document.createEvent('KeyboardEvent') as any;
-
-            event.initKeyboardEvent('keydown', true, true, window, 0, 0, 0, '', false);
-
-            Object.defineProperties(event, {
-                keyCode: { get: () => ENTER },
-                ctrlKey: { get: () => true }
+            const event = new KeyboardEvent('keydown', {
+                bubbles: true,
+                cancelable: true,
+                code: 'Enter',
+                ctrlKey: true
             });
 
             modalRef.getElement().dispatchEvent(event);

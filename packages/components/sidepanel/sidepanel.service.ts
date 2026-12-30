@@ -13,6 +13,7 @@ import {
     untracked
 } from '@angular/core';
 import {
+    KBQ_HOTKEY_SCOPE,
     KBQ_STATE_STORE,
     KBQ_TEST_ID_PREFIX,
     type KbqStateSavingRef,
@@ -391,7 +392,10 @@ export class KbqSidepanelService implements OnDestroy {
             providers: [
                 { provide: KbqSidepanelContainerComponent, useValue: sidepanelContainer },
                 { provide: KBQ_SIDEPANEL_DATA, useValue: config.data },
-                { provide: KbqSidepanelRef, useValue: sidepanelRef }
+                { provide: KbqSidepanelRef, useValue: sidepanelRef },
+                ...(config.hasBackdrop !== false
+                    ? [{ provide: KBQ_HOTKEY_SCOPE, useValue: sidepanelContainer.hotkeyScope }]
+                    : [])
             ]
         });
     }

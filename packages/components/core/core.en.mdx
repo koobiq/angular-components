@@ -48,6 +48,7 @@ Koobiq reads global configuration from Angular providers. Provider functions mer
 | `kbqDateTimezoneProvider(timezone)`                  | Sets the time zone used to display dates                                                                               |
 | `kbqSizeUnitsLocaleConfigurationProvider(config)`    | Configures data-size units                                                                                             |
 | `kbqErrorStateMatcherProvider(matcher)`              | Sets when form-field errors are shown                                                                                  |
+| `kbqHotkeyScopeProvider(options?)`                   | Creates a hierarchical `KBQ_HOTKEY_SCOPE` that isolates shortcuts inside a panel or overlay                            |
 | `kbqShadowDomOverlayProvider(host?)`                 | Moves the overlay container into a Shadow DOM root                                                                     |
 
 Component localization does not work without `kbqLocaleServiceProvider()`.
@@ -61,6 +62,10 @@ Tokens let you replace a setting or implementation through dependency injection.
 | Token                                     | What it configures                                                                                                                         |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `KBQ_WINDOW`                              | A reference to `window` that is safe for server-side rendering                                                                             |
+| `KBQ_PLATFORM_MAC`                        | Whether the current platform is macOS; defaults to `false` on the server and can be overridden via DI                                      |
+| `KBQ_DOCUMENT_KEYDOWN_EVENTS`             | Shared `document` `keydown` stream registered outside `NgZone`, returning `EMPTY` on the server                                            |
+| `KBQ_ACTIVE_ELEMENT`                      | Shared stream of the focused element piercing Shadow DOM, returning `of(null)` on the server                                               |
+| `KBQ_HOTKEY_SCOPE`                        | Hierarchical isolation scope governing which `kbqInjectShortcut` handlers are active                                                       |
 | `KBQ_THEME_CONFIG`                        | `KbqThemeService` settings: `themes`, `mode`, `theme`, and `storageKey`                                                                    |
 | `KBQ_THEME_STORE`                         | Appearance mode (`light`, `dark`, `auto`) and pinned variant. Built-in implementations: `KbqThemeLocalStorageStore`, `KbqThemeCookieStore` |
 | `KBQ_STATE_STORE`                         | Where components persist state across reloads. Built-in implementations: `KbqLocalStorageStateStore`, `KbqSessionStorageStateStore`        |
@@ -349,6 +354,43 @@ The Koobiq classes are separate implementations of the CDK classes with the same
 
 - `withScrollSize()`, `setNextPageItemActive()`, and `setPreviousPageItemActive()` add page-wise movement;
 - `previousActiveItemIndex` stores the previous active index for range selection with `Shift`.
+
+### Keyboard shortcuts
+
+`kbqInjectShortcut` binds a component action to a keyboard shortcut. For example, `mod+KeyK` resolves to `⌘ + K` on macOS and `Ctrl + K` elsewhere, while `KeyK` targets the physical key and works on any keyboard layout. The subscription is cleaned up automatically when the component is destroyed.
+
+Try pressing `⌘ / Ctrl + S` on the page to save the draft (including while focused in the input, enabled by `allowInInput: true`; typing targets skip shortcuts by default), then open the modal and press the same shortcut again to save and close it.
+
+<Example id="shortcuts-with-modal" />
+
+#### Isolation in modals and panels
+
+Opening a [modal dialog](/en/components/modal/overview) or a [side panel](/en/components/sidepanel/overview) in modal mode pauses background shortcuts registered with `kbqInjectShortcut` using the default scope until the dialog or panel closes.
+
+For a custom panel, add `kbqHotkeyScopeProvider()` to the `providers` of the component that is created when the panel opens and destroyed when it closes.
+
+```ts
+import { Component, output } from '@angular/core';
+import { kbqHotkeyScopeProvider, kbqInjectShortcut } from '@koobiq/components/core';
+
+@Component({
+    selector: 'app-custom-panel',
+    template: '<ng-content />',
+    providers: [kbqHotkeyScopeProvider()]
+})
+export class CustomPanel {
+    readonly save = output<void>();
+
+    constructor() {
+        kbqInjectShortcut('mod+KeyS', () => this.save.emit());
+    }
+}
+```
+
+#### Choosing an approach
+
+- **Application shortcut** (`mod+KeyK`, `mod+KeyS`, `Delete`) — use `kbqInjectShortcut`.
+- **Local component navigation** (`Enter`, `Escape`, arrow keys) — use `(keydown)` with `event.key` or `@angular/cdk/keycodes`.
 
 ### Validators
 

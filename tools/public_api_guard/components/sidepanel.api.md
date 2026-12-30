@@ -112,6 +112,7 @@ export class KbqSidepanelContainerComponent extends BasePortalOutlet implements 
     attachTemplatePortal<C>(portal: TemplatePortal<C>): EmbeddedViewRef<C>;
     enter(): void;
     exit(): void;
+    readonly hotkeyScope: _koobiq_components_core.KbqHotkeyScope;
     id: string;
     indentClick(): Observable<MouseEvent>;
     protected readonly indentClickEmitter: Subject<MouseEvent>;
