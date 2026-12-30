@@ -324,10 +324,7 @@ export class KbqRoundDecimalPipe implements PipeTransform {
                             parts =
                                 unit === 'thousand'
                                     ? this.calculatePartsForThousands(num)
-                                    : {
-                                          num: Math.trunc(num / ROUNDING_UNITS[unit]),
-                                          fraction: this.calculateDecimal(num, ROUNDING_UNITS[unit])
-                                      };
+                                    : this.calculateRoundedParts(num, ROUNDING_UNITS[unit]);
                         } else {
                             parts = { num: Math.round(num / ROUNDING_UNITS[unit]) };
                         }
@@ -337,12 +334,7 @@ export class KbqRoundDecimalPipe implements PipeTransform {
                 });
             }
 
-            parts = parts.num
-                ? parts
-                : {
-                      num: Math.trunc(num / ROUNDING_UNITS[unit]),
-                      fraction: this.calculateDecimal(num, ROUNDING_UNITS[unit])
-                  };
+            parts = parts.num ? parts : this.calculateRoundedParts(num, ROUNDING_UNITS[unit]);
             Object.keys(parts).forEach((key) => {
                 parts[key] = Intl.NumberFormat.call(this, currentLocale, { useGrouping: false }).format(parts[key]);
             });
@@ -355,10 +347,6 @@ export class KbqRoundDecimalPipe implements PipeTransform {
         } catch (error: any) {
             throw Error(`InvalidPipeArgument: KbqRoundDecimalPipe for pipe '${JSON.stringify(error.message)}'`);
         }
-    }
-
-    private calculateDecimal(num: number, divider: number) {
-        return Math.round(((num / divider) % 1) * 10);
     }
 
     /**
@@ -374,6 +362,12 @@ export class KbqRoundDecimalPipe implements PipeTransform {
         return isWithin(div - fifty, div + fifty, num)
             ? { num: Math.round(dividedValue), fraction: 0 }
             : { num: Math.round(dividedValue) };
+    }
+
+    private calculateRoundedParts(num: number, divider: number): { num: number; fraction: number } {
+        const tenths = Math.round((num / divider) * 10);
+
+        return { num: Math.trunc(tenths / 10), fraction: tenths % 10 };
     }
 
     private calculateUnit(num: number): RoundingUnit | undefined {
