@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, ViewEncapsulation } from '@angular/core';
+import { PopUpPlacements } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqTabsModule } from '@koobiq/components/tabs';
 import { KbqTitleModule } from '@koobiq/components/title';
@@ -22,7 +23,9 @@ import { TRANSLATIONS } from './l10n';
                     <kbq-tab>
                         <ng-template kbq-tab-label>
                             <i kbq-icon="kbq-bug_16"></i>
-                            <div class="example-tab-label" kbq-title>{{ tab }}</div>
+                            <div class="example-tab-label" kbq-title [kbqPlacement]="PopUpPlacements.Right">
+                                {{ tab }}
+                            </div>
                         </ng-template>
                         <p>
                             In computing [{{ $index }}], a denial-of-service attack (DoS attack) is a cyber-attack in
@@ -57,6 +60,7 @@ import { TRANSLATIONS } from './l10n';
 })
 export class TabsVerticalExample {
     protected readonly t = injectTranslation(TRANSLATIONS);
+    protected readonly PopUpPlacements = PopUpPlacements;
     readonly tabs = computed(() => [
         this.t().complexAttack,
         this.t().hipsAlert,

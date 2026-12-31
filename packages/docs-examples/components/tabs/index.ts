@@ -7,6 +7,8 @@ import { TabsAddTabVerticalExample } from './tabs-add-tab-vertical/tabs-add-tab-
 import { TabsCustomLabelExample } from './tabs-custom-label/tabs-custom-label-example';
 import { TabsDisabledExample } from './tabs-disabled/tabs-disabled-example';
 import { TabsEmptyLabelExample } from './tabs-empty-label/tabs-empty-label-example';
+import { TabsLongShortTextExample } from './tabs-long-short-text/tabs-long-short-text-example';
+import { TabsMinWidthExample } from './tabs-min-width/tabs-min-width-example';
 import { TabsNavBarOverviewExample } from './tabs-nav-bar-overview/tabs-nav-bar-overview-example';
 import { TabsOverviewExample } from './tabs-overview/tabs-overview-example';
 import { TabsStateSavingExample } from './tabs-state-saving/tabs-state-saving-example';
@@ -26,6 +28,8 @@ export {
     TabsCustomLabelExample,
     TabsDisabledExample,
     TabsEmptyLabelExample,
+    TabsLongShortTextExample,
+    TabsMinWidthExample,
     TabsNavBarOverviewExample,
     TabsOverviewExample,
     TabsStateSavingExample,
@@ -46,6 +50,8 @@ const EXAMPLES = [
     TabsCustomLabelExample,
     TabsDisabledExample,
     TabsEmptyLabelExample,
+    TabsLongShortTextExample,
+    TabsMinWidthExample,
     TabsNavBarOverviewExample,
     TabsOverviewExample,
     TabsStateSavingExample,

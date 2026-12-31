@@ -447,9 +447,7 @@ export class KbqTabGroup implements OnChanges, AfterContentInit, AfterViewInit, 
             .observe(this.tabHeader().elementRef.nativeElement)
             .pipe(debounceTime(RESIZE_DEBOUNCE_INTERVAL), takeUntilDestroyed(this.destroyRef))
             .subscribe(() => {
-                // Read the current value: only vertical labels are truncated, and `vertical` can change.
-                if (!this.vertical()) return;
-
+                // Horizontal labels truncate once a max width is set, vertical ones when the strip is capped.
                 this.checkOverflow();
                 this.changeDetectorRef.markForCheck();
             });
