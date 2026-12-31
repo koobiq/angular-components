@@ -8401,6 +8401,22 @@ export const EXAMPLE_COMPONENTS: {[id: string]: LiveExample} = {
     "primaryFile": "tabs-vertical-example.ts",
     "importPath": "components/tabs"
   },
+  "tabs-with-scroll-backgrounds": {
+    "packagePath": "components/tabs/tabs-with-scroll-backgrounds",
+    "title": "Tabs with scroll backgrounds",
+    "componentName": "TabsWithScrollBackgroundsExample",
+    "files": [
+      "tabs-with-scroll-backgrounds-example.ts",
+      "tabs-with-scroll-backgrounds-example.css"
+    ],
+    "localImportFiles": [
+      "../../../i18n/index.ts",
+      "l10n.ts"
+    ],
+    "selector": "tabs-with-scroll-backgrounds-example",
+    "primaryFile": "tabs-with-scroll-backgrounds-example.ts",
+    "importPath": "components/tabs"
+  },
   "tabs-with-scroll-vertical": {
     "packagePath": "components/tabs/tabs-with-scroll-vertical",
     "title": "Tabs with scroll vertical",
@@ -11405,6 +11421,7 @@ export type LiveExampleId =
   | 'tabs-underlined'
   | 'tabs-vertical-icons'
   | 'tabs-vertical'
+  | 'tabs-with-scroll-backgrounds'
   | 'tabs-with-scroll-vertical'
   | 'tabs-with-scroll'
   | 'tag-autocomplete-cleaner-with-disabled'

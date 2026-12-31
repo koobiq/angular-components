@@ -1,0 +1,23 @@
+.example-tabs-with-scroll-backgrounds__row_bg {
+    background: var(--kbq-background-bg);
+}
+
+.example-tabs-with-scroll-backgrounds__row_bg-secondary {
+    background: var(--kbq-background-bg-secondary);
+}
+
+.example-tabs-with-scroll-backgrounds__row_theme-less {
+    background: var(--kbq-background-theme-less);
+}
+
+.example-tabs-with-scroll-backgrounds__row_error-less {
+    background: var(--kbq-background-error-less);
+}
+
+.example-tabs-with-scroll-backgrounds__row_warning-less {
+    background: var(--kbq-background-warning-less);
+}
+
+.example-tabs-with-scroll-backgrounds__row_success-less {
+    background: var(--kbq-background-success-less);
+}

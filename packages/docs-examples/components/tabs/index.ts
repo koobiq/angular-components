@@ -15,6 +15,7 @@ import { TabsUnderlinedExample } from './tabs-underlined/tabs-underlined-example
 import { TabsVerticalExample } from './tabs-vertical/tabs-vertical-example';
 import { TabsVerticalIconsExample } from './tabs-vertical-icons/tabs-vertical-icons-example';
 import { TabsWithScrollExample } from './tabs-with-scroll/tabs-with-scroll-example';
+import { TabsWithScrollBackgroundsExample } from './tabs-with-scroll-backgrounds/tabs-with-scroll-backgrounds-example';
 import { TabsWithScrollVerticalExample } from './tabs-with-scroll-vertical/tabs-with-scroll-vertical-example';
 
 export {
@@ -33,6 +34,7 @@ export {
     TabsUnderlinedExample,
     TabsVerticalExample,
     TabsVerticalIconsExample,
+    TabsWithScrollBackgroundsExample,
     TabsWithScrollExample,
     TabsWithScrollVerticalExample
 };
@@ -53,6 +55,7 @@ const EXAMPLES = [
     TabsUnderlinedExample,
     TabsVerticalExample,
     TabsVerticalIconsExample,
+    TabsWithScrollBackgroundsExample,
     TabsWithScrollExample,
     TabsWithScrollVerticalExample
 ];
