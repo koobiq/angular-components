@@ -1,8 +1,9 @@
 @use '../core/styles/common/tokens';
 
 .kbq-timepicker {
-    // @TODO define --kbq-timepicker-size-padding-right in design-tokens; fallback keeps spacing meanwhile
-    padding-right: var(--kbq-timepicker-size-padding-right, var(--kbq-size-s));
+    --kbq-timepicker-size-padding-right: var(--kbq-size-s);
+
+    padding-right: var(--kbq-timepicker-size-padding-right);
 }
 
 // tabular digits keep the field width stable when the value changes via stepper or keyboard
