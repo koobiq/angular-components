@@ -85,6 +85,7 @@ export const kbqTimezoneLocaleConfigurationProvider = (
     ],
     providers: [
         { provide: KbqFormFieldControl, useExisting: KbqTimezoneSelect },
+        { provide: KbqSelect, useExisting: KbqTimezoneSelect },
         kbqCleanerFactoryProvider(() => {
             const timezoneSelect = inject(KbqTimezoneSelect);
 

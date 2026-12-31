@@ -1,6 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { KbqDd, KbqDl, KbqDt } from '@koobiq/components/dl';
 import { KbqDropdownModule } from '@koobiq/components/dropdown';
@@ -28,15 +27,14 @@ import { TRANSLATIONS } from './l10n';
         KbqDl,
         KbqDt,
         KbqDd,
-        KbqToolTipModule,
-        NgTemplateOutlet
+        KbqToolTipModule
     ],
     template: `
         <div role="group" class="kbq-layout-column kbq-flex" aria-label="vertical list">
             <span class="kbq-text-normal-strong">Vertical list</span>
 
             <div class="kbq-layout-column example-content__container">
-                <kbq-inline-edit #textareaInlineEditVertical showActions (saved)="update()">
+                <kbq-inline-edit showActions>
                     <kbq-label>{{ t().style }}</kbq-label>
                     <i
                         kbqInlineEditMenu
@@ -45,22 +43,16 @@ import { TRANSLATIONS } from './l10n';
                         [attr.aria-label]="t().actions"
                         [kbqDropdownTriggerFor]="dropdown"
                     ></i>
-                    <div kbqInlineEditViewMode class="example-inline-text__textarea-view">
-                        <ng-container *ngTemplateOutlet="view; context: { $implicit: displayValue() }" />
-                    </div>
 
-                    <div kbqInlineEditEditMode>
-                        @if (textareaInlineEditVertical.mode() === 'edit') {
-                            <kbq-form-field>
-                                <textarea
-                                    kbqTextarea
-                                    [maxRows]="maxRows"
-                                    [placeholder]="placeholder"
-                                    [formControl]="form.controls.style"
-                                ></textarea>
-                            </kbq-form-field>
-                        }
-                    </div>
+                    <kbq-form-field>
+                        <textarea
+                            kbqTextarea
+                            kbqInlineEditTextarea
+                            [maxRows]="maxRows"
+                            [placeholder]="placeholder"
+                            [formControl]="form.controls.style"
+                        ></textarea>
+                    </kbq-form-field>
                 </kbq-inline-edit>
 
                 <kbq-inline-edit>
@@ -75,11 +67,13 @@ import { TRANSLATIONS } from './l10n';
                         (click)="resetFoundDate()"
                     ></button>
                     <kbq-label>{{ t().founded }}</kbq-label>
-                    <div class="example-inline-text" kbqInlineEditViewMode>
-                        <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.foundDate.value }" />
-                    </div>
-                    <kbq-form-field kbqInlineEditEditMode>
-                        <input kbqInput [placeholder]="placeholder" [formControl]="form.controls.foundDate" />
+                    <kbq-form-field>
+                        <input
+                            kbqInput
+                            kbqInlineEditText
+                            [placeholder]="placeholder"
+                            [formControl]="form.controls.foundDate"
+                        />
                     </kbq-form-field>
                 </kbq-inline-edit>
             </div>
@@ -88,10 +82,10 @@ import { TRANSLATIONS } from './l10n';
         <div role="group" class="kbq-layout-column kbq-layout-gap-xs" aria-label="horizontal list">
             <span class="kbq-text-normal-strong">Horizontal list</span>
 
-            <kbq-dl [vertical]="false">
+            <kbq-dl wide [vertical]="false">
                 <kbq-dt class="example-multiline-text__header">{{ t().style }}</kbq-dt>
                 <kbq-dd>
-                    <kbq-inline-edit #textareaInlineEditHorizontal showActions (saved)="update()">
+                    <kbq-inline-edit showActions>
                         <i
                             kbqInlineEditMenu
                             kbq-icon-button="kbq-ellipsis-vertical_16"
@@ -99,21 +93,16 @@ import { TRANSLATIONS } from './l10n';
                             [attr.aria-label]="t().actions"
                             [kbqDropdownTriggerFor]="dropdown"
                         ></i>
-                        <div kbqInlineEditViewMode class="example-inline-text__textarea-view">
-                            <ng-container *ngTemplateOutlet="view; context: { $implicit: displayValue() }" />
-                        </div>
-                        <div kbqInlineEditEditMode>
-                            @if (textareaInlineEditHorizontal.mode() === 'edit') {
-                                <kbq-form-field>
-                                    <textarea
-                                        kbqTextarea
-                                        [maxRows]="maxRows"
-                                        [placeholder]="placeholder"
-                                        [formControl]="form.controls.style"
-                                    ></textarea>
-                                </kbq-form-field>
-                            }
-                        </div>
+
+                        <kbq-form-field>
+                            <textarea
+                                kbqTextarea
+                                kbqInlineEditTextarea
+                                [maxRows]="maxRows"
+                                [placeholder]="placeholder"
+                                [formControl]="form.controls.style"
+                            ></textarea>
+                        </kbq-form-field>
                     </kbq-inline-edit>
                 </kbq-dd>
 
@@ -130,27 +119,19 @@ import { TRANSLATIONS } from './l10n';
                             [kbqTooltipArrow]="false"
                             (click)="resetFoundDate()"
                         ></button>
-                        <div class="example-inline-text" kbqInlineEditViewMode>
-                            <ng-container
-                                *ngTemplateOutlet="view; context: { $implicit: form.controls.foundDate.value }"
-                            />
-                        </div>
 
-                        <kbq-form-field kbqInlineEditEditMode>
-                            <input kbqInput [placeholder]="placeholder" [formControl]="form.controls.foundDate" />
+                        <kbq-form-field>
+                            <input
+                                kbqInput
+                                kbqInlineEditText
+                                [placeholder]="placeholder"
+                                [formControl]="form.controls.foundDate"
+                            />
                         </kbq-form-field>
                     </kbq-inline-edit>
                 </kbq-dd>
             </kbq-dl>
         </div>
-
-        <ng-template #view let-templateValue>
-            @if (!templateValue) {
-                <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-            } @else {
-                <span>{{ templateValue }}</span>
-            }
-        </ng-template>
 
         <kbq-dropdown #dropdown="kbqDropdown">
             <button kbq-dropdown-item type="button" (click)="clipboard.copy(form.controls.style.value)">
@@ -164,8 +145,8 @@ import { TRANSLATIONS } from './l10n';
             width: 100%;
         }
 
-        .kbq-dl {
-            grid-template-columns: unset;
+        :host .kbq-dl {
+            grid-template-columns: 68px minmax(0, 1fr);
             --kbq-description-list-size-horizontal-gap-vertical: var(--kbq-size-3xs);
         }
 
@@ -173,17 +154,6 @@ import { TRANSLATIONS } from './l10n';
             width: 68px;
             display: inline-flex;
             align-items: center;
-        }
-
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .example-inline-text__textarea-view {
-            overflow: hidden;
-            white-space: pre-wrap;
         }
 
         .example-multiline-text__header {
@@ -212,14 +182,9 @@ export class InlineEditMenuExample {
         ),
         foundDate: new FormControl('1929')
     });
-    protected readonly displayValue = signal(this.form.controls.style.value);
 
     protected get placeholder(): string {
         return this.t().placeholder;
-    }
-
-    protected update(): void {
-        this.displayValue.set(this.form.controls.style.value);
     }
 
     protected resetFoundDate(): void {

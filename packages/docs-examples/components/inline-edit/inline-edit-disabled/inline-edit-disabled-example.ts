@@ -35,15 +35,8 @@ import { TRANSLATIONS } from './l10n';
                 [attr.aria-label]="t().actions"
                 [kbqDropdownTriggerFor]="dropdown"
             ></i>
-            <div kbqInlineEditViewMode>
-                @if (value) {
-                    <span>{{ value }}</span>
-                } @else {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [placeholder]="placeholder" [(ngModel)]="value" />
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [placeholder]="placeholder" [(ngModel)]="value" />
             </kbq-form-field>
         </kbq-inline-edit>
     `,

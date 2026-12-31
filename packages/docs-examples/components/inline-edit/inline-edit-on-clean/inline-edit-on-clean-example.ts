@@ -24,15 +24,8 @@ import { TRANSLATIONS } from './l10n';
             <kbq-dt>Label</kbq-dt>
             <kbq-dd>
                 <kbq-inline-edit (saved)="onSave()">
-                    <div class="example-inline-text" kbqInlineEditViewMode>
-                        @if (!control.control.value) {
-                            <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                        } @else {
-                            <span>{{ control.control.value }}</span>
-                        }
-                    </div>
-                    <kbq-form-field kbqInlineEditEditMode>
-                        <input kbqInput [placeholder]="placeholder" [formControl]="control.control" />
+                    <kbq-form-field>
+                        <input kbqInput kbqInlineEditText [placeholder]="placeholder" [formControl]="control.control" />
                     </kbq-form-field>
                 </kbq-inline-edit>
             </kbq-dd>
@@ -42,12 +35,6 @@ import { TRANSLATIONS } from './l10n';
         .kbq-dt {
             display: inline-flex;
             align-items: center;
-        }
-
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

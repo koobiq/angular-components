@@ -29,24 +29,16 @@ const COMMENTS: string[] = [
     ],
     template: `
         <div style="width: 280px">
-            <kbq-inline-edit #inlineEdit="kbqInlineEdit">
+            <kbq-inline-edit>
                 <kbq-label>{{ t().resolutionComment }}</kbq-label>
 
-                <div kbqInlineEditViewMode>
-                    @if (control.value) {
-                        {{ control.value }}
-                    } @else {
-                        <span kbqInlineEditPlaceholder>{{ notSetLabel }}</span>
-                    }
-                </div>
-
-                <kbq-form-field kbqInlineEditEditMode [noBorders]="true">
+                <kbq-form-field>
                     <kbq-select
+                        kbqInlineEditSelect
                         panelWidth="auto"
                         panelClass="example-inline-select-multiline__options"
                         [placeholder]="notSetLabel"
                         [formControl]="control"
-                        (selectionChange)="inlineEdit.commit()"
                     >
                         <kbq-option class="example-inline-select-multiline__empty-option" [value]="null">
                             {{ notSetLabel }}

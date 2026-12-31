@@ -5,17 +5,23 @@ export interface ExampleTranslation {
     placeholder: string;
     name: string;
     description: string;
+    serverResponseTime: string;
+    email: string;
 }
 
 export const TRANSLATIONS: Translations<ExampleTranslation> = {
     'ru-RU': {
         placeholder: 'Плейсхолдер',
         name: 'Имя',
-        description: 'Описание'
+        description: 'Описание',
+        serverResponseTime: 'Время ответа сервера',
+        email: 'Email'
     },
     default: {
         placeholder: 'Placeholder',
         name: 'Name',
-        description: 'Description'
+        description: 'Description',
+        serverResponseTime: 'Server response time',
+        email: 'Email'
     }
 };

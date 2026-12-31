@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { KbqAlertModule } from '@koobiq/components/alert';
@@ -16,7 +15,6 @@ import { TRANSLATIONS } from './l10n';
         ReactiveFormsModule,
         KbqInlineEditModule,
         KbqInputModule,
-        NgTemplateOutlet,
         KbqAlertModule
     ],
     template: `
@@ -35,44 +33,42 @@ import { TRANSLATIONS } from './l10n';
             <kbq-inline-edit>
                 <kbq-label>{{ t().country }}</kbq-label>
 
-                <div class="example-inline-text" kbqInlineEditViewMode>
-                    <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.country.value }" />
-                </div>
-                <kbq-form-field kbqInlineEditEditMode>
-                    <input kbqInput [placeholder]="placeholder" [formControl]="form.controls.country" />
+                <kbq-form-field>
+                    <input
+                        kbqInput
+                        kbqInlineEditText
+                        [placeholder]="placeholder"
+                        [formControl]="form.controls.country"
+                    />
                 </kbq-form-field>
             </kbq-inline-edit>
 
             <kbq-inline-edit>
                 <kbq-label>{{ t().capital }}</kbq-label>
 
-                <div class="example-inline-text" kbqInlineEditViewMode>
-                    <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.capital.value }" />
-                </div>
-                <kbq-form-field kbqInlineEditEditMode>
-                    <input kbqInput [placeholder]="placeholder" [formControl]="form.controls.capital" />
+                <kbq-form-field>
+                    <input
+                        kbqInput
+                        kbqInlineEditText
+                        [placeholder]="placeholder"
+                        [formControl]="form.controls.capital"
+                    />
                 </kbq-form-field>
             </kbq-inline-edit>
 
             <kbq-inline-edit>
                 <kbq-label>{{ t().currency }}</kbq-label>
 
-                <div class="example-inline-text" kbqInlineEditViewMode>
-                    <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.currency.value }" />
-                </div>
-                <kbq-form-field kbqInlineEditEditMode>
-                    <input kbqInput [placeholder]="placeholder" [formControl]="form.controls.currency" />
+                <kbq-form-field>
+                    <input
+                        kbqInput
+                        kbqInlineEditText
+                        [placeholder]="placeholder"
+                        [formControl]="form.controls.currency"
+                    />
                 </kbq-form-field>
             </kbq-inline-edit>
         </form>
-
-        <ng-template #view let-value>
-            @if (!value) {
-                <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-            } @else {
-                <span>{{ value }}</span>
-            }
-        </ng-template>
     `,
     styles: `
         :host {
@@ -95,12 +91,6 @@ import { TRANSLATIONS } from './l10n';
         form {
             width: calc(100% + 24px);
             margin-left: -12px;
-        }
-
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

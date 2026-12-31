@@ -64,21 +64,23 @@ class ExampleRolesError extends Error {
         >
             <kbq-label>{{ t().roles }}</kbq-label>
 
-            <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;" kbqInlineEditViewMode>
-                @for (role of control.value; track role) {
-                    <!-- The server reports which values it refused, so only those badges turn into the error state. -->
-                    <kbq-badge
-                        [badgeColor]="rejectedRoles().includes(role) ? badgeColors.Error : badgeColors.FadeContrast"
-                    >
-                        {{ role }}
-                    </kbq-badge>
-                } @empty {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                }
-            </div>
+            <ng-template let-value kbqInlineEditViewMode>
+                <div class="kbq-layout-row kbq-layout-gap-xxs" style="flex-wrap: wrap;">
+                    @for (role of rolesOf(value); track role) {
+                        <!-- The server reports which values it refused, so only those badges turn into the error state. -->
+                        <kbq-badge
+                            [badgeColor]="rejectedRoles().includes(role) ? badgeColors.Error : badgeColors.FadeContrast"
+                        >
+                            {{ role }}
+                        </kbq-badge>
+                    } @empty {
+                        <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
+                    }
+                </div>
+            </ng-template>
 
-            <kbq-form-field kbqInlineEditEditMode>
-                <kbq-select multiple [placeholder]="placeholder" [formControl]="control">
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect multiple [placeholder]="placeholder" [formControl]="control">
                     @for (role of roles; track role) {
                         <kbq-option [value]="role">{{ role }}</kbq-option>
                     }
@@ -169,6 +171,10 @@ export class InlineEditSaveInvalidItemsExample {
     constructor() {
         // Editing the value drops the marks: they belong to the values that were sent.
         this.control.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.rejectedRoles.set([]));
+    }
+
+    protected rolesOf(value: unknown): string[] {
+        return Array.isArray(value) ? value : [];
     }
 
     protected readonly save: KbqInlineEditSaveHandler = () => this.saveOnServer(this.control.value);

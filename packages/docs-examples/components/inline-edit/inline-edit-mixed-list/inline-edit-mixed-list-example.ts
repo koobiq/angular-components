@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { KbqDd, KbqDl, KbqDt } from '@koobiq/components/dl';
@@ -13,7 +12,6 @@ import { TRANSLATIONS } from './l10n';
 @Component({
     selector: 'inline-edit-mixed-list-example',
     imports: [
-        NgTemplateOutlet,
         ReactiveFormsModule,
         KbqInlineEditModule,
         KbqDl,
@@ -27,11 +25,13 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-dt>{{ t().country }}</kbq-dt>
                 <kbq-dd>
                     <kbq-inline-edit>
-                        <div class="example-inline-text" kbqInlineEditViewMode>
-                            <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.country }" />
-                        </div>
-                        <kbq-form-field kbqInlineEditEditMode>
-                            <input kbqInput [placeholder]="t().placeholder" [formControl]="form.controls.country" />
+                        <kbq-form-field>
+                            <input
+                                kbqInput
+                                kbqInlineEditText
+                                [placeholder]="t().placeholder"
+                                [formControl]="form.controls.country"
+                            />
                         </kbq-form-field>
                     </kbq-inline-edit>
                 </kbq-dd>
@@ -39,11 +39,13 @@ import { TRANSLATIONS } from './l10n';
                 <kbq-dt>{{ t().capital }}</kbq-dt>
                 <kbq-dd>
                     <kbq-inline-edit>
-                        <div class="example-inline-text" kbqInlineEditViewMode>
-                            <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.capital }" />
-                        </div>
-                        <kbq-form-field kbqInlineEditEditMode>
-                            <input kbqInput [placeholder]="t().placeholder" [formControl]="form.controls.capital" />
+                        <kbq-form-field>
+                            <input
+                                kbqInput
+                                kbqInlineEditText
+                                [placeholder]="t().placeholder"
+                                [formControl]="form.controls.capital"
+                            />
                         </kbq-form-field>
                     </kbq-inline-edit>
                 </kbq-dd>
@@ -52,31 +54,24 @@ import { TRANSLATIONS } from './l10n';
             <kbq-inline-edit class="example-mixed-list__vertical">
                 <kbq-label>{{ t().currency }}</kbq-label>
 
-                <div class="example-inline-text" kbqInlineEditViewMode>
-                    <ng-container *ngTemplateOutlet="view; context: { $implicit: form.controls.currency }" />
-                </div>
-                <kbq-form-field kbqInlineEditEditMode>
-                    <input kbqInput [placeholder]="t().placeholder" [formControl]="form.controls.currency" />
+                <kbq-form-field>
+                    <input
+                        kbqInput
+                        kbqInlineEditText
+                        [placeholder]="t().placeholder"
+                        [formControl]="form.controls.currency"
+                    />
                 </kbq-form-field>
             </kbq-inline-edit>
         </form>
-
-        <ng-template #view let-control>
-            @if (!control.value) {
-                <span kbqInlineEditPlaceholder>{{ t().placeholder }}</span>
-            } @else {
-                {{ control.value }}
-            }
-        </ng-template>
     `,
     styles: `
         form {
-            --example-term-width: 160px;
-            --example-term-gap: var(--kbq-size-xl);
+            --example-term-width: 80px;
+            --example-term-gap: var(--kbq-size-xxs);
 
             display: flex;
             flex-direction: column;
-            gap: var(--kbq-size-s);
             width: 100%;
         }
 
@@ -93,12 +88,6 @@ import { TRANSLATIONS } from './l10n';
 
         .example-mixed-list__vertical {
             margin-left: calc(var(--example-term-width) + var(--example-term-gap));
-        }
-
-        .example-inline-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush

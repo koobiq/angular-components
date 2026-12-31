@@ -31,15 +31,17 @@ import { TRANSLATIONS } from './l10n';
         <kbq-inline-edit>
             <kbq-label>{{ t().link }}</kbq-label>
 
-            <div class="example-inline-text example-inline-text_link" kbqInlineEditViewMode>
-                @if (!linkControl.value) {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                } @else {
-                    <a kbqLink target="_blank" [href]="linkControl.value">{{ linkControl.value }}</a>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [placeholder]="placeholder" [formControl]="linkControl" />
+            <ng-template let-value kbqInlineEditViewMode>
+                <div class="example-inline-text example-inline-text_link">
+                    @if (!value) {
+                        <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
+                    } @else {
+                        <a kbqLink target="_blank" [href]="value">{{ value }}</a>
+                    }
+                </div>
+            </ng-template>
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [placeholder]="placeholder" [formControl]="linkControl" />
             </kbq-form-field>
         </kbq-inline-edit>
 
@@ -56,15 +58,16 @@ import { TRANSLATIONS } from './l10n';
                 ></i>
             </kbq-label>
 
-            <div kbqInlineEditViewMode>
-                @if (!badgeControl.value.length) {
+            <ng-template let-value kbqInlineEditViewMode>
+                @let selected = selectedTags(value);
+                @if (!selected.length) {
                     <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
                 } @else {
                     <kbq-tag-list removable>
                         @for (option of options(); track option) {
                             <kbq-tag
                                 [value]="option"
-                                [class.kbq-selected]="badgeControl.value.includes(option)"
+                                [class.kbq-selected]="selected.includes(option)"
                                 (removed)="removed($event)"
                             >
                                 {{ option }}
@@ -75,9 +78,9 @@ import { TRANSLATIONS } from './l10n';
                         }
                     </kbq-tag-list>
                 }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <kbq-select multiple [placeholder]="placeholder" [formControl]="badgeControl">
+            </ng-template>
+            <kbq-form-field>
+                <kbq-select kbqInlineEditSelect multiple [placeholder]="placeholder" [formControl]="badgeControl">
                     @for (option of options(); track option) {
                         <kbq-option [value]="option">{{ option }}</kbq-option>
                     }
@@ -88,18 +91,20 @@ import { TRANSLATIONS } from './l10n';
         <kbq-inline-edit>
             <kbq-label>Icon + Text</kbq-label>
 
-            <div class="example-inline-text" kbqInlineEditViewMode>
-                @if (!iconControl.value) {
-                    <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
-                } @else {
-                    <span class="example-inline-text__content">
-                        <i kbq-icon="kbq-diamond_16" color="contrast-fade"></i>
-                        {{ iconControl.value }}
-                    </span>
-                }
-            </div>
-            <kbq-form-field kbqInlineEditEditMode>
-                <input kbqInput [placeholder]="placeholder" [formControl]="iconControl" />
+            <ng-template let-value kbqInlineEditViewMode>
+                <div class="example-inline-text">
+                    @if (!value) {
+                        <span kbqInlineEditPlaceholder>{{ placeholder }}</span>
+                    } @else {
+                        <span class="example-inline-text__content">
+                            <i kbq-icon="kbq-diamond_16" color="contrast-fade"></i>
+                            {{ value }}
+                        </span>
+                    }
+                </div>
+            </ng-template>
+            <kbq-form-field>
+                <input kbqInput kbqInlineEditText [placeholder]="placeholder" [formControl]="iconControl" />
             </kbq-form-field>
         </kbq-inline-edit>
     `,
@@ -135,6 +140,10 @@ export class InlineEditCustomizedDesignExample {
 
     protected get placeholder(): string {
         return this.t().placeholder;
+    }
+
+    protected selectedTags(value: unknown): string[] {
+        return Array.isArray(value) ? value : [];
     }
 
     protected removed(event: KbqTagEvent): void {
