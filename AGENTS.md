@@ -128,21 +128,22 @@ The details of each area live in the rule files listed under [Agent Rules](#agen
 - Write rules in English, one per bullet, each with its reason, and keep every rule in one place.
 - Claude Code reads this file natively from version 2.1.277 and stops doing so as soon as a `CLAUDE.md` or `CLAUDE.local.md` exists in the repository or a directory above it: add neither here, and keep personal notes in `~/.claude/CLAUDE.md`, which does not count.
 
-| Rule file                                              | Applies to                                                                       |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| [components.md](.claude/rules/components.md)           | Angular TS/HTML, packaging, typings, JSDoc, `scrollChanges`, and `LiveAnnouncer` |
-| [overlays.md](.claude/rules/overlays.md)               | Overlays, panels, lists and selection models                                     |
-| [styles.md](.claude/rules/styles.md)                   | SCSS and theming                                                                 |
-| [unit-tests.md](.claude/rules/unit-tests.md)           | Vitest specs                                                                     |
-| [e2e.md](.claude/rules/e2e.md)                         | `e2e.ts` scenarios, Playwright specs and baselines                               |
-| [docs.md](.claude/rules/docs.md)                       | MDX pages, the docs app and its pipeline                                         |
-| [docs-examples.md](.claude/rules/docs-examples.md)     | Docs examples and dev apps                                                       |
-| [api-guard.md](.claude/rules/api-guard.md)             | Public API snapshots, typings and ratchets                                       |
-| [generated-files.md](.claude/rules/generated-files.md) | Committed generated files and how to regenerate them                             |
-| [schematics.md](.claude/rules/schematics.md)           | `ng add` and `ng update` migrations                                              |
-| [deps.md](.claude/rules/deps.md)                       | Dependencies, patches, tsconfigs and licenses                                    |
-| [release.md](.claude/rules/release.md)                 | Release CLI                                                                      |
-| [adapters.md](.claude/rules/adapters.md)               | Luxon and Moment date adapters                                                   |
+| Rule file                                                | Applies to                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [components.md](.claude/rules/components.md)             | Angular TS/HTML, packaging, typings, JSDoc, `scrollChanges`, and `LiveAnnouncer` |
+| [overlays.md](.claude/rules/overlays.md)                 | Overlays, panels, lists and selection models                                     |
+| [styles.md](.claude/rules/styles.md)                     | SCSS and theming                                                                 |
+| [component-tokens.md](.claude/rules/component-tokens.md) | `packages/components/**/*-tokens.scss` naming                                    |
+| [unit-tests.md](.claude/rules/unit-tests.md)             | Vitest specs                                                                     |
+| [e2e.md](.claude/rules/e2e.md)                           | `e2e.ts` scenarios, Playwright specs and baselines                               |
+| [docs.md](.claude/rules/docs.md)                         | MDX pages, the docs app and its pipeline                                         |
+| [docs-examples.md](.claude/rules/docs-examples.md)       | Docs examples and dev apps                                                       |
+| [api-guard.md](.claude/rules/api-guard.md)               | Public API snapshots, typings and ratchets                                       |
+| [generated-files.md](.claude/rules/generated-files.md)   | Committed generated files and how to regenerate them                             |
+| [schematics.md](.claude/rules/schematics.md)             | `ng add` and `ng update` migrations                                              |
+| [deps.md](.claude/rules/deps.md)                         | Dependencies, patches, tsconfigs and licenses                                    |
+| [release.md](.claude/rules/release.md)                   | Release CLI                                                                      |
+| [adapters.md](.claude/rules/adapters.md)                 | Luxon and Moment date adapters                                                   |
 
 ## Best Practices
 
