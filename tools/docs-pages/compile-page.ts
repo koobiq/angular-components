@@ -43,6 +43,7 @@ export interface CompiledPage {
 export interface CompiledBlock {
     node: RootContent;
     template: string;
+    example?: { id: string; marks?: string[]; showMarkdownSource?: true };
 }
 
 export interface CompilePageOptions {
@@ -65,6 +66,8 @@ export interface CompilePageOptions {
      * repeat its ids.
      */
     headingDepth?: number;
+    /** Starts article sections at h2 beneath an external page title while preserving heading styles and anchors. */
+    normalizeHeadingDepth?: boolean;
     /**
      * `html` compiles into HTML for `[innerHTML]` rather than into a template: the text is escaped for HTML alone.
      * HTML cannot render a component, so a block of code is left to the caller, which finds it among the blocks
@@ -80,6 +83,8 @@ interface RenderContext {
     inParagraph: boolean;
     /** Whether the node ends up inside `<a>`, where the browser would not keep another link. */
     inLink: boolean;
+    /** Whether the node is a part of a heading, where `{isNew}` and `{isUpdated}` mark it with a badge. */
+    inHeading?: boolean;
 }
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMdx);
@@ -181,6 +186,12 @@ const getVisibleText = (node: Nodes): string => {
 const getHeadingId = (heading: Heading): string =>
     getVisibleText(heading).trim().toLowerCase().replace(/\s/g, '-').replace(/[{}]/g, '');
 
+/**
+ * Badges an author can put on a heading as `{isNew}` or `{isUpdated}`, the names the menu uses (`{new}` would not parse:
+ * it is a reserved word). The site draws the label in the reader's language.
+ */
+const HEADING_BADGES: Record<string, string> = { isNew: 'new', isUpdated: 'updated' };
+
 /** Heading levels that get an id and appear in the table of contents. */
 const LINKED_HEADING_DEPTHS = [2, 3, 4, 5];
 
@@ -220,9 +231,24 @@ const isComment = (expression: string): boolean => /^\s*\/\*(?:[^*]|\*(?!\/))*\*
 /** Compiles the MDX source of a documentation page. Throws on anything the site cannot render yet. */
 export function compilePage(
     source: string,
-    { path, examples, readExampleSources, url, layout, headingDepth, output = 'template' }: CompilePageOptions
+    {
+        path,
+        examples,
+        readExampleSources,
+        url,
+        layout,
+        headingDepth,
+        normalizeHeadingDepth = false,
+        output = 'template'
+    }: CompilePageOptions
 ): CompiledPage {
     const page: CompiledPage = { template: '', codeBlocks: [], examples: [], exampleMarks: [], browserExamples: [] };
+
+    const root = parsePage(source, path);
+    const firstSectionDepth = normalizeHeadingDepth
+        ? root.children.reduce((depth, node) => (node.type === 'heading' ? Math.min(depth, node.depth) : depth), 6)
+        : 2;
+    const headingOffset = Math.max(0, firstSectionDepth - 2);
 
     const isTemplate = output === 'template';
     const escapeText = isTemplate ? escapeTemplateText : escapeHtml;
@@ -327,6 +353,7 @@ export function compilePage(
     };
 
     const occurrences = new Map<string, number>();
+    const exampleBlocks = new WeakMap<RootContent, NonNullable<CompiledBlock['example']>>();
     const renderExample = (element: MdxJsxFlowElement): string => {
         if (element.children.length > 0) return fail(element, '<Example> does not take content');
 
@@ -356,10 +383,11 @@ export function compilePage(
 
         // Code has no spaces between the tokens a reader is pointed at, such as `[lineNumbers]` or `markedLines:`.
         const marks = attributes.get('marks')?.split(/\s+/).filter(Boolean);
+        const showMarkdownSource = attributes.has('source');
 
         if (marks?.length === 0) return fail(element, '<Example marks> names no code to mark');
 
-        const sources = marks && readExampleSources?.(example, attributes.has('source'));
+        const sources = marks && readExampleSources?.(example, showMarkdownSource);
         const missingMark = sources && marks.find((mark) => !sources.some((source) => source.includes(mark)));
 
         if (missingMark) return fail(element, `the source of the example "${id}" has no "${missingMark}" to mark`);
@@ -375,7 +403,11 @@ export function compilePage(
         const occurrenceBinding = occurrence > 1 ? ` [occurrence]="${occurrence}"` : '';
         const marksBinding = marks ? ` [marks]="exampleMarks[${page.exampleMarks.push(marks) - 1}]"` : '';
 
-        const sourceBinding = attributes.has('source') ? ' [showMarkdownSource]="true"' : '';
+        const sourceBinding = showMarkdownSource ? ' [showMarkdownSource]="true"' : '';
+
+        if (layout) {
+            exampleBlocks.set(element, { id, marks, showMarkdownSource: showMarkdownSource || undefined });
+        }
 
         return `<docs-live-example-viewer example="${escapeText(id)}"${occurrenceBinding}${marksBinding} [component]="examples.${example.componentName}"${sourceBinding} />`;
     };
@@ -461,7 +493,12 @@ export function compilePage(
 
         switch (node.type) {
             case 'root': {
-                const blocks = node.children.map((child) => ({ node: child, template: render(child, context) }));
+                const blocks = node.children.map((child) => {
+                    const template = render(child, context);
+                    const example = exampleBlocks.get(child);
+
+                    return example ? { node: child, template, example } : { node: child, template };
+                });
 
                 // One block per line keeps the generated template readable; Angular drops the whitespace.
                 return layout ? layout(blocks) : blocks.map(({ template }) => template).join('\n');
@@ -472,15 +509,18 @@ export function compilePage(
                 if (headingDepth) {
                     const nestedTag = `h${headingDepth}`;
 
-                    return `<${nestedTag} class="${CLASS_PREFIX}__${nestedTag}"${renderSearchAttribute(nestedTag)}>${renderChildren(node, { ...context, inParagraph: true })}</${nestedTag}>`;
+                    return `<${nestedTag} class="${CLASS_PREFIX}__${nestedTag}"${renderSearchAttribute(nestedTag)}>${renderChildren(node, { ...context, inParagraph: true, inHeading: true })}</${nestedTag}>`;
                 }
 
                 const tag = `h${node.depth}`;
+                const headingTag = `h${Math.max(2, node.depth - headingOffset)}`;
                 const id = LINKED_HEADING_DEPTHS.includes(node.depth)
                     ? ` id="${escapeText(takeHeadingId(node, headingIds))}"`
                     : '';
 
-                return `<${tag}${id} class="docs-header-link ${CLASS_PREFIX}__${tag}"${renderSearchAttribute(tag)}>${renderChildren(node, { ...context, inParagraph: true })}</${tag}>`;
+                const element = normalizeHeadingDepth ? headingTag : tag;
+
+                return `<${element}${id} class="docs-header-link ${CLASS_PREFIX}__${tag}"${renderSearchAttribute(tag)}>${renderChildren(node, { ...context, inParagraph: true, inHeading: true })}</${element}>`;
             }
             case 'text':
                 return renderText(node.value);
@@ -549,11 +589,16 @@ export function compilePage(
                     ? fail(node, `<${node.name}> has to stand on a line of its own`)
                     : renderElement(node, context);
             case 'mdxFlowExpression':
-            case 'mdxTextExpression':
+            case 'mdxTextExpression': {
+                const badge = context.inHeading ? HEADING_BADGES[node.value.trim()] : undefined;
+
+                if (badge) return `<span class="docs-header-badge" data-badge="${badge}"></span>`;
+
                 // `{/* cspell:ignore … */}` and the like are for the tools, not for the reader.
                 return isComment(node.value)
                     ? ''
                     : fail(node, 'imports, exports and {expressions} are not supported: pages compile to Angular');
+            }
             case 'mdxjsEsm':
                 return fail(node, 'imports, exports and {expressions} are not supported: pages compile to Angular');
             default:
@@ -561,7 +606,7 @@ export function compilePage(
         }
     };
 
-    page.template = render(parsePage(source, path), { inParagraph: false, inLink: false });
+    page.template = render(root, { inParagraph: false, inLink: false });
 
     return page;
 }

@@ -1,0 +1,103 @@
+// The dialog lives in the top layer, so the host takes no room in the row it is placed in.
+:host {
+    display: contents;
+}
+
+// Figma: Buttom Sheet (65:17347) and Drawer Left Island (65:17567): 8px from the screen edges, 12px corners.
+.docs-next-sheet {
+    @starting-style {
+        &[open] {
+            transform: translateY(100%);
+        }
+    }
+
+    @starting-style {
+        &[open]::backdrop {
+            opacity: 0;
+        }
+    }
+
+    position: fixed;
+    inset: auto var(--kbq-size-s) var(--kbq-size-s);
+
+    display: flex;
+    flex-direction: column;
+
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 112px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+
+    color: var(--kbq-foreground-contrast);
+    background: var(--kbq-background-bg);
+    border: none;
+    border-radius: var(--kbq-size-m);
+
+    touch-action: pan-x pinch-zoom;
+
+    transition-property: transform, max-height, overlay, display;
+    transition-duration: var(--docs-next-sheet-enter-duration, var(--kbq-duration-xxl));
+    transition-timing-function: var(--kbq-easing-enter), var(--kbq-easing-normal);
+    transition-behavior: allow-discrete;
+
+    &:not([open]) {
+        display: none;
+        transform: translateY(100%);
+    }
+
+    &::backdrop {
+        background: var(--kbq-background-overlay);
+        opacity: 1;
+
+        transition-property: opacity, overlay, display;
+        transition-duration: var(--docs-next-sheet-enter-duration, var(--kbq-duration-xxl));
+        transition-timing-function: var(--kbq-easing-enter);
+        transition-behavior: allow-discrete;
+    }
+
+    &:not([open])::backdrop {
+        opacity: 0;
+    }
+
+    &:not([open]),
+    &:not([open])::backdrop {
+        transition-duration: var(--docs-next-sheet-exit-duration, var(--kbq-duration-xl));
+        transition-timing-function: var(--kbq-easing-exit);
+    }
+
+    // The menu slides in from the right and leaves a strip of the page visible (Figma: Drawer, x = 64).
+    // On a wider phone it stays 320 at most: a menu gains nothing from more width.
+    &.docs-next-sheet_end {
+        @starting-style {
+            &[open] {
+                transform: translateX(calc(100% + var(--kbq-size-s)));
+            }
+        }
+
+        --docs-next-sheet-enter-duration: var(--kbq-duration-xl);
+        --docs-next-sheet-exit-duration: var(--kbq-duration-l);
+
+        inset: var(--kbq-size-s) var(--kbq-size-s) var(--kbq-size-s) auto;
+
+        width: min(320px, 100vw - 64px - var(--kbq-size-s));
+        height: auto;
+        max-height: none;
+
+        touch-action: pan-y pinch-zoom;
+
+        &:not([open]) {
+            transform: translateX(calc(100% + var(--kbq-size-s)));
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+
+        &::backdrop {
+            transition: none;
+        }
+    }
+}

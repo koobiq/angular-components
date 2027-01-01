@@ -1,0 +1,211 @@
+@use '../../../../../../packages/components/core/styles/common/tokens';
+
+.docs-api__text,
+.docs-api__call {
+    display: block;
+}
+
+.docs-api__entry + .docs-api__entry,
+.docs-api__group + .docs-api__group {
+    margin-top: var(--kbq-markdown-h2-size-margin-top);
+}
+
+// API sections and JSDoc wrap the siblings that are adjacent in a Markdown article.
+.docs-api__entry:has(> .kbq-markdown__block:last-child) + .docs-api__entry,
+.docs-api__group:has(> .docs-api__entry:last-child > .kbq-markdown__block:last-child) + .docs-api__group {
+    margin-top: calc(var(--kbq-markdown-internal-body-line-height) + 8px);
+}
+
+.docs-api__text:has(> :last-child > .kbq-markdown__p:last-child) + .kbq-markdown__block:has(+ .kbq-markdown__block) {
+    margin-block-start: calc(var(--kbq-markdown-internal-block-gap) - var(--kbq-size-xxs));
+}
+
+.docs-api__text:has(> .kbq-markdown__block:last-child) + .kbq-markdown__block {
+    margin-block-start: var(--kbq-markdown-internal-block-gap);
+}
+
+// The heading of a group and the link to it, on one line. The space above a group is the one between groups.
+.docs-api__group-header {
+    display: flex;
+    gap: var(--kbq-size-s);
+    align-items: center;
+    margin-bottom: var(--kbq-markdown-heading-pair-gap);
+}
+
+// As specific as the overview's heading rules, and after them: the header around the heading spaces it.
+.docs-api .docs-header-link.docs-api__group-name {
+    margin: 0;
+}
+
+.docs-api:not(.docs-api_cards) .docs-code-block.docs-api__import {
+    margin: 0 0 var(--kbq-size-3xl);
+}
+
+.docs-api__entry-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kbq-size-s) var(--kbq-size-m);
+    align-items: center;
+
+    margin-bottom: var(--kbq-markdown-h3-size-margin-bottom);
+}
+
+// As specific as the overview's heading rules, and after them: their margins, kept on the heading inside
+// this row, would push the name off the centre line the badge beside it is aligned to.
+.docs-api .docs-header-link.docs-api__entry-name {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.docs-api__params {
+    margin: 0;
+}
+
+// A member is a card: its name, badges and type in the header, and what it has to say in the body below.
+.docs-api__members {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kbq-size-l);
+}
+
+.docs-api__member:not(.docs-api__card) {
+    overflow: hidden;
+    border: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+    border-radius: var(--kbq-size-border-radius);
+    // A link to a member scrolls it to the top of the page; the gap keeps its border in sight.
+    scroll-margin-top: var(--kbq-size-l);
+
+    & > dt {
+        padding: var(--kbq-size-m) var(--kbq-size-l);
+        background: var(--kbq-background-card);
+    }
+
+    & > dd {
+        margin: 0;
+        padding: var(--kbq-size-m) var(--kbq-size-l);
+        background: var(--kbq-background-bg-secondary);
+        border-top: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+    }
+}
+
+.docs-api__member {
+    // The padding of the body spaces its text, not the margins around the first and last pieces of it.
+    & > dd > :first-child,
+    & > dd > .docs-api__call:first-child > :first-child,
+    & > dd > .docs-api__text:first-child > :first-child,
+    & > dd > .docs-api__text:first-child > div:first-child > :first-child {
+        margin-top: 0;
+    }
+
+    & > dd .docs-api__text > :last-child > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+// The member a link points at, as the link scrolls it into view.
+.docs-api__member_selected:not(.docs-api__card) {
+    border-color: var(--kbq-line-theme);
+    box-shadow: 0 0 0 var(--kbq-size-border-width) var(--kbq-line-theme);
+}
+
+.docs-api__member > dt,
+.docs-api__param > dt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kbq-size-xs) var(--kbq-size-s);
+    align-items: center;
+}
+
+// The type of a member sits at the far end of the header, set like inline code. One that does not fit beside the name
+// and the badges goes whole to a line of its own, from its start, and breaks where it has to. The spacer before it takes
+// the room left on the line of the name: it pushes the type to the far end there, and stays behind when the type moves
+// on, where an auto margin would push it to the far end of its own line too.
+.docs-api__member:not(.docs-api__card) > dt::after {
+    content: '';
+    flex: 1 1 0;
+    order: 1;
+    // Takes back the gap before it: with nothing to fit, it never moves on alone to add an empty line to the header.
+    margin-inline-start: calc(-1 * var(--kbq-size-s));
+}
+
+.docs-api__member > dt > .docs-api__term-type {
+    order: 2;
+}
+
+.docs-api__link {
+    display: inline-flex;
+    border-radius: var(--kbq-size-xxs);
+
+    &:hover .kbq-icon {
+        color: var(--kbq-states-icon-contrast-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--kbq-states-line-focus-theme);
+        outline-offset: 1px;
+    }
+}
+
+// Where there is a pointer, a link shows while it is over its heading or card; a touch screen has no hover to wait for.
+@media (hover: hover) {
+    .docs-api__link {
+        opacity: 0;
+    }
+
+    .docs-api__group-header:hover .docs-api__link,
+    .docs-api__entry-header:hover .docs-api__link,
+    .docs-api__member:hover .docs-api__link,
+    .docs-api__member_selected .docs-api__link,
+    .docs-api__link:focus-visible {
+        opacity: 1;
+    }
+}
+
+.docs-api__term-name {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, mono-big-strong);
+
+    overflow-wrap: anywhere;
+}
+
+// Struck through the way an editor marks a deprecated symbol; the badge beside it says so in words.
+.docs-api__entry_deprecated > .docs-api__entry-header > .docs-api__entry-name,
+.docs-api__member_deprecated > dt > .docs-api__term-name {
+    text-decoration-line: line-through;
+}
+
+.docs-api__term-type {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, mono-normal);
+
+    overflow-wrap: anywhere;
+    color: var(--kbq-foreground-contrast-secondary);
+}
+
+// The name of an entry in a type, linked to its section, keeps the font of the type. `.docs-api` is in the selector
+// for weight: a size of the link component sets the font with two class names, which would only tie.
+.docs-api .docs-api__term-type .kbq-link {
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+.docs-api__note-title {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal-strong);
+
+    margin: var(--kbq-size-m) 0 var(--kbq-size-xs);
+}
+
+.docs-api__param {
+    padding-left: var(--kbq-size-m);
+    border-left: 2px solid var(--kbq-line-contrast-less);
+
+    & + .docs-api__param {
+        margin-top: var(--kbq-size-s);
+    }
+
+    & > dd {
+        margin: var(--kbq-size-xxs) 0 0;
+    }
+}
+
+.docs-api__deprecated-note {
+    margin-top: var(--kbq-size-s);
+}

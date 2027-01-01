@@ -50,6 +50,31 @@ describe(compilePage.name, () => {
         );
     });
 
+    it('turns {isNew} and {isUpdated} in a heading into a badge and keeps them out of its id', () => {
+        expect(compile('### Size {isNew}').template).toBe(
+            '<h3 id="size" class="docs-header-link kbq-markdown__h3" data-docsearch-lvl2>Size <span class="docs-header-badge" data-badge="new"></span></h3>'
+        );
+        expect(compile('## Usage {isUpdated}').template).toContain('data-badge="updated"');
+    });
+
+    it('turns {isNew} in a heading at a given depth into a badge too', () => {
+        expect(
+            compilePage('## Usage {isNew}', { path: 'KbqAlert', examples: {}, url: null, headingDepth: 4 }).template
+        ).toBe(
+            '<h4 class="kbq-markdown__h4" data-docsearch-lvl2>Usage <span class="docs-header-badge" data-badge="new"></span></h4>'
+        );
+    });
+
+    it('keeps a heading made of a badge alone', () => {
+        expect(compile('## {isUpdated}').template).toBe(
+            '<h2 id="" class="docs-header-link kbq-markdown__h2"><span class="docs-header-badge" data-badge="updated"></span></h2>'
+        );
+    });
+
+    it('does not accept {isNew} outside of a heading', () => {
+        expect(() => compile('Text {isNew}')).toThrow('{expressions} are not supported');
+    });
+
     // The search crawler reads a page by these attributes: `apps/docs/src/app/components/docsearch/docsearch.ts`.
     it('marks the headings of the sections and the paragraphs for the search', () => {
         expect(compile('## Usage\n\n### Size\n\n#### Small\n\n##### Note\n\nText.').template).toBe(
@@ -72,6 +97,23 @@ describe(compilePage.name, () => {
             [
                 '<h4 class="kbq-markdown__h4" data-docsearch-lvl2>Usage</h4>',
                 '<h4 class="kbq-markdown__h4" data-docsearch-lvl2>Usage</h4>'
+            ].join('\n')
+        );
+    });
+
+    it('starts article sections at h2 while preserving their styles and anchors', () => {
+        const { template } = compilePage('### Usage\n\n#### Details\n\n### Usage', {
+            path: 'KbqAlert',
+            examples: {},
+            url: null,
+            normalizeHeadingDepth: true
+        });
+
+        expect(template).toBe(
+            [
+                '<h2 id="usage" class="docs-header-link kbq-markdown__h3" data-docsearch-lvl2>Usage</h2>',
+                '<h3 id="details" class="docs-header-link kbq-markdown__h4" data-docsearch-lvl2>Details</h3>',
+                '<h2 id="usage-2" class="docs-header-link kbq-markdown__h3" data-docsearch-lvl2>Usage</h2>'
             ].join('\n')
         );
     });
@@ -355,6 +397,26 @@ describe(compilePage.name, () => {
             compile('<Example id="alert-overview" source="markdown" />').template
         );
         expect(compile('<Example id="alert-overview" />').template).not.toContain('showMarkdownSource');
+    });
+
+    it('passes the source options of each example occurrence to an HTML layout', () => {
+        const layout = vi.fn(() => '');
+
+        compilePage(
+            '<Example id="alert-overview" />\n\n<Example id="alert-overview" source="markdown" marks="a  b" />',
+            {
+                path: 'alert.en.mdx',
+                examples: EXAMPLES,
+                url: null,
+                output: 'html',
+                layout
+            }
+        );
+
+        expect(layout).toHaveBeenCalledWith([
+            expect.objectContaining({ example: { id: 'alert-overview' } }),
+            expect.objectContaining({ example: { id: 'alert-overview', marks: ['a', 'b'], showMarkdownSource: true } })
+        ]);
     });
 
     it.each([

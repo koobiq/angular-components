@@ -15,7 +15,8 @@
     $text-paragraph: '.kbq-markdown__p:not(#{$has-image})';
     $captioned: ':is(figure:has(> figcaption), .kbq-markdown__p:has(#{$with-caption}))';
 
-    $block-tags: 'pre, blockquote, figure';
+    // Custom blocks in prepared articles follow the same spacing rules as fenced code.
+    $block-tags: 'pre, blockquote, figure, :where(.kbq-markdown__block)';
     $standalone: '#{$block-tags}, kbq-alert, .kbq-alert, [role="alert"], .kbq-markdown__output > img';
     $block: ':is(#{$standalone}, p#{$has-image})';
 
@@ -213,9 +214,6 @@
 
     .kbq-markdown__pre {
         position: relative;
-
-        margin-top: var(--kbq-markdown-code-size-multiline-margin-top);
-        margin-bottom: var(--kbq-markdown-code-size-multiline-margin-bottom);
         padding: var(--kbq-markdown-code-size-multiline-padding);
         overflow-x: auto;
     }
@@ -248,12 +246,17 @@
         }
     }
 
+    .kbq-markdown__pre,
+    .kbq-markdown__block,
     figure,
     #{$image-paragraph} {
         margin-block: var(--kbq-markdown-code-size-multiline-margin-top)
             var(--kbq-markdown-code-size-multiline-margin-bottom);
         margin-inline: 0;
+    }
 
+    figure,
+    #{$image-paragraph} {
         > img {
             display: block;
             margin: 0;

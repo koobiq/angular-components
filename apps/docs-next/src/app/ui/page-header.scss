@@ -1,0 +1,73 @@
+@use '../../styles/breakpoints';
+
+:host {
+    display: block;
+    margin-bottom: var(--kbq-size-3xl);
+}
+
+.docs-next-page-header__title-row {
+    display: flex;
+    gap: var(--kbq-size-l);
+    align-items: flex-start;
+}
+
+.docs-next-page-header__titles {
+    flex: 1;
+    min-width: 0;
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+// Figma: Frame 112, the button centred on the 44px line of the title.
+.docs-next-page-header__expand {
+    flex: none;
+    margin-top: 6px;
+}
+
+.docs-next-page-header__bar {
+    position: relative;
+
+    display: flex;
+    gap: var(--kbq-size-l);
+    align-items: center;
+    justify-content: space-between;
+
+    height: 48px;
+    margin-top: var(--kbq-size-xs);
+    // The actions beside the tabs ask how much room the row has (page-actions.ts).
+    container: docs-next-page-bar / inline-size;
+
+    // Figma: the 1px line under the row, which the tabs stand on.
+    &::after {
+        content: '';
+
+        position: absolute;
+        inset: auto 0 0;
+
+        height: 1px;
+
+        background: var(--kbq-line-contrast-less);
+    }
+
+    &:empty {
+        height: 1px;
+    }
+
+    @include breakpoints.docs-next-mobile {
+        margin-top: var(--kbq-size-l);
+    }
+}
+
+.docs-next-page-header__actions {
+    flex: none;
+    margin-left: auto;
+}
+
+// Figma: Frame 136 (126:23395), the row without tabs: the actions across its width.
+.docs-next-page-header__bar_without-tabs {
+    .docs-next-page-header__actions {
+        flex: 1;
+    }
+}

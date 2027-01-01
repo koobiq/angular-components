@@ -179,7 +179,7 @@ const config: Config = {
 
         // apps/docs
         {
-            files: ['apps/docs/**/*.{scss,css}'],
+            files: ['apps/{docs,docs-next}/**/*.{scss,css}'],
             rules: {
                 'selector-class-pattern': makeSelectorClassPatternOptions([
                     'docs-',

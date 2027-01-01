@@ -1,0 +1,47 @@
+@use '../../../../packages/components/core/styles/common/tokens';
+@use './breakpoints';
+
+// Heading links extend into the gutter. Tables and code blocks have their own scroll containers.
+.docs-next-prose.kbq-markdown {
+    overflow: visible;
+}
+
+// Compiled HTML is wrapped in a block, so the first heading is not a direct child of the article.
+.docs-next-prose > .docs-next-content-blocks__html:first-child > :first-child {
+    margin-top: 0;
+}
+
+// Catalogs have no mobile action bar. Reserve its height to align their titles with article headings.
+@include breakpoints.docs-next-mobile {
+    .docs-next-catalog-header {
+        padding-top: calc(var(--kbq-size-l) + var(--kbq-size-3xl));
+    }
+}
+
+.docs-next-lead {
+    margin: var(--kbq-size-s) 0 0;
+    font-size: 18px;
+    line-height: 24px;
+    color: var(--kbq-foreground-contrast);
+
+    @include breakpoints.docs-next-mobile {
+        @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-big);
+
+        margin-top: var(--kbq-size-xxs);
+        color: var(--kbq-foreground-contrast-secondary);
+    }
+}
+
+.docs-next-h1 {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, display-compact-strong);
+
+    margin: 0;
+
+    @include breakpoints.docs-next-mobile {
+        @include tokens.kbq-typography-level-to-styles-css-variables(typography, headline);
+    }
+}
+
+.kbq-docs-element-last-child-margin-bottom-0 > :last-child {
+    margin-bottom: 0 !important;
+}

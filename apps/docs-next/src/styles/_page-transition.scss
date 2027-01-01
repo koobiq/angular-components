@@ -1,0 +1,27 @@
+// Keep the header, side menu and progress indicator live while the two page snapshots cross-fade.
+:root {
+    view-transition-name: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .docs-next-page-transition:not(.docs-next-content-transition) .docs-next-shell__main,
+    .docs-next-content-transition .docs-next-page-layout__article {
+        view-transition-name: docs-next-page;
+    }
+}
+
+::view-transition {
+    pointer-events: none;
+}
+
+::view-transition-group(docs-next-page) {
+    animation-name: none;
+}
+
+::view-transition-old(docs-next-page),
+::view-transition-new(docs-next-page) {
+    object-fit: none;
+    object-position: top left;
+    animation-duration: var(--kbq-duration-xl);
+    animation-timing-function: var(--kbq-easing-normal);
+}

@@ -1,0 +1,50 @@
+@use '@koobiq/icons/fonts/kbq-icons-codes' as icons;
+
+.docs-next-icon__preview {
+    --icon-accent-color: var(--kbq-icon-theme);
+
+    position: relative;
+
+    display: grid;
+    place-items: center;
+
+    height: 140px;
+
+    background: var(--kbq-background-bg-secondary);
+    border-radius: var(--kbq-size-m);
+
+    span {
+        position: absolute;
+        bottom: var(--kbq-size-s);
+    }
+}
+
+.docs-next-icon__row,
+.docs-next-icon__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kbq-size-s);
+    align-items: center;
+
+    margin-top: var(--kbq-size-l);
+}
+
+span {
+    color: var(--kbq-foreground-contrast-secondary);
+}
+
+.docs-next-icon__tags span {
+    width: 100%;
+}
+
+.docs-next-icon__snippet {
+    margin-top: var(--kbq-size-l);
+}
+
+kbq-code-block {
+    margin-top: var(--kbq-size-xs);
+}
+
+kbq-code-block.docs-next-icon__word {
+    font-family: icons.$font-family, var(--kbq-typography-mono-codeblock-font-family);
+}

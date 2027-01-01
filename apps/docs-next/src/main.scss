@@ -1,0 +1,100 @@
+@use '@koobiq/icons/fonts/kbq-icons';
+
+// Tokens
+@use '@koobiq/design-tokens/web/css-tokens';
+@use '@koobiq/design-tokens/web/css-tokens-light';
+@use '@koobiq/design-tokens/web/css-tokens-dark';
+@use '../../../packages/components/core/styles/theming/prebuilt/theme';
+@use '../../../packages/components/core/styles/visual/body';
+@use '../../../packages/components/core/styles/common/tokens';
+@use '../../../packages/components/layout-flex';
+@use '../../../packages/components/markdown/markdown';
+@use '../../../packages/components/markdown/markdown-tokens';
+@use './styles/breakpoints';
+@use './styles/callout';
+@use './styles/heading-links';
+@use './styles/icon-swap';
+@use './styles/menu-dropdown';
+@use './styles/page-tabs';
+@use './styles/prose';
+@use './styles/page-transition';
+@use '../../docs/src/styles/examples';
+@use '../../docs/src/app/components/api-page/api-page';
+@use './styles/api-cards';
+
+@import 'overlayscrollbars/overlayscrollbars.css';
+
+// Inter
+@import 'inter-ui/inter.css';
+
+// JetBrains Mono
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/600.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+@include body.body-html();
+
+:root {
+    // Layout of the shell, from the Figma mockup (New Docs, node 17:3865).
+    --docs-next-header-height: 48px;
+    --docs-next-aside-width: 240px;
+    --docs-next-toc-width: 240px;
+    // On a tablet the contents are a rail of ticks this wide.
+    --docs-next-toc-rail-width: 40px;
+    // About 80 characters of 16px Inter (spec/text-width.md).
+    --docs-next-text-width: 672px;
+    --docs-next-wide-width: 1120px;
+
+    // Figma: Navbar - Mobile (65:16609), 48px buttons above a 1px line.
+    // Figma: NAvbar on a tablet (159:26981), two lines of 48px and the line under them.
+    @include breakpoints.docs-next-tablet {
+        --docs-next-header-height: 97px;
+        // The text column and the rail of the contents need the room more than the menu does.
+        --docs-next-aside-width: 200px;
+    }
+
+    @include breakpoints.docs-next-mobile {
+        --docs-next-header-height: 49px;
+    }
+}
+
+html {
+    scroll-padding-top: calc(var(--docs-next-header-height) + var(--kbq-size-l));
+}
+
+// Let the modal's body scroll lock apply to the viewport instead of clipping the grid to the first screen.
+html[data-overlayscrollbars]:has(docs-next-icon-dialog) {
+    overflow: visible;
+}
+
+body {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
+
+    margin: 0;
+    color: var(--kbq-foreground-contrast);
+    background: var(--kbq-background-bg);
+}
+
+body > .docs-next-scrollbar {
+    --os-handle-bg: var(--kbq-scrollbar-thumb-default-background);
+    --os-handle-bg-hover: var(--kbq-scrollbar-thumb-hover-background);
+    --os-handle-bg-active: var(--kbq-scrollbar-thumb-active-background);
+
+    // Keep the transparent track reachable so OverlayScrollbars can reveal it on pointer entry.
+    @media (hover: hover) and (pointer: fine) {
+        /* stylelint-disable-next-line selector-class-pattern -- Classes supplied by OverlayScrollbars. */
+        &.os-scrollbar-vertical.os-scrollbar-visible {
+            visibility: visible;
+            pointer-events: auto;
+        }
+    }
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}

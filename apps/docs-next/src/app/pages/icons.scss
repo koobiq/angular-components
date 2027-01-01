@@ -1,0 +1,144 @@
+@use '../../../../../packages/components/core/styles/common/tokens';
+
+:host {
+    --docs-next-wide-width: 100%;
+    --docs-next-page-padding-inline: 20px;
+}
+
+.docs-next-icons__intro,
+.docs-next-icons__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kbq-size-l);
+    align-items: center;
+}
+
+.docs-next-icons__intro .kbq-markdown__h1 {
+    margin: 0 auto 0 0;
+}
+
+.docs-next-icons__controls {
+    justify-content: space-between;
+    margin: var(--kbq-size-xxl) 0;
+
+    kbq-form-field {
+        flex: 1 1 300px;
+        max-width: 520px;
+    }
+}
+
+.docs-next-icons__tile {
+    font: inherit;
+
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--kbq-size-s);
+
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--kbq-states-line-focus-theme);
+    }
+}
+
+h2 {
+    @include tokens.kbq-typography-level-to-styles-css-variables(typography, title);
+
+    display: flex;
+    gap: var(--kbq-size-s);
+    align-items: baseline;
+    margin: var(--kbq-size-xxl) 0 var(--kbq-size-s);
+
+    span {
+        @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-normal);
+
+        color: var(--kbq-foreground-contrast-secondary);
+    }
+}
+
+section + section > h2 {
+    margin-top: var(--kbq-size-4xl);
+}
+
+.docs-next-icons__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    grid-auto-rows: 1fr;
+    margin-top: var(--kbq-size-s);
+}
+
+.docs-next-icons__tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--kbq-size-s);
+
+    text-align: center;
+    text-decoration: none;
+
+    &:hover {
+        background: var(--kbq-states-background-transparent-hover);
+    }
+
+    &:active {
+        background: var(--kbq-states-background-transparent-active);
+    }
+
+    // Keep the cell square unless the centered icon needs more room for the caption below it.
+    &::before {
+        content: '';
+        grid-area: 1 / 1;
+        width: 100%;
+        aspect-ratio: 1;
+    }
+
+    i {
+        --icon-accent-color: var(--kbq-icon-theme);
+
+        grid-area: 1 / 1;
+        margin-block: calc(var(--kbq-typography-text-compact-line-height) + var(--kbq-size-xs));
+    }
+
+    &:has(.docs-next-icons__caption > span + span) i {
+        margin-block: calc(2 * var(--kbq-typography-text-compact-line-height) + var(--kbq-size-xs));
+    }
+
+    .docs-next-icons__caption {
+        @include tokens.kbq-typography-level-to-styles-css-variables(typography, text-compact);
+
+        grid-area: 1 / 1;
+        align-self: end;
+        width: 100%;
+        color: var(--kbq-foreground-contrast-secondary);
+    }
+
+    .docs-next-icons__name {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (width <= 719.98px) {
+    h1 {
+        width: 100%;
+    }
+
+    .docs-next-icons__controls kbq-form-field {
+        max-width: none;
+    }
+
+    kbq-button-toggle-group {
+        max-width: 100%;
+    }
+
+    .docs-next-icons__grid {
+        grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    }
+}

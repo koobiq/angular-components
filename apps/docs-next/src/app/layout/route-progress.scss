@@ -1,0 +1,52 @@
+// Sticks to the top edge of the window, over the sticky header (z-index 10). Only `transform` and `opacity` change.
+:host {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 1000;
+
+    height: 2px;
+
+    // Matches the mark in assets/images/logo-mark.svg.
+    background: #ea3323;
+    opacity: 0;
+
+    pointer-events: none;
+
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+
+// It starts fast and slows down, as it cannot know how long the wait will be; it never reaches the end by itself.
+:host(.docs-next-route-progress_running) {
+    opacity: 1;
+    transform: scaleX(0.85);
+    transition: transform calc(10 * var(--kbq-duration-xxl)) var(--kbq-easing-enter);
+}
+
+:host(.docs-next-route-progress_finishing) {
+    transform: scaleX(1);
+    transition: transform var(--kbq-duration-xl) var(--kbq-easing-normal);
+    animation: docs-next-progress-fade var(--kbq-duration-xs) var(--kbq-easing-exit) calc(2 * var(--kbq-duration-xl))
+        backwards;
+}
+
+@keyframes docs-next-progress-fade {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host(.docs-next-route-progress_running),
+    :host(.docs-next-route-progress_finishing) {
+        transform: scaleX(1);
+        transition: none;
+        animation-delay: 0s;
+    }
+}
