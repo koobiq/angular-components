@@ -65,6 +65,16 @@ Tags Autocomplete используется для выбора одного ил
 
 Опция выбора настраивается при помощи атрибута `selectable` (по умолчанию включена).
 
+### Копирование тегов
+
+Выберите теги и нажмите `Ctrl+C` (`Cmd+C` на macOS). Если теги не выбраны, копируется тег в фокусе. Если выделить текст в поле поиска или при редактировании тега, копируется только выделенный текст.
+
+По умолчанию подписи копируются в порядке отображения, каждая с новой строки. Чтобы разделить их запятой и пробелом, задайте `copySeparator=", "` на `<kbq-tag-list>`. Чтобы скопировать значения тегов или изменить их порядок, передайте функцию в `[copyFormatter]`.
+
+Выберите `Valid Accounts` в списке подсказок. Скопируйте все три тега и вставьте результат во второе поле. Вы получите идентификаторы техник в порядке возрастания — `T1078, T1110, T1566`.
+
+<Example id="tag-autocomplete-copy" />
+
 ### Редактирование
 
 Для включения режима редактирования необходимо установить свойство `editable` для `kbq-tag-list` или отдельного `kbq-tag`.
@@ -127,6 +137,7 @@ Tags Autocomplete используется для выбора одного ил
 | <span class="docs-hot-key-button">Delete</span> / <span class="docs-hot-key-button">Backspace</span>                                     | Удалить тег.                                   |
 | <span class="docs-hot-key-button">F2</span> / <span class="docs-hot-key-button">Enter</span>                                             | Начать редактирование.                         |
 | <span class="docs-hot-key-button">Ctrl</span> + <span class="docs-hot-key-button">A</span>                                               | Выделить все теги.                             |
+| <span class="docs-hot-key-button">Ctrl</span> + <span class="docs-hot-key-button">C</span>                                               | Скопировать выбранные теги или тег в фокусе.   |
 | <span class="docs-hot-key-button">Home</span> / <span class="docs-hot-key-button">End</span>                                             | Переместить фокус на первый/последний тег.     |
 
 #### Режим редактирования тега

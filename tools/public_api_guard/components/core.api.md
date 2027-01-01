@@ -2567,6 +2567,9 @@ export const KBQ_OPTION_ACTION_PARENT: InjectionToken<KbqOptionActionParent>;
 export const KBQ_OPTION_PARENT_COMPONENT: InjectionToken<KbqOptionParentComponent>;
 
 // @public
+export const KBQ_OPTION_TITLE: InjectionToken<boolean>;
+
+// @public
 export const KBQ_OVERFLOW_SHADOW_SOURCE: InjectionToken<KbqOverflowShadowSource>;
 
 // @public
@@ -3816,6 +3819,9 @@ export interface KbqNumericPipe {
 }
 
 // @public
+export function kbqOnOptionValueChanges<T, V>(options: () => readonly T[], readValue: (option: T) => V, onChanged: (options: readonly T[]) => void): void;
+
+// @public
 export class KbqOptgroup implements AfterContentInit {
     readonly disabled: i0.InputSignalWithTransform<boolean, string | boolean | null | undefined>;
     protected readonly hasProjectedLabel: i0.Signal<boolean>;
@@ -4353,6 +4359,7 @@ export abstract class KbqPopUpTrigger<T> implements OnInit, OnDestroy, KbqSiblin
     abstract placementChange: EventEmitter<KbqPopUpPlacementValues>;
     protected placementPriority: string | string[] | null;
     protected portal: ComponentPortal<T> | undefined;
+    protected preferSidePositions: boolean;
     protected preventClose: boolean;
     resetOrigin(): void;
     protected readonly scrollable: CdkScrollable | null;
@@ -4693,6 +4700,9 @@ export class KbqSelectAllEvent<T, S = unknown> {
 // @public
 export function kbqSelectAllHandlerTransform<S>(handler: ((event: KeyboardEvent, source: S) => void) | undefined): ((event: KeyboardEvent, source: S) => void) | undefined;
 
+// @public
+export function kbqSelectedOptionsMatchValues<O, V>(selected: readonly O[], values: readonly V[], matches: (option: O, value: V) => boolean): boolean;
+
 // @public (undocumented)
 export class KbqSelectFooter {
     // (undocumented)
@@ -4708,6 +4718,9 @@ export class KbqSelectFooterItem {
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<KbqSelectFooterItem, never>;
 }
+
+// @public
+export function kbqSelectionCoversValues<O, V>(options: readonly O[], selected: readonly O[], values: readonly V[], matches: (option: O, value: V) => boolean): boolean;
 
 // @public
 export type KbqSelectLocaleConfiguration = {

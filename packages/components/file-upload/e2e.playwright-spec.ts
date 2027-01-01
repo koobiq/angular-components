@@ -151,6 +151,20 @@ test.describe('KbqFileUploadModule', () => {
         });
     });
 
+    test.describe('E2eFileUploadCompactFiles', () => {
+        test('compact list with a file', async ({ page }) => {
+            await page.goto('/E2eFileUploadCompactFiles');
+
+            const screenshotTarget = page.getByTestId('e2eFileUploadCompactFiles').getByTestId('e2eScreenshotTarget');
+
+            await e2eWaitForSettledScrollbars(screenshotTarget, 1);
+
+            await expect(screenshotTarget).toHaveScreenshot('09-compact-files-light.png');
+            await e2eEnableDarkTheme(page);
+            await expect(screenshotTarget).toHaveScreenshot('09-compact-files-dark.png');
+        });
+    });
+
     test.describe('E2eFileUploadWithHint', () => {
         test('states', async ({ page }) => {
             await page.goto('/E2eFileUploadWithHint');

@@ -124,6 +124,25 @@ class ContentPanelWithAutocomplete {
 }
 
 describe(KbqContentPanelModule.name, () => {
+    it('can dock and undock an open panel without closing it', () => {
+        const fixture = createComponent(KbqContentPanelContainer);
+        const classes = fixture.nativeElement.classList;
+
+        fixture.componentRef.setInput('opened', true);
+        fixture.detectChanges();
+        expect(classes.contains('kbq-content-panel-container_docked')).toBe(false);
+
+        fixture.componentRef.setInput('docked', '');
+        fixture.detectChanges();
+        expect(classes.contains('kbq-content-panel-container_docked')).toBe(true);
+        expect(fixture.componentInstance.isOpened()).toBe(true);
+
+        fixture.componentRef.setInput('docked', false);
+        fixture.detectChanges();
+        expect(classes.contains('kbq-content-panel-container_docked')).toBe(false);
+        expect(fixture.componentInstance.isOpened()).toBe(true);
+    });
+
     it('should toggle panel by KbqContentPanelContainer instance', () => {
         const { componentInstance } = createComponent(TestContentPanel);
 
@@ -399,6 +418,7 @@ class InMemoryStateStore implements KbqStateStore {
     imports: [KbqContentPanelModule],
     template: `
         <kbq-content-panel-container
+            [docked]="docked()"
             [minWidth]="minWidth()"
             [maxWidth]="maxWidth()"
             [stateSavingKey]="stateSavingKey()"
@@ -415,6 +435,7 @@ class InMemoryStateStore implements KbqStateStore {
 class UncontrolledContentPanel {
     readonly container = viewChild.required(KbqContentPanelContainer);
 
+    readonly docked = signal(false);
     readonly minWidth = signal(300);
     readonly maxWidth = signal(500);
     readonly useStateSaving = signal(true);
@@ -461,12 +482,28 @@ describe('KbqContentPanelContainer state saving', () => {
         expect(getContentPanelContainerPanelElement(fixture.debugElement)).toBeTruthy();
     });
 
-    it('applies the restored width to the panel', () => {
-        store.setState('content-panel-key', { opened: true, width: 420 });
+    it('keeps the restored width and open panel when docking and undocking', () => {
+        const saved = { opened: true, width: 420 };
+
+        store.setState('content-panel-key', saved);
 
         const fixture = create(UncontrolledContentPanel);
+        const panel = getContentPanelContainerPanelElement(fixture.debugElement);
+        const openedChange = vi.fn();
 
-        expect(getContentPanelContainerPanelElement(fixture.debugElement).style.width).toBe('420px');
+        fixture.componentInstance.container().openedChange.subscribe(openedChange);
+        expect(panel.style.width).toBe('420px');
+
+        for (const docked of [true, false]) {
+            fixture.componentInstance.docked.set(docked);
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.container().docked()).toBe(docked);
+            expect(getContentPanelContainerPanelElement(fixture.debugElement)).toBe(panel);
+            expect(panel.style.width).toBe('420px');
+            expect(store.getState('content-panel-key')).toEqual(saved);
+            expect(openedChange).not.toHaveBeenCalled();
+        }
     });
 
     it('holds a restored width inside the bounds the panel is configured with now', () => {

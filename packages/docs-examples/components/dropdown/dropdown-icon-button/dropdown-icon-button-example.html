@@ -1,0 +1,13 @@
+<button
+    type="button"
+    kbq-icon-button="kbq-ellipsis-vertical_16"
+    color="theme"
+    [attr.aria-label]="t().openMenu"
+    [kbqDropdownTriggerFor]="dropdown"
+></button>
+
+<kbq-dropdown #dropdown="kbqDropdown" [panelWidth]="200">
+    <button kbq-dropdown-item type="button">{{ t().edit }}</button>
+    <button kbq-dropdown-item type="button">{{ t().copy }}</button>
+    <button kbq-dropdown-item type="button">{{ t().delete }}</button>
+</kbq-dropdown>

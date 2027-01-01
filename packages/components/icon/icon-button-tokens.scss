@@ -1,10 +1,10 @@
 .kbq-icon-button {
     --kbq-icon-button-size-horizontal-padding: var(--kbq-size-s);
     --kbq-icon-button-size-left-icon-padding: var(--kbq-size-xs);
-    --kbq-icon-button-size-normal-horizontal-padding: 0;
-    --kbq-icon-button-size-normal-vertical-padding: 0;
-    --kbq-icon-button-size-small-horizontal-padding: var(--kbq-size-xxs);
-    --kbq-icon-button-size-small-vertical-padding: var(--kbq-size-xxs);
+    --kbq-icon-button-size-normal-horizontal-padding: var(--kbq-size-xxs);
+    --kbq-icon-button-size-normal-vertical-padding: var(--kbq-size-xxs);
+    --kbq-icon-button-size-small-horizontal-padding: 0;
+    --kbq-icon-button-size-small-vertical-padding: 0;
     /* THEME TOKENS */
     --kbq-icon-button-theme-default: var(--kbq-icon-theme);
     --kbq-icon-button-theme-states-hover: var(--kbq-states-icon-theme-hover);

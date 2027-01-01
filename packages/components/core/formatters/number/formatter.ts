@@ -380,10 +380,7 @@ export class KbqRoundDecimalPipe implements PipeTransform {
                             parts =
                                 unit === 'thousand'
                                     ? this.calculatePartsForThousands(num)
-                                    : {
-                                          num: Math.trunc(num / ROUNDING_UNITS[unit]),
-                                          fraction: this.calculateDecimal(num, ROUNDING_UNITS[unit])
-                                      };
+                                    : this.calculateRoundedParts(num, ROUNDING_UNITS[unit]);
                         } else {
                             parts = { num: Math.round(num / ROUNDING_UNITS[unit]) };
                         }
@@ -395,10 +392,7 @@ export class KbqRoundDecimalPipe implements PipeTransform {
 
             const { num: integer, fraction } = parts.num
                 ? { num: parts.num, fraction: parts.fraction }
-                : {
-                      num: Math.trunc(num / ROUNDING_UNITS[unit]),
-                      fraction: this.calculateDecimal(num, ROUNDING_UNITS[unit])
-                  };
+                : this.calculateRoundedParts(num, ROUNDING_UNITS[unit]);
             const formatter = new Intl.NumberFormat(currentLocale, { useGrouping: false });
             // A fraction of 0 is shown too (`2.0K`), so its presence is tested, not its truthiness.
             const calculatedValue =
@@ -414,10 +408,6 @@ export class KbqRoundDecimalPipe implements PipeTransform {
         }
     }
 
-    private calculateDecimal(num: number, divider: number) {
-        return Math.round(((num / divider) % 1) * 10);
-    }
-
     /**
      * 2 * 1000 is a number in the interval of [1500...2500)
      *
@@ -431,6 +421,12 @@ export class KbqRoundDecimalPipe implements PipeTransform {
         return isWithin(div - fifty, div + fifty, num)
             ? { num: Math.round(dividedValue), fraction: 0 }
             : { num: Math.round(dividedValue) };
+    }
+
+    private calculateRoundedParts(num: number, divider: number): { num: number; fraction: number } {
+        const tenths = Math.round((num / divider) * 10);
+
+        return { num: Math.trunc(tenths / 10), fraction: tenths % 10 };
     }
 
     private calculateUnit(num: number): RoundingUnit | undefined {

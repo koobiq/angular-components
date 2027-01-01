@@ -1108,6 +1108,40 @@ describe('KbqFilters', () => {
 
             expect(items).toEqual(['Gamma', KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION.filters.saveAsNewFilter]);
         });
+
+        it('should not warn NG0956 when the filters list is replaced with new objects', async () => {
+            vi.useFakeTimers();
+
+            initFixture(null, filtersList);
+            filtersDebugElement.query(By.css('.kbq-dropdown-trigger')).nativeElement.click();
+            await vi.runOnlyPendingTimersAsync();
+            fixture.detectChanges();
+
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+            try {
+                fixture.componentInstance.filters = filtersList.map((item) => ({
+                    ...item,
+                    name: `${item.name} 2`
+                }));
+                fixture.detectChanges();
+
+                expect(warn.mock.calls.some(([message]) => String(message).startsWith('NG0956'))).toBe(false);
+
+                const items = Array.from(document.querySelectorAll<HTMLElement>('.kbq-dropdown-item'), (item) =>
+                    item.textContent?.trim()
+                );
+
+                expect(items).toEqual([
+                    'Alpha 2',
+                    'Beta 2',
+                    'Gamma 2',
+                    KBQ_FILTER_BAR_DEFAULT_LOCALE_CONFIGURATION.filters.saveAsNewFilter
+                ]);
+            } finally {
+                warn.mockRestore();
+            }
+        });
     });
 
     describe('searchKeydownHandler', () => {

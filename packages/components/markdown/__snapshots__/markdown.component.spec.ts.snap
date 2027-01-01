@@ -345,6 +345,7 @@ npm install jquery
 
               <th
                 align="left"
+                class="kbq-markdown__th"
               >
                 Left-aligned
               </th>
@@ -352,6 +353,7 @@ npm install jquery
 
               <th
                 align="center"
+                class="kbq-markdown__th"
               >
                 Center-aligned
               </th>
@@ -359,6 +361,7 @@ npm install jquery
 
               <th
                 align="right"
+                class="kbq-markdown__th"
               >
                 Right-aligned
               </th>
@@ -758,6 +761,7 @@ Second line
 
               <th
                 align="left"
+                class="kbq-markdown__th"
               >
                 Left-aligned
               </th>
@@ -765,6 +769,7 @@ Second line
 
               <th
                 align="center"
+                class="kbq-markdown__th"
               >
                 Center-aligned
               </th>
@@ -772,6 +777,7 @@ Second line
 
               <th
                 align="right"
+                class="kbq-markdown__th"
               >
                 Right-aligned
               </th>

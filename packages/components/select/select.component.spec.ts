@@ -83,7 +83,7 @@ import {
     ShowOnFormSubmitErrorStateMatcher,
     wrappedErrorMessage
 } from '@koobiq/components/core';
-import { KbqCleaner, KbqFormField, KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqCleaner, KbqFormField, KbqFormFieldControl, KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqTagsModule } from '@koobiq/components/tags';
@@ -1598,11 +1598,16 @@ class SelectWithFormFieldLabel {
         <kbq-form-field>
             <kbq-select>
                 <kbq-option value="value1">Not long text</kbq-option>
-                <kbq-option style="max-width: 200px;" value="value2" [kbqTooltipDisabled]="tooltipDisabled">
+                <kbq-option
+                    style="max-width: 200px;"
+                    value="value2"
+                    [kbqTooltipDisabled]="tooltipDisabled"
+                    [kbqPlacementPriority]="placementPriority"
+                >
                     Long long long long Long long long long Long long long long Long long long long Long long long long
                     Long long long long text
                 </kbq-option>
-                <kbq-option style="max-width: 200px;" value="value3">
+                <kbq-option style="max-width: 200px;" value="value3" kbqPlacement="top">
                     {{ changingLabel }}
                 </kbq-option>
                 <!-- Two-line option: each line clips itself, so the overflow never reaches the option text. -->
@@ -1631,6 +1636,7 @@ class SelectWithLongOptionText {
         'Changed Long long long long Long long long long Long long long long Long long long long Long long long long Long long long long text';
     counter: number = 0;
     tooltipDisabled: boolean | undefined;
+    placementPriority: string[] | undefined;
 
     changeLabel(): void {
         this.changingLabel = this.changingLabel.concat((this.counter++).toString());
@@ -2018,6 +2024,261 @@ class NonVirtualRebindSelect {
     trackByIndex = false;
 
     compareWith = (a: CityOption | null, b: CityOption | null) => a?.id === b?.id;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder" [compareWith]="compareWith">
+                @for (option of items; track $index) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class NonVirtualRebindMultiSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 0, name: 'First' },
+        { id: 1, name: 'Second' },
+        { id: 2, name: 'Third' }
+    ];
+
+    compareWith = (a: CityOption | null, b: CityOption | null) => a?.id === b?.id;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder">
+                @for (option of options; track option.id) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class FreshObjectSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    get options(): CityOption[] {
+        return [
+            { id: 0, name: 'First' },
+            { id: 1, name: 'Second' },
+            { id: 2, name: 'Third' }
+        ];
+    }
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder">
+                @for (item of items; track $index) {
+                    <kbq-option [value]="item">{{ item.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class IndexTrackedObjectSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 0, name: 'First' },
+        { id: 1, name: 'Second' },
+        { id: 2, name: 'Third' }
+    ];
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder">
+                @for (item of items; track $index) {
+                    <kbq-option [value]="item">{{ item }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class PrimitiveRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items = ['a', 'b', 'c'];
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder" [compareWith]="compareWith">
+                <kbq-option>Any</kbq-option>
+                @for (option of items; track $index) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class ValueLessOptionRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 0, name: 'First' },
+        { id: 1, name: 'Second' },
+        { id: 2, name: 'Third' }
+    ];
+
+    compareWith = (a: CityOption | null, b: CityOption | null): boolean =>
+        (a as CityOption).id === (b as CityOption).id;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder">
+                @for (value of values; track $index) {
+                    <kbq-option [value]="value">{{ value ?? 'Any' }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class NullOptionRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    values: (string | null)[] = [null, 'a', 'b'];
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder" [compareWith]="compareWith">
+                @for (option of items; track $index) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class DuplicateMatchRebindSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    items: CityOption[] = [
+        { id: 1, name: 'Apricot' },
+        { id: 2, name: 'Apple' },
+        { id: 3, name: 'Banana' }
+    ];
+
+    compareWith = (a: CityOption | null, b: CityOption | null) => a?.name === b?.name;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder" [formControl]="control">
+                @for (value of values; track $index) {
+                    <kbq-option [value]="value">{{ value ?? 'Any' }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class DuplicateNullMultiSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    values: (string | null)[] = [null, 'pizza-1', null];
+    control = new UntypedFormControl([]);
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule,
+        ReactiveFormsModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select multiple placeholder="Placeholder" [compareWith]="compareWith" [formControl]="control">
+                @for (option of options; track option) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class DuplicateNameMultiSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    options: CityOption[] = [
+        { id: 1, name: 'Apple' },
+        { id: 4, name: 'Apple' }
+    ];
+    control = new UntypedFormControl([]);
+
+    compareWith = (a: CityOption | null, b: CityOption | null) => a?.name === b?.name;
+}
+
+@Component({
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <kbq-form-field>
+            <kbq-select placeholder="Placeholder" [showPreselectedValues]="true">
+                @for (option of options; track option.id) {
+                    <kbq-option [value]="option">{{ option.name }}</kbq-option>
+                }
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class FreshObjectShowPreselectedSelect {
+    readonly select = viewChild.required(KbqSelect);
+
+    get options(): CityOption[] {
+        return [
+            { id: 0, name: 'First' },
+            { id: 1, name: 'Second' },
+            { id: 2, name: 'Third' }
+        ];
+    }
 }
 
 /** Same as `CdkVirtualScrollFilteredSelect`, but the trigger is rendered by the consumer. */
@@ -2732,6 +2993,34 @@ class SelectWithLabel {
 })
 class SelectWithAriaLabel {
     readonly select = viewChild.required(KbqSelect);
+}
+
+@Component({
+    selector: 'select-with-aria-name',
+    imports: [
+        KbqFormFieldModule,
+        KbqSelectModule
+    ],
+    template: `
+        <span id="external-select-label">External name</span>
+        <kbq-form-field>
+            @if (label()) {
+                <kbq-label>{{ label() }}</kbq-label>
+            }
+            <kbq-select [placeholder]="placeholder()" [aria-label]="ariaLabel()" [aria-labelledby]="ariaLabelledby()">
+                <kbq-option value="ops">ops</kbq-option>
+                <kbq-option value="dev">dev</kbq-option>
+            </kbq-select>
+        </kbq-form-field>
+    `
+})
+class SelectWithAriaName {
+    readonly select = viewChild.required(KbqSelect);
+
+    readonly label = signal<string | null>(null);
+    readonly ariaLabel = signal<string | null>(null);
+    readonly ariaLabelledby = signal<string | null | undefined>(null);
+    readonly placeholder = signal('Country');
 }
 
 /** Named by neither a form-field label nor an `aria-label` — the ordinary placeholder-only select. */
@@ -7433,6 +7722,63 @@ describe('KbqSelect', () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
+        it('should open beside the option: right first, left as the only fallback', async () => {
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
+            const directive = getDebugNode(options[1])!.injector.get(KbqOptionTooltip);
+
+            expect(directive.tooltipPlacement).toBe('right');
+            expect(directive['getPrioritizedPositions']()).toEqual([
+                { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center' },
+                { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center' }
+            ]);
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
+        it('should keep an explicit kbqPlacementPriority on the option', async () => {
+            fixture.componentInstance.placementPriority = ['bottom'];
+            fixture.detectChanges();
+
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
+            const directive = getDebugNode(options[1])!.injector.get(KbqOptionTooltip);
+
+            expect(directive['placementPriority']).toEqual(['bottom']);
+            expect(directive['getPrioritizedPositions']()).toEqual([
+                { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top' }
+            ]);
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
+        it('should keep an explicit kbqPlacement on the option', async () => {
+            trigger.click();
+            fixture.detectChanges();
+            await vi.runOnlyPendingTimersAsync();
+
+            const options: NodeListOf<HTMLElement> = overlayContainerElement.querySelectorAll('kbq-option');
+            const directive = getDebugNode(options[2])!.injector.get(KbqOptionTooltip);
+
+            // Even `top` — the value of an unset placement — is honoured when bound explicitly.
+            expect(directive['placementPriority']).toBeNull();
+            expect(directive.tooltipPlacement).toBe('top');
+            expect(directive['getPrioritizedPositions']()[0]).toEqual({
+                originX: 'center',
+                originY: 'top',
+                overlayX: 'center',
+                overlayY: 'bottom'
+            });
+
+            await vi.runOnlyPendingTimersAsync();
+        });
+
         // Reactive tooltip content updates after option mutation are covered by
         // e2e.playwright-spec.ts (MutationObserver/ContentObserver flow needs a real browser).
     });
@@ -8148,6 +8494,576 @@ describe('KbqSelect', () => {
                 expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-active').length).toBe(0);
                 expect(instance.select().keyManager.activeItem).toBeNull();
                 expect(instance.select().keyManager.activeItemIndex).toBe(-1);
+            });
+
+            it('should re-apply the selection when an index-tracked option view is rebound to another value', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                instance.trackByIndex = true;
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+
+                // Same-length replacement: index 0 now carries the selected id 1, index 1 carries id 10.
+                instance.items = [
+                    { id: 1, name: 'Second' },
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                const rebound = instance.select().options.toArray();
+
+                expect(rebound[0].selected).toBe(true);
+                expect(rebound[1].selected).toBe(false);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+
+                // Same-length replacement with no matching value leaves no option marked.
+                instance.items = [
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' },
+                    { id: 12, name: 'Twelfth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .some((option) => option.selected)
+                ).toBe(false);
+            });
+
+            it('should re-apply the multiple selection when index-tracked option views are rebound to other values', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindMultiSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                const rendered = overlayContainerElement.querySelectorAll('kbq-option');
+
+                (rendered[1] as HTMLElement).click();
+                (rendered[2] as HTMLElement).click();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([false, true, true]);
+
+                // Same-length replacement: selected ids 2 and 1 move to indices 0 and 1, index 2 carries id 9.
+                instance.items = [
+                    { id: 2, name: 'Third' },
+                    { id: 1, name: 'Second' },
+                    { id: 9, name: 'Ninth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([true, true, false]);
+                expect(
+                    Array.from(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected')).map((option) =>
+                        option.textContent?.trim()
+                    )
+                ).toEqual(['Third', 'Second']);
+
+                // Same-length replacement with no matching value leaves no option marked.
+                instance.items = [
+                    { id: 9, name: 'Ninth' },
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .some((option) => option.selected)
+                ).toBe(false);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(0);
+            });
+
+            it('should keep the selection on an equal-value immutable refresh tracked by id', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                const selectedOption = instance.select().options.toArray()[1];
+
+                expect(selectedOption.selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+
+                // Fresh objects with the same ids, tracked by `option.id`: the option views stay.
+                instance.items = instance.items.map((item) => ({ ...item }));
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[1]).toBe(selectedOption);
+                expect(selectedOption.selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+            });
+
+            it('should not re-apply the selection when refreshes produce values equal by compareWith', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+                const select = instance.select;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const applySpy = vi.spyOn(select() as any, 'setSelectionByValue');
+                const changedSpy = vi.fn();
+
+                select().selectionModel!.changed.subscribe(changedSpy);
+
+                instance.items = instance.items.map((item) => ({ ...item }));
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(applySpy).not.toHaveBeenCalled();
+                expect(changedSpy).not.toHaveBeenCalled();
+                expect(select().options.toArray()[1].selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+            });
+
+            it('should apply the selection once when options are added', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                (overlayContainerElement.querySelectorAll('kbq-option')[1] as HTMLElement).click();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const select = instance.select();
+                const applySpy = vi.spyOn(select as any, 'setSelectionByValue');
+
+                instance.items = [...instance.items, { id: 3, name: 'Fourth' }];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(applySpy).toHaveBeenCalledTimes(1);
+                expect(select.options.toArray()[1].selected).toBe(true);
+            });
+
+            it('should apply the selection once when adding an option rebinds another view to the selected value', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                instance.trackByIndex = true;
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const select = instance.select();
+                const applySpy = vi.spyOn(select as any, 'setSelectionByValue');
+
+                instance.items = [
+                    { id: 1, name: 'Second' },
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' },
+                    { id: 12, name: 'Twelfth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(applySpy).toHaveBeenCalledTimes(1);
+                expect(select.options.toArray()[0].selected).toBe(true);
+            });
+
+            it('should settle when option values are fresh objects on every change detection', async () => {
+                const fixture = TestBed.createComponent(FreshObjectSelect);
+                const select = fixture.componentInstance.select;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const applySpy = vi.spyOn(select() as any, 'setSelectionByValue');
+
+                for (let pass = 0; pass < 3; pass++) {
+                    fixture.detectChanges();
+                    await Promise.resolve();
+                }
+
+                expect(applySpy).not.toHaveBeenCalled();
+                expect(
+                    select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([false, false, false]);
+            });
+
+            it('should keep a selected option marked when option values are fresh objects on every change detection', async () => {
+                const fixture = TestBed.createComponent(FreshObjectSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                for (let pass = 0; pass < 3; pass++) {
+                    fixture.detectChanges();
+                    await Promise.resolve();
+                }
+
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(1);
+            });
+
+            it('should detach a fresh object into a virtual option when showPreselectedValues is true', async () => {
+                const fixture = TestBed.createComponent(FreshObjectShowPreselectedSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(false);
+
+                const selected = instance.select().selected as KbqVirtualOption;
+
+                expect(selected).toBeInstanceOf(KbqVirtualOption);
+                expect(selected.value).toEqual({ id: 1, name: 'Second' });
+            });
+
+            it('should leave no option marked when a primitive option value is rebound to another value', async () => {
+                const fixture = TestBed.createComponent(PrimitiveRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.items = ['x', 'y', 'z'];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => [option.value, option.selected])
+                ).toEqual([
+                    ['x', false],
+                    ['y', false],
+                    ['z', false]
+                ]);
+            });
+
+            it('should leave no option marked when a selected object is replaced in place', async () => {
+                const fixture = TestBed.createComponent(IndexTrackedObjectSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+
+                instance.items = [
+                    { id: 0, name: 'First' },
+                    { id: 3, name: 'Eleventh' },
+                    { id: 2, name: 'Third' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => [option.value.name, option.selected])
+                ).toEqual([
+                    ['First', false],
+                    ['Eleventh', false],
+                    ['Third', false]
+                ]);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(0);
+            });
+
+            it('should leave no option marked when a custom-comparator selected option is replaced in place', async () => {
+                const fixture = TestBed.createComponent(NonVirtualRebindSelect);
+                const instance = fixture.componentInstance;
+
+                instance.trackByIndex = true;
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
+
+                instance.items = [
+                    { id: 10, name: 'Tenth' },
+                    { id: 11, name: 'Eleventh' },
+                    { id: 12, name: 'Twelfth' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([false, false, false]);
+                expect(overlayContainerElement.querySelectorAll('kbq-option.kbq-selected').length).toBe(0);
+            });
+
+            it('should not pass null-valued options to compareWith when option values change in place', async () => {
+                const fixture = TestBed.createComponent(ValueLessOptionRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+                try {
+                    instance.items = [
+                        { id: 0, name: 'First' },
+                        { id: 1, name: 'Second' },
+                        { id: 2, name: 'Third' }
+                    ];
+                    fixture.detectChanges();
+                    await Promise.resolve();
+
+                    expect(warn).not.toHaveBeenCalled();
+                } finally {
+                    warn.mockRestore();
+                }
+            });
+
+            it('should keep a selected null-valued option when sibling option values change in place', async () => {
+                const fixture = TestBed.createComponent(NullOptionRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[0].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.values = [null, 'x', 'b'];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[0].selected).toBe(true);
+                expect(instance.select().value()).toEqual([null]);
+            });
+
+            it('should select every matching option when a multi-select model repeats null', async () => {
+                const fixture = TestBed.createComponent(DuplicateNullMultiSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.control.setValue([null, 'pizza-1', null]);
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => option.selected)
+                ).toEqual([true, true, true]);
+            });
+
+            it('should mark distinct options for model values equal by compareWith in a multi-select', async () => {
+                const fixture = TestBed.createComponent(DuplicateNameMultiSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                instance.select().open();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.control.setValue([
+                    { id: 1, name: 'Apple' },
+                    { id: 4, name: 'Apple' }
+                ]);
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(
+                    instance
+                        .select()
+                        .options.toArray()
+                        .map((option) => [option.value.id, option.selected])
+                ).toEqual([
+                    [1, true],
+                    [4, true]
+                ]);
+            });
+
+            it('should keep the selected duplicate when another option becomes equal by compareWith', async () => {
+                const fixture = TestBed.createComponent(DuplicateMatchRebindSelect);
+                const instance = fixture.componentInstance;
+
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.select().open();
+                fixture.detectChanges();
+
+                instance.select().options.toArray()[1].select();
+                fixture.detectChanges();
+                await Promise.resolve();
+
+                instance.items = [
+                    { id: 4, name: 'Apple' },
+                    { id: 2, name: 'Apple' },
+                    { id: 3, name: 'Banana' }
+                ];
+                fixture.detectChanges();
+                await Promise.resolve();
+                fixture.detectChanges();
+
+                expect(instance.select().options.toArray()[0].selected).toBe(false);
+                expect(instance.select().options.toArray()[1].selected).toBe(true);
             });
 
             it('should clear active state when an index trackBy recycles onto an equal primitive value or unbound value', async () => {
@@ -10078,19 +10994,22 @@ describe('KbqSelect', () => {
             await vi.runOnlyPendingTimersAsync();
         });
 
-        it('should auto-generate a unique id by default', () => {
+        it('should auto-generate a unique id by default and reflect it on the host', () => {
             const select = fixture.componentInstance.select();
+            const host = getSelectElement(fixture);
 
             expect(select.id()).toMatch(/^kbq-select-\d+$/);
+            expect(host.getAttribute('id')).toBe(select.id());
         });
 
-        it('should accept a custom id', () => {
+        it('should accept a custom id and reflect it on the host', () => {
             const customFixture = TestBed.createComponent(SelectWithCustomId);
 
             customFixture.componentInstance.id.set('custom-select-id');
             customFixture.detectChanges();
 
             expect(customFixture.componentInstance.select().id()).toBe('custom-select-id');
+            expect(getSelectElement(customFixture).getAttribute('id')).toBe('custom-select-id');
         });
 
         it('should fall back to the auto-generated uid when id is set to a falsy value', () => {
@@ -10099,15 +11018,20 @@ describe('KbqSelect', () => {
             customFixture.detectChanges();
 
             const select = customFixture.componentInstance.select();
+            const host = getSelectElement(customFixture);
             const original = select.id();
+
+            expect(host.getAttribute('id')).toBe(original);
 
             customFixture.componentInstance.id.set('temp-id');
             customFixture.detectChanges();
             expect(select.id()).toBe('temp-id');
+            expect(host.getAttribute('id')).toBe('temp-id');
 
             customFixture.componentInstance.id.set('');
             customFixture.detectChanges();
             expect(select.id()).toBe(original);
+            expect(host.getAttribute('id')).toBe(original);
         });
     });
 
@@ -10525,6 +11449,222 @@ describe('KbqSelect', () => {
                 // by `aria-labelledby` instead.
                 expect(caption.getAttribute('for')).toBeNull();
                 expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('id')).toBe(fixture.componentInstance.select().id());
+
+                fixture.componentInstance.select().open();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                expect(getListbox().getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(getListbox().getAttribute('aria-label')).toBeNull();
+
+                await vi.runOnlyPendingTimersAsync();
+            });
+
+            it('should focus the select when clicking its form-field caption', async () => {
+                configureKbqSelectTestingModule([SelectWithLabel]);
+
+                const fixture = TestBed.createComponent(SelectWithLabel);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+                const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+                const focusVia = vi.spyOn(TestBed.inject(FocusMonitor), 'focusVia');
+
+                caption.click();
+
+                expect(focusVia).toHaveBeenCalledWith(host, expect.any(String));
+            });
+
+            it('should accept an explicit aria-labelledby on the host and listbox and drop the fallback aria-label', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                fixture.detectChanges();
+                fixture.componentInstance.select().open();
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+                fixture.detectChanges();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+                expect(getListbox().getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(getListbox().getAttribute('aria-label')).toBeNull();
+
+                await vi.runOnlyPendingTimersAsync();
+            });
+
+            it('should prefer an explicit aria-labelledby over the form-field label', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+            });
+
+            it('should not fall back to the form-field label when aria-labelledby is set to an empty string', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set('');
+                fixture.componentInstance.ariaLabel.set('Custom name');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Custom name');
+            });
+
+            it('should fall back to the form-field label when aria-labelledby is undefined', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set(undefined);
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+                const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+
+                expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.ariaLabelledby.set(null);
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('aria-label')).toBeNull();
+            });
+
+            it('should treat whitespace aria-labelledby as an opt-out and trim a real id', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabelledby.set('   ');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
+
+                fixture.componentInstance.ariaLabelledby.set('  external-select-label  ');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBe('external-select-label');
+                expect(host.getAttribute('aria-label')).toBeNull();
+            });
+
+            it('should ignore a whitespace aria-label and trim the placeholder fallback', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.componentInstance.ariaLabel.set('   ');
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
+
+                fixture.componentInstance.ariaLabel.set('  Custom name  ');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-label')).toBe('Custom name');
+
+                fixture.componentInstance.ariaLabel.set('   ');
+                fixture.componentInstance.placeholder.set('   ');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-label')).toBeNull();
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+            });
+
+            it('should let a subclass override of ariaLabelledby name the host and drop the aria-label fallback', async () => {
+                configureKbqSelectTestingModule([SelectLabelledbyOverrideHost]);
+
+                const fixture = TestBed.createComponent(SelectLabelledbyOverrideHost);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host: HTMLElement = fixture.nativeElement.querySelector('select-labelledby-override');
+                const listbox: HTMLElement = fixture.nativeElement.querySelector('.labelledby-override-listbox');
+
+                expect(host.getAttribute('aria-labelledby')).toBe('heading-id');
+                expect(host.getAttribute('aria-label')).toBeNull();
+                expect(listbox.getAttribute('aria-labelledby')).toBe('heading-id');
+                expect(listbox.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.select().headingId.set(null);
+                fixture.componentInstance.label.set('Name');
+                fixture.componentInstance.ariaLabel.set('Custom name');
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Custom name');
+                expect(listbox.getAttribute('aria-labelledby')).toBeNull();
+                expect(listbox.getAttribute('aria-label')).toBe('Custom name');
+            });
+
+            it('should follow a form-field label added and removed after the first render', async () => {
+                configureKbqSelectTestingModule([SelectWithAriaName]);
+
+                const fixture = TestBed.createComponent(SelectWithAriaName);
+
+                fixture.detectChanges();
+                await vi.runOnlyPendingTimersAsync();
+
+                const host = getSelectElement(fixture);
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
+
+                fixture.componentInstance.label.set('Name');
+                fixture.detectChanges();
+
+                const caption: HTMLElement = fixture.debugElement.query(By.css('.kbq-form-field__label')).nativeElement;
+
+                expect(host.getAttribute('aria-labelledby')).toBe(caption.id);
+                expect(host.getAttribute('aria-label')).toBeNull();
+
+                fixture.componentInstance.label.set(null);
+                fixture.detectChanges();
+
+                expect(host.getAttribute('aria-labelledby')).toBeNull();
+                expect(host.getAttribute('aria-label')).toBe('Country');
             });
 
             it('should fall back to an explicit aria-label without a form-field label', async () => {
@@ -10578,6 +11718,69 @@ describe('KbqSelect', () => {
             // axe-core runs its checks on timers.
             beforeEach(() => {
                 vi.useRealTimers();
+            });
+
+            describe('named by a form-field label', () => {
+                let fixture: ComponentFixture<SelectWithLabel>;
+
+                beforeEach(() => {
+                    configureKbqSelectTestingModule([SelectWithLabel]);
+                    fixture = TestBed.createComponent(SelectWithLabel);
+                    fixture.detectChanges();
+                });
+
+                it('should have no violations while closed', async () => {
+                    await expect(fixture.nativeElement).toHaveNoViolations();
+                });
+
+                it('should have no violations while the panel is open', async () => {
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                }, 15_000);
+            });
+
+            describe('with selectAll', () => {
+                it('should have no violations while the panel is open', async () => {
+                    configureKbqSelectTestingModule([MultiSelectWithSelectAll]);
+
+                    const fixture = TestBed.createComponent(MultiSelectWithSelectAll);
+
+                    fixture.detectChanges();
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                }, 15_000);
+            });
+
+            describe('named by an external aria-labelledby', () => {
+                let fixture: ComponentFixture<SelectWithAriaName>;
+
+                beforeEach(() => {
+                    configureKbqSelectTestingModule([SelectWithAriaName]);
+                    fixture = TestBed.createComponent(SelectWithAriaName);
+                    fixture.componentInstance.ariaLabelledby.set('external-select-label');
+                    fixture.detectChanges();
+                });
+
+                it('should have no violations while closed', async () => {
+                    await expect(fixture.nativeElement).toHaveNoViolations();
+                });
+
+                it('should have no violations while the panel is open', async () => {
+                    fixture.componentInstance.select().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+
+                    await expect(overlayContainerElement).toHaveNoViolations();
+                });
             });
 
             describe('named by an aria-label', () => {
@@ -12796,6 +13999,47 @@ describe('KbqSelect', () => {
             expect(host.getAttribute('aria-disabled')).toBeNull();
         });
 
+        it('should name the button and the listbox from an explicit aria-labelledby', async () => {
+            configureKbqSelectTestingModule([SelectWithDelegatedLabelledby]);
+
+            const fixture = TestBed.createComponent(SelectWithDelegatedLabelledby);
+
+            await settle(fixture);
+
+            const host = getSelectElement(fixture);
+            const button = matcherButton(fixture.nativeElement);
+            const select = fixture.debugElement.query(By.directive(KbqSelect)).componentInstance as KbqSelect;
+
+            expect(host.getAttribute('aria-labelledby')).toBeNull();
+            expect(host.getAttribute('aria-label')).toBeNull();
+            expect(button.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(button.getAttribute('aria-label')).toBeNull();
+
+            select.open();
+            await settle(fixture);
+
+            const options = listbox();
+
+            expect(options?.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(options?.getAttribute('aria-label')).toBeNull();
+
+            fixture.componentInstance.labelledBy.set('   ');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-labelledby')).toBeNull();
+            expect(button.getAttribute('aria-label')).toBe('Country');
+            expect(options?.getAttribute('aria-labelledby')).toBeNull();
+            expect(options?.getAttribute('aria-label')).toBe('Country');
+
+            fixture.componentInstance.labelledBy.set('  external-select-label  ');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(button.getAttribute('aria-label')).toBeNull();
+            expect(options?.getAttribute('aria-labelledby')).toBe('external-select-label');
+            expect(options?.getAttribute('aria-label')).toBeNull();
+        });
+
         it('should keep a name the button already has', async () => {
             configureKbqSelectTestingModule([SelectWithNamedDelegatedButton]);
 
@@ -13214,6 +14458,37 @@ describe('KbqSelect', () => {
             expect(button.classList.contains('kbq-select-delegated-open')).toBe(false);
         });
 
+        it('should let a subclass override of ariaLabelledby name the delegated trigger', async () => {
+            configureKbqSelectTestingModule([SelectLabelledbyOverrideHost]);
+
+            const fixture = TestBed.createComponent(SelectLabelledbyOverrideHost);
+
+            fixture.componentInstance.tabIndex.set(-1);
+            fixture.componentInstance.delegated.set(true);
+            await settle(fixture);
+
+            const host: HTMLElement = fixture.nativeElement.querySelector('select-labelledby-override');
+            const button = matcherButton(fixture.nativeElement);
+            const listboxProbe: HTMLElement = fixture.nativeElement.querySelector('.labelledby-override-listbox');
+
+            expect(comboboxes(fixture.nativeElement)).toEqual([button]);
+            expect(host.getAttribute('aria-labelledby')).toBeNull();
+            expect(host.getAttribute('aria-label')).toBeNull();
+            expect(button.getAttribute('aria-labelledby')).toBe('heading-id');
+            expect(button.getAttribute('aria-label')).toBeNull();
+            expect(listboxProbe.getAttribute('aria-labelledby')).toBe('heading-id');
+            expect(listboxProbe.getAttribute('aria-label')).toBeNull();
+
+            fixture.componentInstance.select().headingId.set(null);
+            fixture.componentInstance.label.set('Name');
+            await settle(fixture);
+
+            expect(button.getAttribute('aria-labelledby')).toBeNull();
+            expect(button.getAttribute('aria-label')).toBe('Country');
+            expect(listboxProbe.getAttribute('aria-labelledby')).toBeNull();
+            expect(listboxProbe.getAttribute('aria-label')).toBe('Country');
+        });
+
         it('should inherit the trigger bridge on a subclass with its own component decorator', async () => {
             configureKbqSelectTestingModule([SelectSubclassHost]);
 
@@ -13328,6 +14603,21 @@ class SelectWithDelegatedButtonInField {
     `
 })
 class SelectWithNamedDelegatedButton {}
+
+@Component({
+    selector: 'select-with-delegated-labelledby',
+    imports: [KbqSelectModule],
+    template: `
+        <span id="external-select-label">External name</span>
+        <kbq-select placeholder="Country" [aria-labelledby]="labelledBy()" [tabIndex]="-1">
+            <button kbq-select-matcher type="button">Pick</button>
+            <kbq-option value="a">A</kbq-option>
+        </kbq-select>
+    `
+})
+class SelectWithDelegatedLabelledby {
+    readonly labelledBy = signal<string | null | undefined>('external-select-label');
+}
 
 @Component({
     selector: 'select-with-plain-matcher',
@@ -13612,6 +14902,60 @@ class SelectWithConsumerActive {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 class SelectSubclass extends KbqSelect {}
+
+@Component({
+    selector: 'select-labelledby-override',
+    template: `
+        <div #trigger class="kbq-select__trigger">
+            <ng-content select="kbq-select-matcher, [kbq-select-matcher]" />
+        </div>
+        <div
+            class="labelledby-override-listbox"
+            role="listbox"
+            [attr.aria-labelledby]="ariaLabelledby"
+            [attr.aria-label]="resolvedAriaLabel"
+        ></div>
+    `,
+    providers: [
+        { provide: KbqFormFieldControl, useExisting: SelectLabelledbyOverride },
+        KbqSelectHiddenItemsMeasurer
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+class SelectLabelledbyOverride extends KbqSelect {
+    /** Replaces the base name so the test can prove every surface follows this getter. */
+    readonly headingId = signal<string | null>('heading-id');
+
+    protected override get ariaLabelledby(): string | null {
+        return this.headingId();
+    }
+}
+
+@Component({
+    selector: 'select-labelledby-override-host',
+    imports: [KbqFormFieldModule, KbqSelectModule, SelectLabelledbyOverride],
+    template: `
+        <kbq-form-field>
+            @if (label()) {
+                <kbq-label>{{ label() }}</kbq-label>
+            }
+            <select-labelledby-override placeholder="Country" [aria-label]="ariaLabel()" [tabIndex]="tabIndex()">
+                @if (delegated()) {
+                    <button kbq-select-matcher type="button">Pick</button>
+                }
+                <kbq-option value="ru">Russia</kbq-option>
+            </select-labelledby-override>
+        </kbq-form-field>
+    `
+})
+class SelectLabelledbyOverrideHost {
+    readonly select = viewChild.required(SelectLabelledbyOverride);
+
+    readonly label = signal<string | null>(null);
+    readonly ariaLabel = signal<string | null>(null);
+    readonly tabIndex = signal(0);
+    readonly delegated = signal(false);
+}
 
 @Component({
     selector: 'select-subclass-host',

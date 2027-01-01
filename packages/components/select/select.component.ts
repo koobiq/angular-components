@@ -117,6 +117,7 @@ import {
     KbqErrorStateTracker,
     kbqGetElementHeight,
     KbqLocaleOverridesDirective,
+    kbqOnOptionValueChanges,
     KbqOptgroup,
     KbqOption,
     type KbqOptionBase,
@@ -134,7 +135,9 @@ import {
     type KbqSelectAllAdapter,
     KbqSelectAllEvent,
     kbqSelectAllHandlerTransform,
+    kbqSelectedOptionsMatchValues,
     KbqSelectFooter,
+    kbqSelectionCoversValues,
     KbqSelectMatcher,
     KbqSelectSearch,
     KbqSelectSearchEmptyResult,
@@ -167,6 +170,8 @@ let nextUniqueId = 0;
 const FOOTER_DISABLED_CLASS = 'kbq-disabled';
 
 const SCROLLED_TO_BOTTOM_THROTTLE_TIME = 100;
+
+const defaultCompareWith = (o1: any, o2: any) => o1 === o2;
 
 /** Change event object that is emitted when the select value has changed. */
 export class KbqSelectChange {
@@ -279,6 +284,7 @@ export const minimumTimeToDisplayLoading = 300;
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
+        '[attr.id]': 'id()',
         '[attr.tabindex]': 'tabIndex',
         '[attr.disabled]': 'disabledAttribute()',
         // The select is not a native control, so its role, states and the relationship with the panel it
@@ -489,6 +495,9 @@ export class KbqSelect
     /** Whether `ngAfterContentInit` has run. The options are not settled before that, so nothing reads them. */
     private contentReady = false;
 
+    /** Whether a deferred {@link initializeSelection} pass is already queued for this microtask turn. */
+    private pendingSelectionInit = false;
+
     /**
      * Minimum space to keep between the overlay and the viewport edge.
      * At least `defaultOffsetY` so CDK's fit check — which runs before the `kbq-connected-overlay_below/_above`
@@ -565,9 +574,18 @@ export class KbqSelect
     /**
      * Accessible name of the trigger and of the option list.
      *
-     * Only needed for a select rendered without a `kbq-form-field` label — with one, the label names both.
+     * Only needed for a select rendered without a `kbq-form-field` label or `aria-labelledby` — either
+     * of those takes precedence over `aria-label`.
      */
     readonly ariaLabel = input<string | null>(null, { alias: 'aria-label' });
+
+    /**
+     * Id of the element that names the trigger and the option list. Defaults to the `kbq-label` of a wrapping
+     * `kbq-form-field`.
+     *
+     * Prefer this over `aria-label` when visible text on the page already names the select.
+     */
+    readonly ariaLabelledbyInput = input<string | null | undefined>(null, { alias: 'aria-labelledby' });
 
     /** Determines whether preselected values are displayed. */
     readonly showPreselectedValues = input<boolean>(false);
@@ -735,7 +753,7 @@ export class KbqSelect
      * Should return true if the values match.
      * Defaults to strict equality comparison.
      */
-    readonly compareWith = input<(o1: any, o2: any) => boolean, (o1: any, o2: any) => boolean>((o1, o2) => o1 === o2, {
+    readonly compareWith = input<(o1: any, o2: any) => boolean, (o1: any, o2: any) => boolean>(defaultCompareWith, {
         transform: (fn) => {
             if (typeof fn !== 'function') {
                 throw getKbqSelectNonFunctionValueError();
@@ -952,8 +970,20 @@ export class KbqSelect
     // One signal per host value. The host bindings of every select in a view run in that view's reactive consumer,
     // where a signal read again by another binding costs a scan of everything the view has read.
     private readonly resolvedTabIndex = computed(() => (this.disabled() ? -1 : this.tabIndexInput()));
-    private readonly resolvedAriaLabelValue = computed(
-        () => this.ariaLabel() ?? (this.ariaLabelledby ? null : this.placeholder() || null)
+    private readonly resolvedAriaLabelledby = computed(() => {
+        const explicit = this.ariaLabelledbyInput();
+
+        // `undefined` is an unbound optional input, same as `null`: keep the form-field label.
+        // An empty or whitespace string is an explicit opt-out and must not render a blank IDREF.
+        if (explicit != null) return explicit.trim() || null;
+
+        return this.parentFormField?.labelId() ?? null;
+    });
+
+    // Read the protected getter, not the private computed. A subclass override of `ariaLabelledby`
+    // has to name the host, the listbox and the delegated trigger, and it has to suppress this fallback.
+    private readonly resolvedAriaLabelValue = computed(() =>
+        this.ariaLabelledby?.trim() ? null : this.ariaLabel()?.trim() || this.placeholder()?.trim() || null
     );
     private readonly focusedValue = signal(false);
     private readonly panelOpenValue = signal(false);
@@ -1266,7 +1296,7 @@ export class KbqSelect
     }
 
     /**
-     * Id of the `kbq-form-field` label naming this select, when it has one.
+     * Id of the element naming this select: its own `aria-labelledby`, or else the `kbq-form-field` label.
      *
      * A `<label for>` does not associate with a custom element, so the relationship is expressed the
      * other way around — from the control to the label.
@@ -1274,7 +1304,7 @@ export class KbqSelect
      * @docs-private
      */
     protected get ariaLabelledby(): string | null {
-        return this.parentFormField?.labelId() ?? null;
+        return this.resolvedAriaLabelledby();
     }
 
     /**
@@ -1373,6 +1403,29 @@ export class KbqSelect
                 comparatorBound = true;
             });
         });
+
+        // An option view rebound in place to another item (a loop tracked by index, a virtual scroll) changes
+        // the value behind the same option instance without `options.changes` emitting, so the selection has
+        // to be matched against the new values the way it is after a comparator change.
+        kbqOnOptionValueChanges(
+            this.optionsQuery,
+            (option) => option.valueInput(),
+            (options) => {
+                if (!this.selectionModel) return;
+
+                const value = this.ngControl ? this.ngControl.value : this.value();
+
+                // A template building fresh values on every pass keeps writing option values; when the
+                // selection already reflects the current value, another pass would only loop.
+                if (this.selectionMatchesValue(value, options)) return;
+
+                // Keep a rendered selected option whose value was the model value itself rather than
+                // detaching it into a hidden virtual option when fresh objects no longer match by identity.
+                if (this.shouldKeepReboundSelection(value, options)) return;
+
+                this.initializeSelection();
+            }
+        );
 
         // The selection model is created with the multiplicity of the first binding and cannot follow a change.
         effect(() => {
@@ -2707,11 +2760,102 @@ export class KbqSelect
      * Defers execution to avoid change detection errors.
      */
     private initializeSelection(): void {
+        // Several triggers land in the same turn — `options.changes`, the comparator effect, a value change.
+        // They would all apply the identical value, so the first one queued does the work for all of them.
+        if (this.pendingSelectionInit) return;
+
+        this.pendingSelectionInit = true;
+
         // Defer setting the value in order to avoid the "Expression
         // has changed after it was checked" errors from Angular.
         void Promise.resolve().then(() => {
+            this.pendingSelectionInit = false;
+
             this.setSelectionByValue(this.ngControl ? this.ngControl.value : this.value());
         });
+    }
+
+    /**
+     * Whether every rendered option already carries the selected state that applying `value` would
+     * produce, matching how {@link setSelectionByValue} and {@link getCorrespondOption} resolve values.
+     */
+    private selectionMatchesValue(value: any, options: readonly KbqOption[]): boolean {
+        const selected = options.filter((option) => option.selected);
+
+        if (this.multiSelection && value) {
+            if (!Array.isArray(value)) return false;
+
+            const matches = (option: KbqOption, currentValue: any) =>
+                this.optionMatchesValue(option, currentValue, true);
+
+            return (
+                kbqSelectedOptionsMatchValues(selected, value, matches) &&
+                kbqSelectionCoversValues(options, selected, value, matches)
+            );
+        }
+
+        const matches = (option: KbqOption, currentValue: any) => this.optionMatchesValue(option, currentValue, false);
+
+        return (
+            kbqSelectedOptionsMatchValues(selected, [value], matches) &&
+            kbqSelectionCoversValues(options, selected, [value], matches)
+        );
+    }
+
+    /** Whether any rendered option matches the model value. */
+    private optionsMatchValue(value: any, options: readonly KbqOption[]): boolean {
+        if (this.multiSelection && value) {
+            if (!Array.isArray(value)) return false;
+
+            return value.some((currentValue) =>
+                options.some((option) => this.optionMatchesValue(option, currentValue, true))
+            );
+        }
+
+        return options.some((option) => this.optionMatchesValue(option, value, false));
+    }
+
+    /**
+     * Whether a rendered selected option keeps the selection when its value changes to a fresh object
+     * that the default comparator cannot match to the model value: the captured value is the model value
+     * itself, no option matches it, and the row still displays the captured label, so re-applying would
+     * only replace the rendered option with a hidden copy. A custom comparator answers identity itself,
+     * and a primitive has no fresh-object rebuild — a rebound primitive is another item — so both detach.
+     */
+    private shouldKeepReboundSelection(value: any, options: readonly KbqOption[]): boolean {
+        if (this.withVirtualScroll || this.showPreselectedValues()) return false;
+        if (this.compareWith() !== defaultCompareWith) return false;
+        if (this.optionsMatchValue(value, options)) return false;
+
+        const selected = options.filter((option) => option.selected);
+
+        if (!selected.length) return false;
+
+        const values = this.multiSelection && Array.isArray(value) ? value : [value];
+
+        return selected.every((option) => {
+            const copy = this.selectedOptionCopies.get(option);
+
+            return (
+                !!copy &&
+                typeof copy.value === 'object' &&
+                copy.value !== null &&
+                option.viewValue === copy.viewValue &&
+                values.some((currentValue) => Object.is(copy.value, currentValue))
+            );
+        });
+    }
+
+    /**
+     * Whether `option` carries `value` under the current comparator. A nullish value normally matches no
+     * option (null is the reset value); `allowNullish` lets multi-select writes pair null with null.
+     */
+    private optionMatchesValue(option: KbqOptionBase, value: any, allowNullish: boolean): boolean {
+        if (option.value == null || value == null) {
+            return allowNullish && option.value == null && value == null;
+        }
+
+        return runCompareWith(this.compareWith(), option.value, value);
     }
 
     /**
@@ -2785,7 +2929,9 @@ export class KbqSelect
                 }
 
                 selectionModel.clear();
-                value.forEach((currentValue: any) => this.selectValue(currentValue, selectionModel));
+                const usedOptions = new Set<KbqOptionBase>();
+
+                value.forEach((currentValue: any) => this.selectValue(currentValue, selectionModel, usedOptions, true));
                 this.sortValues();
             } else {
                 selectionModel.clear();
@@ -2816,16 +2962,24 @@ export class KbqSelect
      * Finds the option that corresponds to the given value.
      *
      * @param value The value to find.
+     * @param usedOptions Options already selected for an earlier entry of the same value array.
+     * @param allowNullish Whether a nullish value may match a nullish option value.
      * @returns The matching option or undefined if not found.
      */
-    private getCorrespondOption(value: any): KbqOptionBase | undefined {
+    private getCorrespondOption(
+        value: any,
+        usedOptions?: Set<KbqOptionBase>,
+        allowNullish = false
+    ): KbqOptionBase | undefined {
         return [
             ...this.options.toArray(),
             ...this.previousSelectionModelSelected.map((option) => this.resolveSelectedOption(option))
             // Treat null as a special reset value.
-        ].find(
-            (option: KbqOptionBase) => option.value != null && runCompareWith(this.compareWith(), option.value, value)
-        );
+        ].find((option: KbqOptionBase) => {
+            if (usedOptions?.has(option)) return false;
+
+            return this.optionMatchesValue(option, value, allowNullish);
+        });
     }
 
     /**
@@ -2833,12 +2987,18 @@ export class KbqSelect
      *
      * @returns Option that has the corresponding value, when it is currently rendered.
      */
-    private selectValue(value: any, selectionModel: SelectionModel<KbqOptionBase>): KbqOption | undefined {
-        const correspondingOption = this.getCorrespondOption(value);
+    private selectValue(
+        value: any,
+        selectionModel: SelectionModel<KbqOptionBase>,
+        usedOptions?: Set<KbqOptionBase>,
+        allowNullish = false
+    ): KbqOption | undefined {
+        const correspondingOption = this.getCorrespondOption(value, usedOptions, allowNullish);
 
         if (correspondingOption) {
             selectionModel.select(correspondingOption);
             this.captureSelectedOptionCopy(correspondingOption);
+            usedOptions?.add(correspondingOption);
 
             // Only a currently rendered option can be activated in the key manager.
             return this.options.find((option) => option === correspondingOption);

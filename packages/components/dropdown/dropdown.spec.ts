@@ -558,6 +558,31 @@ describe('KbqDropdown', () => {
         expect(dropdownEl.classList).toContain('kept-by-binding');
     });
 
+    it('should set kbq-active on an icon-button trigger while the dropdown is open', async () => {
+        vi.useFakeTimers();
+
+        const fixture = createComponent(IconButtonDropdown);
+
+        fixture.detectChanges();
+
+        const trigger = fixture.componentInstance.trigger();
+        const triggerEl = fixture.debugElement.query(By.css('button')).nativeElement;
+
+        expect(triggerEl.classList).not.toContain('kbq-active');
+
+        trigger.open();
+        fixture.detectChanges();
+        expect(triggerEl.classList).toContain('kbq-active');
+        expect(triggerEl.classList).toContain('kbq-pressed');
+
+        trigger.close();
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+        expect(triggerEl.classList).not.toContain('kbq-active');
+        expect(triggerEl.classList).not.toContain('kbq-pressed');
+    });
+
     it('should not throw an error when destroyed before initial change detection', () => {
         const fixture = createComponent(SimpleDropdown, [], []);
 
@@ -6738,6 +6763,25 @@ class RoleButtonItemDropdown {
     `
 })
 class HostClassDropdown {
+    readonly trigger = viewChild.required(KbqDropdownTrigger);
+}
+
+@Component({
+    imports: [KbqDropdownModule, KbqIconModule],
+    template: `
+        <button
+            type="button"
+            kbq-icon-button="kbq-gear_16"
+            color="theme"
+            aria-label="Open menu"
+            [kbqDropdownTriggerFor]="dropdown"
+        ></button>
+        <kbq-dropdown #dropdown="kbqDropdown">
+            <button kbq-dropdown-item>Item</button>
+        </kbq-dropdown>
+    `
+})
+class IconButtonDropdown {
     readonly trigger = viewChild.required(KbqDropdownTrigger);
 }
 

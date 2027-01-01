@@ -15,6 +15,7 @@
 
     background-color: var(--kbq-content-panel-background-color);
     border: var(--kbq-content-panel-border);
+    box-shadow: var(--kbq-content-panel-box-shadow);
 
     .kbq-content-panel__content {
         @include squircle.kbq-squircle-inherit(border-top-right-radius border-bottom-right-radius);

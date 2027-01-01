@@ -469,6 +469,28 @@ describe('KbqPopover', () => {
             overlayContainer.ngOnDestroy();
         });
 
+        it('should set kbq-active on the confirm trigger while the panel is open', async () => {
+            vi.useFakeTimers();
+
+            const fixture = createComponent(PopoverConfirmTestComponent);
+            const { componentInstance, debugElement } = fixture;
+
+            readOverlayContainer();
+
+            const trigger = componentInstance.test11().nativeElement;
+
+            expect(trigger.classList).not.toContain('kbq-active');
+
+            dispatchMouseEvent(trigger, 'click');
+            await runDueTimers();
+            fixture.detectChanges();
+            expect(trigger.classList).toContain('kbq-active');
+
+            dispatchMouseEvent(debugElement.query(By.css('.kbq-popover-confirm button')).nativeElement, 'click');
+            await settleClose(fixture);
+            expect(trigger.classList).not.toContain('kbq-active');
+        });
+
         it('Default text comes from the active locale', async () => {
             vi.useFakeTimers();
 

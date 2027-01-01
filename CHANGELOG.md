@@ -1,3 +1,56 @@
+# 21.4.0 (2026-12-30)
+
+### Components
+
+ * bug fix  align dropdown search background and full-width click area (#DS-5952) ([#2542](https://github.com/koobiq/angular-components/issues/2542)) ([739d0a6](https://github.com/koobiq/angular-components/commit/739d0a624fbbdb16f8cc426a670cf3f3a2fe7d5d))
+ * bug fix  prevent hover effects during drag and resize (#DS-5463) ([#2550](https://github.com/koobiq/angular-components/issues/2550)) ([5f82830](https://github.com/koobiq/angular-components/commit/5f8283054e225593bb9557e3c8f2264b1c099dca))
+ * feature  add adapter-derived input masks for datepicker and timepicker (#DS-5891) ([#2549](https://github.com/koobiq/angular-components/issues/2549)) ([316ebc3](https://github.com/koobiq/angular-components/commit/316ebc3f4b2efd58e5a191dcb7bd9dca4a4fe414))
+ * feature  add prefixed flex layout utilities and a class migration (#DS-4758) ([#2521](https://github.com/koobiq/angular-components/issues/2521)) ([34b26cb](https://github.com/koobiq/angular-components/commit/34b26cb7eb2ae462e963764b663fb2d0d8010b1f))
+ * feature  standardize component motion (#DS-5616) ([#2510](https://github.com/koobiq/angular-components/issues/2510)) ([ed08b7f](https://github.com/koobiq/angular-components/commit/ed08b7f612970b71de794baa8fdd24bb4af378b6))
+
+### Koobiq
+
+ * bug fix  **app-switcher:** prevent group toggle arrow from overlapping title without icon (#DS-5953) ([#2541](https://github.com/koobiq/angular-components/issues/2541)) ([2d54020](https://github.com/koobiq/angular-components/commit/2d54020c5e447d511f78a689615a5763e35f7c9e))
+ * bug fix  **autocomplete:** ignore Shift + Up and Down when the panel is open (#DS-5639) ([#2546](https://github.com/koobiq/angular-components/issues/2546)) ([47abc26](https://github.com/koobiq/angular-components/commit/47abc2673f67560a86bf83a1f5ea2bc844382ee1))
+ * bug fix  **checkbox, radio, toggle:** draw checked focus outline outside with offset (#DS-5655) ([#2570](https://github.com/koobiq/angular-components/issues/2570)) ([76cf0e3](https://github.com/koobiq/angular-components/commit/76cf0e3b74218aaa2ab9daae1db357720e9aff11))
+ * bug fix  **core:** apply color-scheme for custom theme class names (#DS-5447) ([#2572](https://github.com/koobiq/angular-components/issues/2572)) ([dda246a](https://github.com/koobiq/angular-components/commit/dda246a96fdf2d0d56b084082ff3cdf189d144ad))
+ * bug fix  **core:** carry rounded fraction into integer part in kbqRoundNumber (#DS-6019) ([#2582](https://github.com/koobiq/angular-components/issues/2582)) ([cb595ec](https://github.com/koobiq/angular-components/commit/cb595ecd4ce0ec4df5d2eac6ef366a5a036e5dc9))
+ * bug fix  **core:** recheck overflow shadow after content shrinks (#DS-5914) ([#2545](https://github.com/koobiq/angular-components/issues/2545)) ([32dd1e2](https://github.com/koobiq/angular-components/commit/32dd1e253c389747dc7d901e6b75f735ef0938f4))
+ * bug fix  **dropdown, popover, filter-bar:** keep trigger button active while overlay is open (#DS-4281) ([#2580](https://github.com/koobiq/angular-components/issues/2580)) ([4ad304a](https://github.com/koobiq/angular-components/commit/4ad304a0e6399f12e5e9d2c126c3691b8b3ce639))
+ * bug fix  **file-upload:** add tooltips (#DS-5826) ([#2536](https://github.com/koobiq/angular-components/issues/2536)) ([d15dff0](https://github.com/koobiq/angular-components/commit/d15dff04cbd53874149382b9001228fed73d028e))
+ * bug fix  **file-upload:** drop compact list min-height and extra bottom padding (#DS-5477) ([#2566](https://github.com/koobiq/angular-components/issues/2566)) ([e0e2d25](https://github.com/koobiq/angular-components/commit/e0e2d25b1528b527445f7da132ae3b4474337d6e))
+ * bug fix  **filter-bar:** track option loops by index and re-apply selection in place (#DS-5568) ([#2579](https://github.com/koobiq/angular-components/issues/2579)) ([abb5940](https://github.com/koobiq/angular-components/commit/abb594033a9083301371a4793904f7df50f7f77b))
+ * bug fix  **icon:** align icon button normal size with figma (#DS-5626) ([#2578](https://github.com/koobiq/angular-components/issues/2578)) ([fc6a5ed](https://github.com/koobiq/angular-components/commit/fc6a5ed9ed589f14fd8b3440e71f91b110f6e897))
+ * bug fix  **markdown:** add class aliases to `th` and `p` with attributes (#DS-5975) ([#2559](https://github.com/koobiq/angular-components/issues/2559)) ([ec9cd07](https://github.com/koobiq/angular-components/commit/ec9cd07ab2449da0879419801e1290ba481dcebc))
+ * bug fix  **markdown:** sanitize rendered HTML output (#DS-5972) ([#2551](https://github.com/koobiq/angular-components/issues/2551)) ([07b8341](https://github.com/koobiq/angular-components/commit/07b8341ffb86b41aead5511a7bb019b4d5b3a5b6))
+ * bug fix  **radio:** declare theme tokens on a standalone radio button (#DS-5990) ([#2562](https://github.com/koobiq/angular-components/issues/2562)) ([1af2c28](https://github.com/koobiq/angular-components/commit/1af2c28ff079caee0c5036bec8fd3f6b286c1eec))
+ * bug fix  **scrollbar:** keep default cursor on native scrollbar parts in textarea (#DS-5368) ([#2532](https://github.com/koobiq/angular-components/issues/2532)) ([d2e0d31](https://github.com/koobiq/angular-components/commit/d2e0d31eaddbeeec9ba13c4eee812a476ead0723))
+ * bug fix  **select:** clear active state on recycled options under virtual scroll (#DS-3556) ([#2540](https://github.com/koobiq/angular-components/issues/2540)) ([c862e13](https://github.com/koobiq/angular-components/commit/c862e132ecd7a6e1ec98d98da368ce5531d08c70))
+ * bug fix  **select:** expose host id and preserve explicit aria-labelledby (#DS-5687) ([#2569](https://github.com/koobiq/angular-components/issues/2569)) ([120e353](https://github.com/koobiq/angular-components/commit/120e353e28d04bfc83ce1af7c7009af41635dc42))
+ * bug fix  **select:** open option tooltips to the side by default (#DS-5553) ([#2576](https://github.com/koobiq/angular-components/issues/2576)) ([8005141](https://github.com/koobiq/angular-components/commit/80051419f0c4522e45e9ae90913e34c3024e406e))
+ * bug fix  **skills:** use migrations shipped with `@koobiq/components` for upgrades (#DS-5933) ([#2534](https://github.com/koobiq/angular-components/issues/2534)) ([1951305](https://github.com/koobiq/angular-components/commit/19513056a84dc6315fd5bfba1d524bcc91121fd3))
+ * bug fix  **slider:** keep the grabbing cursor during drag (#DS-5955) ([#2522](https://github.com/koobiq/angular-components/issues/2522)) ([464dd2c](https://github.com/koobiq/angular-components/commit/464dd2cb876a166f794f4a1dea107eacf38475b1))
+ * bug fix  **tabs:** adjust pagination padding (#DS-5677) ([#2557](https://github.com/koobiq/angular-components/issues/2557)) ([8f4fa57](https://github.com/koobiq/angular-components/commit/8f4fa5786bc3aa89c6f084dce2e9b3d64b25c29d))
+ * feature  **code-block:** mark lines and text of a file and select lines by their numbers (#DS-5642) ([#2418](https://github.com/koobiq/angular-components/issues/2418)) ([8797574](https://github.com/koobiq/angular-components/commit/8797574bc290f75e3026d4fc25aa378720887e13))
+ * feature  **content-panel:** add docked appearance (#DS-5684) ([#2554](https://github.com/koobiq/angular-components/issues/2554)) ([2739309](https://github.com/koobiq/angular-components/commit/27393094439cab8dbf218591b1e77ef55d278550))
+ * feature  **core:** add kbqSafeArea for any pop-up trigger (#DS-5560) ([#2547](https://github.com/koobiq/angular-components/issues/2547)) ([a444859](https://github.com/koobiq/angular-components/commit/a444859458b8473d511ed03577eea4aa1197a841))
+ * feature  **core:** add test id markers for internal component elements (#DS-3941) ([#2563](https://github.com/koobiq/angular-components/issues/2563)) ([0ca1eca](https://github.com/koobiq/angular-components/commit/0ca1eca2dbca194b5b9b4dceaa5993bafee6c61d))
+ * feature  **markdown:** add normal and big article styles (#DS-2964) ([#2533](https://github.com/koobiq/angular-components/issues/2533)) ([f24e807](https://github.com/koobiq/angular-components/commit/f24e8073575c1d3a74a5a6624ef015fe708ffffc))
+ * feature  **tags:** add clipboard support for tag input and tag autocomplete (#DS-5710) ([#2552](https://github.com/koobiq/angular-components/issues/2552)) ([50f099f](https://github.com/koobiq/angular-components/commit/50f099ff4147e171cf4b320cfe18961c3077e6c6))
+ * feature  **tree,tree-select:** add virtual scroll support (#DS-5935) ([#2524](https://github.com/koobiq/angular-components/issues/2524)) ([ba4ab98](https://github.com/koobiq/angular-components/commit/ba4ab98627622d018df08cdc0992f58391dc98ea))
+ * feature  **tree:** add updateNode to KbqTreeFlatDataSource to re-render nodes without collapsing (#DS-4240) ([#2539](https://github.com/koobiq/angular-components/issues/2539)) ([4690c4c](https://github.com/koobiq/angular-components/commit/4690c4cc20dc295ac4f471833afcec8eef864d04))
+ * feature  **visual:** add kbq-visual for library pictures (#DS-2750) ([#2513](https://github.com/koobiq/angular-components/issues/2513)) ([8420ba2](https://github.com/koobiq/angular-components/commit/8420ba220bee774ddf263d5c3fabf564ceb4f558))
+
+### Documentation
+
+ * bug fix  redirect v21.koobiq.io to koobiq.io while 21 is current (#DS-5346) ([#2561](https://github.com/koobiq/angular-components/issues/2561)) ([b4a6866](https://github.com/koobiq/angular-components/commit/b4a6866052051348e900d6ce9f885c587aa42892))
+ * docs  **ag-grid:** update the theme to 35 and add a tree data example (#DS-4973) (#2558) ([undefined](https://github.com/koobiq/angular-components/commit/49614619ae19fcca36b6cf0b5489fccfde7429cd))
+ * docs  **dropdown:** add an example of right-aligned badges in menu items (#DS-5427) (#2523) ([undefined](https://github.com/koobiq/angular-components/commit/c1343667d9d0e391d2f17690273d95380f18d505))
+ * docs  **select:** rename footer action row from Button to Action (#DS-3219) (#2537) ([undefined](https://github.com/koobiq/angular-components/commit/ab6ef3837dd184549505dd3b5e5a39f9c654ff56))
+ * docs  **select:** update caption example with cybersecurity options and truncation (#DS-5569) (#2571) ([undefined](https://github.com/koobiq/angular-components/commit/9840b126beefd7e35a930b0e57fd27c68520c69b))
+ * feature  show l10n tab in the example code block (#DS-5934) ([#2535](https://github.com/koobiq/angular-components/issues/2535)) ([f04beca](https://github.com/koobiq/angular-components/commit/f04beca188e8867b8caeb66c8345e19efd8914a5))
+ * feature  split core API tabs for formatters and forms (#DS-3058) ([#2538](https://github.com/koobiq/angular-components/issues/2538)) ([09c1ff0](https://github.com/koobiq/angular-components/commit/09c1ff0a8d3c01c92eee7c63de3dc02e2734e2c5))
+
 # 21.3.0 (2026-12-11)
 
 ### Components

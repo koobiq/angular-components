@@ -613,3 +613,31 @@ export class E2eFileUploadScrollbarFlash {
     }));
     protected readonly fittingFiles: KbqFileItem[] = [{ file: new File(['test'], 'file.txt') }];
 }
+
+@Component({
+    selector: 'e2e-file-upload-compact-files',
+    imports: [KbqFileUploadModule, KbqIconModule],
+    template: `
+        <div class="e2e-grid" data-testid="e2eScreenshotTarget">
+            <kbq-multiple-file-upload size="compact" [files]="files">
+                <ng-template #kbqFileIcon>
+                    <i kbq-icon="kbq-file-o_16"></i>
+                </ng-template>
+            </kbq-multiple-file-upload>
+        </div>
+    `,
+    styles: `
+        .e2e-grid {
+            display: inline-block;
+            width: 320px;
+            padding: var(--kbq-size-xs);
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        'data-testid': 'e2eFileUploadCompactFiles'
+    }
+})
+export class E2eFileUploadCompactFiles {
+    protected readonly files: KbqFileItem[] = [{ file: new File(['test'], 'test.file') }];
+}
