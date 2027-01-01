@@ -1892,10 +1892,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cspell/dict-ru_ru@npm:^2.3.4":
-  version: 2.3.4
-  resolution: "@cspell/dict-ru_ru@npm:2.3.4"
-  checksum: 10c0/8e17858afbf6ec404ef3160f6302c51e84c23667052b24808e167d505f1d2277de84b91c915df850bbcf51bc7d7b4c9bc80fb9f4022770a0c895960d8641340c
+"@cspell/dict-ru_ru@npm:^2.3.6":
+  version: 2.3.6
+  resolution: "@cspell/dict-ru_ru@npm:2.3.6"
+  checksum: 10c0/010fa7e5f7c33a16be0c33d9d861cb028b6ab912fad8077ac0432e039a4eeb4262869ca589f237d98d5100c64d3de87e8b2bc9c5b6384907522da898bd3da634
   languageName: node
   linkType: hard
 
@@ -10848,7 +10848,7 @@ __metadata:
     "@angular/ssr": "npm:21.2.31"
     "@commitlint/cli": "npm:^21.3.0"
     "@commitlint/config-conventional": "npm:^21.3.0"
-    "@cspell/dict-ru_ru": "npm:^2.3.4"
+    "@cspell/dict-ru_ru": "npm:^2.3.6"
     "@docsearch/css": "npm:^5.1.2"
     "@docsearch/js": "npm:^5.1.2"
     "@eslint-community/eslint-plugin-eslint-comments": "npm:^4.8.1"

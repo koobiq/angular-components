@@ -69,7 +69,7 @@
         "@angular/ssr": "21.2.31",
         "@commitlint/cli": "^21.3.0",
         "@commitlint/config-conventional": "^21.3.0",
-        "@cspell/dict-ru_ru": "^2.3.4",
+        "@cspell/dict-ru_ru": "^2.3.6",
         "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
         "@eslint/js": "^10.0.1",
         "@koobiq/design-tokens": "^4.3.0",
