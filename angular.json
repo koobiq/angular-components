@@ -197,7 +197,12 @@
                                 "output": "/content"
                             },
                             {
-                                "glob": "**/*.md",
+                                "glob": "llms.txt",
+                                "input": "apps/docs/src",
+                                "output": "/"
+                            },
+                            {
+                                "glob": "**/*.{md,txt}",
                                 "input": "dist/docs-llms",
                                 "output": "/"
                             }
